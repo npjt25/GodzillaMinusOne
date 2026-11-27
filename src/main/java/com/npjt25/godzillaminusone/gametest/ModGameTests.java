@@ -3200,15 +3200,20 @@ public final class ModGameTests {
         ShindenEntity plane = planeAt(helper, helper.absoluteVec(new Vec3(3.5, floor + 6.5, 3.5)), pilot);
         ShindenEntity rolling = planeAt(helper, helper.absoluteVec(new Vec3(10.5, floor + 2.5, 3.5)), driver);
         Vec3 along = testForward(helper);
-        // (their pilots' clients fly them: the server only sees them move, 0.8 blocks a tick)
+        // (their pilots' clients fly them: the server only sees them move, 0.8 blocks a tick; once they tick, the
+        // tunnel's chunks only just forced)
         int[] moves = {0};
+        boolean[] out = {false};
         helper.onEachTick(() -> {
+            if (out[0] || moves[0] == 0 && !findable(helper, plane, rolling)) {
+                return;
+            }
             if (moves[0]++ < 5) {
                 plane.setPos(plane.position().add(along.scale(0.8)));
                 rolling.setPos(rolling.position().add(along.scale(0.8)));
+                return;
             }
-        });
-        helper.runAtTickTime(6, () -> {
+            out[0] = true;
             pilot.stopRiding();
             driver.stopRiding();
             helper.assertTrue(plane.isEjected() && pilot.hasEffect(MobEffects.SLOW_FALLING), "getting out in flight should eject");
@@ -3216,6 +3221,7 @@ public final class ModGameTests {
                     "getting out of a plane on the ground is just getting out");
         });
         helper.succeedWhen(() -> {
+            helper.assertTrue(out[0], "waiting for them to fly");
             helper.assertTrue(plane.isRemoved(), "the plane flying on alone should end up blowing up");
             remove(plane, rolling);
             release.run();

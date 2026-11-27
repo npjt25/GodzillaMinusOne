@@ -1180,7 +1180,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
             DamageSource heat = ModDamageTypes.source(level, ModDamageTypes.RADIATION, this);
             for (LivingEntity entity : nearby(20)) {
-                if (!(entity instanceof GodzillaEntity) && !Blasts.isPilot(entity)) {
+                // (it burns the living: not a Shinden, which would otherwise be set off out of reach of bringing him
+                // down as it closes in: see kamikaze)
+                if (!(entity instanceof GodzillaEntity) && !Blasts.isPilot(entity) && !(entity instanceof ShindenEntity)) {
                     entity.hurt(heat, 1.0F);
                 }
             }
