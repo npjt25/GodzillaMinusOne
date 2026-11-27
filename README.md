@@ -158,7 +158,7 @@ the blue one a player.*
   only whoever is aboard her. (King Ghidorah is the one exception.)
 - **Only naval mines hurt him** (as in the add-on), each taking about 10% of his health and stunning him. **One
   going off on him as he swims makes him rear up out of the water**: he stands upright, his knees clear of the
-  surface (feet 8.5 blocks under it), roars, and when his roar is over (about 6 seconds in all) goes back to
+  surface (feet 7.5 blocks under it, knees about 4.5 blocks above it), roars, and when his roar is over (about 6 seconds in all) goes back to
   swimming.
   At zero health he collapses (5 seconds), lies defeated for **15 seconds**, then regenerates and rises again. **Set
   how long he lies there in game**: Mods, Godzilla Minus One, Config, **Lies Downed** (0 to 10 minutes, in steps of 5

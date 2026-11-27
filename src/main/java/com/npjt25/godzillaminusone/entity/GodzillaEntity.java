@@ -170,9 +170,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public static final double SWIM_SINK = 4.3;
     /**
      * Reared up out of the water (a naval mine went off on him as he swam), he stands upright with his feet this far
-     * under the surface: his knees (11.6 blocks up, where his shins hinge: Leg_bone) clear of it.
+     * under the surface: his knees (12 blocks up as he stands, where his shins hinge: Leg_bone) well clear of it.
      */
-    public static final double REAR_SINK = 8.5;
+    public static final double REAR_SINK = 7.5;
     /** He's up (standing, from swimming: ANIM_TRANSITION, and settling) this long before he roars... */
     public static final int REAR_ROAR_AT = 10;
     /** ...and swims again when his roar (animation.gojira.roar) is over. */

@@ -2068,11 +2068,13 @@ final class Scenes {
      * (where his shins hinge, as drawn) above the water, roars, and swims on.
      */
     private static void swimmingRearUp() {
-        camera("swim rear-up: pool", new Vec3(1340.0, -24.0, 45.0), new Vec3(1300.5, -22.0, 0.5), 70);
+        camera("swim rear-up: pool", new Vec3(1345.0, -29.0, 42.0), new Vec3(1300.5, -20.0, 0.5), 70);
         waitTicks(80);
+        // (walls a block above the water, open on top)
         commands("gamerule mobGriefing false", "time set 6000",
                 "fill 1284 -61 -16 1315 -35 15 minecraft:stone_bricks",
-                "fill 1285 -60 -15 1314 -36 14 minecraft:water");
+                "fill 1285 -60 -15 1314 -36 14 minecraft:water",
+                "fill 1285 -35 -15 1314 -35 14 minecraft:air");
         waitTicks(20);
         server("swim rear-up: Godzilla in deep water", level -> {
             GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
@@ -2118,7 +2120,7 @@ final class Scenes {
             if (Double.isNaN(knee)) {
                 return "his knees aren't drawn";
             }
-            if (g.getY() + knee < REAR_POOL_SURFACE + 1.0) {
+            if (g.getY() + knee < REAR_POOL_SURFACE + 2.0) {
                 return String.format("knees only %.2f above the surface", g.getY() + knee - REAR_POOL_SURFACE);
             }
             int roars = heard(since[0], "godzilla.roar").size();
@@ -2145,7 +2147,8 @@ final class Scenes {
 
     /**
      * How high his knee is above his feet as last drawn (where his left shin hinges: Leg_bone), NaN if not drawn yet.
-     * Asking starts the tracking, so ask once before it's wanted.
+     * Asking starts the tracking, so ask once before it's wanted. (A tracked bone's place is in the model's own size:
+     * times GodzillaRenderer.SCALE, as he's drawn.)
      */
     private static double kneeHeight(GodzillaEntity godzilla) {
         EntityRenderer<? super GodzillaEntity> renderer = mc().getEntityRenderDispatcher().getRenderer(godzilla);
@@ -2155,7 +2158,7 @@ final class Scenes {
         }
         boolean tracked = bone.isTrackingMatrices();
         bone.setTrackingMatrices(true);
-        return tracked ? bone.getLocalPosition().y : Double.NaN;
+        return tracked ? bone.getLocalPosition().y * com.npjt25.godzillaminusone.client.render.GodzillaRenderer.SCALE : Double.NaN;
     }
 
     private Scenes() {
