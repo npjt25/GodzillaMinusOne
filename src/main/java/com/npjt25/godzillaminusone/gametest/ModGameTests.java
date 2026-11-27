@@ -49,6 +49,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.animal.Cod;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -2111,6 +2114,109 @@ public final class ModGameTests {
             helper.assertTrue(godzilla.getHuntedBoat() == boat, "in the water he should be after the Shinsei Maru");
             helper.assertTrue(godzilla.getTarget() == crew, "whoever is aboard her should be his target, was " + godzilla.getTarget());
             remove(godzilla, boat, crew, bystander);
+            fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /**
+     * After the Shinsei Maru in the water, he leaves the fish and every other mob alone, whatever catches his eye, until
+     * she's destroyed: then he goes for them again.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_only", timeoutTicks = 300)
+    public static void afterTheShinseiMaruHeLeavesFishAndMobsAlone(GameTestHelper helper) {
+        int depth = 20;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
+        ShinseiMaruEntity boat = helper.spawn(ModEntities.SHINSEI_MARU.get(), new Vec3(4.5, floor + depth, 9.5));
+        Cod cod = helper.spawn(EntityType.COD, new Vec3(1.5, floor + depth - 2, 1.5));
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(7.5, floor + depth + 1, 1.5));
+        for (Mob mob : new Mob[] {cod, pig}) {
+            mob.setNoAi(true);
+            mob.setInvulnerable(true); // (his radiation, his bites at her)
+        }
+        long[] since = {-1L};
+        boolean[] sunk = {false};
+        helper.onEachTick(() -> {
+            if (sunk[0]) {
+                return;
+            }
+            if (since[0] < 0) {
+                if (godzilla.boatInFocus() != boat) {
+                    return;
+                }
+                since[0] = helper.getTick();
+            }
+            if (!boat.isAlive()) {
+                sunk[0] = true; // (he's bitten her to pieces himself)
+                return;
+            }
+            helper.assertTrue(godzilla.boatInFocus() == boat, "he should stay after the Shinsei Maru while she's afloat");
+            // (as if the fish, then the pig, had caught his eye)
+            godzilla.setTarget(helper.getTick() % 2 == 0 ? cod : pig);
+            LivingEntity target = godzilla.getTarget();
+            helper.assertFalse(target == cod || target == pig, "after the Shinsei Maru he shouldn't go for " + target);
+            if (helper.getTick() >= since[0] + 60) {
+                sunk[0] = true;
+                boat.discard(); // she's destroyed
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sunk[0], "waiting for him to go after her, and her to go down");
+            godzilla.setTarget(cod);
+            helper.assertTrue(godzilla.getTarget() == cod, "with her gone, the fish is fair game again, his target " + godzilla.getTarget());
+            remove(godzilla, cod, pig);
+            fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /**
+     * A naval mine going off on him as he swims: he rears up out of the water, standing upright with his knees clear of
+     * the surface, roars, and when his roar is over swims on.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_swim_mine_rear", timeoutTicks = 400)
+    public static void aMineWhileHeSwimsRearsHimUpToRoar(GameTestHelper helper) {
+        int depth = 20;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        double surface = helper.absoluteVec(new Vec3(0, floor + depth + 1, 0)).y - 0.1;
+        double swimY = surface - GodzillaEntity.SWIM_SINK;
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, 0.0, 4.5)).x, swimY, helper.absoluteVec(new Vec3(4.5, 0.0, 4.5)).z, 0.0F, 0.0F);
+        long[] hit = {-1L};
+        float[] health = {0.0F};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (hit[0] < 0) {
+                if (godzilla.isSwimmingAtSurface() && Math.abs(godzilla.getY() - swimY) < 0.5) {
+                    health[0] = godzilla.getHealth();
+                    godzilla.hitByNavalMine(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.NAVAL_MINE, null));
+                    hit[0] = now;
+                    helper.assertTrue(godzilla.isReared(), "a mine going off on him as he swims should rear him up");
+                }
+                return;
+            }
+            long t = now - hit[0];
+            if (t == GodzillaEntity.REAR_ROAR_AT + 10) {
+                helper.assertTrue(godzilla.isReared() && godzilla.isRoaring(), "up out of the water, he should roar");
+                helper.assertTrue(godzilla.getHealth() < health[0], "the mine should still hurt him");
+                double feet = godzilla.getY();
+                helper.assertTrue(Math.abs(feet - (surface - GodzillaEntity.REAR_SINK)) < 0.5,
+                        "standing, his feet should be " + GodzillaEntity.REAR_SINK + " under the surface, were " + (surface - feet));
+                helper.assertTrue(godzilla.getBbHeight() > 20.0F, "standing upright, not lying along the water: " + godzilla.getBbHeight() + " tall");
+            }
+            if (t == GodzillaEntity.REAR_TICKS + 40) {
+                helper.assertFalse(godzilla.isReared() || godzilla.isRoaring(), "his roar over, he should be done rearing up");
+                helper.assertTrue(godzilla.isSwimmingAtSurface() && godzilla.getBbHeight() < 20.0F, "and swimming again");
+                helper.assertTrue(Math.abs(godzilla.getY() - swimY) < 1.0, "back down in the water: " + (godzilla.getY() - swimY));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(hit[0] >= 0 && helper.getTick() > hit[0] + GodzillaEntity.REAR_TICKS + 40, "waiting for him to swim, rear up and swim again");
+            remove(godzilla);
             fillPool(helper, floor, depth, true);
         });
     }

@@ -153,8 +153,13 @@ the blue one a player.*
   glares around for 4 seconds, then sinks back under.
 - **In the water, the Shinsei Maru is his main focus**: while he's swimming (or wading) and she's afloat within
   his reach, he forgets everything else and goes after her, for her helmsman first, then her gunner, and keeps
-  after her even with nobody aboard. One bite or swipe wrecks her.
-- **Only naval mines hurt him** (as in the add-on), each taking about 10% of his health and stunning him.
+  after her even with nobody aboard. One bite or swipe wrecks her. **Until she's destroyed (or out of the water, or
+  out of his reach) nothing else will do**: no fish, no other mobs, no players swimming or on the shore, no planes;
+  only whoever is aboard her. (King Ghidorah is the one exception.)
+- **Only naval mines hurt him** (as in the add-on), each taking about 10% of his health and stunning him. **One
+  going off on him as he swims makes him rear up out of the water**: he stands upright, his knees clear of the
+  surface (feet 8.5 blocks under it), roars, and when his roar is over (about 6 seconds in all) goes back to
+  swimming.
   At zero health he collapses (5 seconds), lies defeated for **15 seconds**, then regenerates and rises again. **Set
   how long he lies there in game**: Mods, Godzilla Minus One, Config, **Lies Downed** (0 to 10 minutes, in steps of 5
   seconds). It's `downedSeconds` (0 to 3600, default 15) in the `godzilla` section of

@@ -168,6 +168,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final double SWIM_STOP_DEPTH = 14.0;
     /** How far below the water surface his feet (the entity position) are while swimming. */
     public static final double SWIM_SINK = 4.3;
+    /**
+     * Reared up out of the water (a naval mine went off on him as he swam), he stands upright with his feet this far
+     * under the surface: his knees (11.6 blocks up, where his shins hinge: Leg_bone) clear of it.
+     */
+    public static final double REAR_SINK = 8.5;
+    /** He's up (standing, from swimming: ANIM_TRANSITION, and settling) this long before he roars... */
+    public static final int REAR_ROAR_AT = 10;
+    /** ...and swims again when his roar (animation.gojira.roar) is over. */
+    public static final int REAR_TICKS = REAR_ROAR_AT + 109;
     /** Swimming speed relative to walking: fast enough to run down a boat. */
     private static final double SWIM_SPEED = 1.17;
     /**
@@ -223,6 +232,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** His head turned left or right of his body to aim the beam (degrees, to his right). */
     private static final EntityDataAccessor<Float> DATA_AIM_YAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_SWIMMING = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Swimming, he's reared up out of the water to roar (a naval mine went off on him): standing, not swimming. */
+    private static final EntityDataAccessor<Boolean> DATA_REARED = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_BURNS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Minus Zero's tail strike wound up: the plate at the end of his tail punched up and glowing. */
     private static final EntityDataAccessor<Boolean> DATA_TAIL_GLOW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
@@ -262,6 +273,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private Attack pendingAttack;
     private int comboStep;
     private int swimPeekTicks;
+    /** Server side: ticks since he reared up out of the water to roar (-1: he hasn't). */
+    private int rearTicks = -1;
     private int swimPeeks;
     private int blackRainTicks = -1;
     private Vec3 blackRainPos = Vec3.ZERO;
@@ -387,6 +400,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_AIM, 0.0F);
         this.entityData.define(DATA_AIM_YAW, 0.0F);
         this.entityData.define(DATA_SWIMMING, false);
+        this.entityData.define(DATA_REARED, false);
         this.entityData.define(DATA_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
     }
@@ -396,7 +410,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         super.onSyncedDataUpdated(accessor);
         if (DATA_CHARGE.equals(accessor)) {
             this.chargeChangedTick = this.tickCount;
-        } else if (DATA_SWIMMING.equals(accessor)) {
+        } else if (DATA_SWIMMING.equals(accessor) || DATA_REARED.equals(accessor)) {
             refreshDimensions();
         }
     }
@@ -550,6 +564,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.entityData.get(DATA_SWIMMING);
     }
 
+    /**
+     * Reared up out of deep water he was swimming in, standing upright with his knees clear of the surface, to roar (a
+     * naval mine went off on him): {@link #rearUp}. He swims on when his roar is over.
+     */
+    public boolean isReared() {
+        return this.entityData.get(DATA_REARED);
+    }
+
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
         return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
@@ -617,6 +639,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void setPhase(Phase phase) {
         this.entityData.set(DATA_PHASE, phase.ordinal());
         this.phaseTicks = 0;
+        if (phase != Phase.ACTIVE && this.rearTicks >= 0) {
+            endRear();
+        }
         switch (phase) {
             case COLLAPSING -> {
                 this.chargeTicks = -1;
@@ -653,12 +678,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     protected boolean isImmobile() {
         boolean rootedByAttack = this.pendingHitTicks >= 0 && this.pendingAttack != Attack.SWIM_BITE;
-        return super.isImmobile() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0;
+        return super.isImmobile() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
+                || this.rearTicks >= 0;
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return isSwimmingAtSurface() ? SWIM_SIZE.scale((float) bodyScale()) : super.getDimensions(pose);
+        return isSwimmingAtSurface() && !isReared() ? SWIM_SIZE.scale((float) bodyScale()) : super.getDimensions(pose);
     }
 
     // ------------------------------------------------------------------ ticking
@@ -800,7 +826,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         }
 
-        if (isSwimmingAtSurface() && this.pendingHitTicks < 0) {
+        if (this.rearTicks >= 0) {
+            tickRear();
+        }
+        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 this.swimPeekTicks = 0;
                 this.swimPeeks++;
@@ -873,7 +902,30 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (current != null && current != target && followingRetreat(current)) {
             return;
         }
+        if (target != null && !level().isClientSide && distractsFromBoat(target)) {
+            return; // (after the Shinsei Maru in the water: nothing else will do until she's gone)
+        }
         super.setTarget(target);
+    }
+
+    /**
+     * The Shinsei Maru he's after in the water: his main focus, until she's gone (sunk, or out of the water or his
+     * reach), when he's swimming or in the water and she's afloat. Null when there's none.
+     */
+    @Nullable
+    public ShinseiMaruEntity boatInFocus() {
+        ShinseiMaruEntity boat = getHuntedBoat();
+        return boat != null && boat.isAfloat() && (isSwimmingAtSurface() || isInWater()) ? boat : null;
+    }
+
+    /**
+     * Whether going after {@code entity} would take him off the Shinsei Maru he's hunting ({@link #boatInFocus}): it's
+     * not one of her crew (aboard her), nor King Ghidorah, so fish, other mobs, players swimming or on the shore,
+     * planes overhead all wait until she's destroyed.
+     */
+    private boolean distractsFromBoat(LivingEntity entity) {
+        ShinseiMaruEntity boat = boatInFocus();
+        return boat != null && entity.getVehicle() != boat && !Rivals.foes(this, entity);
     }
 
     private boolean followingRetreat(LivingEntity rival) {
@@ -1121,11 +1173,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (isControlledByLocalInstance()) {
             Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-            double speed = Math.max(0.0, input.z) * SWIM_SPEED;
+            boolean reared = isReared();
+            double speed = reared ? 0.0 : Math.max(0.0, input.z) * SWIM_SPEED;
             Vec3 v = getDeltaMovement();
-            double vx = Mth.lerp(0.08, v.x, forward.x * speed);
-            double vz = Mth.lerp(0.08, v.z, forward.z * speed);
-            double vy = Mth.clamp((this.swimY - getY()) * 0.08, -0.25, 0.25);
+            double vx = Mth.lerp(reared ? 0.3 : 0.08, v.x, forward.x * speed);
+            double vz = Mth.lerp(reared ? 0.3 : 0.08, v.z, forward.z * speed);
+            // (reared up, his feet sink to REAR_SINK, as he stands: quicker than he rises and falls swimming)
+            double wantedY = reared ? this.swimY - (REAR_SINK - SWIM_SINK) * bodyScale() : this.swimY;
+            double vy = reared ? Mth.clamp((wantedY - getY()) * 0.3, -0.8, 0.8) : Mth.clamp((wantedY - getY()) * 0.08, -0.25, 0.25);
             setDeltaMovement(vx, vy, vz);
             move(MoverType.SELF, getDeltaMovement());
             resetFallDistance();
@@ -2027,9 +2082,53 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (amount > 0.0F) {
             hurt(source, amount);
         }
-        if (isActive() && !isCharging()) {
+        if (isActive() && isSwimmingAtSurface()) {
+            rearUp();
+        } else if (isActive() && !isCharging()) {
             roar();
         }
+    }
+
+    /**
+     * A naval mine has gone off on him as he swims: he rears up out of the water, standing upright with his knees clear
+     * of it (feet {@link #REAR_SINK} under the surface), roars, and when his roar is over goes back to swimming. (Hit
+     * again meanwhile, he's already up: it changes nothing.)
+     */
+    private void rearUp() {
+        if (this.rearTicks >= 0) {
+            return;
+        }
+        this.rearTicks = 0;
+        this.entityData.set(DATA_REARED, true);
+        this.pendingHitTicks = -1;
+        this.pendingAttack = null;
+        getNavigation().stop();
+    }
+
+    private void tickRear() {
+        if (!isSwimmingAtSurface() || !isActive()) {
+            endRear(); // (out of the deep water, or brought down: he's no longer swimming to rear up from)
+            return;
+        }
+        this.rearTicks++;
+        if (this.rearTicks == REAR_ROAR_AT) {
+            this.roaringTicks = ROAR_TICKS;
+            this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+            roar();
+        }
+        if (this.rearTicks >= REAR_TICKS) {
+            endRear();
+        }
+    }
+
+    private void endRear() {
+        this.rearTicks = -1;
+        this.entityData.set(DATA_REARED, false);
+    }
+
+    /** Server side: ticks since he reared up out of the water to roar, or -1. */
+    public int getRearTicks() {
+        return this.rearTicks;
     }
 
     @Override
@@ -2292,6 +2391,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return false;
         }
         if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
+            return false;
+        }
+        if (distractsFromBoat(entity)) {
             return false;
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
@@ -2781,6 +2883,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (isCharging()) {
             return state.setAndContinue(chargeAnimation());
+        }
+        if (isReared()) {
+            return state.setAndContinue(IDLE); // (standing up in the water, to roar)
         }
         if (isSwimmingAtSurface() || this.shapeSwimming) {
             return state.setAndContinue(SWIM);
