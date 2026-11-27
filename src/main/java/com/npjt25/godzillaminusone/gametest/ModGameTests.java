@@ -936,10 +936,15 @@ public final class ModGameTests {
     private static final int POOL_HEADROOM = 44;
 
     private static void fillPool(GameTestHelper helper, int floor, int depth, boolean drain) {
+        fillChannel(helper, floor, depth, 11, drain);
+    }
+
+    /** The pool, {@code end} blocks long (z -3 to end, walls included). */
+    private static void fillChannel(GameTestHelper helper, int floor, int depth, int end, boolean drain) {
         for (int y = floor + depth + POOL_HEADROOM; y >= floor; y--) {
             for (int x = -3; x <= 11; x++) {
-                for (int z = -3; z <= 11; z++) {
-                    boolean wall = x == -3 || x == 11 || z == -3 || z == 11 || y == floor;
+                for (int z = -3; z <= end; z++) {
+                    boolean wall = x == -3 || x == 11 || z == -3 || z == end || y == floor;
                     BlockState state;
                     if (drain) {
                         state = y == floor && x >= 0 && x <= 8 && z >= 0 && z <= 8 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
@@ -3101,5 +3106,264 @@ public final class ModGameTests {
         }
         helper.assertTrue(tall, "Minus Zero's plates should be the owner's taller ones");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ ejecting from a Shinden
+
+    /** Which way the test's +z runs, in the world. */
+    private static Vec3 testForward(GameTestHelper helper) {
+        return helper.absoluteVec(new Vec3(4.5, 0.0, 10.0)).subtract(helper.absoluteVec(new Vec3(4.5, 0.0, 0.0))).normalize();
+    }
+
+    /**
+     * Its pilot ejects in flight: they're thrown up and clear with a "parachute" (Slow Falling), while the plane flies on
+     * by itself, straight and level the way it was going, for 3 s; then it noses over into a dive and blows up where it
+     * comes down.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_eject_dive", timeoutTicks = 200)
+    public static void anEjectedShindenFliesOnThenDivesAndBlowsUp(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, 0, 0, 8, 64, 9);
+        Player pilot = helper.makeMockPlayer();
+        ShindenEntity plane = planeAt(helper, helper.absoluteVec(new Vec3(4.5, floor + 6.5, 3.5)), pilot);
+        Vec3 along = testForward(helper);
+        Vec3 start = plane.position();
+        plane.eject(pilot, along.scale(0.5));
+        helper.assertFalse(pilot.isPassenger(), "the pilot should be out of the plane");
+        helper.assertTrue(pilot.hasEffect(MobEffects.SLOW_FALLING) && pilot.getDeltaMovement().y > 1.0,
+                "the pilot should be thrown up and clear with a parachute, " + pilot.getDeltaMovement());
+        helper.assertTrue(plane.isEjected() && plane.pilot() == pilot, "the plane should fly on alone, still the pilot's");
+        helper.runAtTickTime(ShindenEntity.EJECT_GLIDE_TICKS - 5, () -> {
+            helper.assertFalse(plane.isRemoved(), "after nearly 3 s on its own it should still be flying");
+            double flown = plane.position().subtract(start).dot(along);
+            helper.assertTrue(Math.abs(plane.getY() - start.y) < 0.01 && Math.abs(flown - 0.5 * plane.getEjectTicks()) < 1.0,
+                    "it should fly straight on as it was going: " + flown + " blocks in " + plane.getEjectTicks() + " ticks, "
+                            + (plane.getY() - start.y) + " up");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plane.isRemoved(), "it should nose-dive and blow up");
+            helper.assertTrue(plane.getEjectTicks() > ShindenEntity.EJECT_GLIDE_TICKS,
+                    "not before its 3 s are up, went off after " + plane.getEjectTicks() + " ticks");
+            helper.assertTrue(plane.getY() < start.y - 2.0, "it should have dived into the ground, " + (plane.getY() - start.y) + " up");
+            remove(plane);
+            release.run();
+        });
+    }
+
+    /** Flying on alone, it blows up on the first thing it touches: a wall... */
+    @GameTest(template = FLOOR, batch = "gmo_eject_wall", timeoutTicks = 100)
+    public static void anEjectedShindenBlowsUpOnAWall(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, 0, 0, 8, 16, 9);
+        Player pilot = helper.makeMockPlayer();
+        ShindenEntity plane = planeAt(helper, helper.absoluteVec(new Vec3(4.5, floor + 6.5, 3.5)), pilot);
+        plane.eject(pilot, testForward(helper).scale(0.5));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plane.isRemoved(), "flown into the wall, it should blow up");
+            helper.assertTrue(plane.getEjectTicks() < ShindenEntity.EJECT_GLIDE_TICKS,
+                    "there and then, not after its 3 s: went off after " + plane.getEjectTicks() + " ticks");
+            remove(plane);
+            release.run();
+        });
+    }
+
+    /** ...or anyone in its way. */
+    @GameTest(template = FLOOR, batch = "gmo_eject_contact", timeoutTicks = 100)
+    public static void anEjectedShindenBlowsUpOnAnyoneInItsWay(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, 0, 0, 8, 40, 9);
+        Player pilot = helper.makeMockPlayer();
+        ShindenEntity plane = planeAt(helper, helper.absoluteVec(new Vec3(4.5, floor + 6.5, 3.5)), pilot);
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 6, 16.5));
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        Vec3 along = testForward(helper);
+        Vec3 start = plane.position();
+        plane.eject(pilot, along.scale(0.5));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plane.isRemoved(), "flown into the pig, it should blow up");
+            double flown = plane.position().subtract(start).dot(along);
+            helper.assertTrue(plane.getEjectTicks() < ShindenEntity.EJECT_GLIDE_TICKS && flown < 13.0,
+                    "on the pig, not further on: went off after " + plane.getEjectTicks() + " ticks, " + flown + " blocks on");
+            remove(plane, pig);
+            release.run();
+        });
+    }
+
+    /** Getting out in flight (the dismount key) is ejecting; getting out of a plane rolling along the ground isn't. */
+    @GameTest(template = FLOOR, batch = "gmo_eject_dismount", timeoutTicks = 200)
+    public static void gettingOutInFlightEjects(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, 0, 0, 14, 40, 9);
+        Player pilot = helper.makeMockPlayer();
+        Player driver = helper.makeMockPlayer();
+        ShindenEntity plane = planeAt(helper, helper.absoluteVec(new Vec3(3.5, floor + 6.5, 3.5)), pilot);
+        ShindenEntity rolling = planeAt(helper, helper.absoluteVec(new Vec3(10.5, floor + 2.5, 3.5)), driver);
+        Vec3 along = testForward(helper);
+        // (their pilots' clients fly them: the server only sees them move, 0.8 blocks a tick)
+        int[] moves = {0};
+        helper.onEachTick(() -> {
+            if (moves[0]++ < 5) {
+                plane.setPos(plane.position().add(along.scale(0.8)));
+                rolling.setPos(rolling.position().add(along.scale(0.8)));
+            }
+        });
+        helper.runAtTickTime(6, () -> {
+            pilot.stopRiding();
+            driver.stopRiding();
+            helper.assertTrue(plane.isEjected() && pilot.hasEffect(MobEffects.SLOW_FALLING), "getting out in flight should eject");
+            helper.assertFalse(rolling.isEjected() || driver.hasEffect(MobEffects.SLOW_FALLING),
+                    "getting out of a plane on the ground is just getting out");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plane.isRemoved(), "the plane flying on alone should end up blowing up");
+            remove(plane, rolling);
+            release.run();
+        });
+    }
+
+    /**
+     * Breathing in before his beam, Godzilla is brought down by a Shinden its pilot has ejected from, flying on into him
+     * (it goes off as it gets close, as any piloted one does).
+     */
+    @GameTest(template = FLOOR, batch = "gmo_eject_inhale", timeoutTicks = 100)
+    public static void anEjectedShindenFlownIntoHimWhileHeBreathesInBringsHimDown(GameTestHelper helper) {
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.startInhaling();
+        Vec3 forward = Vec3.directionFromRotation(0.0F, godzilla.yBodyRot);
+        Vec3 side = new Vec3(-forward.z, 0.0, forward.x);
+        Vec3 from = godzilla.position().add(side.scale(godzilla.getBbWidth() / 2.0 + 24.0)).add(0.0, 20.0, 0.0);
+        Vec3 to = godzilla.position().add(side.scale(godzilla.getBbWidth() / 2.0)).add(0.0, 20.0, 0.0);
+        // (the test's pocket is deep in the rock: clear air from the plane to him, as in the open)
+        for (double t = 0.0; t <= 1.0; t += 0.02) {
+            BlockPos at = BlockPos.containing(from.add(to.subtract(from).scale(t)));
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-4, -3, -4), at.offset(4, 3, 4))) {
+                helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        Player pilot = helper.makeMockPlayer();
+        ShindenEntity plane = planeAt(helper, from, pilot);
+        plane.eject(pilot, side.scale(-0.8));
+        helper.assertTrue(plane.pilot() == pilot, "it should still count as the pilot's plane");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(plane.isRemoved(), "the plane should blow up on him");
+            helper.assertTrue(godzilla.getPhase() == GodzillaEntity.Phase.COLLAPSING, "breathing in, he should collapse, was "
+                    + godzilla.getPhase() + " / " + godzilla.getHealth());
+            remove(godzilla);
+        });
+    }
+
+    /**
+     * His in-breath (when one Shinden hit brings him down) starts when his mouth opens to breathe in, after all his plates
+     * have lit up, in the charge animation (Minus One's and Minus Zero's), and lasts until the beam.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_inhale_window", timeoutTicks = 20)
+    public static void hisInBreathStartsAsHisMouthOpens(GameTestHelper helper) {
+        double start = (GodzillaEntity.INHALE_START_TICK - GodzillaEntity.ANIM_TRANSITION) / 20.0;
+        for (String model : new String[] {"godzilla", "godzilla_minus_zero"}) {
+            com.google.gson.JsonObject charge = resourceJson("/assets/godzillaminusone/animations/entity/" + model + ".animation.json")
+                    .getAsJsonObject("animations").getAsJsonObject("animation.gojira.charge");
+            double lastPlate = -1.0;
+            double inhale = -1.0;
+            for (Map.Entry<String, com.google.gson.JsonElement> e : charge.getAsJsonObject("sound_effects").entrySet()) {
+                double t = Double.parseDouble(e.getKey());
+                String sound = e.getValue().getAsJsonObject().get("effect").getAsString();
+                if (sound.equals("godzilla.charge") && t > lastPlate) {
+                    lastPlate = t; // (each of his plates lights up with one)
+                } else if (sound.equals("godzilla.inhale")) {
+                    inhale = t;
+                }
+            }
+            // his jaw (bone "Jew"): when it starts to open, after his plates are lit
+            List<double[]> jaw = new ArrayList<>();
+            for (Map.Entry<String, com.google.gson.JsonElement> e : charge.getAsJsonObject("bones").getAsJsonObject("Jew")
+                    .getAsJsonObject("rotation").entrySet()) {
+                com.google.gson.JsonElement v = e.getValue();
+                if (v.isJsonObject()) {
+                    v = v.getAsJsonObject().has("post") ? v.getAsJsonObject().get("post") : v.getAsJsonObject().get("vector");
+                }
+                jaw.add(new double[] {Double.parseDouble(e.getKey()), v.getAsJsonArray().get(0).getAsDouble()});
+            }
+            jaw.sort((a, b) -> Double.compare(a[0], b[0]));
+            double opens = -1.0;
+            for (int i = 0; i + 1 < jaw.size(); i++) {
+                if (jaw.get(i)[0] > lastPlate && Math.abs(jaw.get(i)[1]) < 0.01 && jaw.get(i + 1)[1] > 1.0) {
+                    opens = jaw.get(i)[0];
+                    break;
+                }
+            }
+            helper.assertTrue(lastPlate > 0.0 && start > lastPlate, model + ": after his last plate lights up (" + lastPlate + " s), from " + start + " s");
+            helper.assertTrue(opens > 0.0 && start >= opens && start <= opens + 0.1,
+                    model + ": as his jaw starts to open (" + opens + " s), from " + start + " s");
+            helper.assertTrue(start < inhale, model + ": before the in-breath's sound (" + inhale + " s), from " + start + " s");
+        }
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setChargeTicks(GodzillaEntity.INHALE_START_TICK - 1);
+        helper.assertFalse(godzilla.isInhaling(), "not yet, his mouth still shut");
+        godzilla.setChargeTicks(GodzillaEntity.INHALE_START_TICK);
+        helper.assertTrue(godzilla.isInhaling(), "from when his mouth opens");
+        godzilla.setChargeTicks(GodzillaEntity.BEAM_START_TICK - 1);
+        helper.assertTrue(godzilla.isInhaling(), "until the beam");
+        godzilla.setChargeTicks(GodzillaEntity.BEAM_START_TICK);
+        helper.assertFalse(godzilla.isInhaling(), "not once the beam is out");
+        remove(godzilla);
+        helper.succeed();
+    }
+
+    /**
+     * Flat out, the Shinsei Maru is as fast as Godzilla Minus One really swims after something: measured on him, swimming
+     * down a long channel of deep water after a zombie, against her top speed.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_swim_speed", timeoutTicks = 300)
+    public static void theShinseiMaruIsAsFastAsGodzillaSwims(GameTestHelper helper) {
+        int depth = 20;
+        int end = 51;
+        int floor = floorY(helper);
+        List<Runnable> release = new ArrayList<>();
+        for (int x = -3; x <= 11; x += 8) {
+            for (int z = -3; z <= 80; z += 8) {
+                BlockPos abs = helper.absolutePos(new BlockPos(x, floor, z));
+                if (helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, true)) {
+                    release.add(() -> helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, false));
+                }
+            }
+        }
+        fillChannel(helper, floor, depth, end, false);
+        release.add(room(helper, floor + depth, 3, 72, 5, 74, 3));
+        Zombie quarry = helper.spawn(EntityType.ZOMBIE, new Vec3(4.5, floor + depth + 1, 73.5));
+        quarry.setNoAi(true);
+        quarry.setSilent(true);
+        quarry.setInvulnerable(true);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, floor + depth + 1 - 0.11 - GodzillaEntity.SWIM_SINK, 4.5));
+        Vec3 to = quarry.position();
+        float yaw = (float) (Mth.atan2(-(to.x - at.x), to.z - at.z) * Mth.RAD_TO_DEG);
+        godzilla.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        godzilla.setYBodyRot(yaw);
+        godzilla.setYHeadRot(yaw);
+        godzilla.setTarget(quarry);
+        long[] swimming = {-1L};
+        long[] since = {-1L};
+        Vec3[] from = {null};
+        helper.succeedWhen(() -> {
+            long now = helper.getTick();
+            if (swimming[0] < 0 && godzilla.isSwimmingAtSurface()) {
+                swimming[0] = now;
+            }
+            helper.assertTrue(swimming[0] >= 0, "waiting for him to swim");
+            helper.assertTrue(godzilla.getTarget() == quarry, "he should be after the zombie, not " + godzilla.getTarget());
+            if (from[0] == null && now >= swimming[0] + 70) {
+                from[0] = godzilla.position(); // (up to speed by now)
+                since[0] = now;
+            }
+            helper.assertTrue(from[0] != null && now >= since[0] + 10, "measuring");
+            Vec3 d = godzilla.position().subtract(from[0]);
+            double speed = Math.sqrt(d.x * d.x + d.z * d.z) / (now - since[0]);
+            helper.assertTrue(Math.abs(speed - ShinseiMaruEntity.MAX_SPEED) < 0.003,
+                    "he swims " + speed + " blocks a tick, she makes " + ShinseiMaruEntity.MAX_SPEED);
+            remove(godzilla, quarry);
+            fillChannel(helper, floor, depth, end, true);
+            release.forEach(Runnable::run);
+        });
     }
 }

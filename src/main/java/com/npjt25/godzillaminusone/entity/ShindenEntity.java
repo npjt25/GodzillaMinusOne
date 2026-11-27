@@ -6,6 +6,7 @@ import com.npjt25.godzillaminusone.network.ShindenCrashPacket;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModItems;
 import com.npjt25.godzillaminusone.registry.ModSounds;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -56,6 +57,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * hits from a player knock it back into its item. If it is crashed into something at (near) full speed,
  * blown up, or flown within {@link Config#SHINDEN_KAMIKAZE_DISTANCE} blocks of Godzilla, it goes off like a
  * naval mine and the pilot bails out.
+ * <p>
+ * The pilot can eject (the dismount key, Shift, in flight): thrown clear with a "parachute" (Slow Falling), while the
+ * plane flies on by itself the way it was going for {@link #EJECT_GLIDE_TICKS} (3 s), blowing up on anything it
+ * touches meanwhile (the ground, a building, water, anyone); then it noses over into a dive and blows up where it
+ * comes down. Either way it's a crash: a naval mine's blast and a crash's explosion.
  */
 public class ShindenEntity extends Mob implements GeoEntity {
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.kplane.fly");
@@ -68,14 +74,36 @@ public class ShindenEntity extends Mob implements GeoEntity {
     /** A crash goes off like three blocks of TNT (TNT is 4). */
     public static final float CRASH_EXPLOSION_POWER = 12.0F;
 
+    /** After its pilot ejects, it flies on the way it was going for 3 s... */
+    public static final int EJECT_GLIDE_TICKS = 60;
+    /** ...then its nose drops this far a tick (degrees) into a dive this steep, gathering speed... */
+    private static final float DIVE_PITCH_RATE = 3.0F;
+    private static final float DIVE_ANGLE = 75.0F;
+    private static final double DIVE_ACCELERATION = 0.04;
+    private static final double DIVE_TOP_SPEED = 2.2;
+    /** ...and if it somehow hasn't come down after this long, it blows up in the air. */
+    public static final int EJECT_MAX_TICKS = EJECT_GLIDE_TICKS + 400;
+    /** For this long after ejecting, the pilot is still clearing it (the plane doesn't go off on them). */
+    private static final int EJECT_CLEAR_TICKS = 10;
+
     private static final EntityDataAccessor<Integer> DATA_HURT_TIME = SynchedEntityData.defineId(ShindenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HURT_DIR = SynchedEntityData.defineId(ShindenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_DAMAGE = SynchedEntityData.defineId(ShindenEntity.class, EntityDataSerializers.FLOAT);
+    /** Flying on by itself, its pilot having ejected (for the client: it pitches along its flight path, its engine runs). */
+    private static final EntityDataAccessor<Boolean> DATA_EJECTED = SynchedEntityData.defineId(ShindenEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private double flightSpeed;
     private boolean exploded;
     private boolean crashed;
+    /** Knocked back into its item: the pilot just gets out (no ejecting). */
+    private boolean dismantled;
+    /** Server side, after the pilot ejects: ticks since (-1: not ejected), and how it's flying (blocks a tick). */
+    private int ejectTicks = -1;
+    private Vec3 ejectMotion = Vec3.ZERO;
+    /** Who ejected (while they're about), for {@link #pilot()}. */
+    @Nullable
+    private Player ejectedPilot;
     /** Client side, while the pilot holds Free Look: the heading it keeps (client.ShindenControls). */
     private boolean freeLook;
     private float steerYaw;
@@ -84,6 +112,12 @@ public class ShindenEntity extends Mob implements GeoEntity {
     private Vec3 flightMotion = Vec3.ZERO;
     @Nullable
     private Vec3 lastServerPos;
+    /**
+     * Server side: its last movement that wasn't nothing, and when (a tick the pilot's client sent no move from, say a
+     * lag spike, leaves flightMotion zero).
+     */
+    private Vec3 cruise = Vec3.ZERO;
+    private int cruiseTick = -100;
     /** Ticks between rounds while the trigger is held: five a second. */
     private static final int GUN_COOLDOWN = 4;
     private int lastShotTick = -GUN_COOLDOWN;
@@ -110,6 +144,7 @@ public class ShindenEntity extends Mob implements GeoEntity {
         this.entityData.define(DATA_HURT_TIME, 0);
         this.entityData.define(DATA_HURT_DIR, 1);
         this.entityData.define(DATA_DAMAGE, 0.0F);
+        this.entityData.define(DATA_EJECTED, false);
     }
 
     public int getWobbleTime() {
@@ -132,7 +167,7 @@ public class ShindenEntity extends Mob implements GeoEntity {
             this.bankO = this.bank;
             float turn = Mth.wrapDegrees(getYRot() - this.bankYaw);
             this.bankYaw = getYRot();
-            float wanted = isVehicle() ? Mth.clamp(turn * 3.5F, -40.0F, 40.0F) : 0.0F;
+            float wanted = isVehicle() && !isEjected() ? Mth.clamp(turn * 3.5F, -40.0F, 40.0F) : 0.0F;
             this.bank += (wanted - this.bank) * 0.2F;
             // Nose up when climbing, down when diving: along the way it's actually moving.
             this.pitchO = this.pitch;
@@ -141,8 +176,9 @@ public class ShindenEntity extends Mob implements GeoEntity {
             double dz = getZ() - this.zo;
             double horizontal = Math.sqrt(dx * dx + dz * dz);
             float wantedPitch = 0.0F;
-            if (isVehicle() && !onGround() && horizontal + Math.abs(dy) > 0.1) {
-                wantedPitch = Mth.clamp((float) (Mth.atan2(dy, horizontal) * Mth.RAD_TO_DEG), -60.0F, 60.0F);
+            if ((isVehicle() || isEjected()) && !onGround() && horizontal + Math.abs(dy) > 0.1) {
+                float limit = isEjected() ? DIVE_ANGLE : 60.0F;
+                wantedPitch = Mth.clamp((float) (Mth.atan2(dy, horizontal) * Mth.RAD_TO_DEG), -limit, limit);
             }
             this.pitch += (wantedPitch - this.pitch) * 0.2F;
             tickEngine(horizontal);
@@ -151,6 +187,10 @@ public class ShindenEntity extends Mob implements GeoEntity {
         Vec3 here = position();
         this.flightMotion = this.lastServerPos != null ? here.subtract(this.lastServerPos) : Vec3.ZERO;
         this.lastServerPos = here;
+        if (this.flightMotion.lengthSqr() > 1.0E-6) {
+            this.cruise = this.flightMotion;
+            this.cruiseTick = this.tickCount;
+        }
         // like a boat, knocks wear off again
         if (getWobbleTime() > 0) {
             this.entityData.set(DATA_HURT_TIME, getWobbleTime() - 1);
@@ -181,7 +221,7 @@ public class ShindenEntity extends Mob implements GeoEntity {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || isVehicle()) {
+        if (player.isSecondaryUseActive() || isVehicle() || isEjected()) {
             return InteractionResult.PASS;
         }
         if (!level().isClientSide) {
@@ -194,6 +234,28 @@ public class ShindenEntity extends Mob implements GeoEntity {
     @Override
     public LivingEntity getControllingPassenger() {
         return getFirstPassenger() instanceof Player player ? player : null;
+    }
+
+    /**
+     * Who's flying it: the player at the controls or, while it flies on by itself after they ejected, them (Godzilla
+     * goes down to it as if they were still aboard). Null for a plane nobody is flying.
+     */
+    @Nullable
+    public Player pilot() {
+        if (getControllingPassenger() instanceof Player player) {
+            return player;
+        }
+        return isEjected() && this.ejectedPilot != null && !this.ejectedPilot.isRemoved() ? this.ejectedPilot : null;
+    }
+
+    /** Whether it's flying on by itself, its pilot having ejected (both sides). */
+    public boolean isEjected() {
+        return this.entityData.get(DATA_EJECTED);
+    }
+
+    /** Server side: ticks since its pilot ejected (-1 if they haven't). */
+    public int getEjectTicks() {
+        return this.ejectTicks;
     }
 
     @Override
@@ -247,6 +309,10 @@ public class ShindenEntity extends Mob implements GeoEntity {
 
     @Override
     public void travel(Vec3 input) {
+        if (this.ejectTicks >= 0 && !level().isClientSide) {
+            flyOnAlone();
+            return;
+        }
         if (!(getControllingPassenger() instanceof Player)) {
             this.flightSpeed = 0.0;
             super.travel(Vec3.ZERO); // unmanned: falls and rolls to a stop
@@ -294,6 +360,97 @@ public class ShindenEntity extends Mob implements GeoEntity {
         calculateEntityAnimation(false);
     }
 
+    /**
+     * Server side, its pilot having ejected: for {@link #EJECT_GLIDE_TICKS} it flies straight on as it was going; then
+     * its nose drops into a dive. Anything it touches (blocks, water, anyone but its pilot getting clear) sets it off.
+     */
+    private void flyOnAlone() {
+        this.ejectTicks++;
+        Vec3 v = this.ejectMotion;
+        if (this.ejectTicks > EJECT_GLIDE_TICKS) {
+            double horizontal = Math.sqrt(v.x * v.x + v.z * v.z);
+            float noseDown = (float) (Mth.atan2(-v.y, horizontal) * Mth.RAD_TO_DEG);
+            float yaw = horizontal > 1.0E-4 ? (float) (Mth.atan2(-v.x, v.z) * Mth.RAD_TO_DEG) : getYRot();
+            noseDown = Math.max(noseDown, Math.min(DIVE_ANGLE, noseDown + DIVE_PITCH_RATE));
+            v = Vec3.directionFromRotation(noseDown, yaw).scale(Math.min(DIVE_TOP_SPEED, v.length() + DIVE_ACCELERATION));
+            this.ejectMotion = v;
+        }
+        double horizontal = Math.sqrt(v.x * v.x + v.z * v.z);
+        if (v.lengthSqr() > 1.0E-6) {
+            float yaw = horizontal > 1.0E-4 ? (float) (Mth.atan2(-v.x, v.z) * Mth.RAD_TO_DEG) : getYRot();
+            setRot(yaw, (float) (Mth.atan2(-v.y, horizontal) * Mth.RAD_TO_DEG));
+            this.yRotO = this.yBodyRot = this.yHeadRot = getYRot();
+        }
+        setDeltaMovement(v);
+        boolean touched = touchesSomeone(v);
+        move(MoverType.SELF, v);
+        resetFallDistance();
+        calculateEntityAnimation(false);
+        if (touched || this.horizontalCollision || this.verticalCollision || isInWater() || isInLava()
+                || this.ejectTicks >= EJECT_MAX_TICKS) {
+            explode(true);
+        } else if (getY() < level().getMinBuildHeight() - 32) {
+            discard();
+        }
+    }
+
+    /** Whether, flying on alone at {@code motion}, it runs into anyone or anything (but its pilot just getting clear). */
+    private boolean touchesSomeone(Vec3 motion) {
+        return !level().getEntities(this, getBoundingBox().expandTowards(motion).inflate(0.25), e -> e.isAlive() && !e.isSpectator()
+                && (e instanceof LivingEntity || e.isPickable())
+                && !(e == this.ejectedPilot && this.ejectTicks <= EJECT_CLEAR_TICKS)).isEmpty();
+    }
+
+    /**
+     * Its pilot ejects (server side): thrown clear, up and away, with Slow Falling for a "parachute", while the plane flies
+     * on by itself at {@code motion} (blocks a tick), as it was going (see {@link #flyOnAlone}).
+     */
+    public void eject(@Nullable Player pilot, Vec3 motion) {
+        if (level().isClientSide || this.exploded || this.ejectTicks >= 0 || !isAlive()) {
+            return;
+        }
+        if (pilot != null && pilot.getVehicle() == this) {
+            this.dismantled = true; // (getting them out of the seat isn't another ejection)
+            pilot.stopRiding();
+            this.dismantled = false;
+        }
+        this.ejectTicks = 0;
+        this.ejectMotion = motion;
+        this.ejectedPilot = pilot;
+        this.flightSpeed = 0.0;
+        this.entityData.set(DATA_EJECTED, true);
+        setDeltaMovement(motion);
+        if (pilot != null) {
+            bailOut(pilot, motion);
+        }
+        playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 3.0F, 0.6F);
+    }
+
+    /** {@code pilot} is thrown up and clear of a plane flying at {@code motion}, with a "parachute" (Slow Falling). */
+    private static void bailOut(LivingEntity pilot, Vec3 motion) {
+        pilot.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 600));
+        pilot.setDeltaMovement(motion.scale(0.3).add(0.0, 1.4, 0.0));
+        pilot.hurtMarked = true;
+    }
+
+    /**
+     * Whether, with {@code pilot} getting out now (server side), they're ejecting: in flight (nothing solid just below
+     * it), at flying speed. Otherwise (parked, rolling along, landed) they just climb out.
+     */
+    private boolean ejecting(Player pilot) {
+        return pilot.isAlive() && !pilot.isRemoved() && !isRemoved() && isAlive() && !this.exploded && !this.dismantled
+                && this.ejectTicks < 0 && cruising().length() >= STALL_SPEED
+                && level().noCollision(this, getBoundingBox().move(0.0, -EJECT_MIN_HEIGHT, 0.0));
+    }
+
+    /** Server side: how it's been flying lately (blocks a tick). */
+    private Vec3 cruising() {
+        return this.tickCount - this.cruiseTick <= 5 ? this.cruise : this.flightMotion;
+    }
+
+    /** To eject, it has to be at least this high off the ground (blocks). */
+    private static final double EJECT_MIN_HEIGHT = 1.0;
+
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
         if (!hasPassenger(passenger)) {
@@ -316,6 +473,9 @@ public class ShindenEntity extends Mob implements GeoEntity {
         super.removePassenger(passenger);
         if (!level().isClientSide && passenger instanceof Player player) {
             removeTorrid(player); // (older versions handed the pilot the Torrid as an item)
+            if (ejecting(player)) {
+                eject(player, cruising());
+            }
         }
     }
 
@@ -376,24 +536,27 @@ public class ShindenEntity extends Mob implements GeoEntity {
             return;
         }
         this.exploded = true;
-        Entity pilot = getFirstPassenger();
+        Player flying = pilot();
+        Entity aboard = getFirstPassenger();
+        Entity pilot = aboard != null ? aboard : flying;
         ejectPassengers();
-        if (pilot instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 600));
-            living.setDeltaMovement(getDeltaMovement().scale(0.3).add(0.0, 1.4, 0.0));
-            living.hurtMarked = true;
+        if (aboard instanceof LivingEntity living) {
+            bailOut(living, getDeltaMovement());
         }
         Vec3 at = position().add(0.0, 1.5, 0.0);
         Blasts.navalMine(level, at, this, pilot);
         if (impact) {
             Blasts.impact(level, at, CRASH_EXPLOSION_POWER, this, pilot);
         }
+        if (flying != null) {
+            GodzillaEntity.shindenBlownUp(level, this, flying); // (breathing in, it brings him down)
+        }
         discard();
     }
 
     /** Called (on the server) when the pilot flies it into something at (near) full speed: a huge explosion. */
     public void crash(Player pilot) {
-        if (getControllingPassenger() == pilot && isAlive()) {
+        if (pilot() == pilot && isAlive()) {
             explode(true);
         }
     }
@@ -417,6 +580,10 @@ public class ShindenEntity extends Mob implements GeoEntity {
         if (level().isClientSide || isRemoved()) {
             return true;
         }
+        if (isEjected()) {
+            explode(true); // flying on alone, anything that hits it sets it off
+            return true;
+        }
         this.entityData.set(DATA_HURT_DIR, -getWobbleSide());
         this.entityData.set(DATA_HURT_TIME, 10);
         this.entityData.set(DATA_DAMAGE, getWobbleDamage() + amount * 10.0F);
@@ -426,6 +593,7 @@ public class ShindenEntity extends Mob implements GeoEntity {
         boolean creative = source.getEntity() instanceof Player player && player.getAbilities().instabuild;
         if (creative || getWobbleDamage() > 40.0F) {
             if (source.getEntity() instanceof Player) {
+                this.dismantled = true;
                 ejectPassengers();
                 if (!creative && level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                     spawnAtLocation(ModItems.SHINDEN_SPAWN_EGG.get());
@@ -436,6 +604,34 @@ public class ShindenEntity extends Mob implements GeoEntity {
             }
         }
         return true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (this.ejectTicks >= 0) {
+            tag.putInt("EjectTicks", this.ejectTicks);
+            tag.putDouble("EjectMotionX", this.ejectMotion.x);
+            tag.putDouble("EjectMotionY", this.ejectMotion.y);
+            tag.putDouble("EjectMotionZ", this.ejectMotion.z);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("EjectTicks")) {
+            // (saved flying on alone: it carries on, its pilot long gone)
+            this.ejectTicks = tag.getInt("EjectTicks");
+            this.ejectMotion = new Vec3(tag.getDouble("EjectMotionX"), tag.getDouble("EjectMotionY"), tag.getDouble("EjectMotionZ"));
+            this.entityData.set(DATA_EJECTED, true);
+        }
+    }
+
+    /** (it's a plane: no potions, and no Radiation from flying near Godzilla, to hurt it) */
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return false;
     }
 
     @Override
@@ -513,7 +709,7 @@ public class ShindenEntity extends Mob implements GeoEntity {
      */
     private void tickEngine(double horizontal) {
         boolean grounded = !level().noCollision(this, getBoundingBox().move(0.0, -ENGINE_GROUND_GAP, 0.0));
-        boolean wanted = isVehicle() && (!grounded || horizontal > ENGINE_GROUND_SPEED);
+        boolean wanted = (isVehicle() || isEjected()) && (!grounded || horizontal > ENGINE_GROUND_SPEED);
         this.engineChange = wanted == this.engineRunning ? 0 : this.engineChange + 1;
         if (this.engineChange >= (wanted ? 3 : 10)) {
             this.engineRunning = wanted;

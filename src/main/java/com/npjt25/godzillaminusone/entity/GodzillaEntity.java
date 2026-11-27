@@ -119,8 +119,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final int RISE_TICKS = 120;          // gojira_spawn2 timer: 6 s
     private static final int COLLAPSE_TICKS = 100;      // gojira_dead timer: 5 s
     private static final int ANGER_DELAY = 40;          // angry timeline: charge starts at 2.0 s
-    public static final int BEAM_START_TICK = 304;     // charge animation: the beam appears at 14.96 s (after the 4 s in-breath)
-    public static final int INHALE_TICKS = 80;          // ...the in-breath: his last 4 s before it
+    public static final int BEAM_START_TICK = 304;     // charge animation: the beam appears at 14.96 s (after the in-breath)
+    /**
+     * ...the in-breath: from 9.95 s into the charge animation (a tick is 1/20 s, and the animation starts ANIM_TRANSITION
+     * ticks in), once all his plates have lit up (the last at 8.29 s), as his jaw drops (from 9.92 s) and his head goes
+     * back to breathe in, until the beam.
+     */
+    public static final int INHALE_START_TICK = 204;
+    public static final int INHALE_TICKS = BEAM_START_TICK - INHALE_START_TICK;
     public static final int CHARGE_BLAST_TICK = 344;   // ...and 2 s later its impact goes up in a nuclear blast
     public static final int BEAM_END_TICK = 388;       // charge animation: the beam is gone at 19.17 s
     /**
@@ -164,8 +170,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public static final double SWIM_SINK = 4.3;
     /** Swimming speed relative to walking: fast enough to run down a boat. */
     private static final double SWIM_SPEED = 1.17;
-    /** How fast he swims going after something (blocks a tick): his movement speed, 0.36, times SWIM_SPEED. */
-    public static final double SWIM_TOP_SPEED = 0.36 * SWIM_SPEED;
+    /**
+     * How fast he really swims going after something (blocks a tick): his movement speed, 0.36, which his move control
+     * hands on as his forward input, damped as every mob's is before it moves (LivingEntity.aiStep: x0.98), times
+     * SWIM_SPEED (travel).
+     */
+    public static final double SWIM_TOP_SPEED = 0.36 * 0.98 * SWIM_SPEED;
     private static final EntityDimensions SWIM_SIZE = EntityDimensions.scalable(10.0F, 10.0F);
     /** How far ahead of him the swimming bite lands (the jaw in animation.gojira.swim_bite). */
     public static final double SWIM_BITE_REACH = 26.4;
@@ -439,12 +449,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Server side: he's taking his deep breath in, the last 4 s of the charge before the beam. Then a piloted Shinden
-     * brings him down in one hit (shindenInhaleKnockout): see {@link #shindenStrike}, {@link #torridBurst} and the
-     * kamikaze in radiationAura.
+     * Server side: he's taking his deep breath in, his plates all lit and his mouth open, the last 5 s of the charge
+     * before the beam ({@link #INHALE_START_TICK}). Then a piloted Shinden (or one its pilot has just bailed out of)
+     * brings him down in one hit (shindenInhaleKnockout): see {@link #shindenStrike}, {@link #torridBurst},
+     * {@link #shindenBlownUp} and {@link #kamikaze}.
      */
     public boolean isInhaling() {
-        return this.chargeTicks >= BEAM_START_TICK - INHALE_TICKS && this.chargeTicks < BEAM_START_TICK;
+        return this.chargeTicks >= INHALE_START_TICK && this.chargeTicks < BEAM_START_TICK;
     }
 
     private boolean inhaleKnockout() {
@@ -521,7 +532,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** For the game tests: he starts his charge's in-breath now (as if he'd been charging at someone). */
     public void startInhaling() {
-        this.chargeTicks = BEAM_START_TICK - INHALE_TICKS;
+        setChargeTicks(INHALE_START_TICK);
+    }
+
+    /** For the game tests: {@code ticks} into his charge, as if he'd been charging at someone. */
+    public void setChargeTicks(int ticks) {
+        this.chargeTicks = ticks;
         setChargeState(CHARGE_GLOWING);
     }
 
@@ -733,6 +749,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         if (this.tickCount % AURA_INTERVAL == 0) {
             radiationAura(level);
+        } else if (inhaleKnockout()) {
+            kamikaze(level); // (breathing in, every tick: a plane flown in fast is caught before it's through him)
         }
         if (isTailGlowing() && this.pendingAttack != Attack.TAIL_STRIKE && this.pendingAttack != Attack.TAIL_STRIKE_SNAP) {
             this.entityData.set(DATA_TAIL_GLOW, false); // (a tail strike cut short)
@@ -994,22 +1012,50 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         }
 
+        kamikaze(level);
+    }
+
+    /**
+     * Planes flown within shindenKamikazeDistance of him blow up (and breathing in, one with a pilot, or just bailed out
+     * of, brings him down as it does: {@link #shindenBlownUp}).
+     */
+    private void kamikaze(ServerLevel level) {
         int kamikaze = Config.SHINDEN_KAMIKAZE_DISTANCE.get();
         if (kamikaze > 0) {
             for (ShindenEntity shinden : level.getEntitiesOfClass(ShindenEntity.class, getBoundingBox().inflate(kamikaze))) {
                 if ((getBurnTicks() > 0 || inhaleKnockout()) && headingForFace(shinden)) {
                     continue; // burnt, or breathing in: let it through to his face (checked every tick: tickFaceStrikes)
                 }
-                boolean finishes = inhaleKnockout() && shinden.getControllingPassenger() instanceof Player;
-                Entity pilot = shinden.getControllingPassenger();
                 shinden.explode();
-                if (finishes && isActive()) {
-                    // breathing in, a Shinden blown up on him is the one hit that brings him down
-                    knockOut(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, shinden, pilot));
-                }
             }
         }
     }
+
+    /**
+     * A Shinden flown by {@code pilot} (or that {@code pilot} has just bailed out of) has blown up: any Godzilla breathing
+     * in before his beam ({@link #isInhaling}, shindenInhaleKnockout) that it went off on (as close as
+     * shindenKamikazeDistance, or touching him) is brought down by it, all his health gone at once.
+     */
+    public static void shindenBlownUp(ServerLevel level, ShindenEntity plane, Player pilot) {
+        double reach = Math.max(Config.SHINDEN_KAMIKAZE_DISTANCE.get(), PLANE_TOUCHING);
+        AABB box = plane.getBoundingBox();
+        for (GodzillaEntity godzilla : level.getEntitiesOfClass(GodzillaEntity.class, box.inflate(reach + 128.0))) {
+            if (!godzilla.isActive() || !godzilla.inhaleKnockout()) {
+                continue;
+            }
+            Vec3 face = godzilla.facePosition();
+            Vec3 nearest = new Vec3(Mth.clamp(face.x, box.minX, box.maxX), Mth.clamp(face.y, box.minY, box.maxY),
+                    Mth.clamp(face.z, box.minZ, box.maxZ));
+            boolean onHim = godzilla.getBoundingBox().inflate(reach).intersects(box)
+                    || nearest.distanceTo(face) <= godzilla.faceRadius() + reach;
+            if (onHim) {
+                godzilla.knockOut(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, plane, pilot));
+            }
+        }
+    }
+
+    /** (with shindenKamikazeDistance 0: a plane going off this close to him has gone off on him) */
+    private static final double PLANE_TOUCHING = 4.0;
 
     /**
      * One of his feet comes down (animation.gojira.walking's footfalls, add-on big_steps timeline): the ground
@@ -1381,11 +1427,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return FACE_RADIUS * bodyScale();
     }
 
-    /** Every tick: a piloted Shinden flying into his face (only the face) crashes there. */
+    /** Every tick: a piloted Shinden (or one its pilot has just bailed out of) flying into his face (only the face) crashes there. */
     private void tickFaceStrikes(ServerLevel level) {
         Vec3 face = locator(FACE.x, FACE.y, FACE.z);
         for (ShindenEntity plane : level.getEntitiesOfClass(ShindenEntity.class, new AABB(face, face).inflate(faceRadius() + 4.0),
-                p -> p.isAlive() && p.getControllingPassenger() instanceof Player)) {
+                p -> p.isAlive() && p.pilot() != null)) {
             shindenStrike(plane, plane.getFlightMotion());
         }
     }
@@ -1395,19 +1441,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * speed, head on (from in front of his head, towards it), it crashes there: like any crash it goes off as a naval
      * mine, but if his mouth is still burnt raw from his atomic breath ({@link #getBurnTicks()} > 0) it finishes him:
      * all his health gone, and he collapses as when mines bring him down (an exception to "only naval mines hurt him").
-     * So does it while he takes his deep breath in before the beam ({@link #isInhaling}, shindenInhaleKnockout). A hit
-     * anywhere else (chest, tail, legs...), or on a face that isn't burnt, is no such thing (though breathing in, a
-     * Shinden blown up anywhere near him also brings him down: radiationAura). Returns whether it hit his face.
+     * So does it while he takes his deep breath in before the beam ({@link #isInhaling}, shindenInhaleKnockout), and then
+     * at any speed. A hit anywhere else (chest, tail, legs...), or on a face that isn't burnt, is no such thing (though
+     * breathing in, a Shinden blown up anywhere on or near him also brings him down: {@link #shindenBlownUp}). The
+     * plane's pilot may have just bailed out of it ({@link ShindenEntity#pilot}). Returns whether it hit his face.
      */
     public boolean shindenStrike(ShindenEntity plane, Vec3 motion) {
-        if (!(level() instanceof ServerLevel level) || !isActive() || !(plane.getControllingPassenger() instanceof Player pilot)) {
+        Player pilot = plane.pilot();
+        if (!(level() instanceof ServerLevel level) || !isActive() || pilot == null) {
             return false;
         }
         Vec3 face = locator(FACE.x, FACE.y, FACE.z);
         AABB box = plane.getBoundingBox();
         Vec3 nearest = new Vec3(Mth.clamp(face.x, box.minX, box.maxX), Mth.clamp(face.y, box.minY, box.maxY),
                 Mth.clamp(face.z, box.minZ, box.maxZ));
-        if (nearest.distanceToSqr(face) > faceRadius() * faceRadius() || motion.length() < ShindenEntity.crashSpeed()) {
+        double speed = inhaleKnockout() ? 0.05 : ShindenEntity.crashSpeed();
+        if (nearest.distanceToSqr(face) > faceRadius() * faceRadius() || motion.length() < speed) {
             return false;
         }
         Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
@@ -1459,9 +1508,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         die(source);
     }
 
-    /** A piloted Shinden in front of his face, closing on it on a course that hits it. */
+    /** A piloted Shinden (or one just bailed out of) in front of his face, closing on it on a course that hits it. */
     private boolean headingForFace(ShindenEntity plane) {
-        if (!(plane.getControllingPassenger() instanceof Player)) {
+        if (plane.pilot() == null) {
             return false;
         }
         Vec3 face = locator(FACE.x, FACE.y, FACE.z);

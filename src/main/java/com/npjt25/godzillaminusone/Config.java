@@ -216,9 +216,10 @@ public final class Config {
                 .comment("A Shinden flown this close to Godzilla detonates like a naval mine; its pilot bails out (add-on: 15).")
                 .defineInRange("shindenKamikazeDistance", 15, 0, 128);
         SHINDEN_INHALE_KNOCKOUT = BUILDER
-                .comment("While Godzilla takes his deep breath in just before the atomic breath's beam (the 4 s in-breath), a",
-                        "piloted Shinden brings him down in one hit: crashed into him (or blown up by his radiation as it closes in)",
-                        "or a Torrid burst into him takes all his health, and he collapses (and rests for downedSeconds).")
+                .comment("While Godzilla takes his deep breath in just before the atomic breath's beam (from when his plates are",
+                        "all lit and his mouth opens: the last 5 s), a piloted Shinden brings him down in one hit: crashed into him",
+                        "(or blown up as it closes in, or flying on into him after its pilot ejected) or a Torrid burst into him takes",
+                        "all his health, and he collapses (and rests for downedSeconds).")
                 .define("shindenInhaleKnockout", true);
         TORRID_DAMAGE = BUILDER
                 .comment("Damage of each Torrid (Shinden cannon) burst (add-on: 400).")

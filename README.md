@@ -124,8 +124,8 @@ the blue one a player.*
   walks up to and fights in melee. This is checked when he decides to start a charge: a charge under way is never
   called off. (Wandering about, with no target, he doesn't breathe at all.)
 - With a target that far off he **charges his atomic breath**: the dorsal plates light up blue one by one from the tail to
-  the neck as they punch up, mobs freeze in fear, he breathes in for 4 seconds (the in-breath sound lasts
-  exactly as long), the inside of his mouth glowing blue, faintly at first and ever brighter until it blazes just as
+  the neck as they punch up, mobs freeze in fear, his jaw drops and he breathes in for 5 seconds (the
+  in-breath sound lasting the last 4), the inside of his mouth glowing blue, faintly at first and ever brighter until it blazes just as
   he fires, then rears his head up above his chest and fires, **his head turned to whatever he's firing at**: left
   or right, up at planes, down at things close by (his body following round more slowly). The
   plates **slam back down the instant the beam appears**. The beam pours out between his open jaws, which blaze blue
@@ -160,10 +160,12 @@ the blue one a player.*
   seconds). It's `downedSeconds` (0 to 3600, default 15) in the `godzilla` section of
   `config/godzillaminusone-common.toml`: counted from the end of his collapse, which, like his getting up, plays as
   always. The server keeps the time (in single player, the world on your computer), so on a server only its file counts.
-- **One hit brings him down while he breathes in.** During the 4 seconds he takes his deep breath in, just before the
-  beam, a **Shinden takes all his health in one hit**: flown into him (into his face, or blown up by his radiation as it
-  closes in anywhere near him) or **one Torrid burst** into him (his head or body, nothing solid in the way). He
-  collapses and lies downed as when the mines bring him down, and the beam never comes. (`shindenInhaleKnockout`, on.)
+- **One hit brings him down while he breathes in.** From the moment **all his dorsal plates are lit and his mouth
+  opens** to breathe in (9.95 s into his charge) until the beam fires (5 seconds), a **Shinden takes all his health in
+  one hit**: flown into him at any speed (into his face, or blown up as it closes in anywhere near him: within 15
+  blocks, checked every tick while he breathes in), **one Torrid burst** into him (his head or body, nothing solid in
+  the way), or **a Shinden you've ejected from, flying on into him**. He collapses and lies downed as when the mines
+  bring him down, and the beam never comes. (`shindenInhaleKnockout`, on.)
 - **The one exception: his burnt face.** While his mouth is still raw from his atomic breath (the 40 seconds it
   takes to heal), a Shinden flown **straight into his face** at full speed takes **all his health**: he collapses as
   when the mines bring him down. Only his face counts (not his chest, tail or legs), and not once it has healed.
@@ -407,6 +409,12 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   straight ahead: they keep firing for as long as you hold it, five rounds a second (a bang and a flash from
   each gun every round), whatever you're holding.
 - Pilots have the add-on's "plot armour": Godzilla's blasts barely scratch them.
+- **Eject**: press **Shift** (the dismount key) in flight. You're thrown up and clear with Slow Falling as a
+  parachute, and the plane **flies on by itself for 3 seconds** the way it was going. **Anything it touches in those
+  3 seconds blows it up**: the ground, a building, water, a mob or a player, Godzilla (see Godzilla, above: while he
+  breathes in, that brings him down). After the 3 seconds it **noses over into a dive** and blows up where it comes
+  down. Either way it goes off as a crash does (a naval mine's blast and an explosion of power 12). Shift on the
+  ground, or flying slower than it can stay up, just gets you out.
 - Fly within 15 blocks of Godzilla and the plane detonates like a naval mine (the film's ending), and you bail
   out with Slow Falling as a parachute. **Burnt from his breath, he can be brought down by flying straight into his
   face** (see Godzilla, above).
@@ -542,7 +550,7 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   machine gun**; right-click her **anywhere else** to take the **wheel**, up on the wheelhouse roof, and the mines.
   Only the gunner works the gun. **The crew stand**: the gunner on the stern platform behind the gun, the helmsman at
   the wheel. At the wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's
-  **as fast as Godzilla swims** after something (8.4 blocks a second).
+  **as fast as Godzilla swims** after something (8.26 blocks a second, measured on him by a game test).
 - **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking, and it's **automatic**:
   hold right-click and it keeps firing (five rounds a second). A round **sets off a naval mine** it hits.
 - **Naval mines**: sneak and right-click her to open her **hold** (9 slots, naval mines only), or right-click her
@@ -784,7 +792,7 @@ mod's part:
   | `playerGodzillaBreaksBlocks` | `playable` | true | Playing as Godzilla: walking and his blows break what's built. |
   | `playerGodzillaFootprints` | `playable` | true | Playing as Godzilla: strides crush footprints. |
   | `playerGodzillaStepHeight` | `playable` | 20 | Playing as Godzilla, climbing: how high (blocks) he steps straight up. |
-  | `shindenInhaleKnockout` | `weapons` | true | During his 4 s in-breath before the beam, a Shinden (crash or Torrid burst) brings him down in one hit. |
+  | `shindenInhaleKnockout` | `weapons` | true | During his in-breath before the beam (from when his plates are all lit and his mouth opens: the last 5 s), a Shinden (crash, blown up near him, ejected from and flying on into him, or a Torrid burst) brings him down in one hit. |
   | `playerOdoBlocksPerSecond` | `playable` | 12.0 | Playing as the Odo: his speed, blocks a second on level ground (1 to 20), no key held. |
   | `playerOdoBiteDamage` | `playable` | 30 | Playing as the Odo: bite damage. | (The crater, flattening
   and building settings have new names, so a config file from an earlier version picks up the new defaults; so does
