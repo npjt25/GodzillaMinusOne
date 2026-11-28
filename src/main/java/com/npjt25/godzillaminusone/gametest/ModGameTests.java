@@ -2655,16 +2655,29 @@ public final class ModGameTests {
     }
 
     /** His grab: he takes off, seizes a pig in his talons, carries it up, and dives, slamming it into the ground. */
-    @GameTest(template = FLOOR, batch = "gmo_ghidorah_grab", timeoutTicks = 500)
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_grab", timeoutTicks = 600)
     public static void kingGhidorahGrabsCarriesAndSlams(GameTestHelper helper) {
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         ghidorah.setNoAi(false);
         List<Runnable> release = new ArrayList<>();
         Pig pig = cellPig(helper, 4 + 30, release);
         pig.setInvulnerable(false);
+        // (the ground he flies over, up to 80 blocks on past the pig, kept ticking: carrying it up and diving he flies on
+        // ahead, and in a chunk that isn't ticking he'd hang there, mid-flight)
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 0));
+        for (int z = base.getZ() - 16; z <= base.getZ() + 4 + 30 + 80; z += 16) {
+            int cx = base.getX() >> 4;
+            int cz = z >> 4;
+            level.setChunkForced(cx, cz, true);
+            release.add(() -> level.setChunkForced(cx, cz, false));
+        }
         boolean[] carried = {false};
         boolean[] flew = {false};
         boolean[] started = {false};
+        boolean[] slammed = {false};
+        boolean[] landed = {false};
+        boolean[] letGo = {false};
         helper.onEachTick(() -> {
             if (!started[0] && findable(helper, ghidorah, pig)) {
                 started[0] = true;
@@ -2672,14 +2685,21 @@ public final class ModGameTests {
             }
             carried[0] |= pig.getVehicle() == ghidorah;
             flew[0] |= ghidorah.isFlying();
+            slammed[0] |= ghidorah.hasSlammed();
+            if (slammed[0] && !landed[0] && !ghidorah.isFlying() && ghidorah.getAction() == KingGhidorahEntity.ACTION_NONE) {
+                landed[0] = true;
+                letGo[0] = !pig.isAlive() || pig.getVehicle() == null;
+                ghidorah.setNoAi(true);     // (once is enough)
+            }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(started[0], "the pig can't be found yet");
             helper.assertTrue(flew[0], "he should have taken off");
             helper.assertTrue(carried[0], "he should have seized the pig in his talons");
-            helper.assertTrue(ghidorah.hasSlammed(), "he should have dived and slammed it down");
-            helper.assertTrue(!pig.isAlive() || pig.getVehicle() == null, "he should have let it go");
-            helper.assertTrue(!ghidorah.isFlying() && ghidorah.getAction() == KingGhidorahEntity.ACTION_NONE, "he should have landed");
+            helper.assertTrue(slammed[0], "he should have dived and slammed it down (flying " + ghidorah.isFlying() + ", action "
+                    + ghidorah.getAction() + ", at " + ghidorah.position() + ")");
+            helper.assertTrue(landed[0], "he should have landed");
+            helper.assertTrue(letGo[0], "he should have let it go");
             remove(ghidorah, pig);
             release.forEach(Runnable::run);
         });
