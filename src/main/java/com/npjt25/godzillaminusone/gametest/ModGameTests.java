@@ -1275,11 +1275,15 @@ public final class ModGameTests {
             }
         }
         List<Runnable> release = new ArrayList<>();
-        for (int z : new int[]{0, 16, 34}) {
-            BlockPos abs = helper.absolutePos(new BlockPos(4, floor, z));
-            // (only let go of what this forced: the test framework keeps its tests' chunks forced too)
-            if (helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, true)) {
-                release.add(() -> helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, false));
+        // (every chunk the room reaches into, across as well as along: started far to the right, he once stood in one
+        // that wasn't ticking, and never moved)
+        for (int x : new int[]{-7, 4, 15}) {
+            for (int z : new int[]{0, 16, 34}) {
+                BlockPos abs = helper.absolutePos(new BlockPos(x, floor, z));
+                // (only let go of what this forced: the test framework keeps its tests' chunks forced too)
+                if (helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, true)) {
+                    release.add(() -> helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, false));
+                }
             }
         }
         for (int x = -7; x <= 15; x++) {
@@ -3494,38 +3498,51 @@ public final class ModGameTests {
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
         godzilla.setNoAi(true);
         helper.assertFalse(godzilla.tailStrikes(), "Minus One has no tail strike: his tail whip it is");
-        godzilla.strikeNow("spin_whip");
-        helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail should cut off King Ghidorah's left head");
-        helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.MIDDLE) || ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT),
-                "only his left head");
-        helper.assertTrue(ghidorah.regrowsIn(KingGhidorahEntity.Head.LEFT) == KingGhidorahEntity.HEAD_REGROW_TICKS
+        long[] from = {-1L};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (!findable(helper, ghidorah, godzilla)) {
+                    return; // (his tail finds King Ghidorah only once the test's ground is up and running)
+                }
+                from[0] = helper.getTick();
+                godzilla.strikeNow("spin_whip");
+                helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail should cut off King Ghidorah's left head");
+                helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.MIDDLE) || ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT),
+                        "only his left head");
+                helper.assertTrue(ghidorah.regrowsIn(KingGhidorahEntity.Head.LEFT) == KingGhidorahEntity.HEAD_REGROW_TICKS
                         && KingGhidorahEntity.HEAD_REGROW_TICKS == 60 * 20, "it should grow back in a minute");
-        helper.assertTrue(ghidorah.nearestHead(ghidorah.locator(new Vec3(-30.0, 0.0, 20.0))) != KingGhidorahEntity.Head.LEFT,
-                "a head that's gone doesn't bite: another bites instead");
-        ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 20.0, 80.0)));
-        // (it grows back: shown here on the right one, cut off for 20 ticks)
-        ghidorah.severHead(KingGhidorahEntity.Head.RIGHT, 20);
-        helper.runAtTickTime(KingGhidorahEntity.Head.LEFT.fireAt + 2, () -> {
-            helper.assertTrue(ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE), "his middle head should fire");
-            helper.assertFalse(ghidorah.isFiring(KingGhidorahEntity.Head.LEFT), "a head that's gone doesn't fire");
-        });
-        helper.runAtTickTime(40, () -> {
-            helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT), "a head cut off should grow back when its time's up");
-            helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his left head isn't back yet");
-            remove(ghidorah, godzilla);
-            helper.succeed();
+                helper.assertTrue(ghidorah.nearestHead(ghidorah.locator(new Vec3(-30.0, 0.0, 20.0))) != KingGhidorahEntity.Head.LEFT,
+                        "a head that's gone doesn't bite: another bites instead");
+                ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 20.0, 80.0)));
+                // (it grows back: shown here on the right one, cut off for 20 ticks)
+                ghidorah.severHead(KingGhidorahEntity.Head.RIGHT, 20);
+                return;
+            }
+            long t = helper.getTick() - from[0];
+            if (t == KingGhidorahEntity.Head.LEFT.fireAt + 2) {
+                helper.assertTrue(ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE), "his middle head should fire");
+                helper.assertFalse(ghidorah.isFiring(KingGhidorahEntity.Head.LEFT), "a head that's gone doesn't fire");
+            }
+            if (t == 40) {
+                helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT), "a head cut off should grow back when its time's up");
+                helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his left head isn't back yet");
+                remove(ghidorah, godzilla);
+                helper.succeed();
+            }
         });
     }
 
     /** ...and so does Godzilla Minus Zero's tail strike. */
-    @GameTest(template = FLOOR, batch = "gmo_tail_strike_cuts_head", timeoutTicks = 20)
+    @GameTest(template = FLOOR, batch = "gmo_tail_strike_cuts_head", timeoutTicks = 200)
     public static void minusZerosTailStrikeCutsOffKingGhidorahsLeftHead(GameTestHelper helper) {
         GodzillaMinusZeroEntity zero = spawnZero(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
-        zero.strikeNow("tail_strike");
-        helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail strike should cut off King Ghidorah's left head");
-        remove(ghidorah, zero);
-        helper.succeed();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(findable(helper, ghidorah, zero), "waiting for the test's ground to be up and running");
+            zero.strikeNow("tail_strike");
+            helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail strike should cut off King Ghidorah's left head");
+            remove(ghidorah, zero);
+        });
     }
 
     /**
@@ -3571,33 +3588,47 @@ public final class ModGameTests {
     }
 
     /** King Ghidorah's corpse, ghidorahCorpseSeconds after he falls: disintegrates, or (ghidorahGetsUp) he gets up again whole. */
-    @GameTest(template = FLOOR, batch = "gmo_ghidorah_corpse", timeoutTicks = 300)
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_corpse", timeoutTicks = 500)
     public static void kingGhidorahsCorpseDisintegratesOrHeGetsUp(GameTestHelper helper) {
         int seconds = Config.GHIDORAH_CORPSE_SECONDS.get();
         boolean getsUp = Config.GHIDORAH_GETS_UP.get();
         Config.GHIDORAH_CORPSE_SECONDS.set(1);
         Config.GHIDORAH_GETS_UP.set(false);
         KingGhidorahEntity first = spawnGhidorah(helper);
-        first.severHead(KingGhidorahEntity.Head.LEFT, 0);
-        first.kill();
-        helper.assertTrue(first.isDeadOrDying() && !first.isRemoved(), "dead, he lies there");
         int crumbled = KingGhidorahEntity.DEATH_TICKS + 20 + KingGhidorahEntity.CRUMBLE_TICKS + 5;
-        helper.runAtTickTime(KingGhidorahEntity.DEATH_TICKS + 10, () -> helper.assertFalse(first.isRemoved(), "his corpse should lie there a second"));
-        helper.runAtTickTime(crumbled, () -> {
-            helper.assertTrue(first.isRemoved(), "his corpse should have crumbled away");
-            Config.GHIDORAH_GETS_UP.set(true);
-            KingGhidorahEntity second = spawnGhidorah(helper);
-            second.severHead(KingGhidorahEntity.Head.MIDDLE, 0);
-            second.kill();
-            helper.runAtTickTime(crumbled + KingGhidorahEntity.DEATH_TICKS + 25, () -> {
-                helper.assertTrue(second.isAlive() && second.getHealth() == second.getMaxHealth(), "he should be up again, whole, health "
-                        + second.getHealth());
-                helper.assertFalse(second.isSevered(KingGhidorahEntity.Head.MIDDLE), "with all his heads");
+        long[] from = {-1L};
+        KingGhidorahEntity[] second = {null};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (!findable(helper, first)) {
+                    return; // (his corpse only lies, and crumbles, once the test's ground is up and running)
+                }
+                from[0] = helper.getTick();
+                first.severHead(KingGhidorahEntity.Head.LEFT, 0);
+                first.kill();
+                helper.assertTrue(first.isDeadOrDying() && !first.isRemoved(), "dead, he lies there");
+                return;
+            }
+            long t = helper.getTick() - from[0];
+            if (t == KingGhidorahEntity.DEATH_TICKS + 10) {
+                helper.assertFalse(first.isRemoved(), "his corpse should lie there a second");
+            }
+            if (t == crumbled) {
+                helper.assertTrue(first.isRemoved(), "his corpse should have crumbled away");
+                Config.GHIDORAH_GETS_UP.set(true);
+                second[0] = spawnGhidorah(helper);
+                second[0].severHead(KingGhidorahEntity.Head.MIDDLE, 0);
+                second[0].kill();
+            }
+            if (t == crumbled + KingGhidorahEntity.DEATH_TICKS + 25) {
+                KingGhidorahEntity g = second[0];
                 Config.GHIDORAH_CORPSE_SECONDS.set(seconds);
                 Config.GHIDORAH_GETS_UP.set(getsUp);
-                remove(second);
+                helper.assertTrue(g.isAlive() && g.getHealth() == g.getMaxHealth(), "he should be up again, whole, health " + g.getHealth());
+                helper.assertFalse(g.isSevered(KingGhidorahEntity.Head.MIDDLE), "with all his heads");
+                remove(g);
                 helper.succeed();
-            });
+            }
         });
     }
 
