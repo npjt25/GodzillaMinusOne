@@ -5,6 +5,7 @@ import com.npjt25.godzillaminusone.client.particle.Fx;
 import com.npjt25.godzillaminusone.client.render.GodzillaMinusZeroRenderer;
 import com.npjt25.godzillaminusone.client.render.GodzillaRenderer;
 import com.npjt25.godzillaminusone.client.render.GodzillaStatueRenderer;
+import com.npjt25.godzillaminusone.client.render.KingGhidorahStatueRenderer;
 import com.npjt25.godzillaminusone.client.render.KingGhidorahRenderer;
 import com.npjt25.godzillaminusone.client.render.NavalMineRenderer;
 import com.npjt25.godzillaminusone.client.render.NuclearBombRenderer;
@@ -57,6 +58,9 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_POSTER_SNARL.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_TAIL_HOOK.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_HUNCHED_SNARL.get(), GodzillaStatueRenderer::new);
+        event.registerEntityRenderer(ModEntities.MINUS_ZERO_POSE_GRAPPLE.get(), GodzillaStatueRenderer::minusZero);
+        event.registerEntityRenderer(ModEntities.KING_GHIDORAH_POSE_AIR_ATTACK.get(), KingGhidorahStatueRenderer::new);
+        event.registerEntityRenderer(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), KingGhidorahStatueRenderer::new);
     }
 
     @SubscribeEvent

@@ -43,10 +43,21 @@ public class GodzillaStatueRenderer extends GeoEntityRenderer<GodzillaStatueEnti
     private Set<String> plates = TAIL_PLATES;
 
     public GodzillaStatueRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(GodzillaMinusOne.id("godzilla")));
-        withScale(GodzillaRenderer.SCALE);
-        this.shadowRadius = 8.0F;
+        this(context, "godzilla", GodzillaRenderer.SCALE);
+    }
+
+    /** A statue of {@code model} (Minus One's, or Minus Zero's: {@link #minusZero}) at {@code scale}. */
+    protected GodzillaStatueRenderer(EntityRendererProvider.Context context, String model, float scale) {
+        super(context, new DefaultedEntityGeoModel<>(GodzillaMinusOne.id(model)));
+        withScale(scale);
+        this.shadowRadius = 8.0F * scale / GodzillaRenderer.SCALE;
         addRenderLayer(new GlowLayer(this));
+    }
+
+    /** Godzilla Minus Zero's statue (the coiled grapple): his model, at his size. */
+    public static GodzillaStatueRenderer minusZero(EntityRendererProvider.Context context) {
+        return new GodzillaStatueRenderer(context, "godzilla_minus_zero",
+                GodzillaRenderer.SCALE * (float) com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity.SCALE);
     }
 
     @Override

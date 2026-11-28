@@ -112,7 +112,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
      * kinks a few blocks apart, furthest out in the middle, none at either end), in layers, each three ways round so
      * it's round from any side.
      */
-    private static void drawBeam(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float scale, RandomSource random) {
+    static void drawBeam(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float scale, RandomSource random) {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normal = poseStack.last().normal();
         Vec3 d = b.subtract(a);
@@ -170,7 +170,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     }
 
     /** A blaze of light where a beam strikes: a few crossed quads, glowing. */
-    private static void drawFlare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size) {
+    static void drawFlare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size) {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normal = poseStack.last().normal();
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
@@ -186,7 +186,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     }
 
     /** A jagged bolt from a to b (relative to him), in layers of glow, with a couple of forks off it. */
-    private static void drawBolt(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, RandomSource random, float scale) {
+    static void drawBolt(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, RandomSource random, float scale) {
         Matrix4f pose = poseStack.last().pose();
         Vec3 d = b.subtract(a);
         double length = d.length();

@@ -13,6 +13,7 @@ import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStatueEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity;
 import com.npjt25.godzillaminusone.entity.NavalMineEntity;
 import com.npjt25.godzillaminusone.entity.NuclearBombEntity;
 import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
@@ -38,6 +39,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.context.UseOnContext;
@@ -1095,6 +1097,64 @@ public final class ModGameTests {
                 statue.discard();
             }
             helper.succeed();
+        });
+    }
+
+    /**
+     * The King Ghidorah statues: his airborne attack holds still (as Godzilla's), and the coiled grapple's Minus Zero
+     * sets King Ghidorah's half of it in place beside him (where his pose is worked out for: behind him to his left,
+     * turned as tools/grapple_pose.py has him), takes him with him when he's removed; their poses are in their
+     * animations.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_statues", timeoutTicks = 200)
+    public static void kingGhidorahStatuesAndTheGrapple(GameTestHelper helper) {
+        com.google.gson.JsonObject ghidorahAnims = resourceJson("/assets/godzillaminusone/animations/entity/king_ghidorah.animation.json")
+                .getAsJsonObject("animations");
+        for (KingGhidorahStatueEntity.Stance stance : KingGhidorahStatueEntity.Stance.values()) {
+            helper.assertTrue(ghidorahAnims.has("animation.king_ghidorah." + stance.id), "King Ghidorah's " + stance.id + " should be in his animations");
+        }
+        helper.assertTrue(resourceJson("/assets/godzillaminusone/animations/entity/godzilla_minus_zero.animation.json")
+                .getAsJsonObject("animations").has("animation.gojira.pose_grapple"), "Minus Zero's grapple pose should be in his animations");
+        ServerLevel level = helper.getLevel();
+        int y = floorY(helper) + 1;
+        KingGhidorahStatueEntity air = helper.spawn(ModEntities.KING_GHIDORAH_POSE_AIR_ATTACK.get(), new Vec3(4.5, y + 30, 4.5));
+        helper.assertFalse(air.hurt(level.damageSources().generic(), 1000.0F), "a statue can't be hurt");
+        Vec3 airAt = air.position();
+        GodzillaStatueEntity zero = ModEntities.MINUS_ZERO_POSE_GRAPPLE.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, y, 4.5));
+        zero.moveTo(at.x, at.y, at.z, 90.0F, 0.0F);
+        // (where King Ghidorah will be, kept loaded and ticking: he goes when his Minus Zero does)
+        Vec3 expected = GodzillaStatueEntity.grappleGhidorahAt(at, 90.0F);
+        level.setChunkForced(net.minecraft.util.Mth.floor(expected.x) >> 4, net.minecraft.util.Mth.floor(expected.z) >> 4, true);
+        level.addFreshEntity(zero);
+        UUID[] partner = {null};
+        long[] gone = {-1L};
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (partner[0] == null) {
+                if (zero.getPartner() == null || !(level.getEntity(zero.getPartner()) instanceof KingGhidorahStatueEntity ghidorah)) {
+                    return; // (set in place on Minus Zero's first tick; found once its chunk is up and running)
+                }
+                partner[0] = zero.getPartner();
+                helper.assertTrue(air.isAlive() && air.position().equals(airAt), "the airborne attack should stay just where it was put, in mid-air");
+                Vec3 want = GodzillaStatueEntity.grappleGhidorahAt(zero.position(), zero.getYRot());
+                helper.assertTrue(ghidorah.position().distanceTo(want) < 0.01 && ghidorah.getStance() == KingGhidorahStatueEntity.Stance.GRAPPLE
+                                && Math.abs(Mth.wrapDegrees(ghidorah.getYRot() - zero.getYRot() - GodzillaStatueEntity.GRAPPLE_GHIDORAH_YAW)) < 0.01,
+                        "King Ghidorah should be at " + want + ", turned " + GodzillaStatueEntity.GRAPPLE_GHIDORAH_YAW + " from Minus Zero: "
+                                + ghidorah.position() + ", " + ghidorah.getYRot());
+                Vec3 ahead = new Vec3(-Math.sin(Math.toRadians(zero.getYRot())), 0.0, Math.cos(Math.toRadians(zero.getYRot())));
+                helper.assertTrue(ghidorah.position().subtract(zero.position()).dot(ahead) < -10.0, "King Ghidorah should be behind Minus Zero");
+                zero.discard();
+                air.discard();
+                gone[0] = t;
+                return;
+            }
+            if (level.getEntity(partner[0]) == null) {
+                level.setChunkForced(net.minecraft.util.Mth.floor(expected.x) >> 4, net.minecraft.util.Mth.floor(expected.z) >> 4, false);
+                helper.succeed();
+            } else {
+                helper.assertTrue(t - gone[0] < 100, "with Minus Zero gone, the grapple's King Ghidorah should go too");
+            }
         });
     }
 

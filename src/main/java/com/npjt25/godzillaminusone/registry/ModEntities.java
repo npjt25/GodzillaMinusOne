@@ -4,6 +4,7 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStatueEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.NavalMineEntity;
 import com.npjt25.godzillaminusone.entity.NuclearBombEntity;
@@ -97,10 +98,31 @@ public final class ModEntities {
             statue("godzilla_pose_tail_hook", GodzillaStatueEntity.Stance.TAIL_HOOK);
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> GODZILLA_POSE_HUNCHED_SNARL =
             statue("godzilla_pose_hunched_snarl", GodzillaStatueEntity.Stance.HUNCHED_SNARL);
+    /** Godzilla Minus Zero and King Ghidorah in a coiled grapple: Minus Zero's statue, which sets King Ghidorah's beside it. */
+    public static final RegistryObject<EntityType<GodzillaStatueEntity>> MINUS_ZERO_POSE_GRAPPLE =
+            statue("minus_zero_pose_grapple", GodzillaStatueEntity.Stance.GRAPPLE, 20.0F, 80.0F);
+    public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_AIR_ATTACK =
+            ghidorahStatue("king_ghidorah_pose_air_attack", KingGhidorahStatueEntity.Stance.AIR_ATTACK);
+    /** (King Ghidorah's half of the grapple: Minus Zero's statue puts it in place; on its own, he's posed as in it.) */
+    public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_GRAPPLE =
+            ghidorahStatue("king_ghidorah_pose_grapple", KingGhidorahStatueEntity.Stance.GRAPPLE);
 
     private static RegistryObject<EntityType<GodzillaStatueEntity>> statue(String name, GodzillaStatueEntity.Stance stance) {
+        return statue(name, stance, 10.0F, 40.0F);
+    }
+
+    private static RegistryObject<EntityType<GodzillaStatueEntity>> statue(String name, GodzillaStatueEntity.Stance stance, float width, float height) {
         return ENTITIES.register(name, () -> EntityType.Builder.<GodzillaStatueEntity>of((type, level) -> new GodzillaStatueEntity(type, level, stance), MobCategory.MISC)
-                .sized(10.0F, 40.0F)
+                .sized(width, height)
+                .fireImmune()
+                .clientTrackingRange(20)
+                .updateInterval(20)
+                .build(GodzillaMinusOne.id(name).toString()));
+    }
+
+    private static RegistryObject<EntityType<KingGhidorahStatueEntity>> ghidorahStatue(String name, KingGhidorahStatueEntity.Stance stance) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<KingGhidorahStatueEntity>of((type, level) -> new KingGhidorahStatueEntity(type, level, stance), MobCategory.MISC)
+                .sized(20.0F, 80.0F)
                 .fireImmune()
                 .clientTrackingRange(20)
                 .updateInterval(20)

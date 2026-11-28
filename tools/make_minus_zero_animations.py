@@ -37,6 +37,7 @@ import copy
 import math
 import json
 import os
+import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets',
                     'godzillaminusone', 'animations', 'entity')
@@ -284,6 +285,15 @@ def lifted():
     return {'loop': True, 'animation_length': STRUGGLE_LENGTH, 'bones': bones}
 
 
+def pose_grapple():
+    """His half of the coiled grapple statue with King Ghidorah (entity.GodzillaStatueEntity.Stance.GRAPPLE): his pose
+    from tools/grapple_pose.py, which King Ghidorah's necks and tails are wound round."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import grapple_pose
+    bones = {name: {'rotation': [round(v, 3) for v in rot]} for name, rot in grapple_pose.zero_pose().items()}
+    return {'loop': True, 'animation_length': 1.0, 'bones': bones}
+
+
 def main():
     with open(SOURCE) as f:
         data = json.load(f)
@@ -291,6 +301,7 @@ def main():
     animations['animation.gojira.charge_zero'] = charge_zero(animations['animation.gojira.charge'])
     animations['animation.gojira.tail_strike'] = tail_strike(animations['animation.gojira.spin_whip'])
     animations['animation.gojira.lifted'] = lifted()
+    animations['animation.gojira.pose_grapple'] = pose_grapple()
     with open(TARGET, 'w') as f:
         json.dump(data, f, separators=(',', ':'))
         f.write('\n')

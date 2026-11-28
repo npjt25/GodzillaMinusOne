@@ -1548,6 +1548,79 @@ def entrance(t):
     return p
 
 
+
+# ---------------------------------------------------------------- statues (/summon only: entity.KingGhidorahStatueEntity)
+STATUE_LEN = 0.1
+
+
+def statue_air_attack(t):
+    """Hovering in an aggressive aerial attack (the statue faces you, so "on your left" is his right): his chest pitched
+    forward, his wings raised high in a broad V; his necks each their own way: the middle one rearing up and curling
+    over and down, his right (on your left) stretched low and out, firing a gravity beam (the statue's renderer draws
+    it from its mouth), his left (on your right) in a high arch with its head hooked down; every mouth open; his legs
+    bent and spread, talons hanging; both tails trailing below him in sweeping curves."""
+    p = Pose()
+    p.rot('root', 30)
+    # hovering: up off the ground, his tails' tips well clear of it (they hang 17 units below his feet)
+    p.add('root', 'position', [0, 23, 0])
+    # wings raised high and wide: a broad V above him
+    wing_pose(p, SPREAD)
+    p.sym('wing_shoulder', -4, 8, 30)
+    p.sym('wing_upper', 0, 0, 6)
+    p.sym('wing_fore', 0, 0, 8)
+    p.sym('wing_hand', 0, 0, 10)
+    for i, a in enumerate((6, 2, -4)):
+        p.sym('wing_finger%d' % (i + 1), 0, 0, a)
+    # the middle neck rearing up, then curling over and down: its head looking down, jaws wide
+    neck_curl(p, 'c', [-26, -16, -6, 2, 12, 30, 40, 38], yaw=-8)
+    head_look(p, 'c', 48, -6, 0, jaw=36)
+    # his right (on your left): stretched low and out, firing
+    neck_curl(p, 'r', [40, 22, 8, 0, -6, -10, -10, -8], yaw=-60, roll=-60)
+    head_look(p, 'r', -14, -20, -8, jaw=42)
+    # his left (on your right): a high arch, the head hooked down
+    neck_curl(p, 'l', [-38, -30, -16, 2, 22, 34, 40, 38], yaw=20, roll=48)
+    head_look(p, 'l', 56, 10, 10, jaw=34)
+    # legs bent and spread, talons hanging open
+    p.sym('leg_thigh', -30, 0, 24)
+    p.sym('leg_shin', 56)
+    p.sym('leg_foot', -6)
+    p.sym('leg_toes', -10)
+    # both tails trailing below, each sweeping its own way
+    for k, s in enumerate(SIDES):
+        sign = 1 if s == 'r' else -1
+        for i in range(TAIL_SEGS):
+            pitch = (-48 if i == 0 else -10 if i < 3 else 6 * math.sin(math.pi * (i - 2) / 7.0) * (1.0 if k == 0 else -0.6))
+            yaw = sign * (10 - 4.0 * i) if k == 0 else sign * (-2 + 3.2 * i)
+            p.rot('tail_%s_%d' % (s, i + 1), pitch, yaw, 0)
+    return p
+
+
+def statue_grapple(t):
+    """The coiled grapple with Godzilla Minus Zero (tools/grapple_pose.py, entity.GrappleStatue): behind him and low at
+    his left side, leaning in on him; his wings raised behind them both in a towering U (out from his shoulders, then
+    swept steeply up, joints a little bent, the tips curving in); jaws open. His necks and tails are laid round Minus
+    Zero afterwards (POST: grapple_pose.solve_ghidorah)."""
+    p = Pose()
+    p.rot('root', 8)
+    wing_pose(p, SPREAD)
+    p.sym('wing_shoulder', 0, -4, -6)
+    p.sym('wing_upper', 0, 0, -14)
+    p.sym('wing_fore', 0, 0, 80)
+    p.sym('wing_hand', 0, 0, 34)
+    for i, a in enumerate((16, 8, 0)):
+        p.sym('wing_finger%d' % (i + 1), 0, 0, a)
+    p.sym('leg_thigh', -10, 0, 6)
+    p.sym('leg_shin', 18)
+    p.sym('leg_foot', -8)
+    for h in HEADS:
+        head_look(p, h, 0, 0, 0, jaw=36 if h != 'c' else 40)
+    return p
+
+
+def post_grapple(bones, pose, t, memory):
+    import grapple_pose
+    grapple_pose.solve_ghidorah(bones, pose)
+
 CLIPS = {
     'idle': (idle, IDLE_LEN, True),
     'walk': (walk, WALK_LEN, True),
@@ -1563,6 +1636,8 @@ CLIPS = {
     'fly_carry': (fly_carry, FLY_LEN, True),
     'death': (death, DEATH_LEN, False),
     'entrance': (entrance, ENTRANCE_LEN, False),
+    'pose_air_attack': (statue_air_attack, STATUE_LEN, True),
+    'pose_grapple': (statue_grapple, STATUE_LEN, True),
 }
 FPS = 10
 
@@ -1619,7 +1694,7 @@ def plant_walk(bones, pose, t, memory):
         pose.rot('leg_toes_' + s, -16.0 * math.sin(math.pi * swing) if swing > 0 else 0.0)
 
 
-POST = {'walk': plant_walk}
+POST = {'walk': plant_walk, 'pose_grapple': post_grapple}
 
 
 def bake(fn, length, loop, bones, post=None):

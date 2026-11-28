@@ -52,7 +52,14 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
          * Square on, leaning forward, shoulders hunched and the head low between them, snarling; one arm bent with
          * its claw at his chest, the other lower and further out. Best seen from low down, almost straight in front.
          */
-        HUNCHED_SNARL("pose_hunched_snarl", Glow.NONE);
+        HUNCHED_SNARL("pose_hunched_snarl", Glow.NONE),
+        /**
+         * Godzilla Minus Zero (his model) in the coiled grapple with King Ghidorah (tools/grapple_pose.py): upright,
+         * square on, leaning a little back, head up and jaws wide, roaring, his bent arms braced against King
+         * Ghidorah's necks. He sets King Ghidorah's half of it (KingGhidorahStatueEntity.Stance.GRAPPLE) in place beside
+         * him, and takes it with him when he goes. Best seen from a little low down in front.
+         */
+        GRAPPLE("pose_grapple", Glow.NONE);
 
         public final String id;
         public final Glow glow;
@@ -65,9 +72,30 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
         }
     }
 
+    /**
+     * Where the grapple's King Ghidorah stands from its Minus Zero (blocks: to Minus Zero's left, up, ahead of him) and
+     * how he's turned from him (degrees): tools/grapple_pose.py's GHIDORAH_AT and GHIDORAH_YAW, which his pose is
+     * worked out for.
+     */
+    public static final double GRAPPLE_GHIDORAH_LEFT = 19.0;
+    public static final double GRAPPLE_GHIDORAH_UP = 0.0;
+    public static final double GRAPPLE_GHIDORAH_AHEAD = -20.0;
+    public static final float GRAPPLE_GHIDORAH_YAW = 25.0F;
+
+    /** Where the grapple's King Ghidorah stands, for a Minus Zero at {@code at} facing {@code yaw}. */
+    public static net.minecraft.world.phys.Vec3 grappleGhidorahAt(net.minecraft.world.phys.Vec3 at, float yaw) {
+        double a = Math.toRadians(yaw);
+        double x = GRAPPLE_GHIDORAH_LEFT;
+        double z = GRAPPLE_GHIDORAH_AHEAD;
+        return at.add(x * Math.cos(a) - z * Math.sin(a), GRAPPLE_GHIDORAH_UP, x * Math.sin(a) + z * Math.cos(a));
+    }
+
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Stance stance;
     private boolean placed;
+    /** The grapple's King Ghidorah, once he's set him in place. */
+    @org.jetbrains.annotations.Nullable
+    private java.util.UUID partner;
 
     public GodzillaStatueEntity(EntityType<? extends GodzillaStatueEntity> type, Level level, Stance stance) {
         super(type, level);
@@ -97,11 +125,33 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
                 this.yRotO = yaw;
             }
         }
+        if (this.stance == Stance.GRAPPLE && this.partner == null && !level().isClientSide) {
+            // his half of the grapple's King Ghidorah, set in place beside him
+            KingGhidorahStatueEntity ghidorah = com.npjt25.godzillaminusone.registry.ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get().create(level());
+            if (ghidorah != null) {
+                net.minecraft.world.phys.Vec3 at = grappleGhidorahAt(position(), getYRot());
+                float yaw = getYRot() + GRAPPLE_GHIDORAH_YAW;
+                ghidorah.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+                ghidorah.setYHeadRot(yaw);
+                ghidorah.setPartner(getUUID());
+                level().addFreshEntity(ghidorah);
+                this.partner = ghidorah.getUUID();
+            }
+        }
+    }
+
+    /** The grapple's King Ghidorah, once he's been set in place (game tests). */
+    @org.jetbrains.annotations.Nullable
+    public java.util.UUID getPartner() {
+        return this.partner;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide && !isRemoved() && source.getEntity() instanceof Player player && player.getAbilities().instabuild) {
+            if (this.partner != null && ((net.minecraft.server.level.ServerLevel) level()).getEntity(this.partner) instanceof KingGhidorahStatueEntity ghidorah) {
+                ghidorah.discard();
+            }
             discard();
             return true;
         }
@@ -127,11 +177,15 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         // a /summon that sets its Rotation keeps it
         this.placed = tag.getBoolean("Placed") || tag.contains("Rotation");
+        this.partner = tag.hasUUID("Partner") ? tag.getUUID("Partner") : null;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Placed", this.placed);
+        if (this.partner != null) {
+            tag.putUUID("Partner", this.partner);
+        }
     }
 
     @Override
