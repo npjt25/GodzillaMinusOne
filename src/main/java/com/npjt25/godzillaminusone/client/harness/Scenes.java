@@ -1055,6 +1055,11 @@ final class Scenes {
             g.setNoAi(true);
             g.setDeltaMovement(Vec3.ZERO);
             g.moveTo(g.getX(), g.getY(), walkedTo[0], g.getYRot(), g.getXRot());
+            // (head and body squared up with him: left looking off where his walk had him look, his body would turn
+            // after his head, as any mob's does standing still, and "ahead of him" with it, the shots after it
+            // somewhere else each time)
+            g.setYHeadRot(g.getYRot());
+            g.setYBodyRot(g.getYRot());
         });
         waitTicks(30);
 
@@ -1213,8 +1218,9 @@ final class Scenes {
             KingGhidorahEntity g = serverGhidorah(level);
             ServerPlayer player = serverPlayer(level);
             Pig pig = grabbed[0];
-            log(String.format("ghidorah: on the server, him at %s (yaw %.0f, action %d, health %.0f of %.0f, target %s), the pig at %s, the player at %s",
-                    g == null ? null : g.position(), g == null ? 0.0F : g.getYRot(), g == null ? -1 : g.getAction(),
+            log(String.format("ghidorah: on the server, him at %s (yaw %.0f, body %.0f, head %.0f, action %d, health %.0f of %.0f, target %s), the pig at %s, the player at %s",
+                    g == null ? null : g.position(), g == null ? 0.0F : g.getYRot(), g == null ? 0.0F : g.yBodyRot,
+                    g == null ? 0.0F : g.getYHeadRot(), g == null ? -1 : g.getAction(),
                     g == null ? 0.0F : g.getHealth(), g == null ? 0.0F : g.getMaxHealth(), g == null ? null : g.getTarget(),
                     pig == null ? null : pig.position(), player == null ? null : player.position()));
             return null;
