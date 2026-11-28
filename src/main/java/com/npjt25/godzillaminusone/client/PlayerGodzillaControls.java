@@ -48,8 +48,8 @@ import java.util.Map;
  * whichever of Walkers or ReMorphed made you him: otherwise their keys are free for whatever else is bound to them.
  * One more key ("Godzilla: Walk Through / Climb", M) switches between climbing onto whatever is in his way and walking
  * through it (entity.GodzillaStride), as does the config screen; the list on screen shows which.
- * As him you see yourself from behind (third person, forced: back to first person when you change back), the camera
- * pulled far enough back for all of him to be in the picture.
+ * As him (or King Ghidorah) you see yourself from behind (third person, forced: back to the view you had, first person
+ * as a rule, when you change back), the camera pulled far enough back for all of him to be in the picture.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class PlayerGodzillaControls {
@@ -72,8 +72,13 @@ public final class PlayerGodzillaControls {
     private static int clientTicks;
     /** When this player's atomic breath is ready (client ticks), as the server last told us. */
     private static int breathReadyAt;
-    /** Whether we put the camera into third person (to put it back in first person when the player changes back). */
-    private static boolean forcedThirdPerson;
+    /** Whether this player was one of the giants last tick (Godzilla, Minus Zero, King Ghidorah: seen in third person). */
+    private static boolean wasBig;
+    /**
+     * The view the player had before becoming a giant, put back when they change back (kept from the tick before: Walkers
+     * or ReMorphed may switch the view themselves as the shape comes in).
+     */
+    private static CameraType viewBefore = CameraType.FIRST_PERSON;
     /** Whether this player was Godzilla last tick (on becoming him, the server is told how he gets about). */
     private static boolean wasGodzilla;
     /** Players playing as Godzilla who are charging their breath: when they started (client ticks). */
@@ -97,15 +102,18 @@ public final class PlayerGodzillaControls {
         Minecraft mc = Minecraft.getInstance();
         boolean godzilla = mc.player != null && Shapes.godzillaOf(mc.player) != null;
         boolean big = mc.player != null && bigShape(mc.player);
-        if (big && mc.options.getCameraType().isFirstPerson()) {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            forcedThirdPerson = true;
-        } else if (!big && forcedThirdPerson) {
-            forcedThirdPerson = false;
-            if (mc.player != null) {
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (big) {
+            if (mc.options.getCameraType().isFirstPerson()) {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
+        } else if (wasBig) {
+            if (mc.player != null) {
+                mc.options.setCameraType(viewBefore);
+            }
+        } else {
+            viewBefore = mc.options.getCameraType();
         }
+        wasBig = big;
         for (int i = 0; i < KEYS.length; i++) {
             while (KEYS[i].consumeClick()) {
                 if (godzilla) {
@@ -312,7 +320,8 @@ public final class PlayerGodzillaControls {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         CHARGING.clear();
         STRIKING.clear();
-        forcedThirdPerson = false;
+        wasBig = false;
+        viewBefore = CameraType.FIRST_PERSON;
         breathReadyAt = 0;
         wasGodzilla = false;
     }

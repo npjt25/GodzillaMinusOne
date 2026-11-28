@@ -714,13 +714,13 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
 
 - **Take his shape as any other** (Walkers' menu, or ReMorphed's once you've brought him down: his death counts). The
   view switches to **third person**, pulled far back so **all of him, three heads, both tails and his wings spread,
-  is in the picture**, and back to first person when you change back.
+  is in the picture**, and back to the view you had (first person, as a rule) when you change back.
 - **His moves, on their own keys** (Options, Controls, Key Binds, Godzilla Minus One, "King Ghidorah: ..." to rebind;
   they only count while you're him, so they share Godzilla's keys), each also a command:
 
   | Key | Command | Move |
   |---|---|---|
-  | **J** | `/kingghidorah bite` | A bite: the head on the side you look to (the middle one straight ahead) |
+  | **J** | `/kingghidorah bite` | A bite at what you look at, by the head on that side (the middle one straight ahead) |
   | **H** | `/kingghidorah stomp` | His stomp: what's round his foot struck and flung, the ground shaking, a footprint |
   | **Z** | `/kingghidorah tailwhip` | Both tails swung round behind him |
   | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers |

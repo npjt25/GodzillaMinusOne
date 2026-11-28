@@ -1160,9 +1160,9 @@ final class Scenes {
             log("ghidorah: stone bricks left within 6 of where his beams struck: " + left);
             return left == 0 ? null : left + " left";
         });
-        check("ghidorah: his beams heard (once, for all three)", () -> {
+        check("ghidorah: his beams heard (once for all three, and again to last out their 4 s more)", () -> {
             int n = heard(beamSince[0], "king_ghidorah.gravity_beam").size();
-            return n == 1 ? null : "king_ghidorah.gravity_beam heard " + n + " times";
+            return n == 2 ? null : "king_ghidorah.gravity_beam heard " + n + " times";
         });
         camera("ghidorah: the crater", new Vec3(900.0, 10.0, 120.0), new Vec3(850.5, -55.0, 70.0), 70);
         waitTicks(20);
@@ -1209,6 +1209,16 @@ final class Scenes {
             g.startGrab(pig);
         });
         camera("ghidorah: flying", new Vec3(925.0, 15.0, 95.0), new Vec3(850.5, -10.0, 40.0), 85);
+        checkServer("ghidorah: where he and the pig he's after are", level -> {
+            KingGhidorahEntity g = serverGhidorah(level);
+            ServerPlayer player = serverPlayer(level);
+            Pig pig = grabbed[0];
+            log(String.format("ghidorah: on the server, him at %s (yaw %.0f, action %d, health %.0f of %.0f, target %s), the pig at %s, the player at %s",
+                    g == null ? null : g.position(), g == null ? 0.0F : g.getYRot(), g == null ? -1 : g.getAction(),
+                    g == null ? 0.0F : g.getHealth(), g == null ? 0.0F : g.getMaxHealth(), g == null ? null : g.getTarget(),
+                    pig == null ? null : pig.position(), player == null ? null : player.position()));
+            return null;
+        });
         until("ghidorah: in the air", () -> {
             KingGhidorahEntity g = find(KingGhidorahEntity.class);
             return g != null && g.isFlying() && g.getY() > -45.0;

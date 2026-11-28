@@ -496,6 +496,7 @@ final class ShapeScenes {
             player.onUpdateAbilities();
             player.teleportTo(level, GHIDORAH_AT.x, GHIDORAH_AT.y, GHIDORAH_AT.z, 0.0F, 0.0F);
         });
+        once("shapes: first person, as a player would be", () -> mc().options.setCameraType(CameraType.FIRST_PERSON));
         waitTicks(10);
         boolean[] remorphed = {false};
         once("shapes: as King Ghidorah, through ReMorphed", () -> {
@@ -540,7 +541,7 @@ final class ShapeScenes {
         });
         waitTicks(10);
         pigAt("shapes: a pig in front of his jaws", player -> {
-            Vec3 jaws = com.npjt25.godzillaminusone.entity.KingGhidorahEntity.locate(player.position(), player.yBodyRot,
+            Vec3 jaws = com.npjt25.godzillaminusone.entity.KingGhidorahEntity.locate(player.position(), player.getYRot(),
                     com.npjt25.godzillaminusone.entity.KingGhidorahEntity.Head.MIDDLE.biteMouth);
             return new Vec3(jaws.x, player.getY() + 1.5, jaws.z);
         });

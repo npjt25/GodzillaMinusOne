@@ -397,7 +397,9 @@ public final class PlayerGhidorah {
     }
 
     private static void bite(ServerPlayer player, KingGhidorahEntity.Head head) {
-        Vec3 jaws = at(player, head.biteMouth);
+        // (whichever head it is, its jaws close on what you're looking at, as far off as his middle head reaches: his
+        // body turns after the look, slowly, and would otherwise take the bite off to one side)
+        Vec3 jaws = KingGhidorahEntity.locate(player.position(), player.getYRot(), KingGhidorahEntity.Head.MIDDLE.biteMouth);
         double r = KingGhidorahEntity.BITE_RADIUS;
         AABB zone = new AABB(jaws.x - r, player.getY() - 6.0, jaws.z - r, jaws.x + r, jaws.y + 10.0, jaws.z + r);
         for (LivingEntity e : victims(player, zone)) {
@@ -407,7 +409,7 @@ public final class PlayerGhidorah {
             }
         }
         if (PlayerGodzilla.mayDestroy(player)) {
-            Vec3 push = Vec3.directionFromRotation(0.0F, player.yBodyRot).scale(0.6).add(0.0, 0.4, 0.0);
+            Vec3 push = Vec3.directionFromRotation(0.0F, player.getYRot()).scale(0.6).add(0.0, 0.4, 0.0);
             Destruction.tearThrough(player.serverLevel(), player, jaws, 7.0, push);
         }
     }

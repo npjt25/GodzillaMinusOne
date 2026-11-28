@@ -2562,7 +2562,7 @@ public final class ModGameTests {
      * His gravity beams, fired into the rock ahead of him (the test's pocket is deep underground): they bore through,
      * and every block 12 round where they strike is vaporized, along with what's caught there.
      */
-    @GameTest(template = FLOOR, batch = "gmo_ghidorah_beam", timeoutTicks = 180)
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_beam", timeoutTicks = 400)
     public static void kingGhidorahsGravityBeamVaporizesWhereItStrikes(GameTestHelper helper) {
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         ServerLevel level = helper.getLevel();
@@ -3505,8 +3505,9 @@ public final class ModGameTests {
      */
     @GameTest(template = FLOOR, batch = "gmo_tail_cuts_head", timeoutTicks = 400)
     public static void minusOnesTailCutsOffKingGhidorahsLeftHead(GameTestHelper helper) {
-        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        // (Godzilla first: spawning him clears away any King Ghidorah left over from another test, which this one would be)
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         godzilla.setNoAi(true);
         helper.assertFalse(godzilla.tailStrikes(), "Minus One has no tail strike: his tail whip it is");
         long[] from = {-1L};
