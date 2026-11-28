@@ -251,4 +251,14 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     protected float getDeathMaxRotation(KingGhidorahEntity animatable) {
         return 0.0F;
     }
+
+    /**
+     * Red as he's hurt, and for the first second of his fall, as any mob: not his corpse, which lies there (a minute, by
+     * default) in his own gold.
+     */
+    @Override
+    public int getPackedOverlay(KingGhidorahEntity animatable, float u, float partialTick) {
+        boolean red = animatable.hurtTime > 0 || animatable.deathTime > 0 && animatable.deathTime <= 20;
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(red));
+    }
 }
