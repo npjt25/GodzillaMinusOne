@@ -1,0 +1,425 @@
+package com.npjt25.godzillaminusone.client.harness;
+
+import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.entity.GhidorahEncounter;
+import com.npjt25.godzillaminusone.entity.GhidorahEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.LightningRodSpearEntity;
+import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
+import com.npjt25.godzillaminusone.registry.ModEntities;
+import com.npjt25.godzillaminusone.registry.ModItems;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.during;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.heard;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.heardSince;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.now;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.serverPlayer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.untilServer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
+
+/**
+ * Ghidorah's encounter, played through in the game (CI's client job): the world's first Ghidorah coming down in its
+ * meteor (falling, struck, breaking out, revealed), flying and banking, landing, its lightning (where the client draws
+ * its mouth, against where the server fires from), its size beside Godzilla Minus One and two columns 45 and 50 blocks
+ * tall, brought down to half its health out of the air and pinned struggling, arrows shrugged off, the Lightning Rod
+ * Spear (refused at half, thrown below it), its execution, a strike of its ritual, and the King Ghidorah that rises.
+ */
+final class WyvernScenes {
+    private static final Vec3 AT = new Vec3(2000.5, -60.0, 2000.5);
+
+    private WyvernScenes() {
+    }
+
+    @Nullable
+    private static GhidorahEntity client() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return null;
+        }
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e instanceof GhidorahEntity g && !g.isRemoved()) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static GhidorahEntity onServer(ServerLevel level) {
+        List<GhidorahEntity> all = level.getEntitiesOfClass(GhidorahEntity.class, new AABB(AT, AT).inflate(400.0, 400.0, 400.0));
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    private static void act(String label, java.util.function.Consumer<GhidorahEntity> action) {
+        server(label, level -> {
+            GhidorahEntity g = onServer(level);
+            if (g != null) {
+                action.accept(g);
+            }
+        });
+    }
+
+    private static void face(GhidorahEntity g, Vec3 at) {
+        g.teleportTo(at.x, at.y, at.z);
+        g.setYRot(0.0F);
+        g.setYBodyRot(0.0F);
+        g.setYHeadRot(0.0F);
+        g.setDeltaMovement(Vec3.ZERO);
+    }
+
+    static void script() {
+        commands("time set 6000", "weather clear", "gamerule mobGriefing false", "kill @e[type=godzillaminusone:ghidorah]");
+        server("wyvern: a world that hasn't seen its meteor", level -> GhidorahEncounter.get(level.getServer()).reset());
+        meteor();
+        flight();
+        lightning();
+        scale();
+        broughtDown();
+        execution();
+        commands("kill @e[type=godzillaminusone:ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]",
+                "kill @e[type=godzillaminusone:lightning_rod_spear]", "kill @e[type=minecraft:pig]", "gamerule mobGriefing true");
+        once("wyvern: the camera back", () -> view(null, null));
+        waitTicks(5);
+    }
+
+    // ------------------------------------------------------------------ its meteor
+    private static void meteor() {
+        camera("wyvern: the sky its meteor comes from", AT.add(60.0, 15.0, 90.0), AT.add(0.0, 70.0, -50.0), 85);
+        waitTicks(40);
+        int[] since = {0};
+        once("wyvern: the time", () -> since[0] = now());
+        server("wyvern: spawned from its egg", level -> {
+            GhidorahEntity g = ModEntities.GHIDORAH.get().spawn(level, BlockPos.containing(AT), MobSpawnType.SPAWN_EGG);
+            if (g != null) {
+                g.setScripted(true);
+                face(g, AT);
+            }
+        });
+        until("wyvern: its meteor coming down (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.inEntrance();
+        }, 100);
+        checkServer("wyvern: the world's first, in its meteor (server)", level -> {
+            GhidorahEntity g = onServer(level);
+            GhidorahEncounter e = GhidorahEncounter.get(level.getServer());
+            return g != null && g.phase() == GhidorahEntity.Phase.ENTRANCE && g.getUUID().equals(e.meteorBoss()) ? null
+                    : "phase " + (g == null ? "none" : g.phase());
+        });
+        waitTicks(36);
+        shot("ghidorah_meteor_descent");
+        until("wyvern: its meteor strikes", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.phaseAge(0.0F) >= GhidorahEntity.ENTRANCE_IMPACT + 4;
+        }, 120);
+        shot("ghidorah_meteor_impact");
+        checkServer("wyvern: held where it struck, unhurt", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g == null) {
+                return "gone";
+            }
+            float health = g.getHealth();
+            boolean hurt = g.hurt(level.damageSources().generic(), 50.0F);
+            double off = g.position().distanceTo(AT.add(0.0, g.getY() - AT.y, 0.0));
+            log(String.format("wyvern: in its meteor: hurt %b, health %.0f of %.0f, %.2f blocks from where it struck", hurt, g.getHealth(),
+                    g.getMaxHealth(), off));
+            return !hurt && g.getHealth() == health && off < 0.01 ? null : "hurt " + hurt + ", moved " + off;
+        });
+        camera("wyvern: breaking out", AT.add(50.0, 14.0, 80.0), AT.add(0.0, 18.0, 0.0), 80);
+        until("wyvern: breaking out", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.phaseAge(0.0F) >= 150;
+        }, 120);
+        shot("ghidorah_meteor_breakout");
+        until("wyvern: its head out", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.phaseAge(0.0F) >= 190;
+        }, 80);
+        shot("ghidorah_meteor_dragging_free");
+        camera("wyvern: revealed", AT.add(38.0, 12.0, 95.0), AT.add(0.0, 32.0, -10.0), 80);
+        until("wyvern: revealed, roaring, lightning in its jaws", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.phaseAge(0.0F) >= GhidorahEntity.ENTRANCE_FLICKER_FROM + 6;
+        }, 120);
+        shot("ghidorah_meteor_reveal");
+        untilServer("wyvern: it takes off after its entrance", level -> {
+            GhidorahEntity g = onServer(level);
+            return g != null && g.phase() == GhidorahEntity.Phase.TAKEOFF;
+        }, 120);
+        check("wyvern: its entrance's sounds heard", () -> {
+            log("wyvern: sounds of its entrance: " + heardSince(since[0]));
+            return heard(since[0], "king_ghidorah.entrance_roar").isEmpty() ? "no roar" : heard(since[0], "king_ghidorah.earth_crack").isEmpty()
+                    ? "no crack" : null;
+        });
+        waitTicks(10);
+        shot("ghidorah_takeoff");
+    }
+
+    // ------------------------------------------------------------------ flying
+    private static void flight() {
+        untilServer("wyvern: flying", level -> {
+            GhidorahEntity g = onServer(level);
+            return g != null && g.phase() == GhidorahEntity.Phase.AIR;
+        }, 120);
+        // (from inside its circle: wherever it is on it, it's in this client's tracking range, ~128 blocks)
+        Vec3 eye = AT.add(0.0, 30.0, 40.0);
+        camera("wyvern: circling", eye, AT.add(0.0, 60.0, -60.0), 90);
+        float[] roll = {0.0F};
+        during("wyvern: banking into its turns (on this client)", 80, () -> {
+            GhidorahEntity g = client();
+            if (g != null) {
+                roll[0] = Math.max(roll[0], Math.abs(g.getRoll()));
+            }
+            return null;
+        }, () -> {
+            log("wyvern: banked up to " + roll[0] + " degrees");
+            return roll[0] > 3.0F ? null : "it didn't bank (" + roll[0] + ")";
+        });
+        until("wyvern: in view, flying past", () -> {
+            GhidorahEntity g = client();
+            if (g == null) {
+                return false;
+            }
+            Vec3 to = g.position().add(0.0, 15.0, 0.0).subtract(eye).normalize();
+            Vec3 look = AT.add(0.0, 60.0, -60.0).subtract(eye).normalize();
+            return to.dot(look) > Math.cos(Math.toRadians(28.0));
+        }, 400);
+        shot("ghidorah_flying");
+        checkServer("wyvern: flying at Boss Flight Speed", level -> {
+            GhidorahEntity g = onServer(level);
+            double v = g == null ? -1 : g.getDeltaMovement().horizontalDistance();
+            log(String.format("wyvern: flying %.3f blocks a tick at Boss Flight Speed %d%% (its speed %.3f)", v,
+                    Config.BOSS_FLIGHT_SPEED.get(), g == null ? -1 : g.flightSpeed()));
+            return g != null && Math.abs(v - g.flightSpeed()) < 0.05 ? null : "flying " + v;
+        });
+        act("wyvern: comes down", GhidorahEntity::land);
+        untilServer("wyvern: landed", level -> {
+            GhidorahEntity g = onServer(level);
+            return g != null && g.phase() == GhidorahEntity.Phase.GROUND;
+        }, 700);
+    }
+
+    // ------------------------------------------------------------------ its lightning
+    private static void lightning() {
+        act("wyvern: back where it struck, facing south", g -> face(g, AT));
+        server("wyvern: a pig ahead of it", level -> {
+            Pig pig = EntityType.PIG.create(level);
+            pig.moveTo(AT.x, AT.y, AT.z + 75.0);
+            pig.setNoAi(true);
+            level.addFreshEntity(pig);
+        });
+        camera("wyvern: its lightning", AT.add(95.0, 22.0, 45.0), AT.add(0.0, 20.0, 40.0), 80);
+        waitTicks(30);
+        server("wyvern: its lightning at the pig", level -> {
+            GhidorahEntity g = onServer(level);
+            List<Pig> pigs = level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0));
+            if (g != null && !pigs.isEmpty()) {
+                g.setTarget(pigs.get(0));
+                g.startLightning();
+            }
+        });
+        until("wyvern: firing (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.isFiring() && g.actionAge() >= GhidorahEntity.LIGHTNING_FIRE_TICK + 4;
+        }, 80);
+        shot("ghidorah_lightning");
+        check("wyvern: its lightning drawn from its mouth, where the server fires it from", () -> {
+            GhidorahEntity g = client();
+            if (g == null) {
+                return "gone";
+            }
+            Vec3 drawn = g.drawnMouth;
+            Vec3 fired = g.local(GhidorahEntity.MOUTH_STANDING);
+            log(String.format("wyvern: mouth drawn %.1f up, %.1f out, %.1f along (the server's: %.1f up, %.1f, %.1f); beam to %s",
+                    drawn.y, drawn.x, drawn.z, fired.y, fired.x, fired.z, g.getBeamEnd()));
+            return drawn.distanceTo(fired) < 6.0 ? null : "drawn " + drawn.distanceTo(fired) + " blocks from where it fires";
+        });
+        checkServer("wyvern: the pig struck", level -> level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0)).isEmpty()
+                ? null : "the pig's still there");
+    }
+
+    // ------------------------------------------------------------------ its size
+    private static void scale() {
+        act("wyvern: standing still for its picture", g -> face(g, AT));
+        server("wyvern: Godzilla Minus One beside it, and columns 45 and 50 blocks tall", level -> {
+            GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
+            godzilla.moveTo(AT.x + 40.0, AT.y, AT.z, 0.0F, 0.0F);
+            godzilla.setYBodyRot(0.0F);
+            godzilla.setYHeadRot(0.0F);
+            godzilla.setNoAi(true);
+            level.addFreshEntity(godzilla);
+            BlockPos ground = BlockPos.containing(AT.x - 35.0, AT.y, AT.z);
+            for (int y = 0; y < 50; y++) {
+                level.setBlock(ground.above(y), (y < 45 ? Blocks.GOLD_BLOCK : Blocks.RED_CONCRETE).defaultBlockState(), 2);
+                level.setBlock(ground.above(y).east(), (y < 45 ? Blocks.GOLD_BLOCK : Blocks.RED_CONCRETE).defaultBlockState(), 2);
+            }
+        });
+        camera("wyvern: beside Godzilla Minus One", AT.add(2.0, 24.0, 105.0), AT.add(2.0, 24.0, 0.0), 62);
+        waitTicks(40);
+        check("wyvern: its height", () -> {
+            GhidorahEntity g = client();
+            log(String.format("wyvern: drawn %.4fx: 97.32 units to the top of its head standing = %.2f blocks (Godzilla Minus One: 45.49);"
+                    + " columns: gold 45 blocks, red to 50", GhidorahEntity.RENDER_SCALE, 97.32 * GhidorahEntity.UNIT));
+            return g != null ? null : "gone";
+        });
+        shot("ghidorah_scale_beside_godzilla");
+        commands("kill @e[type=godzillaminusone:godzilla]");
+        server("wyvern: the columns down", level -> {
+            BlockPos ground = BlockPos.containing(AT.x - 35.0, AT.y, AT.z);
+            for (int y = 0; y < 50; y++) {
+                level.setBlock(ground.above(y), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(ground.above(y).east(), Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+        camera("wyvern: side", AT.add(-110.0, 26.0, 18.0), AT.add(0.0, 24.0, 15.0), 72);
+        waitTicks(30);
+        shot("ghidorah_side");
+        camera("wyvern: front three-quarters, from the ground", AT.add(55.0, 3.0, 80.0), AT.add(0.0, 26.0, 0.0), 85);
+        waitTicks(20);
+        shot("ghidorah_ground_level");
+    }
+
+    // ------------------------------------------------------------------ half its health
+    private static void broughtDown() {
+        act("wyvern: up in the air", g -> {
+            face(g, AT.add(0.0, 45.0, 0.0));
+            g.startFlying();
+        });
+        camera("wyvern: brought down", AT.add(60.0, 20.0, 80.0), AT.add(0.0, 30.0, 0.0), 85);
+        waitTicks(20);
+        checkServer("wyvern: arrows hurt it, before", level -> {
+            GhidorahEntity g = onServer(level);
+            Arrow arrow = EntityType.ARROW.create(level);
+            boolean hurt = g != null && g.hurt(level.damageSources().arrow(arrow, null), 5.0F);
+            String refusal = g == null ? "none" : LightningRodSpearItem.refusal(g);
+            log("wyvern: before: an arrow hurts it " + hurt + "; the spear: " + refusal);
+            return hurt && "item.godzillaminusone.lightning_rod_spear.not_below_half".equals(refusal) ? null : "arrow hurt " + hurt + ", spear " + refusal;
+        });
+        server("wyvern: a blow past half its health", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g != null) {
+                g.invulnerableTime = 0;
+                g.hurt(level.damageSources().generic(), g.getMaxHealth());
+            }
+        });
+        checkServer("wyvern: stopped at half, forced down, shots shrugged off", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g == null) {
+                return "gone";
+            }
+            Arrow arrow = EntityType.ARROW.create(level);
+            boolean hurt = g.hurt(level.damageSources().arrow(arrow, null), 5.0F);
+            log(String.format("wyvern: health %.1f of %.1f, %s, immune to shots %b, an arrow hurts it %b", g.getHealth(), g.getMaxHealth(),
+                    g.phase(), g.isImmuneToShots(), hurt));
+            return g.getHealth() == g.getMaxHealth() * 0.5F && g.phase() == GhidorahEntity.Phase.DESCENT && g.isImmuneToShots() && !hurt
+                    ? null : "health " + g.getHealth() + ", " + g.phase();
+        });
+        waitTicks(12);
+        shot("ghidorah_forced_down");
+        until("wyvern: pinned to the ground, struggling (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.getPhase() == GhidorahEntity.Phase.STRUGGLE;
+        }, 200);
+        waitTicks(25);
+        shot("ghidorah_struggle");
+        checkServer("wyvern: struggling from when it hit the ground", level -> {
+            GhidorahEntity g = onServer(level);
+            log("wyvern: struggling, " + (g == null ? -1 : g.struggleLeft()) + " ticks left");
+            return g != null && g.struggleLeft() > GhidorahEntity.STRUGGLE_TICKS - 60 ? null : "left " + (g == null ? -1 : g.struggleLeft());
+        });
+    }
+
+    // ------------------------------------------------------------------ the spear, its ritual, King Ghidorah
+    private static void execution() {
+        server("wyvern: a blow takes it below half", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g != null) {
+                g.invulnerableTime = 0;
+                g.hurt(level.damageSources().generic(), 60.0F);
+            }
+        });
+        checkServer("wyvern: below half, the spear can be thrown", level -> {
+            GhidorahEntity g = onServer(level);
+            return g != null && LightningRodSpearItem.refusal(g) == null ? null : "refused: " + (g == null ? "gone" : LightningRodSpearItem.refusal(g));
+        });
+        camera("wyvern: the spear", AT.add(45.0, 18.0, 70.0), AT.add(0.0, 14.0, 10.0), 80);
+        waitTicks(20);
+        server("wyvern: the Lightning Rod Spear thrown", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g == null) {
+                return;
+            }
+            Vec3 from = g.position().add(g.local(new Vec3(-20.0, 40.0, 50.0)));
+            LightningRodSpearEntity spear = new LightningRodSpearEntity(level, serverPlayer(level),
+                    new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get()));
+            spear.moveTo(from.x, from.y, from.z);
+            Vec3 to = g.position().add(0.0, 10.0, 0.0);
+            Vec3 d = to.subtract(from).normalize();
+            spear.shoot(d.x, d.y, d.z, LightningRodSpearItem.THROW_SPEED, 0.0F);
+            level.addFreshEntity(spear);
+        });
+        waitTicks(4);
+        shot("ghidorah_spear_in_flight");
+        until("wyvern: executed (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.getPhase() == GhidorahEntity.Phase.DEAD;
+        }, 100);
+        waitTicks(45);
+        shot("ghidorah_collapsed");
+        int[] firstStrike = {0};
+        checkServer("wyvern: its ritual's strikes", level -> {
+            GhidorahEntity g = onServer(level);
+            if (g == null) {
+                return "gone";
+            }
+            int[] t = g.ritualStrikes();
+            log("wyvern: its ritual: " + t.length + " strikes at " + java.util.Arrays.toString(t) + " ticks; " + g.strikesDone() + " so far, "
+                    + g.ritualTicks() + " ticks in");
+            firstStrike[0] = t.length > 1 ? t[1] : 0;
+            return t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS ? null : "strikes " + java.util.Arrays.toString(t);
+        });
+        camera("wyvern: its ritual", AT.add(70.0, 30.0, 80.0), AT.add(0.0, 4.0, 5.0), 80);
+        act("wyvern: on to its next strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), firstStrike[0] - 3)));
+        until("wyvern: struck, the flash over its wings and neck (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.isDeadOrDying() && g.flashAge() >= 1 && g.flashAge() <= 3;
+        }, 60);
+        shot("ghidorah_ritual_strike");
+        act("wyvern: on to its last strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), GhidorahEntity.RITUAL_TICKS - 4)));
+        until("wyvern: King Ghidorah risen (on this client)", () -> client() == null && ShotsHarness.find(KingGhidorahEntity.class) != null, 80);
+        checkServer("wyvern: exactly one King Ghidorah, where its corpse lay", level -> {
+            List<KingGhidorahEntity> kings = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(60.0));
+            log("wyvern: risen: " + kings.size() + " King Ghidorah");
+            kings.forEach(k -> k.setNoAi(true));
+            return kings.size() == 1 ? null : kings.size() + " King Ghidorahs";
+        });
+        camera("wyvern: King Ghidorah risen", AT.add(60.0, 20.0, 90.0), AT.add(0.0, 40.0, 0.0), 85);
+        waitTicks(30);
+        shot("ghidorah_resurrected_king_ghidorah");
+    }
+}

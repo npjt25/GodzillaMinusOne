@@ -63,16 +63,37 @@ public class GhidorahGameTests {
         }
     }
 
-    /** Ghidorah, standing, facing +z, doing only what it's told (no meteor: as if the world had had it). */
+    /** How high up its tests are played (the tests' own pockets are deep underground: it's 46 blocks tall). */
+    private static final int SKY = 270;
+
+    /**
+     * Ghidorah, standing, facing +z, doing only what it's told (no meteor: as if the world had had it), on a stone
+     * platform up in the open air over the test (24 blocks across, from 48 behind it to 48 ahead).
+     */
     private static GhidorahEntity spawn(GameTestHelper helper) {
-        GhidorahEntity g = helper.spawn(ModEntities.GHIDORAH.get(), 4, floorY(helper) + 1, 4);
-        force(helper, g.position(), 1, true);
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
+        force(helper, Vec3.atCenterOf(base), 4, true);
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, -1, 48))) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        GhidorahEntity g = ModEntities.GHIDORAH.get().create(level);
+        g.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        level.addFreshEntity(g);
         g.setScripted(true);
         g.skipEntrance();
         g.setYRot(0.0F);
         g.setYBodyRot(0.0F);
         g.setYHeadRot(0.0F);
         return g;
+    }
+
+    /** The platform gone again. */
+    private static void platformGone(GameTestHelper helper) {
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, -1, 48))) {
+            helper.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
     }
 
     private static DamageSource blow(ServerLevel level) {
@@ -85,7 +106,8 @@ public class GhidorahGameTests {
                 e.discard();
             }
         }
-        force(helper, at, r, false);
+        platformGone(helper);
+        force(helper, at, Math.max(r, 4), false);
         helper.succeed();
     }
 
@@ -143,7 +165,6 @@ public class GhidorahGameTests {
         GhidorahEntity g = spawn(helper);
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
-        force(helper, at, 3, true);
         g.setPos(at.x, at.y + 40.0, at.z);
         g.startFlying();
         helper.runAfterDelay(2, () -> {
@@ -335,10 +356,9 @@ public class GhidorahGameTests {
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
         force(helper, at, 4, true);
-        level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
         Vec3 mouth = g.mouth();
         // a wall ahead of its mouth, and a pig on the way to it
-        BlockPos wall = BlockPos.containing(at.add(g.local(new Vec3(0.0, 0.0, 60.0)))).atY(BlockPos.containing(at).getY() + 1);
+        BlockPos wall = BlockPos.containing(at.add(g.local(new Vec3(0.0, 0.0, 44.0)))).atY(BlockPos.containing(at).getY());
         for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         }
@@ -354,7 +374,12 @@ public class GhidorahGameTests {
             g.setTarget(pig);
             helper.assertTrue(g.startLightning(), "it should fire");
         });
+        // (mobGriefing off just round the moment it fires, and on again before anything is checked: the game's rule,
+        // the tests after this one break blocks)
+        helper.runAfterDelay(2 + GhidorahEntity.LIGHTNING_FIRE_TICK - 2,
+                () -> level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, level.getServer()));
         helper.runAfterDelay(2 + GhidorahEntity.LIGHTNING_FIRE_TICK + 3, () -> {
+            level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(true, level.getServer());
             helper.assertTrue(g.getBeamEnd().distanceTo(pig.position()) < 4.0, "its beam should end at the pig");
             helper.assertTrue(!pig.isAlive(), "the pig should be struck down");
             int stone = 0;
@@ -362,7 +387,6 @@ public class GhidorahGameTests {
                 stone += level.getBlockState(p).is(Blocks.STONE) ? 1 : 0;
             }
             helper.assertTrue(stone == 49, "with mobGriefing off, its explosion shouldn't break anything (" + (49 - stone) + " broken)");
-            level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(true, level.getServer());
             for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             }

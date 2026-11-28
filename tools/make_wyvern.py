@@ -7,6 +7,7 @@ only in its entrance).
     python3 tools/make_wyvern.py                  (writes geo/entity/ghidorah.geo.json, textures/entity/ghidorah.png
                                                     and ghidorah_glow.png, animations/entity/ghidorah.animation.json)
     python3 tools/make_wyvern.py --preview DIR    (and pictures: side, front three-quarter, ground level, scale)
+    python3 tools/make_wyvern.py --docs           (and docs/ghidorah_preview.png and docs/ghidorah_scale.png)
     python3 tools/make_wyvern.py --bbmodel PATH   (and an editable Blockbench project of it)
 
 A wyvern after the owner's reference picture: one head on one long neck, two wing-arms it walks on, two powerful hind
@@ -1489,7 +1490,89 @@ def previews(out):
     os.remove(tmp)
 
 
+
+GODZILLA_BLOCKS_PER_UNIT = 7.83 / 16.0      # (GodzillaRenderer.SCALE: Godzilla Minus One, 45.49 blocks standing)
+
+
+def _keyed(path, bg=(34, 38, 46)):
+    """A render with its background made transparent."""
+    im = Image.open(path).convert('RGBA')
+    a = np.asarray(im).copy()
+    mask = (np.abs(a[..., :3].astype(int) - np.array(bg)).sum(-1) <= 6)
+    a[mask, 3] = 0
+    return Image.fromarray(a, 'RGBA')
+
+
+def docs_pictures(out_dir):
+    """docs/ghidorah_preview.png (side, front three-quarter, ground level, flying) and docs/ghidorah_scale.png (from
+    the side beside Godzilla Minus One, both drawn at their in-game scales, with a 45.5-block and a 50.1-block mark)."""
+    from PIL import ImageDraw
+    os.makedirs(out_dir, exist_ok=True)
+    tmp = os.path.join(out_dir, '_frame.png')
+    bones = json.load(open(GEO))['minecraft:geometry'][0]['bones']
+
+    def cam(eye, target, fov=55):
+        return {'eye': (-eye[0], eye[1], eye[2]), 'target': (-target[0], target[1], target[2]), 'fov': fov}
+
+    def pose(name, t, anims=ANIMS, key='animation.ghidorah.'):
+        p = rp.animation_pose(anims, key + name, t)
+        for b in bones:
+            if b['name'].startswith('meteor'):
+                p[b['name']] = {'scale': [0.0, 0.0, 0.0]}
+        return p
+
+    frames = []
+    for name, eye, target, fov, clip in (('side', (-230, 70, 10), (0, 45, 10), 50, 'idle'),
+                                         ('front three-quarter', (150, 80, -190), (0, 45, 0), 52, 'idle'),
+                                         ('ground level', (60, 6, -150), (0, 50, 0), 70, 'idle'),
+                                         ('flying', (160, 140, -220), (0, 40, 0), 60, 'glide')):
+        rp.render(GEO, TEXTURE, tmp, size=600, pose=pose(clip, 0.0), camera=cam(eye, target, fov))
+        im = Image.open(tmp).convert('RGB')
+        ImageDraw.Draw(im).text((12, 10), name, fill=(230, 230, 230))
+        frames.append(im)
+    sheet = Image.new('RGB', (1200, 1200))
+    for i, f in enumerate(frames):
+        sheet.paste(f, ((i % 2) * 600, (i // 2) * 600))
+    sheet.save(os.path.join(out_dir, 'ghidorah_preview.png'))
+
+    # the scale: both seen from their right side, far off and narrow (all but flat), the same pixels to a block
+    far, fov, size, mid = 420.0, 14.0, 1000, 24.0      # (blocks; mid: the height looked at)
+    px = size / (2 * far * math.tan(math.radians(fov / 2)))     # pixels a block
+    shots = []
+    for geo, tex, anims, key, clip, upb in ((os.path.join(ASSETS, 'geo', 'entity', 'godzilla.geo.json'),
+                                             os.path.join(ASSETS, 'textures', 'entity', 'godzilla.png'),
+                                             os.path.join(ASSETS, 'animations', 'entity', 'godzilla.animation.json'),
+                                             'animation.gojira.', 'idle', GODZILLA_BLOCKS_PER_UNIT),
+                                            (GEO, TEXTURE, ANIMS, 'animation.ghidorah.', 'idle', UNIT_BLOCKS)):
+        d, m = far / upb, mid / upb
+        p = rp.animation_pose(anims, key + clip, 0.0)
+        if geo == GEO:
+            p = pose('idle', 0.0)
+        rp.render(geo, tex, tmp, size=size, pose=p, camera=cam((-d, m, 0.0), (0.0, m, 0.0), fov), bg=(34, 38, 46))
+        shots.append(_keyed(tmp))
+    ground = size / 2 + mid * px
+    out = Image.new('RGBA', (1500, size), (34, 38, 46, 255))
+    out.alpha_composite(shots[0], (-120, 0))
+    out.alpha_composite(shots[1], (480, 0))
+    d = ImageDraw.Draw(out)
+    d.line([(0, ground), (1500, ground)], fill=(120, 120, 120), width=2)
+    for h, colour, label in ((45.5, (240, 200, 80), '45.5 blocks: Godzilla Minus One as drawn; Ghidorah to the top of its head'),
+                             (50.1, (230, 90, 80), '50.1 blocks')):
+        y = ground - h * px
+        d.line([(0, y), (1500, y)], fill=colour, width=2)
+        d.text((10, y - 16), label, fill=colour)
+    d.text((10, ground + 8), 'Godzilla Minus One (left) and Ghidorah (right), side by side, the same scale: %.1f pixels a block' % px,
+           fill=(220, 220, 220))
+    out.convert('RGB').save(os.path.join(out_dir, 'ghidorah_scale.png'))
+    os.remove(tmp)
+    print('wrote', os.path.join(out_dir, 'ghidorah_preview.png'), os.path.join(out_dir, 'ghidorah_scale.png'))
+
+
+UNIT_BLOCKS = 7.4808 / 16.0     # (Ghidorah's blocks per unit: GhidorahEntity.UNIT; measure() prints it)
+
 if __name__ == '__main__':
     main()
     if '--preview' in sys.argv:
         previews(sys.argv[sys.argv.index('--preview') + 1])
+    if '--docs' in sys.argv:
+        docs_pictures(os.path.join(ROOT, 'docs'))
