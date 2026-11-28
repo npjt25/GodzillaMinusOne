@@ -1,0 +1,1495 @@
+#!/usr/bin/env python3
+"""
+Builds Ghidorah, the one-headed wyvern: GeckoLib model, texture and animations, the mod's own (every cube, texel and
+keyframe generated here), and the meteor it arrives in (its shell is part of the same model: meteor_* bones, shown
+only in its entrance).
+
+    python3 tools/make_wyvern.py                  (writes geo/entity/ghidorah.geo.json, textures/entity/ghidorah.png
+                                                    and ghidorah_glow.png, animations/entity/ghidorah.animation.json)
+    python3 tools/make_wyvern.py --preview DIR    (and pictures: side, front three-quarter, ground level, scale)
+    python3 tools/make_wyvern.py --bbmodel PATH   (and an editable Blockbench project of it)
+
+A wyvern after the owner's reference picture: one head on one long neck, two wing-arms it walks on, two powerful hind
+legs and one curling tail. A broad, low-slung body (the belly hangs lowest between the legs, below the wing
+shoulders; the ribs widest at the shoulders, narrowing to the hips); a back that runs level and a neck that rises
+steeply from it, curving forward at the top; a small wedge of a skull with a heavy brow, short muzzle and long horns
+swept back almost level; a hinged jaw with uneven teeth and a tongue; overlapping bronze scutes down the throat; an
+irregular ridge of short spines along the back; and a tail that tapers, curls up behind and ends in a hooked cluster
+of thorns.
+
+Bedrock geometry, as tools/make_ghidorah.py (whose builder this uses): the front is -z, its right -x (_r; _l is
+the mirror image), y up, in model units. Authored in its bind pose with the wings spread (their membranes are pinned
+between the wing's bones and stretched to any pose of them by solve_webs); every pose, standing included, is an
+animation. Texture: 2 texels a unit, 4 on the face and throat (close-ups), 1024 x 1024.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_preview as rp  # noqa: E402
+import make_ghidorah as mg  # noqa: E402
+from make_ghidorah import Model, unit, euler, chain, scallops, symmetric, vnoise, hexc, mix, cell_hash, \
+    polygon_mask, face_corners, NORMALS, F, G4, align_svd, unwrap, Pose, smooth, window  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'godzillaminusone')
+GEO = os.path.join(ASSETS, 'geo', 'entity', 'ghidorah.geo.json')
+TEXTURE = os.path.join(ASSETS, 'textures', 'entity', 'ghidorah.png')
+GLOW = os.path.join(ASSETS, 'textures', 'entity', 'ghidorah_glow.png')
+ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'ghidorah.animation.json')
+
+TEX = 1024
+DENSITY = 2.0
+CLOSE_UP = 4.0          # texels a unit on the face and throat
+CLOSE_KINDS = {'face', 'throat', 'brow', 'eye', 'socket', 'tooth', 'tongue', 'mouth', 'horn', 'nostril', 'lip'}
+WEB_Z = -6.0            # the wings' plane, spread
+
+# ---------------------------------------------------------------- body
+# (the hips over the hind legs, the shoulders over the wing-arms; the belly hangs between them)
+HIP = (-10.0, 30.0, 24.0)
+KNEE = (-12.5, 19.0, 13.0)
+HOCK = (-12.5, 8.0, 27.0)
+BALL = (-12.5, 2.0, 21.0)
+
+
+def body(m):
+    root = m.bone('root', None, (0, 0, 0))
+    pelvis = m.bone('pelvis', root, (0, 31, 22))
+    # hips: broad, the thighs' roots; narrowing into the tail
+    m.cbox(pelvis, (0, 31.0, 25.0), (19.0, 13.0, 15.0), 'hide')
+    m.cbox(pelvis, (0, 33.5, 31.0), (14.0, 10.0, 8.0), 'hide', (-14, 0, 0))
+    m.cbox(pelvis, (-7.5, 30.0, 25.0), (7.0, 12.0, 13.0), 'pebble', (0, 0, 6))
+    m.cbox(pelvis, (0, 37.6, 24.0), (11.0, 2.4, 13.0), 'armor', (-4, 0, 0))
+    symmetric(m, pelvis, 0.0)
+    belly = m.bone('belly', pelvis, (0, 32, 14))
+    # the belly: low-slung, hanging deepest between the legs (below the wing shoulders)
+    m.cbox(belly, (0, 26.0, 10.0), (22.0, 18.0, 24.0), 'hide', (4, 0, 0))
+    m.cbox(belly, (0, 19.5, 9.0), (17.0, 6.0, 20.0), 'belly', (4, 0, 0), grad='belly')
+    m.cbox(belly, (0, 16.8, 9.0), (12.0, 2.0, 15.0), 'belly', (4, 0, 0), grad='belly')
+    m.cbox(belly, (-9.8, 26.0, 10.0), (3.0, 12.0, 20.0), 'hide', (4, 0, -6))
+    symmetric(m, belly, 0.0)
+    chest = m.bone('chest', belly, (0, 34, -4))
+    # the rib cage: widest at the shoulders, deep; the shoulders' muscle humps above it
+    m.cbox(chest, (0, 32.0, -8.0), (30.0, 20.0, 22.0), 'hide', (-4, 0, 0))
+    m.cbox(chest, (0, 25.0, -12.0), (20.0, 8.0, 16.0), 'belly', (-8, 0, 0), grad='belly')
+    m.cbox(chest, (-12.0, 39.5, -9.0), (10.0, 9.0, 13.0), 'pebble', (-4, 0, -14))      # shoulder
+    m.cbox(chest, (-15.0, 35.0, -9.0), (5.0, 10.0, 12.0), 'pebble', (-4, 0, -24))
+    m.cbox(chest, (0, 42.0, -6.0), (16.0, 4.0, 18.0), 'armor', (-4, 0, 0))             # the back between them
+    m.cbox(chest, (0, 34.0, -19.0), (18.0, 14.0, 6.0), 'hide', (-14, 0, 0))            # the breast
+    for k in range(4):                                                                    # ribs, ridged
+        m.cbox(chest, (-14.6, 33.0 - k * 1.2, -12.0 + k * 4.6), (1.6, 13.0 - k, 3.0), 'armor', (-4, 0, -6))
+    symmetric(m, chest, 0.0)
+    return root, pelvis, belly, chest
+
+
+def back_spines(m, pelvis, chest):
+    """An irregular ridge of short, sharp spines down the back; a few taller over the shoulders, where the neck
+    rises."""
+    sp = m.bone('back_spines', chest, (0, 44, -8))
+    rows = [(-16.0, 45.0, 3.2, -14.0), (-12.5, 44.6, 4.8, 0.0), (-9.0, 44.4, 4.0, 4.0), (-5.6, 44.2, 5.4, -6.0),
+            (-2.0, 44.0, 3.0, 8.0), (1.6, 43.6, 4.2, 2.0), (5.0, 43.0, 2.6, -8.0), (8.0, 42.4, 3.4, 5.0)]
+    for z, y, h, lean in rows:
+        a = math.radians(lean)
+        m.spike(sp, (0.0, y, z), (math.sin(a) * h * 0.3, y + h, z + h * 0.55), 1.5 + h * 0.12, 'spine')
+    for k, (dx, z, h) in enumerate(((-3.4, -11.0, 2.4), (3.2, -7.4, 2.0), (-3.0, -2.4, 1.8), (3.6, 2.6, 1.6))):
+        m.spike(sp, (dx, 43.8 - k * 0.3, z), (dx * 1.4, 43.8 - k * 0.3 + h, z + h * 0.6), 1.0, 'spine', steps=2)
+    ps = m.bone('hip_spines', pelvis, (0, 38, 24))
+    for z, y, h in ((14.0, 39.6, 2.8), (18.5, 39.4, 2.2), (22.0, 39.0, 3.0), (26.0, 38.6, 2.0), (30.0, 37.4, 2.4)):
+        m.spike(ps, (0.0, y, z), (0.0, y + h, z + h * 0.7), 1.2 + h * 0.1, 'spine')
+
+
+# ---------------------------------------------------------------- neck and head
+NECK_BASE = (0.0, 38.0, -17.0)
+NECK_L = 6.4
+NECK_FWD = [34, 26, 16, 8, 2, -2, 6, 22]       # degrees forward of straight up, per segment (its gentle top curve)
+NECK_W = [12.0, 11.0, 10.0, 9.2, 8.5, 7.8, 7.2, 6.6]
+HEAD_PITCH = 6.0
+JAW_HINGE = (0.0, -1.6, 1.0)                   # from the head's pivot: near the back of the skull
+MOUTH = (0.0, -1.2, -15.6)                     # its lightning comes from here
+JAW_TIP = (0.0, -2.6, -14.0)                   # where its bite closes
+
+
+def neck_points():
+    return chain(NECK_BASE, [(NECK_L, mg.angles_dir(f, 0.0)) for f in NECK_FWD])
+
+
+def neck(m, parent):
+    pts = neck_points()
+    name = None
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        name = m.bone('neck_%d' % (i + 1), parent, a)
+        d = unit(b - a)
+        w = NECK_W[i]
+        front = unit(np.cross(d, (1.0, 0.0, 0.0)))     # towards the throat (-z, as it rises)
+        back = -front
+        # the neck: thick at the chest, tapering; each segment overlapping the next (no gap when it turns)
+        m.rod(name, a, b, w, w * 0.92, 'hide', ext=1.6)
+        # rougher, darker hide down its sides; a ridge of scales down the back of it
+        across = unit(np.cross(d, front))
+        for sgn in (1.0, -1.0):
+            m.rod(name, a + across * sgn * w * 0.4 + back * w * 0.1, b + across * sgn * w * 0.4 + back * w * 0.1,
+                  w * 0.36, w * 0.8, 'pebble', ext=0.6)
+        m.rod(name, a + back * w * 0.42, b + back * w * 0.42, w * 0.4, w * 0.3, 'armor', ext=0.2)
+        if i % 2 == 0 or i >= 5:
+            mid = (a + b) / 2
+            m.spike(name, mid + back * w * 0.5, mid + back * (w * 0.5 + 1.6 + (1.0 if i < 2 else 0.0)) + d * 1.2,
+                    1.0, 'spine', steps=2)
+        # the throat: overlapping horizontal bronze scutes from chest to jaw, each a little proud of the one above,
+        # their outer edges running into the darker hide
+        for k in range(2):
+            f0, f1 = k * 0.5, k * 0.5 + 0.62
+            p0 = a + (b - a) * f0 + front * (w * 0.46)
+            p1 = a + (b - a) * f1 + front * (w * 0.46 + 0.35)
+            m.rod(name, p0, p1, w * 0.74, 1.1, 'throat', grad='throat')
+        parent = name
+    return name, pts[-1], unit(pts[-1] - pts[-2])
+
+
+def head(m, parent, at):
+    """A small wedge of a skull, authored level and facing forward (-z), pitched down a little by its bone: a heavy
+    brow over sunken eyes, a short projecting muzzle, two long horns swept back almost level; its jaw hinged near
+    the back of the skull."""
+    h = m.bone('head', parent, at, (HEAD_PITCH, 0, 0))
+    P = np.array(at, float)
+
+    def B(o, s, kind='face', rot=None, **kw):
+        o = np.asarray(o, float)
+        return m.box(h, P + o, s, kind, rot, P + o + np.asarray(s) / 2 if rot else None, **kw)
+
+    B((-4.2, -1.2, -6.0), (8.4, 6.0, 8.4))                         # cranium
+    B((-3.6, -0.6, 1.8), (7.2, 4.6, 3.0), 'pebble')                # the back of the skull, into the neck
+    B((-3.4, -0.9, -11.6), (6.8, 4.4, 6.0))                        # wedge: narrowing forward
+    B((-2.6, -0.8, -15.8), (5.2, 3.4, 4.6))                        # the short muzzle
+    B((-2.0, 1.9, -15.4), (4.0, 1.0, 6.8), 'brow', (-6, 0, 0))     # the bridge of it
+    B((-3.0, -1.0, -15.9), (6.0, 1.3, 10.2), 'lip')                # the upper lip line
+    # the heavy brow, overhanging the eyes, angled down to the muzzle
+    B((-4.6, 3.6, -9.0), (3.4, 1.8, 6.8), 'brow', (10, -10, -6))
+    B((1.2, 3.6, -9.0), (3.4, 1.8, 6.8), 'brow', (10, 10, 6))
+    B((-1.6, 4.4, -7.4), (3.2, 1.0, 7.2), 'brow')
+    # the eyes, set back in shadow under it
+    B((-4.35, 1.6, -7.6), (0.9, 1.6, 2.6), 'socket')
+    B((-4.5, 1.95, -7.1), (0.4, 0.9, 1.4), 'eye')
+    B((3.45, 1.6, -7.6), (0.9, 1.6, 2.6), 'socket')
+    B((4.1, 1.95, -7.1), (0.4, 0.9, 1.4), 'eye')
+    B((-1.7, 1.4, -16.0), (0.8, 0.6, 0.6), 'nostril')
+    B((0.9, 1.4, -16.0), (0.8, 0.6, 0.6), 'nostril')
+    # cheeks flaring back, ridged
+    B((-4.8, -1.4, -5.0), (1.4, 3.6, 6.0), 'brow', (0, -8, 0))
+    B((3.4, -1.4, -5.0), (1.4, 3.6, 6.0), 'brow', (0, 8, 0))
+    B((-2.4, -0.8, -15.2), (4.8, 0.3, 11.0), 'mouth')              # the palate, dark (seen when it opens)
+    # its horns: two long ones from the back of the skull swept back almost level, curving a little up and out at
+    # their tips; two shorter above them; a row of small points down the cheeks
+    for sgn in (-1.0, 1.0):
+        base = P + (sgn * 2.8, 3.4, 0.6)
+        mid = base + (sgn * 1.4, 1.2, 8.0)
+        tip = mid + (sgn * 1.0, 2.2, 7.0)
+        m.rod(h, base, mid, 2.3, 2.1, 'horn', ext=0.4, grad='spike')
+        m.rod(h, mid - unit(mid - base) * 0.4, mid + (tip - mid) * 0.6, 1.6, 1.5, 'horn', grad='spike')
+        m.spike(h, mid + (tip - mid) * 0.5, tip + unit(tip - mid) * 1.5, 1.2, 'horn', steps=2)
+        m.spike(h, P + (sgn * 2.0, 4.6, -2.4), P + (sgn * 3.0, 7.0, 4.0), 1.2, 'horn', steps=2)
+        for k, z in enumerate((-4.0, -1.6, 0.8)):
+            m.spike(h, P + (sgn * 4.4, -0.4 - k * 0.3, z), P + (sgn * 5.8, -0.8 - k * 0.3, z + 2.2), 0.7, 'horn',
+                    steps=2)
+    # its teeth: uneven, along the upper lip, two longer at the front
+    for k, (x, z, L) in enumerate(((-2.5, -14.6, 1.7), (-2.6, -12.8, 1.2), (-2.7, -11.0, 1.5), (-2.8, -9.2, 1.0),
+                                   (-2.8, -7.6, 1.3), (-1.2, -15.4, 1.9))):
+        for sgn in (1.0, -1.0):
+            xx = x * sgn if x < -2 else (x if sgn > 0 else -x)
+            m.rod(h, P + (xx, -0.8, z), P + (xx * 0.96, -0.8 - L, z + 0.2), 0.62 + (k % 2) * 0.12, kind='tooth',
+                  grad='spike')
+    # the jaw: hinged near the back of the skull, as long as the muzzle
+    J = P + np.asarray(JAW_HINGE)
+    j = m.bone('jaw', h, J)
+
+    def JB(o, s, kind='face', rot=None):
+        o = np.asarray(o, float)
+        return m.box(j, P + o, s, kind, rot, P + o + np.asarray(s) / 2 if rot else None)
+
+    JB((-2.9, -4.0, -15.0), (5.8, 2.4, 13.4))                      # the lower jaw
+    JB((-3.8, -4.4, -3.2), (7.6, 3.6, 5.0))                        # wider at the back, under the cheeks
+    JB((-2.4, -1.8, -14.6), (4.8, 0.3, 12.4), 'mouth')             # the floor of the mouth
+    JB((-1.4, -1.6, -13.6), (2.8, 0.7, 9.0), 'tongue')             # its tongue
+    JB((-1.0, -1.3, -14.6), (2.0, 0.5, 1.6), 'tongue')
+    JB((-2.4, -4.6, -14.4), (4.8, 1.0, 7.0), 'throat', None)       # under the chin: the first scute
+    JB((-3.0, -4.9, -7.4), (6.0, 1.2, 6.0), 'throat')
+    for k, (x, z, L) in enumerate(((-2.3, -13.8, 1.4), (-2.4, -12.0, 1.0), (-2.5, -10.2, 1.3), (-2.6, -8.4, 0.9),
+                                   (-1.0, -14.6, 1.6))):
+        for sgn in (1.0, -1.0):
+            xx = x * sgn
+            m.rod(j, P + (xx, -1.6, z), P + (xx * 0.95, -1.6 + L, z - 0.2), 0.55 + (k % 2) * 0.1, kind='tooth',
+                  grad='spike')
+    m.bone('mouth', h, P + np.asarray(MOUTH))
+    m.bone('jaw_tip', j, P + np.asarray(JAW_TIP))
+    return h
+
+
+# ---------------------------------------------------------------- the wing-arms
+SHOULDER = (-14.0, 40.0, -9.0)
+ELBOW = (-38.0, 50.0, WEB_Z)
+WRIST = (-68.0, 61.0, WEB_Z)
+TIPS = [(-112.0, 50.0, WEB_Z), (-100.0, 22.0, WEB_Z), (-78.0, 6.0, WEB_Z)]
+FLANK = (-14.0, 22.0, WEB_Z)
+
+
+def web(m, name, parent, pivot, polygon):
+    outer = m.bone(name, parent, pivot)
+    skin = m.bone(name.replace('_r', '_skin_r'), outer, pivot)
+    xs, ys = [q[0] for q in polygon], [q[1] for q in polygon]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    c = m.box(skin, (x0, y0, WEB_Z), (x1 - x0, y1 - y0, 0.0), 'membrane')
+    c['polygon'] = [(q[0], q[1]) for q in polygon]
+    return outer
+
+
+def wing(m, parent):
+    S, E, W = map(np.array, (SHOULDER, ELBOW, WRIST))
+    sh = m.bone('wing_shoulder_r', parent, S)
+    m.cbox(sh, S + (-1.0, 1.0, 0.0), (8.0, 8.5, 9.0), 'pebble')                       # a muscular shoulder
+    m.cbox(sh, S + (-2.5, 4.0, 0.0), (6.0, 2.6, 8.0), 'armor', (0, 0, -16))
+    up = m.bone('wing_upper_r', sh, S)
+    m.rod(up, S, E, 6.4, 6.0, 'hide', ext=1.2)                                         # a substantial upper arm
+    m.rod(up, S + (0, 2.6, 0), E + (0, 2.4, 0), 4.4, 3.0, 'pebble', ext=0.4)
+    fo = m.bone('wing_fore_r', up, E)
+    m.cbox(fo, E, (5.6, 5.6, 5.6), 'armor')                                            # the elbow
+    m.rod(fo, E, W, 4.6, 4.2, 'bone', ext=0.6)
+    m.rod(fo, E + (0, 2.0, 0), W + (0, 2.0, 0), 2.8, 2.2, 'armor', ext=0.2)
+    ha = m.bone('wing_hand_r', fo, W)
+    m.cbox(ha, W, (5.6, 5.4, 5.4), 'armor')                                            # a distinct wrist
+    # its claw (the thumb it walks on): forward and down off the wrist, hooked
+    cl = m.bone('wing_claw_r', ha, W + (0, -1.0, -1.5))
+    k1 = W + (-1.0, -4.0, -5.0)
+    m.rod(cl, W + (0, -1.0, -1.5), k1, 2.4, 2.2, 'hide')
+    m.spike(cl, k1, k1 + (-0.8, -2.2, -3.0), 1.8, 'claw', steps=2)
+    fingers = []
+    for i, T in enumerate(TIPS):
+        T = np.array(T)
+        f = m.bone('wing_finger%d_r' % (i + 1), ha, W)
+        m.rod(f, W, W + (T - W) * 0.45, 2.8, 2.6, 'bone', ext=0.5)                    # long, tapering
+        m.rod(f, W + (T - W) * 0.4, W + (T - W) * 0.8, 2.0, 1.9, 'bone')
+        m.rod(f, W + (T - W) * 0.76, T, 1.3, 1.2, 'bone')
+        m.cbox(f, W + (T - W) * 0.43, (2.8, 2.8, 2.8), 'armor')                       # a knuckle
+        m.spike(f, T - unit(T - W) * 1.0, T + unit(T - W) * 2.6, 1.0, 'claw', steps=2)
+        fingers.append(f)
+    T1, T2, T3 = (np.array(t[:2]) for t in TIPS)
+    W2, E2, S2, F2 = W[:2], E[:2], np.array(SHOULDER[:2]), np.array(FLANK[:2])
+    web(m, 'wing_web1_r', ha, W, [W2, T1] + scallops(T1, T2, 2, 5.0))
+    web(m, 'wing_web2_r', ha, W, [W2, T2] + scallops(T2, T3, 2, 4.4))
+    web(m, 'wing_web3_r', ha, W, [W2, T3, E2])
+    web(m, 'wing_web5_r', fo, E, [E2, T3] + scallops(T3, F2, 3, 4.0))
+    web(m, 'wing_web4_r', parent, np.array([S[0], S[1], WEB_Z]), [S2, E2, F2])
+
+
+# ---------------------------------------------------------------- legs and tail
+def leg(m, parent):
+    hip, knee, hock, ball = map(np.array, (HIP, KNEE, HOCK, BALL))
+    th = m.bone('leg_thigh_r', parent, hip)
+    # a thick thigh, tucked close to the belly
+    m.rod(th, hip + (0.5, 2.0, 1.0), knee, 11.0, 12.0, 'hide', ext=1.6)
+    m.rod(th, hip + (-4.6, 0.5, 1.0), knee + (-4.0, 2.4, 0.4), 8.0, 2.6, 'pebble', across=(0, 0, 1))
+    sh = m.bone('leg_shin_r', th, knee)
+    m.cbox(sh, knee, (7.4, 7.0, 7.4), 'armor')                                         # the knee
+    m.rod(sh, knee, hock, 7.0, 6.4, 'hide', ext=1.0)
+    m.rod(sh, knee + (0, 0.5, 2.4), hock + (0, 1.0, 2.6), 4.0, 2.2, 'armor')
+    ft = m.bone('leg_foot_r', sh, hock)
+    m.cbox(ft, hock, (5.6, 5.2, 5.6), 'armor')                                         # the hock
+    m.rod(ft, hock, ball, 4.8, 4.6, 'hide', ext=0.8)                                   # a narrower ankle
+    m.box(ft, ball + (-3.6, -2.0, -3.0), (7.2, 3.6, 6.0), 'hide')
+    m.spike(ft, ball + (0, -0.6, 2.8), ball + (0.2, -1.6, 7.4), 1.6, 'claw', steps=2)  # the back toe
+    to = m.bone('leg_toes_r', ft, ball + (0, -0.6, -2.6))
+    # long, splayed toes, worn claws
+    for dx, spread, L in ((-3.0, -22.0, 7.4), (0.0, -2.0, 8.6), (3.0, 18.0, 7.0)):
+        base = ball + (dx, -0.8, -2.6)
+        d = np.array([math.sin(math.radians(spread)), 0.0, -math.cos(math.radians(spread))])
+        end = base + d * L + (0, -0.4, 0)
+        m.rod(to, base, end, 2.4, 2.2, 'hide', ext=0.6)
+        m.rod(to, base + d * 1.8 + (0, 0.9, 0), end + (0, 0.7, 0), 1.8, 0.8, 'armor')
+        m.spike(to, end - d * 0.6 + (0, 0.2, 0), end + d * 3.0 + (0, -1.4, 0), 1.6, 'claw', steps=2)
+
+
+TAIL_L = [8.0, 7.8, 7.6, 7.4, 7.0, 6.8, 6.4, 6.0, 5.6, 5.2, 5.0, 4.8]
+TAIL_PITCH = [-14, -12, -9, -6, -3, 0, 4, 10, 20, 34, 50, 66]     # level behind it, curling up at its end
+TAIL_W = [11.0, 10.0, 9.0, 8.2, 7.4, 6.6, 5.9, 5.3, 4.8, 4.4, 4.0, 3.8]
+TAIL_SEGS = len(TAIL_L)
+
+
+def tail(m, parent):
+    pts = chain((0.0, 32.0, 32.0), [(L, mg.flat_dir(p, 0.0)) for L, p in zip(TAIL_L, TAIL_PITCH)])
+    name = None
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        name = m.bone('tail_%d' % (i + 1), parent, a)
+        w = TAIL_W[i]
+        d = unit(b - a)
+        up = unit(np.cross(d, (1.0, 0.0, 0.0)))
+        if up[1] < 0:
+            up = -up
+        m.rod(name, a, b, w, w * 0.9, 'hide', ext=1.0)
+        m.rod(name, a + up * w * 0.34, b + up * w * 0.34, w * 0.6, w * 0.4, 'armor', ext=0.2)
+        m.rod(name, a - up * w * 0.42, b - up * w * 0.42, w * 0.6, 0.8, 'belly', grad='belly')
+        if i < 8 or i % 2 == 0:
+            mid = (a + b) / 2
+            m.spike(name, mid + up * w * 0.42, mid + up * (w * 0.42 + 1.8 - i * 0.08) + d * 1.4, 1.0, 'spine', steps=2)
+        parent = name
+    # the tip: wider, a hooked cluster of uneven thorns, pointing above and below it
+    a, b = pts[-2], pts[-1]
+    d = unit(b - a)
+    tip = m.bone('tail_tip', parent, b)
+    up = unit(np.cross(d, (1.0, 0.0, 0.0)))
+    if up[1] < 0:
+        up = -up
+    side = unit(np.cross(up, d))
+    m.rod(tip, b - d * 0.6, b + d * 4.6, 5.4, 4.6, 'armor')
+    m.rod(tip, b + d * 0.6, b + d * 3.6, 6.6, 2.4, 'hide')
+    thorns = [(d * 4.2, d * 9.6 - up * 1.6, 1.9), (d * 3.0 + up * 1.8, d * 5.0 + up * 6.4, 1.6),
+              (d * 1.6 + up * 2.0, d * 1.0 + up * 5.0 - d * 2.0, 1.2), (d * 3.2 - up * 1.8, d * 4.4 - up * 6.0, 1.5),
+              (d * 1.2 - up * 2.0, d * 0.2 - up * 4.6, 1.1), (d * 2.4 + side * 2.4, d * 3.4 + side * 6.2 + up * 1.0, 1.3),
+              (d * 2.0 - side * 2.4, d * 2.6 - side * 5.4 - up * 0.8, 1.2), (d * 4.4 + up * 1.0, d * 7.6 + up * 4.0, 1.2)]
+    for base, end, w in thorns:
+        m.spike(tip, b + base, b + end, w, 'spine', steps=2)
+
+
+# ---------------------------------------------------------------- the meteor (its entrance)
+METEOR_K = np.array([2.1, 1.4, 2.1])     # (its slabs laid out small, then scaled up round it)
+
+
+def meteor(m, root):
+    """The shell of rock it arrives in: big slabs round it curled up, each a bone of its own so that the breakout can
+    push, pull and drop them (meteor_base buried, meteor_front_* broken out, meteor_cap_*, meteor_side_*,
+    meteor_back), the glowing seams between them (seam: the glow texture), and its burning leading edge
+    (meteor_fire: shown only coming down). Hidden but in its entrance (GhidorahRenderer)."""
+    K = METEOR_K
+    core = m.bone('meteor', root, (0, 20, 0))
+    rng = np.random.default_rng(11)
+
+    def slab(bone, center, size, rot):
+        center, size = np.asarray(center, float) * K, np.asarray(size, float) * K
+        m.cbox(bone, center, size, 'rock', rot)
+        # its jagged face: smaller boulders on it
+        for _ in range(3):
+            off = (rng.random(3) - 0.5) * size * 0.7
+            s = size * (0.25 + rng.random(3) * 0.25)
+            m.cbox(bone, center + off, s, 'rock', tuple(float(v) for v in rng.integers(-25, 25, 3)))
+
+    base = m.bone('meteor_base', core, np.array((0, 6, 0)) * K)
+    slab(base, (0, 6, 0), (46, 14, 46), (0, 8, 0))
+    slab(base, (0, 10, 0), (40, 10, 40), (0, 40, 0))
+    m.cbox(base, np.array((0, 12.6, -20.0)) * K, np.array((18, 1.0, 1.2)) * K, 'seam', (0, 0, 0))
+    pieces = {
+        'meteor_front_l': ((10, 24, -20), (20, 26, 10), (6, -18, 4), (10, 24, -24)),
+        'meteor_front_r': ((-10, 22, -20), (20, 24, 10), (4, 16, -6), (-10, 20, -24)),
+        'meteor_side_l': ((22, 22, 0), (10, 26, 34), (0, 8, 6), (22, 12, 0)),
+        'meteor_side_r': ((-22, 22, 2), (10, 28, 34), (0, -6, -8), (-22, 12, 0)),
+        'meteor_back': ((0, 24, 20), (36, 26, 10), (-6, 4, 0), (0, 12, 22)),
+        'meteor_cap_a': ((-6, 42, -4), (26, 12, 24), (10, 20, -8), (-6, 36, -4)),
+        'meteor_cap_b': ((10, 40, 8), (20, 10, 22), (-12, -30, 10), (10, 34, 8)),
+    }
+    for name, (center, size, rot, pivot) in pieces.items():
+        b = m.bone(name, core, np.asarray(pivot, float) * K)
+        slab(b, center, size, rot)
+    # the seams: glowing cracks between the slabs (one down the front, where its claw breaks through)
+    seams = m.bone('meteor_seams', core, np.array((0, 24, 0)) * K)
+    for a, b_, w in (((0, 12, -25), (2, 36, -25.5), 1.4), ((-20, 14, -14), (-12, 38, -22), 1.0),
+                     ((20, 14, -12), (12, 36, -22), 1.0), ((-24, 30, 10), (-6, 46, 2), 1.0),
+                     ((24, 30, 12), (6, 46, 4), 1.0), ((-14, 46, -14), (16, 44, 10), 1.0)):
+        m.rod(seams, np.asarray(a, float) * K, np.asarray(b_, float) * K, w * 2.0, w * 2.0, 'seam')
+    # its leading edge, white-hot as it comes down (front and underneath: it falls forward and down)
+    fire = m.bone('meteor_fire', core, np.array((0, 10, -24)) * K)
+    for center, size in (((0, 4, -27), (40, 14, 4)), ((0, -1, -14), (44, 4, 26)), ((-22, 8, -20), (6, 14, 18)),
+                         ((22, 8, -20), (6, 14, 18)), ((0, 14, -28), (28, 8, 3))):
+        m.cbox(fire, np.asarray(center, float) * K, np.asarray(size, float) * K, 'fire')
+
+
+def build():
+    m = Model()
+    root, pelvis, belly, chest = body(m)
+    top, at, d = neck(m, chest)
+    head(m, top, at)
+    back_spines(m, pelvis, chest)
+    wing(m, chest)
+    leg(m, pelvis)
+    m.mirror()
+    tail(m, pelvis)
+    meteor(m, root)
+    return m
+
+
+
+
+# ---------------------------------------------------------------- the membranes, pinned to the wing's bones
+# (as tools/make_ghidorah.py's: each membrane spans its pivot and two points on the bones it hangs between; its two
+# bones, wing_webN and wing_webN_skin, are turned and stretched each frame so it does, whatever the wing does)
+_S, _E, _W = np.array(SHOULDER), np.array(ELBOW), np.array(WRIST)
+_T = [np.array(t) for t in TIPS]
+WEBS = {
+    1: ('wing_hand', _W, ('wing_finger1', _T[0]), ('wing_finger2', _T[1])),
+    2: ('wing_hand', _W, ('wing_finger2', _T[1]), ('wing_finger3', _T[2])),
+    3: ('wing_hand', _W, ('wing_finger3', _T[2]), ('wing_upper', _E)),
+    4: ('chest', np.array([_S[0], _S[1], WEB_Z]), ('wing_upper', _E), ('chest', np.array(FLANK))),
+    5: ('wing_fore', _E, ('wing_finger3', _T[2]), ('chest', np.array(FLANK))),
+}
+SHIFT = np.zeros(3)
+
+
+def solve_webs(bones, pose, memory):
+    mg.WEBS, mg.SHIFT = WEBS, SHIFT
+    mg.solve_webs(bones, pose, memory)
+
+
+# ---------------------------------------------------------------- texture
+COARSE = {'rock': 1.0, 'fire': 0.5, 'seam': 1.0, 'membrane': 1.5}     # (big plain faces: fewer texels)
+
+
+def density(c):
+    return CLOSE_UP if c['kind'] in CLOSE_KINDS else COARSE.get(c['kind'], DENSITY)
+
+
+def texels(n, c):
+    return max(1, int(round(n * density(c))))
+
+
+def face_sizes(c):
+    w, h, d = c['size']
+    if d == 0:
+        return {'north': (texels(w, c), texels(h, c))}
+    return {'north': (texels(w, c), texels(h, c)), 'south': (texels(w, c), texels(h, c)),
+            'east': (texels(d, c), texels(h, c)), 'west': (texels(d, c), texels(h, c)),
+            'up': (texels(w, c), texels(d, c)), 'down': (texels(w, c), texels(d, c))}
+
+
+def share_key(c):
+    if c['kind'] in ('membrane', 'seam'):
+        return id(c)
+    return (c['kind'], c.get('grad'), tuple(round(v, 2) for v in c['size']))
+
+
+def layout(m):
+    shared, rects = {}, []
+    for b in m.bones:
+        for c in b['cubes']:
+            if 'mirror_of' in c:
+                continue
+            k = share_key(c)
+            if k in shared:
+                c['uv_of'] = shared[k]
+                continue
+            shared[k] = c
+            for face, (w, h) in face_sizes(c).items():
+                rects.append((h, w, c, face))
+    rects.sort(key=lambda r: (-r[0], -r[1]))
+    x = y = shelf = 0
+    for h, w, c, face in rects:
+        if x + w > TEX:
+            x, y, shelf = 0, y + shelf, 0
+        if y + h > TEX:
+            raise SystemExit('the texture is full (at y %d of %d)' % (y, TEX))
+        c.setdefault('rects', {})[face] = (x, y, w, h)
+        x += w
+        shelf = max(shelf, h)
+    return y + shelf
+
+
+def uv_of(c):
+    o, flip = mg.original(c)
+    o = o.get('uv_of', o)
+    out = {}
+    for face in face_sizes(c):
+        src = face
+        if flip and face in ('east', 'west'):
+            src = 'west' if face == 'east' else 'east'
+        x, y, w, h = o['rects'][src]
+        out[face] = {'uv': [x + w, y], 'uv_size': [-w, h]} if flip else {'uv': [x, y], 'uv_size': [w, h]}
+    if c['kind'] == 'membrane':
+        out['south'] = {'uv': [out['north']['uv'][0] + out['north']['uv_size'][0], out['north']['uv'][1]],
+                        'uv_size': [-out['north']['uv_size'][0], out['north']['uv_size'][1]]}
+    return out
+
+
+CHARCOAL, ASH_DARK, BROWN, BROWN_WARM, BRONZE, BRONZE_HI = (hexc(c) for c in (
+    '#2c2a28', '#3d3a36', '#4f4236', '#5f4a37', '#8a6239', '#b08350'))
+MEMBRANE, MEMBRANE_DARK, MEMBRANE_HI = hexc('#b9ae96'), hexc('#7d705c'), hexc('#d6ccb3')
+BONE_GRAY, BONE_DARK = hexc('#a9a294'), hexc('#3e3b36')
+ROCK, ROCK_DARK, MAGMA, MAGMA_HI = hexc('#3a3532'), hexc('#1d1a19'), hexc('#ff7a1a'), hexc('#ffd27a')
+
+
+def hide_colour(wp, seed):
+    """Charcoal-grey and weathered brown, in blotches across it (world space)."""
+    n1 = vnoise(wp, 13.0, seed)
+    n2 = vnoise(wp, 4.0, seed + 1)
+    col = mix(CHARCOAL, ASH_DARK, np.clip(n1 * 1.6 - 0.3, 0, 1))
+    col = mix(col, BROWN, np.clip(n2 * 1.8 - 0.9, 0, 1) * 0.8)
+    return col
+
+
+def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
+    x, y, w, h = rect
+    TL, TR, BR, BL = (np.array(p, float) for p in face_corners(c)[face])
+    a = (np.arange(w) + 0.5) / w
+    b = (np.arange(h) + 0.5) / h
+    A, Bm = np.meshgrid(a, b)
+    lp = TL + A[..., None] * (TR - TL) + Bm[..., None] * (BL - TL)
+    wp = world(lp)
+    (ox, oy, oz), (sw, sh, sd) = c['origin'], c['size']
+    rel = (lp - np.array([ox, oy, oz])) / np.maximum(np.array([sw, sh, sd]), 1e-6)
+    kind, grad = c['kind'], c.get('grad')
+    ny = normal[1]
+    light = 0.82 + 0.18 * max(0.0, ny) - 0.22 * max(0.0, -ny)
+    jit = rng.random((h, w))
+    I, J = np.meshgrid(np.arange(w), np.arange(h))
+    if kind == 'membrane':
+        # weathered ash-beige: darker towards the bones it hangs from and deep in its folds, fine creases running
+        # along the pull between its fingers (out from the wrist), a darker hem
+        poly = np.array(c['polygon'])
+        piv = poly[0]
+        ang = np.arctan2(lp[..., 1] - piv[1], lp[..., 0] - piv[0])
+        dist = np.hypot(lp[..., 1] - piv[1], lp[..., 0] - piv[0])
+        col = mix(MEMBRANE, MEMBRANE_HI, vnoise(wp, 9.0, 3) * 0.6)
+        col = mix(col, MEMBRANE_DARK, np.clip(vnoise(wp, 2.6, 4) - 0.5, 0, 1) * 1.3)
+        crease = np.abs(np.sin(ang * 40.0 + np.sin(dist * 0.18) * 1.2))
+        col = mix(col, MEMBRANE_DARK, (crease < 0.10) * 0.55)
+        col = mix(col, MEMBRANE_HI, (crease > 0.97) * 0.35)
+        inside, edge = polygon_mask(poly, lp[..., 0], lp[..., 1])
+        col = mix(col, MEMBRANE_DARK * 0.8, np.clip(3.0 - edge, 0, 1) * 0.55)          # along the bones and hem
+        col = mix(col, MEMBRANE_DARK * 0.7, np.clip(1.0 - dist / 14.0, 0, 1) * 0.5)    # deep at the wrist
+        col *= (0.94 + 0.08 * jit)[..., None]
+        img[y:y + h, x:x + w] = np.clip(col, 0, 1)
+        alpha[y:y + h, x:x + w] = inside
+        return
+    if kind == 'fire':
+        n = vnoise(wp, 2.0, 24)
+        col = mix(MAGMA_HI, np.array([1.0, 0.97, 0.88]), n)
+        img[y:y + h, x:x + w] = col
+        alpha[y:y + h, x:x + w] = 1.0
+        glow[y:y + h, x:x + w, :3] = col
+        glow[y:y + h, x:x + w, 3] = 1.0
+        return
+    if kind in ('rock', 'seam'):
+        n = vnoise(wp, 3.0, 21)
+        col = mix(ROCK_DARK, ROCK, n)
+        cracks = np.abs(vnoise(wp * (1, 1.4, 1), 5.0, 22) - 0.5) < 0.04
+        col = mix(col, ROCK_DARK * 0.6, cracks * 0.8)
+        col *= (0.85 + 0.25 * jit)[..., None] * light
+        if kind == 'seam':
+            col = mix(MAGMA, MAGMA_HI, vnoise(wp, 1.2, 23))
+            glow[y:y + h, x:x + w, :3] = col
+            glow[y:y + h, x:x + w, 3] = 1.0
+        else:
+            hot = cracks * 1.0
+            glow[y:y + h, x:x + w, :3] = MAGMA
+            glow[y:y + h, x:x + w, 3] = hot * 0.85
+            col = mix(col, MAGMA * 0.8, hot * 0.6)
+        img[y:y + h, x:x + w] = np.clip(col, 0, 1)
+        alpha[y:y + h, x:x + w] = 1.0
+        return
+    if kind in ('horn', 'claw', 'spine', 'tooth'):
+        t = rel[..., 2] if grad in ('spike', 'z') else rel[..., 1]
+        streak = vnoise(np.stack([lp[..., 0] * 3, lp[..., 1] * 3, lp[..., 2] * 0.3], -1), 1.0, 11)
+        if kind == 'horn':
+            col = mix(BONE_DARK, BONE_GRAY, np.clip(t * 1.6, 0, 1))                   # worn grey bone
+            col = mix(col, hexc('#cfc8b8'), np.clip(t * 1.4 - 0.6, 0, 1))
+        elif kind == 'claw':
+            col = mix(BONE_GRAY, BONE_DARK, np.clip(t * 1.2, 0, 1))
+        elif kind == 'spine':
+            col = mix(CHARCOAL, BONE_GRAY * 0.8, np.clip(t * 1.5 - 0.2, 0, 1))
+        else:
+            col = mix(hexc('#cdbf9a'), hexc('#efe6cc'), np.clip(t * 1.8, 0, 1))      # uneven, yellowing teeth
+            col *= (0.9 + 0.12 * cell_hash(I, J, int(x + y)))[..., None]
+        col *= (0.86 + 0.24 * streak)[..., None]
+        col *= light
+    elif kind == 'eye':
+        col = np.broadcast_to(hexc('#7a2a10'), (h, w, 3)).copy()
+        col[..., :] = mix(col, hexc('#d0661c'), 0.6)
+        col[h // 2:, :] = hexc('#3a120a')                                                # in the brow's shadow
+        col[max(0, h // 2 - 1), w // 2 if w > 1 else 0] = hexc('#ffe6a8')               # a small bright glint
+    elif kind == 'socket':
+        col = np.broadcast_to(hexc('#141210'), (h, w, 3)).copy() * (0.9 + 0.2 * jit[..., None])
+    elif kind == 'nostril':
+        col = np.broadcast_to(hexc('#1a1411'), (h, w, 3)).copy()
+    elif kind == 'mouth':
+        col = mix(hexc('#2a0d0c'), hexc('#4a1715'), vnoise(wp, 1.2, 5)) * (0.85 + 0.2 * jit)[..., None]
+    elif kind == 'tongue':
+        col = mix(hexc('#7a2c33'), hexc('#a5444c'), vnoise(wp, 0.8, 6)) * (0.9 + 0.15 * jit)[..., None]
+        col = mix(col, hexc('#4f1a1f'), (np.abs(rel[..., 0] - 0.5) < 0.06) * 0.6)        # the groove down it
+    else:
+        col = hide_colour(wp, 7)
+        fid = (x * 7919 + y * 104729) & 0xffff
+        if kind in ('hide', 'face', 'lip', 'bone'):
+            # small scales, 3 x 2 texels, rows offset, each its own tone, lit along the top
+            cy = J // 2
+            cx = (I + (cy % 2) * 1) // 3
+            tone = cell_hash(cx, cy, fid)
+            col *= (0.84 + 0.3 * tone)[..., None]
+            col = mix(col, ASH_DARK * 1.4, ((J % 2) == 0) * ((I % 3) == 0) * 0.3)
+            col = mix(col, CHARCOAL * 0.6, ((J % 2) == 1) * 0.25)
+            if kind == 'bone':
+                col = mix(col, BROWN * 0.8, 0.35)
+            if kind == 'lip':
+                col = mix(col, BROWN_WARM, 0.25)
+        if kind == 'pebble':
+            # coarse pebbled hide (the shoulders): round bumps, 4 texels, lit on top, dark between
+            cy = J // 4
+            cx = (I + (cy % 2) * 2) // 4
+            tone = cell_hash(cx, cy, fid + 3)
+            lx, ly = (I + (cy % 2) * 2) % 4, J % 4
+            col = mix(col, mix(ASH_DARK, BROWN, tone), 0.5) * (0.82 + 0.3 * tone)[..., None]
+            col = mix(col, ASH_DARK * 1.6, ((ly == 0) & (lx > 0) & (lx < 3)) * 0.45)
+            col = mix(col, CHARCOAL * 0.5, ((ly == 3) | (lx == 0)) * 0.5)
+        if kind in ('armor', 'brow'):
+            # ridged plates: a lighter edge along each one's top, a dark seam at its foot
+            cy = J // 3
+            cx = (I + (cy % 2) * 3) // 6
+            tone = cell_hash(cx, cy, fid + 1)
+            col = mix(col, mix(CHARCOAL, BROWN, tone), 0.5) * (0.84 + 0.24 * tone)[..., None]
+            col = mix(col, ASH_DARK * 1.7, ((J % 3) == 0) * 0.45)
+            col = mix(col, CHARCOAL * 0.5, ((J % 3) == 2) * 0.5)
+        if kind in ('throat', 'belly'):
+            # broad overlapping bands across it (horizontal on the throat), muted bronze-brown, a dark seam under
+            # each; their outer edges run into the darker hide
+            if grad == 'belly':
+                t = rel[..., 1] if c['size'][1] > c['size'][2] else rel[..., 2]
+                n_seg = max(2, int(round(max(c['size'][1], c['size'][2]) / 2.2)))
+                base = mix(BROWN, BRONZE, 0.45)
+            else:
+                t = rel[..., 2]
+                n_seg = max(2, int(round(c['size'][2] / 1.6)))
+                base = mix(BRONZE, BROWN_WARM, vnoise(wp, 5.0, 8) * 0.6)
+            sband = (t * n_seg) % 1.0
+            col = base * (0.8 + 0.35 * (1 - sband))[..., None]
+            col = mix(col, BRONZE_HI, (sband < 0.12) * 0.5)
+            col = mix(col, CHARCOAL, (sband > 0.82) * 0.7)
+            edge = np.clip(np.abs(rel[..., 0] - 0.5) * 2.0 - 0.55, 0, 1) / 0.45
+            col = mix(col, hide_colour(wp, 7), edge * 0.85)
+            col *= (0.92 + 0.12 * jit)[..., None]
+        # hollows darker, top edges lighter
+        col = mix(col, CHARCOAL * 0.6, ((J == h - 1) * 0.35 + ((I == 0) | (I == w - 1)) * 0.18) * (h > 2))
+        col *= light
+        col *= (0.95 + 0.1 * jit)[..., None]
+    img[y:y + h, x:x + w] = np.clip(col, 0, 1)
+    alpha[y:y + h, x:x + w] = 1.0
+
+
+def paint(m):
+    img = np.zeros((TEX, TEX, 3))
+    alpha = np.zeros((TEX, TEX))
+    glow = np.zeros((TEX, TEX, 4))
+    mats = rp.bone_matrices(m.bones)
+    rng = np.random.default_rng(4)
+    for b in m.bones:
+        M = mats[b['name']]
+        for c in b['cubes']:
+            if 'rects' not in c:
+                continue
+            C = M
+            if 'rotation' in c:
+                px, py, pz = c['pivot']
+                rx, ry, rz = c['rotation']
+                C = M @ rp.about_pivot([-px, py, pz], rp.rot_matrix(math.radians(-rx), math.radians(-ry),
+                                                                      math.radians(rz)))
+
+            def world(lp, C=C):
+                q = np.concatenate([lp * (-1, 1, 1), np.ones(lp.shape[:-1] + (1,))], -1)
+                return (q @ C.T)[..., :3] * (-1, 1, 1)
+
+            for face, rect in c['rects'].items():
+                nrm = (F @ C[:3, :3] @ F) @ np.array(NORMALS[face], float)
+                paint_face(c, face, rect, world, nrm, img, alpha, glow, rng)
+    out = np.concatenate([np.clip(img, 0, 1), alpha[..., None]], -1)
+    return (Image.fromarray((out * 255).round().astype('uint8'), 'RGBA'),
+            Image.fromarray((np.clip(glow, 0, 1) * 255).round().astype('uint8'), 'RGBA'))
+
+
+def geo_json(m):
+    bones = []
+    for b in m.bones:
+        nb = {k: b[k] for k in ('name', 'parent', 'pivot', 'rotation') if k in b}
+        cubes = []
+        for c in b['cubes']:
+            nc = {'origin': c['origin'], 'size': c['size']}
+            for k in ('pivot', 'rotation'):
+                if k in c:
+                    nc[k] = c[k]
+            nc['uv'] = uv_of(c)
+            cubes.append(nc)
+        if cubes:
+            nb['cubes'] = cubes
+        bones.append(nb)
+    return {'format_version': '1.12.0', 'minecraft:geometry': [{
+        'description': {'identifier': 'geometry.ghidorah', 'texture_width': TEX, 'texture_height': TEX,
+                        'visible_bounds_width': 16, 'visible_bounds_height': 12, 'visible_bounds_offset': [0, 5, 0]},
+        'bones': bones}]}
+
+
+# ---------------------------------------------------------------- animations
+# Every pose is an animation (the model is authored with its wings spread flat, as it glides). Signs, as the rig has
+# them: +x pitches a neck or body segment forward and down (nose down), opens the jaw, swings a thigh's foot back and
+# lifts the tail; +z on its right shoulder raises that wing, +y sweeps it back; -z is forward.
+TAU = 2 * math.pi
+FPS = mg.FPS
+NECK_SEGS = len(NECK_FWD)
+
+# its wings folded and walked on, after the reference picture: each wrist's claw planted on the ground out by its
+# shoulder and a little ahead, the forearm rising from it to the elbow, the fingers folded back up along the arm into
+# pleats, the membranes gathered between them (found by a search over the wing's joints: tools/make_wyvern.py's
+# history; the claw's tip on the ground, the elbow out at its shoulder, the fingers folded together, clear of its body)
+STANCE = {'wing_shoulder': (-28.0, -115.4, 57.3), 'wing_upper': (0.0, 56.1, -137.2), 'wing_fore': (0.0, 0.0, 81.7),
+          'wing_hand': (0.0, 0.0, -114.0), 'wing_finger1': (0.0, 0.0, -20.8), 'wing_finger2': (0.0, 0.0, 14.7),
+          'wing_finger3': (0.0, 0.0, 40.0), 'wing_claw': (0.0, 0.0, -120.0)}
+FLAT = {}                                                       # spread right out, gliding
+DISPLAY = {'wing_shoulder': (0.0, -14.0, 36.0), 'wing_upper': (0.0, 0.0, 8.0), 'wing_fore': (0.0, 0.0, -8.0),
+           'wing_hand': (0.0, 0.0, 6.0), 'wing_finger1': (0.0, 0.0, 12.0), 'wing_finger3': (0.0, 0.0, -12.0)}
+FLARE = {'wing_shoulder': (0.0, -34.0, 26.0), 'wing_upper': (0.0, -8.0, 0.0), 'wing_fore': (0.0, 0.0, -14.0),
+         'wing_hand': (0.0, 0.0, -6.0), 'wing_finger1': (0.0, 0.0, 6.0), 'wing_finger3': (0.0, 0.0, -6.0)}
+# (down on its belly: its wings spread out flat to its sides on the ground, wrists a little up as if to push itself
+# up; found as STANCE was: the fingertips on the ground, the wrist out by its side, the elbow up)
+SPRAWL = {'wing_shoulder': (90.0, 33.3, -20.0), 'wing_upper': (0.0, -1.5, -27.0), 'wing_fore': (0.0, 0.0, 78.9),
+          'wing_hand': (0.0, 0.0, -20.1), 'wing_finger1': (0.0, 0.0, 1.2), 'wing_finger2': (0.0, 0.0, 6.8),
+          'wing_finger3': (0.0, 0.0, 3.4), 'wing_claw': (0.0, 0.0, 0.0)}
+WING_BONES = ('wing_shoulder', 'wing_upper', 'wing_fore', 'wing_hand', 'wing_finger1', 'wing_finger2', 'wing_finger3',
+              'wing_claw')
+
+
+def quat(R):
+    w = math.sqrt(max(0.0, 1.0 + R[0, 0] + R[1, 1] + R[2, 2])) / 2
+    x = math.copysign(math.sqrt(max(0.0, 1.0 + R[0, 0] - R[1, 1] - R[2, 2])) / 2, R[2, 1] - R[1, 2])
+    y = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] + R[1, 1] - R[2, 2])) / 2, R[0, 2] - R[2, 0])
+    z = math.copysign(math.sqrt(max(0.0, 1.0 - R[0, 0] - R[1, 1] + R[2, 2])) / 2, R[1, 0] - R[0, 1])
+    q = np.array([w, x, y, z])
+    return q / np.linalg.norm(q)
+
+
+def rot_of(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def slerp_euler(a, b, t):
+    """Between two rotations (Bedrock degrees) the shortest way round, not angle by angle (its wing's poses are far
+    apart: folded and spread)."""
+    if t <= 0.0:
+        return list(a)
+    if t >= 1.0:
+        return list(b)
+    qa, qb = quat(mg.geo_rot(*a)), quat(mg.geo_rot(*b))
+    d = float(qa @ qb)
+    if d < 0:
+        qb, d = -qb, -d
+    if d > 0.9995:
+        q = qa + (qb - qa) * t
+    else:
+        th = math.acos(d)
+        q = (math.sin((1 - t) * th) * qa + math.sin(t * th) * qb) / math.sin(th)
+    e = euler(rot_of(q / np.linalg.norm(q)))
+    return unwrap(e, [x + (y - x) * t for x, y in zip(a, b)])
+
+
+def wings(p, a, b=None, t=0.0, side=None, weight=1.0):
+    """Its wings (or one: side 'r' or 'l') posed between wing poses a and b (dicts of the right wing's bones)."""
+    b = a if b is None else b
+    for bone in WING_BONES:
+        e = slerp_euler(a.get(bone, (0.0, 0.0, 0.0)), b.get(bone, (0.0, 0.0, 0.0)), t)
+        e = [v * weight for v in e]
+        for s in ('r', 'l') if side is None else (side,):
+            p.add('%s_%s' % (bone, s), 'rotation', e if s == 'r' else [e[0], -e[1], -e[2]])
+
+
+def neck_to(p, dirs, head=0.0, yaw=0.0, roll=0.0, jaw=0.0, head_yaw=0.0):
+    """Its neck laid along `dirs` (each segment's angle forward of straight up, degrees, as NECK_FWD), turned by yaw
+    and rolled by roll along its length; its head pitched `head` degrees down from level, its jaw open `jaw`."""
+    cum = 0.0
+    for i, (d, b) in enumerate(zip(dirs, NECK_FWD)):
+        r = (d - b) - cum
+        p.rot('neck_%d' % (i + 1), r, yaw / NECK_SEGS, roll / NECK_SEGS)
+        cum += r
+    p.rot('head', head - cum, head_yaw, 0.0)
+    if jaw:
+        p.rot('jaw', jaw)
+
+
+def lerp_list(a, b, t):
+    return [x + (y - x) * t for x, y in zip(a, b)]
+
+
+STAND_NECK = list(NECK_FWD)
+REAR_NECK = [20, 12, 4, -2, -6, -8, -4, 10]                     # reared up and back, roaring
+FLY_NECK = [62, 66, 70, 74, 78, 82, 86, 88]                     # out ahead of it, flying
+LOW_NECK = [80, 92, 100, 104, 104, 100, 96, 92]                 # down along the ground (struggling)
+DEAD_NECK = [96, 104, 108, 104, 100, 96, 94, 92]
+BITE_NECK = [58, 84, 104, 118, 126, 128, 124, 116]              # driven down to the ground ahead of it
+CURL_NECK = [70, 100, 130, 150, 165, 175, 178, 175]             # curled down inside its meteor
+
+
+def neck_pose(p, a, b, t, head=0.0, yaw=0.0, roll=0.0, jaw=0.0, head_yaw=0.0):
+    neck_to(p, lerp_list(a, b, smooth(t)), head, yaw, roll, jaw, head_yaw)
+
+
+def tail_to(p, pitches, yaw=None):
+    """Its tail laid along `pitches` (each segment's pitch, as TAIL_PITCH: up positive), each turned yaw[i]."""
+    cum = 0.0
+    for i, (d, b) in enumerate(zip(pitches, TAIL_PITCH)):
+        r = (d - b) - cum
+        p.rot('tail_%d' % (i + 1), r, yaw[i] if yaw else 0.0, 0.0)
+        cum += r
+
+
+def tail_sway(p, t, length, amp=3.0, cycles=1, lift=0.0, wave=0.5):
+    for i in range(TAIL_SEGS):
+        ph = TAU * cycles * t / length - i * wave
+        p.rot('tail_%d' % (i + 1), (lift if i < 3 else 0.0) + 1.0 * math.sin(ph + 1.0), amp * math.sin(ph), 0.0)
+
+
+FLY_TAIL = [-8, -8, -7, -6, -5, -4, -3, -2, 0, 4, 10, 18]        # out straight behind, flying
+LOW_TAIL = [-22, -18, -12, -6, -2, 0, 0, 0, 2, 6, 14, 24]         # down along the ground
+
+
+def breathe(p, t, length, cycles=2, depth=1.0):
+    b = math.sin(TAU * cycles * t / length)
+    p.add('belly', 'scale', [1 + 0.012 * b * depth, 1 + 0.008 * b * depth, 1 + 0.01 * b * depth])
+    p.rot('chest', -0.6 * b * depth)
+
+
+def legs_tucked(p, amount=1.0):
+    """Its hind legs drawn up and back under it, flying."""
+    p.sym('leg_thigh', 48 * amount, 0, 0)
+    p.sym('leg_shin', 26 * amount)
+    p.sym('leg_foot', 34 * amount)
+    p.sym('leg_toes', 30 * amount)
+
+
+def legs_down(p, amount=1.0):
+    """Its hind legs folded under it, lying on its belly."""
+    p.sym('leg_thigh', -34 * amount, 0, -10 * amount)
+    p.sym('leg_shin', 62 * amount)
+    p.sym('leg_foot', -26 * amount)
+
+
+def rear(p, a):
+    """Its body pitched nose-up a degrees about its hips, its hind legs still under it."""
+    p.rot('pelvis', -a)
+    p.sym('leg_thigh', a)
+
+
+def look_about(p, t, length, amount=1.0):
+    u = t / length
+    pitch = 4 * math.sin(TAU * (2 * u + 0.2)) * amount
+    yaw = 14 * math.sin(TAU * (u + 0.1)) * amount + 4 * math.sin(TAU * (3 * u)) * amount
+    for i in range(NECK_SEGS):
+        f = (i + 1) / NECK_SEGS
+        p.rot('neck_%d' % (i + 1), pitch * 0.2 * f, yaw * 0.06 * f, 0.0)
+    p.rot('head', -pitch * 0.5, yaw * 0.5, yaw * 0.1)
+
+
+# ---- its planted claws stepping: how the shoulder's turns move the claw's tip, from the stance (arm_jacobian)
+CLAW_TIP = np.array(WRIST) + (-1.8, -6.2, -8.0)
+ARM_J = None
+
+
+def arm_jacobian(bones):
+    """d(claw tip)/d(shoulder x, y, z) at the stance (numerically), and the shoulder turns that move it back 1 unit
+    and lift it 1 unit (the least turning that does)."""
+    global ARM_J
+
+    def tip(dx):
+        p = mg.Pose()
+        wings(p, STANCE)
+        p.add('wing_shoulder_r', 'rotation', list(dx))
+        mats = {k: G4 @ M @ G4 for k, M in rp.bone_matrices(bones, p).items()}
+        return (mats['wing_claw_r'] @ np.append(CLAW_TIP + SHIFT, 1.0))[:3]
+
+    base = tip((0.0, 0.0, 0.0))
+    J = np.stack([(tip(np.eye(3)[i]) - base) for i in range(3)], 1)      # units per degree
+    want = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]])                 # columns: back (+z), up (+y)
+    sol = np.linalg.pinv(J) @ want
+    ARM_J = (sol[:, 0], sol[:, 1])
+
+
+def arm_step(p, side, back, lift):
+    """A planted wing-arm stepping: its claw `back` units back (negative: forward), `lift` up."""
+    d = ARM_J[0] * back + ARM_J[1] * lift
+    e = [float(v) for v in d]
+    p.add('wing_shoulder_' + side, 'rotation', e if side == 'r' else [e[0], -e[1], -e[2]])
+
+
+def stand(p, t=0.0, length=1.0):
+    wings(p, STANCE)
+    breathe(p, t, length)
+
+
+# ---------------------------------------------------------------- the clips
+IDLE_LEN = 5.0
+
+
+def idle(t):
+    p = mg.Pose()
+    stand(p, t, IDLE_LEN)
+    neck_to(p, STAND_NECK)
+    look_about(p, t, IDLE_LEN)
+    b = math.sin(TAU * 2 * t / IDLE_LEN)
+    p.sym('wing_finger1', 0, 0, 1.2 * b)
+    p.sym('wing_finger3', 0, 0, -1.2 * b)
+    tail_sway(p, t, IDLE_LEN, 4.0, 1, lift=0.0)
+    return p
+
+
+WALK_LEN = 2.4
+WALK_STRIDE = 9.0       # how far each foot goes back while planted (units)
+
+
+def walk(t):
+    p = mg.Pose()
+    wings(p, STANCE)
+    ph = TAU * t / WALK_LEN
+    # hind legs: each planted half the stride and pushed back, then lifted and swung forward; a diagonal gait, each
+    # with the wing-arm on its other side
+    for s, off in (('r', 0.0), ('l', math.pi)):
+        a = ph + off
+        swing = math.sin(a)                         # +1: foot forward
+        lift = max(0.0, math.cos(a))                # in the air while swinging forward
+        p.rot('leg_thigh_' + s, -16 * swing - 12 * lift, 0, 0)
+        p.rot('leg_shin_' + s, 22 * lift)
+        p.rot('leg_foot_' + s, -10 * lift + 4 * swing)
+        p.rot('leg_toes_' + s, -14 * lift)
+        o = 'l' if s == 'r' else 'r'
+        arm_step(p, o, -WALK_STRIDE * 0.5 * swing, 5.0 * lift)
+    p.add('pelvis', 'position', [0.0, -1.0 * abs(math.sin(ph)) + 0.5, 0.0])
+    p.rot('pelvis', 0.0, 3.0 * math.sin(ph), 2.5 * math.cos(ph))
+    p.rot('chest', 0.8 * math.cos(2 * ph), -2.0 * math.sin(ph), -2.0 * math.cos(ph))
+    bob = math.sin(2 * ph - 1.0)
+    neck_to(p, [d + 1.5 * bob for d in STAND_NECK], -1.5 * bob, yaw=5 * math.sin(ph))
+    tail_sway(p, t, WALK_LEN, 6.0, 1, lift=0.5)
+    return p
+
+
+ROAR_LEN = 3.2
+
+
+def roar(t):
+    """Its wing display: rearing up on its hind legs, wings thrown up and spread wide, roaring."""
+    p = mg.Pose()
+    up = window(t, 0.2, 0.8, 2.4, 3.1)
+    wings(p, STANCE, DISPLAY, up)
+    p.sym('wing_shoulder', 0, 0, 4 * up * math.sin(TAU * t * 2.0))
+    rear(p, 18 * up)
+    p.add('root', 'position', [0.0, 0.0, 6.0 * up])
+    breathe(p, t, ROAR_LEN, 1, 0.8)
+    jaw = 34 * window(t, 0.6, 0.9, 2.3, 2.7)
+    shake = 3 * math.sin(TAU * t * 7) * window(t, 0.9, 1.1, 2.1, 2.3)
+    neck_pose(p, STAND_NECK, REAR_NECK, up, head=-18 * up, jaw=jaw, head_yaw=shake)
+    tail_sway(p, t, ROAR_LEN, 4 + 6 * up, 2, lift=-3 * up)
+    return p
+
+
+FLY_LEN = 1.2
+
+
+def flying(p, t, length, amp=1.0, cycles=1):
+    ph = TAU * cycles * t / length
+    mg.flap(p, ph, amp)
+    legs_tucked(p)
+    p.add('root', 'position', [0.0, -2.0 * math.sin(ph) * amp, 0.0])
+    p.rot('pelvis', 2.0 * math.sin(ph + 0.6) * amp)
+    neck_to(p, [d - 2.0 * math.sin(ph + 0.8) * amp for d in FLY_NECK], 4.0 + 2.0 * math.sin(ph + 1.2) * amp)
+    tail_to(p, FLY_TAIL, [2.0 * math.sin(ph - i * 0.4) for i in range(TAIL_SEGS)])
+    return ph
+
+
+def fly(t):
+    p = mg.Pose()
+    flying(p, t, FLY_LEN)
+    return p
+
+
+GLIDE_LEN = 4.0
+
+
+def glide(t):
+    """Circling and banking: wings out flat, a stroke now and then (the bank is its body's roll: the renderer's)."""
+    p = mg.Pose()
+    ph = TAU * t / GLIDE_LEN
+    amp = 0.18 + 0.22 * max(0.0, math.sin(ph)) ** 2
+    flying(p, t, GLIDE_LEN / 2, amp)
+    p.sym('wing_shoulder', 0, 0, 3.0)
+    return p
+
+
+TAKEOFF_LEN = 2.0
+
+
+def takeoff(t):
+    """Crouch, wings thrown open, a great downstroke and up off the ground, a second stroke, flying."""
+    p = mg.Pose()
+    crouch = window(t, 0.0, 0.45, 0.6, 0.85)
+    open_ = smooth((t - 0.2) / 0.55)
+    air = smooth((t - 0.7) / 0.6)
+    if t < 0.75:
+        wings(p, STANCE, DISPLAY, open_)
+    else:
+        # the downstroke: from raised (DISPLAY) through flat to a flapping rhythm
+        down = smooth((t - 0.75) / 0.35)
+        wings(p, DISPLAY, FLAT, down)
+        if t > 1.1:
+            mg.flap(p, TAU * (t - 1.1) / FLY_LEN - math.pi / 2, smooth((t - 1.1) / 0.4))
+    p.add('root', 'position', [0.0, -5.0 * crouch + 4.0 * window(t, 0.7, 1.0, 1.4, 2.0), 0.0])
+    p.sym('leg_thigh', -14 * crouch)
+    p.sym('leg_shin', 24 * crouch)
+    legs_tucked(p, air)
+    rear(p, 10 * window(t, 0.4, 0.8, 1.0, 1.6))
+    neck_pose(p, STAND_NECK, FLY_NECK, air, head=4.0 * air)
+    tail_to(p, lerp_list(TAIL_PITCH, FLY_TAIL, air))
+    return p
+
+
+LAND_LEN = 1.8
+
+
+def land(t):
+    """Flared, legs out ahead, down onto its feet, its weight onto its wings, folding them."""
+    p = mg.Pose()
+    flare = smooth(t / 0.4)
+    fold = smooth((t - 0.9) / 0.8)
+    if t < 0.9:
+        wings(p, FLAT, FLARE, flare)
+        p.sym('wing_shoulder', 0, 0, 10 * math.sin(TAU * t / 0.6) * (1 - smooth((t - 0.5) / 0.3)))
+    else:
+        wings(p, FLARE, STANCE, fold)
+    legs = 1.0 - smooth((t - 0.2) / 0.5)
+    legs_tucked(p, legs)
+    p.sym('leg_thigh', -14 * window(t, 0.3, 0.6, 0.8, 1.2))
+    touch = window(t, 0.7, 0.85, 0.95, 1.4)
+    p.add('root', 'position', [0.0, -4.0 * touch, 0.0])
+    p.sym('leg_shin', 20 * touch)
+    rear(p, 14 * window(t, 0.1, 0.5, 0.7, 1.1))
+    neck_pose(p, FLY_NECK, STAND_NECK, smooth((t - 0.6) / 1.0), head=4.0 * (1 - smooth((t - 0.6) / 1.0)) + 6 * touch)
+    tail_to(p, lerp_list(FLY_TAIL, TAIL_PITCH, smooth((t - 0.5) / 1.0)))
+    return p
+
+
+LIGHTNING_LEN = 2.2
+LIGHTNING_FIRE = (0.75, 1.65)       # its mouth open, the bolt going (GhidorahEntity.LIGHTNING_FIRE_TICK and _TICKS)
+
+
+def lightning_head(p, t, base, fwd):
+    draw = window(t, 0.0, 0.55, 0.6, 0.8)
+    thrust = window(t, 0.6, 0.8, 1.6, 2.0)
+    jaw = 18 * draw + 42 * window(t, 0.65, 0.75, 1.6, 1.85)
+    jitter = 2.0 * math.sin(TAU * t * 9) * window(t, 0.75, 0.8, 1.6, 1.65)
+    dirs = [b - 10 * draw + fwd * thrust for b in base]
+    neck_to(p, dirs, -22 * draw + 6 * thrust + jitter, jaw=jaw)
+
+
+def lightning(t):
+    """Head drawn back, then thrust forward, jaws wide: the lightning from its mouth."""
+    p = mg.Pose()
+    stand(p, t, LIGHTNING_LEN)
+    lightning_head(p, t, STAND_NECK, 14)
+    rear(p, 6 * window(t, 0.0, 0.55, 0.6, 0.8) - 4 * window(t, 0.6, 0.8, 1.6, 2.0))
+    tail_sway(p, t, LIGHTNING_LEN, 5.0, 1)
+    return p
+
+
+def fly_lightning(t):
+    p = mg.Pose()
+    ph = TAU * t / FLY_LEN
+    mg.flap(p, ph, 0.6)
+    legs_tucked(p)
+    p.add('root', 'position', [0.0, -1.2 * math.sin(ph), 0.0])
+    lightning_head(p, t, FLY_NECK, 8)
+    p.rot('head', 4.0)
+    tail_to(p, FLY_TAIL, [2.0 * math.sin(ph - i * 0.4) for i in range(TAIL_SEGS)])
+    return p
+
+
+BITE_LEN = 1.3
+BITE_SHUT = 0.65            # its jaws close (GhidorahEntity.BITE_TICK)
+
+
+def bite(t):
+    """Drawn back, jaws open; a lunge down and forward; the jaws snap shut at BITE_SHUT."""
+    p = mg.Pose()
+    stand(p, t, BITE_LEN)
+    draw = window(t, 0.0, 0.4, 0.42, 0.55)
+    lunge = window(t, 0.42, BITE_SHUT, 0.8, 1.25)
+    jaw = 38 * window(t, 0.05, 0.4, 0.55, BITE_SHUT)
+    dirs = [b - 8 * draw + (c - b) * lunge for b, c in zip(STAND_NECK, BITE_NECK)]
+    neck_to(p, dirs, -14 * draw + 22 * lunge, jaw=jaw)
+    rear(p, 4 * draw - 8 * lunge)
+    p.add('root', 'position', [0.0, 0.0, 3 * draw - 6 * lunge])
+    tail_sway(p, t, BITE_LEN, 4.0, 1)
+    return p
+
+
+STOMP_LEN = 1.7
+STOMP_DOWN = 1.0            # its foot comes down (GhidorahEntity.STOMP_TICK)
+
+
+def stomp(t):
+    """Its weight onto its wings and left foot, its right foot raised high and stamped down."""
+    p = mg.Pose()
+    wings(p, STANCE)
+    up = window(t, 0.1, 0.75, 0.8, STOMP_DOWN)
+    after = window(t, STOMP_DOWN, STOMP_DOWN + 0.05, 1.15, 1.6)
+    p.rot('leg_thigh_r', -46 * up, 0, 0)
+    p.rot('leg_shin_r', 58 * up)
+    p.rot('leg_foot_r', -18 * up)
+    p.rot('leg_toes_r', -20 * up)
+    p.rot('pelvis', 0, 0, -4 * up)                # (onto its left)
+    rear(p, 8 * up - 3 * after)
+    p.add('root', 'position', [0.0, -2.5 * after, 0.0])
+    neck_to(p, [b - 6 * up + 10 * after for b in STAND_NECK], -10 * up + 8 * after, jaw=20 * after)
+    arm_step(p, 'r', 0.0, 2.0 * up)
+    tail_sway(p, t, STOMP_LEN, 5.0, 1, lift=-4 * up)
+    return p
+
+
+DESCENT_LEN = 1.6
+
+
+def descent(t):
+    """Forced down out of the sky: wings beating wildly, out of time, body tumbling, neck and tail lashing."""
+    p = mg.Pose()
+    ph = TAU * t / DESCENT_LEN
+    mg.flap(p, ph * 2, 1.2, row=1.6)
+    p.sym('wing_fore', 0, 0, 18 * math.sin(ph * 3))
+    p.rot('wing_shoulder_r', 0, 10 * math.sin(ph), 12 * math.sin(ph * 2 + 1.0))
+    legs_tucked(p, 0.4)
+    p.sym('leg_thigh', -20 * math.sin(ph * 2))
+    p.rot('root', -14 + 8 * math.sin(ph), 6 * math.sin(ph * 0.5), 10 * math.sin(ph + 0.7))
+    yaw = 18 * math.sin(ph * 2 + 0.3)
+    neck_to(p, [d - 20 + 10 * math.sin(ph * 2 + i * 0.4) for i, d in enumerate(FLY_NECK)], -14, yaw=yaw,
+            jaw=30 + 10 * math.sin(ph * 4))
+    tail_to(p, [x + 10 * math.sin(ph * 2 - i * 0.5) for i, x in enumerate(FLY_TAIL)],
+            [12 * math.sin(ph * 2 - i * 0.5) for i in range(TAIL_SEGS)])
+    return p
+
+
+DOWN_DROP = -13.0           # its belly on the ground
+
+
+def downed(p, t, length, amount=1.0):
+    wings(p, STANCE, SPRAWL, amount)
+    legs_down(p, amount)
+    p.add('root', 'position', [0.0, DOWN_DROP * amount, 0.0])
+
+
+STRUGGLE_LEN = 2.4
+
+
+def struggle(t):
+    """Down on its belly, held to the ground: wings dragging and heaving, trying to push up; neck and head thrashing,
+    jaws working; tail lashing."""
+    p = mg.Pose()
+    ph = TAU * t / STRUGGLE_LEN
+    downed(p, t, STRUGGLE_LEN)
+    heave = max(0.0, math.sin(ph)) ** 2
+    p.sym('wing_shoulder', 0, 6 * math.sin(ph * 2), 10 * heave + 4 * math.sin(ph * 3))
+    p.sym('wing_fore', 0, 0, -12 * heave)
+    p.add('root', 'position', [0.0, 3.0 * heave, 0.0])
+    p.rot('pelvis', -3 * heave, 0, 3 * math.sin(ph))
+    yaw = 26 * math.sin(ph + 0.4) + 8 * math.sin(ph * 3)
+    neck_to(p, [d - 30 * heave - 6 * math.sin(ph * 2 + i * 0.5) for i, d in enumerate(LOW_NECK)], -10 - 12 * heave,
+            yaw=yaw, jaw=14 + 18 * max(0.0, math.sin(ph * 2)))
+    tail_to(p, LOW_TAIL, [16 * math.sin(ph * 2 - i * 0.55) for i in range(TAIL_SEGS)])
+    return p
+
+
+RECOVER_LEN = 2.6
+
+
+def recover(t):
+    """Up off its belly, wings folded under it again, and a roar."""
+    p = mg.Pose()
+    up = smooth(t / 1.2)
+    downed(p, t, RECOVER_LEN, 1.0 - up)
+    roar_ = window(t, 1.2, 1.5, 2.2, 2.6)
+    neck_to(p, lerp_list(lerp_list(LOW_NECK, STAND_NECK, up), REAR_NECK, roar_ * 0.6), -14 * roar_, jaw=32 * roar_)
+    p.sym('wing_finger1', 0, 0, 8 * roar_)
+    p.sym('wing_finger3', 0, 0, -8 * roar_)
+    tail_to(p, lerp_list(LOW_TAIL, TAIL_PITCH, up))
+    tail_sway(p, t, RECOVER_LEN, 5.0, 1)
+    return p
+
+
+COLLAPSE_LEN = 2.6
+
+
+def collapse_pose(p, k):
+    """k (0 to 1) of the way from standing to lying dead: down on its belly, its
+    wings spread out limp on the ground, its neck laid out along the ground, its head on its side, jaws slack."""
+    wings(p, STANCE, SPRAWL, smooth(k * 1.4))
+    legs_down(p, smooth(k * 1.6))
+    side = smooth((k - 0.4) / 0.6)
+    p.add('root', 'position', [0.0, DOWN_DROP * smooth(k * 1.5) - 1.0 * side, 0.0])
+    p.sym('wing_finger1', 0, 0, -6 * side)
+    neck_to(p, lerp_list(STAND_NECK, DEAD_NECK, smooth(k * 1.2)), 12 * k, yaw=-26 * side, roll=-30 * side,
+            jaw=20 * smooth((k - 0.4) / 0.6))
+    p.rot('head', 0, 0, -40 * side)
+    tail_to(p, lerp_list(TAIL_PITCH, LOW_TAIL, smooth(k * 1.3)), [-7 * side] * TAIL_SEGS)
+
+
+def collapse(t):
+    p = mg.Pose()
+    stagger = window(t, 0.0, 0.3, 0.5, 0.8)
+    collapse_pose(p, smooth(t / 2.2))
+    p.rot('pelvis', 0, 6 * stagger, -6 * stagger)
+    return p
+
+
+def corpse(t):
+    p = mg.Pose()
+    collapse_pose(p, 1.0)
+    return p
+
+
+# ---- its entrance: the meteor, then breaking out of it
+ENTRANCE_LEN = 14.0
+DESCENT_END = 4.0           # the meteor strikes (GhidorahEntity.ENTRANCE_IMPACT)
+IMPACT_END = 6.0            # it starts to break out (ENTRANCE_BREAKOUT)
+BREAKOUT_END = 11.0         # it's free (ENTRANCE_REVEAL)
+FALL_FROM = np.array([0.0, 520.0, 340.0])     # where the meteor comes from (units, from where it strikes)
+SUNK = -12.0                # how deep it's embedded
+
+
+def ease(t, a, b):
+    return smooth((t - a) / (b - a))
+
+
+def entrance(t):
+    p = mg.Pose()
+    crouched = 1.0 - ease(t, 9.0, 10.8)
+    if t < BREAKOUT_END:
+        # ---- inside it: curled up tight, then breaking out
+        wings(p, STANCE)
+        if t > 6.0:
+            reach = window(t, 6.0, 6.8, 7.6, 9.6)          # its right claw punches out through the front
+            p.rot('wing_shoulder_r', -16 * reach, -30 * reach, 10 * reach)
+            p.rot('wing_fore_r', 0, 0, -30 * reach)
+            p.rot('wing_claw_r', 0, 0, 60 * reach)
+        curl = 1.0 - ease(t, 7.8, 9.2)                     # its head pushes out, then its throat
+        neck_to(p, lerp_list(STAND_NECK, CURL_NECK, curl), 30 * curl - 10 * window(t, 8.6, 9.0, 9.6, 10.2),
+                yaw=20 * curl, jaw=24 * window(t, 8.8, 9.1, 9.6, 10.0))
+        p.sym('leg_thigh', -30 * crouched)
+        p.sym('leg_shin', 56 * crouched)
+        p.sym('leg_foot', -20 * crouched)
+        step = window(t, 9.0, 9.5, 9.9, 10.6)              # its right foot out
+        p.rot('leg_thigh_r', -24 * step)
+        p.rot('leg_shin_r', -10 * step)
+        wrap = 1.0 - ease(t, 10.0, 11.0)                   # its tail last
+        tail_to(p, lerp_list(TAIL_PITCH, LOW_TAIL, wrap), [22 * wrap] * TAIL_SEGS)
+    else:
+        # ---- the reveal: it stands, throws its wings open, roars, lightning flickering in its jaws
+        up = window(t, 11.4, 12.0, 13.4, 14.0)
+        wings(p, STANCE, DISPLAY, up)
+        rear(p, 14 * up)
+        roar_ = window(t, 11.8, 12.2, 13.3, 13.8)
+        neck_to(p, lerp_list(STAND_NECK, REAR_NECK, up), -16 * up, jaw=36 * roar_,
+                head_yaw=2 * math.sin(TAU * t * 6) * roar_)
+        tail_sway(p, t, 3.0, 5.0, 1)
+        breathe(p, t, 3.0, 1)
+    # ---- the meteor: down from the sky at a slant, struck, embedded; it's dragged free of it (the shell stays
+    # where it struck, its pieces falling away), and at last the shell crumbles into the ground
+    if t < DESCENT_END:
+        k = (t / DESCENT_END) ** 1.6
+        at = FALL_FROM * (1 - k) + np.array([0.0, SUNK, 0.0]) * k
+    else:
+        at = np.array([0.0, SUNK, 0.0])
+        if t < 4.3:
+            at = at + np.array([0.0, -2.0 * math.sin((t - 4.0) / 0.3 * math.pi), 0.0])
+    free = ease(t, 9.6, 10.8)
+    body = at + np.array([0.0, -SUNK * ease(t, 8.6, 10.4) - 10.0 * crouched * (1 - free), -30.0 * free])
+    if t >= BREAKOUT_END:
+        body = np.array([0.0, 0.0, -30.0])
+    p.add('root', 'position', list(body))
+    p.add('meteor', 'position', list(at - body))        # (the shell where it struck, whatever the body does)
+    p.add('meteor_fire', 'scale', [1.0 if t < DESCENT_END + 0.15 else 0.0] * 3)
+
+    def piece(name, start, end, move, turn):
+        k = ease(t, start, end)
+        p.add(name, 'position', [v * k for v in move])
+        p.rot(name, *[v * k for v in turn])
+
+    # the front right pushed out by its claw, the front left pulled away, the cap thrown off by its head, a side by
+    # its foot, the rest falling as it drags itself free
+    piece('meteor_front_r', 6.2, 7.0, (-24.0, -16.0, -40.0), (-40.0, 10.0, 30.0))
+    piece('meteor_front_l', 7.0, 8.0, (30.0, -20.0, -36.0), (-50.0, -20.0, -40.0))
+    piece('meteor_cap_a', 8.0, 8.8, (-16.0, 8.0, -30.0), (-60.0, 0.0, 30.0))
+    piece('meteor_cap_b', 8.4, 9.4, (26.0, -30.0, 20.0), (40.0, 0.0, -50.0))
+    piece('meteor_side_r', 9.1, 10.0, (-30.0, -22.0, 0.0), (0.0, 0.0, 70.0))
+    piece('meteor_side_l', 10.0, 10.9, (28.0, -24.0, 6.0), (0.0, 0.0, -60.0))
+    piece('meteor_back', 10.3, 11.2, (0.0, -20.0, 28.0), (50.0, 0.0, 0.0))
+    sink = ease(t, 12.6, 14.0)
+    p.add('meteor', 'position', [0.0, -50.0 * sink, 0.0])
+    if sink > 0:
+        p.add('meteor', 'scale', [1.0 - 0.7 * sink] * 3)
+    return p
+
+
+CLIPS = {
+    'idle': (idle, IDLE_LEN, True),
+    'walk': (walk, WALK_LEN, True),
+    'roar': (roar, ROAR_LEN, False),
+    'takeoff': (takeoff, TAKEOFF_LEN, False),
+    'fly': (fly, FLY_LEN, True),
+    'glide': (glide, GLIDE_LEN, True),
+    'land': (land, LAND_LEN, False),
+    'lightning': (lightning, LIGHTNING_LEN, False),
+    'fly_lightning': (fly_lightning, LIGHTNING_LEN, False),
+    'bite': (bite, BITE_LEN, False),
+    'stomp': (stomp, STOMP_LEN, False),
+    'descent': (descent, DESCENT_LEN, True),
+    'struggle': (struggle, STRUGGLE_LEN, True),
+    'recover': (recover, RECOVER_LEN, False),
+    'collapse': (collapse, COLLAPSE_LEN, False),
+    'corpse': (corpse, 1.0, True),
+    'entrance': (entrance, ENTRANCE_LEN, False),
+}
+
+
+# ---------------------------------------------------------------- measuring it, writing it
+TARGET_HEIGHT = 45.5        # blocks: Godzilla Minus One's rendered standing height (GodzillaRenderer, measured)
+NOT_STANDING = ('wing_', 'tail', 'meteor')    # (its standing height: to the top of its head, not wings or tail)
+
+
+def posed_points(m, pose, keep=lambda name: True):
+    mats = rp.bone_matrices(m.bones, pose)
+    pts = []
+    for b in m.bones:
+        if not keep(b['name']):
+            continue
+        M = mats[b['name']]
+        for c in b['cubes']:
+            C = M
+            if 'rotation' in c:
+                px, py, pz = c['pivot']
+                rx, ry, rz = c['rotation']
+                C = M @ rp.about_pivot([-px, py, pz], rp.rot_matrix(math.radians(-rx), math.radians(-ry),
+                                                                      math.radians(rz)))
+            (ox, oy, oz), (w, h, d) = c['origin'], c['size']
+            for cx in (ox, ox + w):
+                for cy in (oy, oy + h):
+                    for cz in (oz, oz + d):
+                        q = C @ np.array([-cx, cy, cz, 1.0])
+                        pts.append((-q[0], q[1], q[2]))
+    return np.array(pts)
+
+
+def bone_point(bones, pose, bone, point):
+    """Where a point of a bone (as built, before the shift) is in a pose (model units)."""
+    mats = {k: G4 @ M @ G4 for k, M in rp.bone_matrices(bones, pose).items()}
+    return (mats[bone] @ np.append(np.asarray(point, float) + SHIFT, 1.0))[:3]
+
+
+def creature(name):
+    return not name.startswith('meteor')
+
+
+def main():
+    global SHIFT
+    m = build()
+    low = posed_points(m, None, creature)[:, 1].min()
+    m.shift(-low)
+    for b in m.bones:
+        for c in b['cubes']:
+            if 'polygon' in c:
+                c['polygon'] = [(x, y - low) for x, y in c['polygon']]
+    SHIFT = np.array([0.0, -low, 0.0])
+    mg.WEBS, mg.SHIFT = WEBS, SHIFT
+    used = layout(m)
+    tex, glow = paint(m)
+    geo = geo_json(m)
+    os.makedirs(os.path.dirname(GEO), exist_ok=True)
+    with open(GEO, 'w') as f:
+        json.dump(geo, f, separators=(',', ':'))
+        f.write('\n')
+    tex.save(TEXTURE)
+    glow.save(GLOW)
+    bones = geo['minecraft:geometry'][0]['bones']
+    arm_jacobian(bones)
+    anims = {'format_version': '1.8.0', 'animations': {
+        'animation.ghidorah.' + name: mg.bake(fn, length, loop, bones) for name, (fn, length, loop) in CLIPS.items()}}
+    with open(ANIMS, 'w') as f:
+        json.dump(anims, f, separators=(',', ':'))
+        f.write('\n')
+    print(len(m.bones), 'bones', sum(len(b['cubes']) for b in m.bones), 'cubes; texture rows used', used, 'of', TEX)
+    measure(m, bones)
+    return m
+
+
+def measure(m, bones):
+    """What GhidorahEntity and GhidorahRenderer are built on, measured on it."""
+    def baked(name, t):
+        return rp.animation_pose(ANIMS, 'animation.ghidorah.' + name, t)
+
+    stand = baked('idle', 0.0)
+    pts = posed_points(m, stand, lambda n: not n.startswith(NOT_STANDING))
+    allp = posed_points(m, stand, creature)
+    height = pts[:, 1].max()
+    scale = TARGET_HEIGHT * 16.0 / height
+    unit = scale / 16.0
+    print('standing: top of its head %.2f units, feet %.2f; everything %.2f..%.2f' % (
+        height, allp[:, 1].min(), allp[:, 1].min(), allp[:, 1].max()))
+    print('RENDER_SCALE %.4f (blocks per unit %.4f): %.2f blocks to the top of its head' % (scale, unit, height * unit))
+    print('standing footprint x %.1f..%.1f z %.1f..%.1f blocks' % (allp[:, 0].min() * unit, allp[:, 0].max() * unit,
+                                                                  allp[:, 2].min() * unit, allp[:, 2].max() * unit))
+    flat = posed_points(m, baked('glide', 0.0), creature)
+    print('flying: span %.1f blocks, length %.1f' % ((flat[:, 0].max() - flat[:, 0].min()) * unit,
+                                                     (flat[:, 2].max() - flat[:, 2].min()) * unit))
+    head = np.array(neck_points()[-1])
+    for name, clip, t, bone, point in (('mouth (lightning)', 'lightning', sum(LIGHTNING_FIRE) / 2, 'mouth', head + MOUTH),
+                                       ('mouth (flying)', 'fly_lightning', sum(LIGHTNING_FIRE) / 2, 'mouth', head + MOUTH),
+                                       ('jaw tip (bite shut)', 'bite', BITE_SHUT, 'jaw_tip', head + JAW_TIP),
+                                       ('right foot (stomp)', 'stomp', STOMP_DOWN, 'leg_foot_r', BALL)):
+        q = bone_point(bones, baked(clip, t), bone, point)
+        print('%s: %.2f %.2f %.2f units -> left %.2f up %.2f ahead %.2f blocks' % (name, q[0], q[1], q[2], q[0] * unit,
+                                                                                q[1] * unit, -q[2] * unit))
+    claws = [bone_point(bones, stand, 'wing_claw_' + s, CLAW_TIP * ((1, 1, 1) if s == 'r' else (-1, 1, 1)))
+             for s in ('r', 'l')]
+    print('planted claws at y %.2f %.2f' % (claws[0][1], claws[1][1]))
+
+
+def previews(out):
+    """Pictures of it: standing (side, front three-quarter, ground level), flying, a frame sheet per clip, and the
+    scale against Godzilla Minus One's height (and the 50.1 m he is said to be)."""
+    os.makedirs(out, exist_ok=True)
+
+    def cam(eye, target, fov=55):
+        return {'eye': (-eye[0], eye[1], eye[2]), 'target': (-target[0], target[1], target[2]), 'fov': fov}
+
+    def pose(name, t):
+        p = rp.animation_pose(ANIMS, 'animation.ghidorah.' + name, t)
+        if name != 'entrance':
+            for b in json.load(open(GEO))['minecraft:geometry'][0]['bones']:
+                if b['name'].startswith('meteor'):
+                    p[b['name']] = {'scale': [0.0, 0.0, 0.0]}
+        return p
+
+    tmp = os.path.join(out, '_frame.png')
+    views = [('side', (-230, 70, 10), (0, 45, 10), 50), ('front_three_quarter', (150, 80, -190), (0, 45, 0), 52),
+             ('ground_level', (60, 6, -150), (0, 50, 0), 70), ('above', (140, 200, 160), (0, 30, 10), 55)]
+    for name, eye, target, fov in views:
+        rp.render(GEO, TEXTURE, tmp, size=900, pose=pose('idle', 0.0), camera=cam(eye, target, fov))
+        Image.open(tmp).save(os.path.join(out, 'ghidorah_%s.png' % name))
+    rp.render(GEO, TEXTURE, tmp, size=900, pose=pose('glide', 0.0), camera=cam((160, 140, -220), (0, 40, 0), 60))
+    Image.open(tmp).save(os.path.join(out, 'ghidorah_flying.png'))
+    for name, (_, length, _) in CLIPS.items():
+        frames = []
+        n = 8 if name == 'entrance' else 6
+        for k in range(n):
+            t = length * k / n
+            far = name == 'entrance' and t < DESCENT_END
+            rp.render(GEO, TEXTURE, tmp, size=380, pose=pose(name, t),
+                      camera=cam((200, 120 if not far else 300, -230), (0, 50 if not far else 200, 0), 62))
+            frames.append(Image.open(tmp).copy())
+        mg.sheet(frames, os.path.join(out, 'ghidorah_anim_%s.png' % name))
+    os.remove(tmp)
+
+
+if __name__ == '__main__':
+    main()
+    if '--preview' in sys.argv:
+        previews(sys.argv[sys.argv.index('--preview') + 1])
