@@ -2937,7 +2937,7 @@ public final class ModGameTests {
     }
 
     /** Minus Zero charging his breath, King Ghidorah holds where he is, facing him, and waits for it (he attacks nothing). */
-    @GameTest(template = FLOOR, batch = "gmo_ghidorah_waits", timeoutTicks = 120)
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_waits", timeoutTicks = 400)
     public static void kingGhidorahWaitsThroughMinusZerosCharge(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         GodzillaMinusZeroEntity zero = spawnZero(helper);
@@ -2947,14 +2947,16 @@ public final class ModGameTests {
         level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
         ghidorah.moveTo(off.x, zero.getY(), off.z, 180.0F, 0.0F);
         Vec3[] from = {null};
+        long[] since = {-1L};
         int[] attacked = {-1};
-        zero.startCharging();
         helper.onEachTick(() -> {
             if (from[0] == null) {
                 if (!findable(helper, zero, ghidorah)) {
-                    return;
+                    return; // (King Ghidorah's chunk, 45 blocks off, can take a while to be up and running)
                 }
                 from[0] = ghidorah.position();
+                since[0] = helper.getTick();
+                zero.startCharging();
                 ghidorah.setNoAi(false);
                 ghidorah.setTarget(zero);
             }
@@ -2962,9 +2964,9 @@ public final class ModGameTests {
             if (action != KingGhidorahEntity.ACTION_NONE && action != KingGhidorahEntity.ACTION_ROAR && attacked[0] < 0) {
                 attacked[0] = action;
             }
-        });
-        helper.runAtTickTime(100, () -> {
-            helper.assertTrue(from[0] != null, "they can't be found yet");
+            if (helper.getTick() != since[0] + 80) {
+                return;
+            }
             helper.assertTrue(zero.isBreathCharging(), "Minus Zero should still be charging, at " + zero.getChargeTicks());
             double moved = ghidorah.position().subtract(from[0]).horizontalDistance();
             helper.assertTrue(moved < 1.5, "King Ghidorah should hold where he is while Minus Zero charges, moved " + moved);

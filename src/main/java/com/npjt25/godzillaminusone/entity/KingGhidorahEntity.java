@@ -1474,8 +1474,51 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * The ground he'd come down on: under the open sky, the top of what's below him; under something (an overhang, a
+     * bridge, a cavern's roof), the floor below him there, not the top of what's over him; flying through something (he
+     * flies through what's in his way), out of it the nearer way: up onto it, or down to the floor of the space under it.
+     */
     private int groundBelow() {
-        return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(getX()), Mth.floor(getZ()));
+        Level level = level();
+        int x = Mth.floor(getX());
+        int z = Mth.floor(getZ());
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Mth.floor(getY() + 0.01);
+        if (y >= top) {
+            return top;
+        }
+        int lowest = Math.max(level.getMinBuildHeight(), y - 320);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
+        if (!standsOn(level, p)) {
+            return floorUnder(level, p, lowest);
+        }
+        int up = y;
+        while (up < top && standsOn(level, p.setY(up))) {
+            up++;
+        }
+        int down = y;
+        while (down > lowest && standsOn(level, p.setY(down))) {
+            down--;
+        }
+        if (down <= lowest) {
+            return up;
+        }
+        int floor = floorUnder(level, p.setY(down), lowest);
+        return up - y <= y - floor ? up : floor;
+    }
+
+    /** The floor under the open space {@code p} is in: the top of the first thing below it he'd come down on. */
+    private static int floorUnder(Level level, BlockPos.MutableBlockPos p, int lowest) {
+        while (p.getY() > lowest && !standsOn(level, p.move(0, -1, 0))) {
+            // (down through the air to the first thing he'd come down on)
+        }
+        return p.getY() + 1;
+    }
+
+    /** Something he'd come down on (as the heightmap he goes by in the open: solid, or water). */
+    private static boolean standsOn(Level level, BlockPos pos) {
+        return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() || !level.getFluidState(pos).isEmpty();
     }
 
     private void flightTick(ServerLevel level, int action, @Nullable LivingEntity target) {
