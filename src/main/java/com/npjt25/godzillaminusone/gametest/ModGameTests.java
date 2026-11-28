@@ -2638,12 +2638,22 @@ public final class ModGameTests {
         pig.setNoAi(true);
         level.addFreshEntity(pig);
         long[] from = {-1};
+        // (what's there as his beams fire: the strike is out beyond the test's own ground, where the tests running
+        // alongside it may put up their own blocks after his beams have been)
+        java.util.Map<BlockPos, BlockState> there = new java.util.HashMap<>();
         helper.onEachTick(() -> {
             if (from[0] < 0) {
                 if (!findable(helper, ghidorah, pig)) {
                     return;
                 }
                 from[0] = helper.getTick();
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -8, -8), at.offset(8, 8, 8))) {
+                    BlockState state = level.getBlockState(p);
+                    if (p.distSqr(at) <= 8 * 8 && !state.isAir() && state.getFluidState().isEmpty()
+                            && state.getDestroySpeed(level, p) >= 0.0F) {
+                        there.put(p.immutable(), state);
+                    }
+                }
                 ghidorah.startBeam(aim);
             }
             if (helper.getTick() != from[0] + KingGhidorahEntity.Head.LEFT.fireAt + 10) {
@@ -2654,17 +2664,14 @@ public final class ModGameTests {
             helper.assertTrue(ghidorah.beamLightCount() > 0, "his beams should light up the air about them");
             helper.assertTrue(ghidorah.trailBlasts() > 0, "his gravity beams should leave a trail of explosions where they strike");
             int solid = 0;
-            int checked = 0;
-            for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -8, -8), at.offset(8, 8, 8))) {
-                if (p.distSqr(at) <= 8 * 8) {
-                    checked++;
-                    BlockState state = level.getBlockState(p);
-                    if (!state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, p) >= 0.0F) {
-                        solid++;
-                    }
+            for (java.util.Map.Entry<BlockPos, BlockState> e : there.entrySet()) {
+                if (level.getBlockState(e.getKey()) == e.getValue()) {
+                    solid++;
                 }
             }
-            helper.assertTrue(solid == 0, solid + " of " + checked + " breakable blocks within 8 of where his beams strike are still there");
+            helper.assertTrue(there.size() >= 26, "the stone round where his beams strike should be there as they fire, "
+                    + there.size() + " blocks");
+            helper.assertTrue(solid == 0, solid + " of the " + there.size() + " breakable blocks within 8 of where his beams strike are still there");
             level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
             remove(ghidorah, pig);
             int lights = 0;
