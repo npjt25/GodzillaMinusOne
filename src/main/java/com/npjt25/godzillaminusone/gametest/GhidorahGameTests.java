@@ -1,0 +1,436 @@
+package com.npjt25.godzillaminusone.gametest;
+
+import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GhidorahEncounter;
+import com.npjt25.godzillaminusone.entity.GhidorahEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.LightningRodSpearEntity;
+import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
+import com.npjt25.godzillaminusone.registry.ModDamageTypes;
+import com.npjt25.godzillaminusone.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Ghidorah, the one-headed wyvern (entity.GhidorahEntity): half its health (the blow stopped there, arrows and guns
+ * shrugged off, forced down and pinned, healed and up again), the Lightning Rod Spear, its ritual (exactly one King
+ * Ghidorah, or waiting while the id is wrong), its bite, stomp and lightning, Boss Flight Speed, and its meteor (once a
+ * world).
+ */
+@GameTestHolder(GodzillaMinusOne.MODID)
+@PrefixGameTestTemplate(false)
+public class GhidorahGameTests {
+    private static final String FLOOR = "test_floor";
+
+    private static int floorY(GameTestHelper helper) {
+        for (int y = -1; y <= 3; y++) {
+            if (helper.getBlockState(new BlockPos(4, y, 4)).is(Blocks.STONE)) {
+                return y;
+            }
+        }
+        throw new IllegalStateException("no test floor");
+    }
+
+    /** Keep the chunks round {@code at} ({@code r} chunks out) ticking, and let them go at the end. */
+    private static void force(GameTestHelper helper, Vec3 at, int r, boolean on) {
+        int cx = BlockPos.containing(at).getX() >> 4;
+        int cz = BlockPos.containing(at).getZ() >> 4;
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                helper.getLevel().setChunkForced(cx + x, cz + z, on);
+            }
+        }
+    }
+
+    /** Ghidorah, standing, facing +z, doing only what it's told (no meteor: as if the world had had it). */
+    private static GhidorahEntity spawn(GameTestHelper helper) {
+        GhidorahEntity g = helper.spawn(ModEntities.GHIDORAH.get(), 4, floorY(helper) + 1, 4);
+        force(helper, g.position(), 1, true);
+        g.setScripted(true);
+        g.skipEntrance();
+        g.setYRot(0.0F);
+        g.setYBodyRot(0.0F);
+        g.setYHeadRot(0.0F);
+        return g;
+    }
+
+    private static DamageSource blow(ServerLevel level) {
+        return level.damageSources().generic();
+    }
+
+    private static void done(GameTestHelper helper, Vec3 at, int r, Entity... entities) {
+        for (Entity e : entities) {
+            if (e != null) {
+                e.discard();
+            }
+        }
+        force(helper, at, r, false);
+        helper.succeed();
+    }
+
+    /**
+     * The blow that takes it to half its health stops at exactly half; from then on arrows and guns (the game's
+     * projectiles, this mod's Torrid, other mods' bullets) can't hurt it, though blows still can; it's pinned
+     * struggling, and a hit then doesn't start its 800 ticks again. The spear won't be thrown at it at exactly half.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_half", timeoutTicks = 200)
+    public static void ghidorahsHalfHealthStopsTheBlowAndShotsStopHurting(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        helper.runAfterDelay(3, () -> {
+            float max = g.getMaxHealth();
+            Arrow arrow = EntityType.ARROW.create(level);
+            arrow.moveTo(at.add(0, 30, 0));
+            helper.assertTrue(g.hurt(level.damageSources().arrow(arrow, null), 10.0F) && g.getHealth() < max,
+                    "an arrow should hurt it before it's been brought down");
+            g.hurt(blow(level), max * 3.0F);
+            helper.assertTrue(g.getHealth() == max * 0.5F, "the blow across half its health should stop at exactly half, not " + g.getHealth());
+            helper.assertTrue(g.isImmuneToShots(), "it should be immune to arrows and guns from then on");
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.STRUGGLE, "brought down on the ground, it should be struggling, not " + g.phase());
+            helper.assertTrue("item.godzillaminusone.lightning_rod_spear.not_below_half".equals(LightningRodSpearItem.refusal(g)),
+                    "the spear shouldn't be thrown at it at exactly half");
+            float half = g.getHealth();
+            helper.assertTrue(!g.hurt(level.damageSources().arrow(arrow, null), 10.0F) && g.getHealth() == half, "an arrow shouldn't hurt it now");
+            helper.assertTrue(!g.hurt(ModDamageTypes.source(level, ModDamageTypes.TORRID, null), 10.0F) && g.getHealth() == half,
+                    "the Torrid shouldn't hurt it now");
+            helper.assertTrue(!g.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINE_GUN, null), 10.0F) && g.getHealth() == half,
+                    "a machine gun shouldn't hurt it now");
+            Boat bullet = EntityType.BOAT.create(level);      // (another mod's bullet: something fired, neither living nor a Projectile)
+            helper.assertTrue(GhidorahEntity.isShot(new DamageSource(level.damageSources().generic().typeHolder(), bullet, null)),
+                    "something fired at it should count as a shot");
+            helper.assertTrue(!GhidorahEntity.isShot(blow(level)) && !GhidorahEntity.isShot(level.damageSources().explosion(null, null)),
+                    "blows and explosions aren't shots");
+            int left = g.struggleLeft();
+            helper.runAfterDelay(5, () -> {
+                g.invulnerableTime = 0;
+                g.hurt(blow(level), 10.0F);
+                helper.assertTrue(g.getHealth() < half, "a blow should still hurt it, health " + g.getHealth());
+                helper.assertTrue(LightningRodSpearItem.refusal(g) == null, "below half, the spear can be thrown at it");
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(g.phase() == GhidorahEntity.Phase.STRUGGLE && g.struggleLeft() < left - 5,
+                            "a hit while it struggles shouldn't start its struggle again (" + g.struggleLeft() + " of " + left + " left)");
+                    done(helper, at, 1, g, arrow, bullet);
+                });
+            });
+        });
+    }
+
+    /** Brought to half up in the air, it's forced down; its 800 ticks of struggling count from when it hits the ground. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_descent", timeoutTicks = 300)
+    public static void ghidorahIsForcedDownOutOfTheSky(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 3, true);
+        g.setPos(at.x, at.y + 40.0, at.z);
+        g.startFlying();
+        helper.runAfterDelay(2, () -> {
+            g.hurt(blow(level), g.getMaxHealth());
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.DESCENT, "brought down in the air, it should fall, not " + g.phase());
+        });
+        int[] landed = {-1};
+        helper.onEachTick(() -> {
+            if (landed[0] < 0 && g.phase() == GhidorahEntity.Phase.STRUGGLE) {
+                landed[0] = (int) helper.getTick();
+                helper.assertTrue(g.struggleLeft() >= GhidorahEntity.STRUGGLE_TICKS - 1,
+                        "its struggle should start as it hits the ground, " + g.struggleLeft() + " left");
+                helper.assertTrue(g.onGround() || g.isInWater(), "it should be down on the ground");
+                done(helper, at, 3, g);
+            }
+        });
+    }
+
+    /** Its struggle over, it's healed to at least 55%, takes off, and half its health stops a blow again. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_recover", timeoutTicks = 200)
+    public static void ghidorahRecoversHealedAndHalfStopsABlowAgain(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 3, true);
+        helper.runAfterDelay(2, () -> {
+            g.hurt(blow(level), g.getMaxHealth() * 0.75F);
+            g.invulnerableTime = 0;
+            g.hurt(blow(level), g.getMaxHealth() * 0.2F);
+            helper.assertTrue(g.getHealth() < g.getMaxHealth() * 0.5F, "it should be below half");
+            g.setStruggleLeft(2);
+        });
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.RECOVER, "its struggle over, it should be getting up, not " + g.phase());
+            helper.assertTrue(g.getHealth() >= g.getMaxHealth() * 0.55F - 0.01F, "it should be healed to at least 55%, " + g.getHealth());
+        });
+        helper.runAfterDelay(8 + GhidorahEntity.RECOVER_TICKS + 2, () -> {
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.TAKEOFF, "up again, it should take off, not " + g.phase());
+            g.invulnerableTime = 0;
+            g.hurt(blow(level), g.getMaxHealth());
+            helper.assertTrue(g.getHealth() == g.getMaxHealth() * 0.5F, "above half again, half should stop the blow again, " + g.getHealth());
+            done(helper, at, 3, g);
+        });
+    }
+
+    /**
+     * The Lightning Rod Spear: at Ghidorah at full health it glances off (nothing happens, it lies there to be picked
+     * up); below half, it executes it: dead, held, its ritual's 5 to 10 strikes chosen, the first soon, the last a
+     * minute after.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_spear", timeoutTicks = 200)
+    public static void lightningRodSpearExecutesGhidorahBelowHalf(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        LightningRodSpearEntity[] spears = new LightningRodSpearEntity[2];
+        helper.runAfterDelay(2, () -> spears[0] = throwAt(level, g));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(g.isAlive() && g.getHealth() == g.getMaxHealth(), "at full health, the spear should do nothing to it");
+            helper.assertTrue(spears[0].isAlive() && !spears[0].hasExecuted(), "the spear should lie there, to be picked up again");
+            g.hurt(blow(level), g.getMaxHealth());
+            g.invulnerableTime = 0;
+            g.hurt(blow(level), 50.0F);
+            spears[1] = throwAt(level, g);
+        });
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(spears[1].hasExecuted(), "below half, the spear should execute it");
+            helper.assertTrue(g.isDeadOrDying() && g.phase() == GhidorahEntity.Phase.DEAD, "it should be dead, its corpse lying there");
+            helper.assertTrue(!g.isRemoved(), "its corpse should stay for its ritual");
+            int[] t = g.ritualStrikes();
+            helper.assertTrue(t.length >= 5 && t.length <= 10, t.length + " strikes: should be 5 to 10");
+            helper.assertTrue(t[0] >= 20 && t[0] <= 50, "the first strike should come soon after it dies, not at " + t[0]);
+            helper.assertTrue(t[t.length - 1] == GhidorahEntity.RITUAL_TICKS, "the last should be a minute after, not " + t[t.length - 1]);
+            for (int i = 1; i < t.length; i++) {
+                helper.assertTrue(t[i] > t[i - 1], "the strikes should come one after another: " + java.util.Arrays.toString(t));
+            }
+            helper.assertTrue(g.strikesDone() >= 1, "the first strike should have come by now (" + g.ritualTicks() + " ticks in)");
+            done(helper, at, 1, g, spears[0], spears[1]);
+        });
+    }
+
+    private static LightningRodSpearEntity throwAt(ServerLevel level, GhidorahEntity g) {
+        LightningRodSpearEntity spear = ModEntities.LIGHTNING_ROD_SPEAR.get().create(level);
+        Vec3 top = g.position().add(0.0, g.getBbHeight() + 12.0, 0.0);
+        spear.moveTo(top.x, top.y, top.z, 0.0F, -90.0F);
+        spear.setDeltaMovement(0.0, -3.0, 0.0);
+        level.addFreshEntity(spear);
+        return spear;
+    }
+
+    /**
+     * Its ritual's last strike: the corpse is gone and exactly one King Ghidorah stands there, and the world remembers
+     * it rose (so this corpse can raise no other). With the id set wrong, the corpse waits instead, and rises once it's
+     * set right.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_ritual", timeoutTicks = 300)
+    public static void ghidorahsRitualRaisesExactlyOneKingGhidorah(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        String id = Config.WYVERN_RESURRECTS_AS.get();
+        UUID corpse = g.getUUID();
+        helper.runAfterDelay(2, () -> {
+            g.hurt(blow(level), g.getMaxHealth());
+            g.invulnerableTime = 0;
+            g.hurt(blow(level), 50.0F);
+            helper.assertTrue(g.spearHit(g, null), "below half, it should be executed");
+            Config.WYVERN_RESURRECTS_AS.set("godzillaminusone:no_such_thing");
+            g.setRitualTicks(GhidorahEntity.RITUAL_TICKS - 20);
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(!g.isRemoved() && g.isRitualPending(), "with the id wrong, its corpse should wait");
+            helper.assertTrue(g.strikesDone() == g.ritualStrikes().length, "all its strikes should have come");
+            helper.assertTrue(kings(level, at).isEmpty(), "nothing should have risen yet");
+            Config.WYVERN_RESURRECTS_AS.set(id);
+        });
+        // the id set right, it rises at its next try (5 s): counted the moment the corpse goes
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 62 || !g.isRemoved()) {
+                return;
+            }
+            List<KingGhidorahEntity> kings = kings(level, at);
+            helper.assertTrue(kings.size() == 1, kings.size() + " King Ghidorahs rose: should be exactly one");
+            UUID raised = GhidorahEncounter.get(level.getServer()).raisedFrom(corpse);
+            helper.assertTrue(kings.get(0).getUUID().equals(raised), "the world should remember what rose from it");
+            done(helper, at, 1, kings.get(0));
+        });
+    }
+
+    private static List<KingGhidorahEntity> kings(ServerLevel level, Vec3 at) {
+        return level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(at, at).inflate(6.0, 10.0, 6.0));
+    }
+
+    /** Its bite hurts what's where its jaws close, as they close; not what's round its tail. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_bite", timeoutTicks = 100)
+    public static void ghidorahBitesWhereItsJawsClose(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 3, true);
+        Pig jaw = pig(level, at.add(g.local(new Vec3(0.0, 0.0, GhidorahEntity.JAW_BITE.z))));
+        Pig tail = pig(level, at.add(g.local(new Vec3(0.0, 0.0, -40.0))));
+        helper.runAfterDelay(2, () -> helper.assertTrue(g.startBite(), "it should bite"));
+        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK - 2, () ->
+                helper.assertTrue(jaw.getHealth() == jaw.getMaxHealth(), "nothing should be bitten before its jaws close"));
+        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK + 3, () -> {
+            helper.assertTrue(!jaw.isAlive() || jaw.getHealth() < jaw.getMaxHealth(), "what's where its jaws close should be bitten");
+            helper.assertTrue(tail.isAlive() && tail.getHealth() == tail.getMaxHealth(), "what's round its tail shouldn't be");
+            done(helper, at, 3, g, jaw, tail);
+        });
+    }
+
+    private static Pig pig(ServerLevel level, Vec3 at) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.moveTo(at.x, at.y, at.z);
+        pig.setNoAi(true);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    /** Its stomp knocks flying and hurts what's round its right foot as it comes down; not what's far from it. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_stomp", timeoutTicks = 100)
+    public static void ghidorahStompsRoundItsFoot(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 3, true);
+        Vec3 foot = at.add(g.local(GhidorahEntity.STOMP_FOOT));
+        IronGolem near = EntityType.IRON_GOLEM.create(level);
+        near.moveTo(foot.x + 4.0, at.y, foot.z);
+        near.setNoAi(true);
+        level.addFreshEntity(near);
+        Pig far = pig(level, at.add(g.local(new Vec3(0.0, 0.0, 40.0))));
+        helper.runAfterDelay(2, () -> helper.assertTrue(g.startStomp(), "it should stomp"));
+        helper.runAfterDelay(2 + GhidorahEntity.STOMP_TICK + 2, () -> {
+            helper.assertTrue(!near.isAlive() || near.getHealth() < near.getMaxHealth(), "what's by its foot should be hurt");
+            helper.assertTrue(far.isAlive() && far.getHealth() == far.getMaxHealth(), "what's far from its foot shouldn't be");
+            done(helper, at, 3, g, near, far);
+        });
+    }
+
+    /**
+     * Its lightning: a ray from its mouth to the first thing in its way (a pig before a wall: the pig), an explosion
+     * there that, with mobGriefing off, breaks nothing.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_lightning", timeoutTicks = 120)
+    public static void ghidorahsLightningStrikesTheFirstThingInItsWay(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        Vec3 mouth = g.mouth();
+        // a wall ahead of its mouth, and a pig on the way to it
+        BlockPos wall = BlockPos.containing(at.add(g.local(new Vec3(0.0, 0.0, 60.0)))).atY(BlockPos.containing(at).getY() + 1);
+        for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        Vec3 wallFace = Vec3.atCenterOf(wall.above(3));
+        Vec3 dir = wallFace.subtract(mouth).normalize();
+        Vec3 bare = g.lightningHit(level, mouth, dir);
+        helper.assertTrue(bare.distanceTo(wallFace) < 2.5, "with nothing in the way, it should strike the wall, not " + bare);
+        Pig pig = pig(level, mouth.add(wallFace.subtract(mouth).scale(0.6)).subtract(0.0, 0.5, 0.0));
+        pig.setNoGravity(true);
+        helper.runAfterDelay(2, () -> {
+            Vec3 hit = g.lightningHit(level, mouth, wallFace.subtract(mouth).normalize());
+            helper.assertTrue(hit.distanceTo(pig.position()) < 3.0, "the pig in the way should be struck first, not " + hit);
+            g.setTarget(pig);
+            helper.assertTrue(g.startLightning(), "it should fire");
+        });
+        helper.runAfterDelay(2 + GhidorahEntity.LIGHTNING_FIRE_TICK + 3, () -> {
+            helper.assertTrue(g.getBeamEnd().distanceTo(pig.position()) < 4.0, "its beam should end at the pig");
+            helper.assertTrue(!pig.isAlive(), "the pig should be struck down");
+            int stone = 0;
+            for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
+                stone += level.getBlockState(p).is(Blocks.STONE) ? 1 : 0;
+            }
+            helper.assertTrue(stone == 49, "with mobGriefing off, its explosion shouldn't break anything (" + (49 - stone) + " broken)");
+            level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(true, level.getServer());
+            for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+            done(helper, at, 4, g, pig);
+        });
+    }
+
+    /** Boss Flight Speed: twice the setting, twice as fast, at once (mid-flight). */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_speed", timeoutTicks = 100)
+    public static void bossFlightSpeedTakesHoldMidFlight(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        int was = Config.BOSS_FLIGHT_SPEED.get();
+        Config.BOSS_FLIGHT_SPEED.set(100);
+        g.setPos(at.x, at.y + 50.0, at.z);
+        g.startFlying();
+        double[] slow = {0};
+        helper.runAfterDelay(4, () -> {
+            slow[0] = g.getDeltaMovement().horizontalDistance();
+            helper.assertTrue(Math.abs(slow[0] - GhidorahEntity.FLY_SPEED) < 0.05, "at 100% it should fly " + GhidorahEntity.FLY_SPEED
+                    + " blocks a tick, not " + slow[0]);
+            Config.BOSS_FLIGHT_SPEED.set(200);
+        });
+        helper.runAfterDelay(6, () -> {
+            double fast = g.getDeltaMovement().horizontalDistance();
+            Config.BOSS_FLIGHT_SPEED.set(was);
+            helper.assertTrue(Math.abs(fast - 2.0 * GhidorahEntity.FLY_SPEED) < 0.1, "at 200% it should fly twice as fast at once, not " + fast);
+            done(helper, at, 4, g);
+        });
+    }
+
+    /**
+     * Its meteor: the world's first Ghidorah comes down in it (held where it strikes, unhurt), a second doesn't; its
+     * progress is saved with it; and it takes off when it's done.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_meteor", timeoutTicks = 400)
+    public static void ghidorahsMeteorComesOnceAWorld(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GhidorahEncounter encounter = GhidorahEncounter.get(level.getServer());
+        encounter.reset();
+        BlockPos spot = helper.absolutePos(new BlockPos(4, floorY(helper) + 1, 4));
+        force(helper, Vec3.atCenterOf(spot), 2, true);
+        GhidorahEntity first = ModEntities.GHIDORAH.get().spawn(level, spot, MobSpawnType.SPAWN_EGG);
+        GhidorahEntity second = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);
+        Vec3 at = first.position();
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase());
+            helper.assertTrue(second.phase() != GhidorahEntity.Phase.ENTRANCE, "a second shouldn't");
+            helper.assertTrue(first.getUUID().equals(encounter.meteorBoss()), "the world should remember whose meteor it was");
+            second.discard();
+            float health = first.getHealth();
+            helper.assertTrue(!first.hurt(level.damageSources().generic(), 100.0F) && first.getHealth() == health,
+                    "it can't be hurt in its meteor");
+            first.setDeltaMovement(5.0, 5.0, 5.0);
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(first.position().distanceTo(at) < 0.01, "it should be held where it strikes, " + first.position().distanceTo(at) + " off");
+            CompoundTag saved = first.saveWithoutId(new CompoundTag());
+            GhidorahEntity copy = ModEntities.GHIDORAH.get().create(level);
+            copy.load(saved);
+            helper.assertTrue(copy.phase() == GhidorahEntity.Phase.ENTRANCE && Math.abs(copy.phaseTicks() - first.phaseTicks()) <= 1,
+                    "its entrance's progress should be saved with it");
+        });
+        helper.runAfterDelay(GhidorahEntity.ENTRANCE_TICKS + 10, () -> {
+            helper.assertTrue(first.phase() == GhidorahEntity.Phase.TAKEOFF || first.phase() == GhidorahEntity.Phase.AIR,
+                    "its entrance over, it should take off, not " + first.phase());
+            done(helper, Vec3.atCenterOf(spot), 2, first);
+        });
+    }
+}

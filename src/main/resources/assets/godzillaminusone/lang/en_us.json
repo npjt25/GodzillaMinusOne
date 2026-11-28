@@ -208,5 +208,18 @@
   "hud.godzillaminusone.ghidorah.ready": "ready",
   "message.godzillaminusone.ghidorah_recharging": "King Ghidorah's beams are recharging: %s s",
   "message.godzillaminusone.ghidorah_nothing_to_lift": "Nothing to lift: look at what your beams are to seize",
-  "commands.godzillaminusone.godzilla.not_ghidorah": "You're not playing as King Ghidorah (take his shape with Walkers or ReMorphed)"
+  "commands.godzillaminusone.godzilla.not_ghidorah": "You're not playing as King Ghidorah (take his shape with Walkers or ReMorphed)",
+
+  "entity.godzillaminusone.ghidorah": "Ghidorah",
+  "entity.godzillaminusone.ghidorah.resurrection_pending": "Ghidorah's corpse waits: its resurrection is set to \"%s\", which isn't an entity in this game (config: ghidorahResurrectsAs).",
+  "entity.godzillaminusone.lightning_rod_spear": "Lightning Rod Spear",
+  "item.godzillaminusone.ghidorah_spawn_egg": "Spawn Ghidorah",
+  "item.godzillaminusone.lightning_rod_spear": "Lightning Rod Spear",
+  "item.godzillaminusone.lightning_rod_spear.desc": "Thrown at Ghidorah once it's below half its health, it executes it. Hold use to draw it back, let go to throw.",
+  "item.godzillaminusone.lightning_rod_spear.not_below_half": "The creature must be below half health.",
+  "item.godzillaminusone.lightning_rod_spear.no_target": "Aim it at the creature.",
+  "death.attack.godzillaminusone.lightning_rod_spear": "%1$s was run through by a Lightning Rod Spear",
+  "death.attack.godzillaminusone.lightning_rod_spear.player": "%1$s was run through by %2$s's Lightning Rod Spear",
+  "config.godzillaminusone.boss_flight_speed": "Boss Flight Speed: %s",
+  "config.godzillaminusone.boss_flight_speed.tooltip": "How fast Ghidorah flies: its takeoff, circling and banking, attack passes and landing (100%: 26 blocks a second). Takes hold at once, even mid-flight. (For worlds played on this computer; a server has its own setting.)"
 }

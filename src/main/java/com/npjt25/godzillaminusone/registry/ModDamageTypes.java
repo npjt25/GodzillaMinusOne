@@ -20,6 +20,8 @@ public final class ModDamageTypes {
     public static final ResourceKey<DamageType> MACHINE_GUN = key("machine_gun");
     /** A blow between rivals (Godzilla Minus Zero and King Ghidorah: entity.Rivals), through armour. */
     public static final ResourceKey<DamageType> KAIJU = key("kaiju");
+    /** The Lightning Rod Spear's own hit (Ghidorah's execution: not an arrow's, which it shrugs off). */
+    public static final ResourceKey<DamageType> LIGHTNING_ROD_SPEAR = key("lightning_rod_spear");
 
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, GodzillaMinusOne.id(name));

@@ -1,11 +1,13 @@
 package com.npjt25.godzillaminusone.registry;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStatueEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.LightningRodSpearEntity;
 import com.npjt25.godzillaminusone.entity.NavalMineEntity;
 import com.npjt25.godzillaminusone.entity.NuclearBombEntity;
 import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
@@ -106,6 +108,22 @@ public final class ModEntities {
     /** (King Ghidorah's half of the grapple: Minus Zero's statue puts it in place; on its own, he's posed as in it.) */
     public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_GRAPPLE =
             ghidorahStatue("king_ghidorah_pose_grapple", KingGhidorahStatueEntity.Stance.GRAPPLE);
+
+    /** Ghidorah, the one-headed wyvern boss: its hitbox round its body (its neck, wings and tail reach well beyond). */
+    public static final RegistryObject<EntityType<GhidorahEntity>> GHIDORAH = ENTITIES.register("ghidorah",
+            () -> EntityType.Builder.of(GhidorahEntity::new, MobCategory.MONSTER)
+                    .sized(24.0F, 46.0F)
+                    .fireImmune()
+                    .clientTrackingRange(32)
+                    .updateInterval(1)
+                    .build(GodzillaMinusOne.id("ghidorah").toString()));
+
+    public static final RegistryObject<EntityType<LightningRodSpearEntity>> LIGHTNING_ROD_SPEAR = ENTITIES.register("lightning_rod_spear",
+            () -> EntityType.Builder.<LightningRodSpearEntity>of(LightningRodSpearEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .build(GodzillaMinusOne.id("lightning_rod_spear").toString()));
 
     private static RegistryObject<EntityType<GodzillaStatueEntity>> statue(String name, GodzillaStatueEntity.Stance stance) {
         return statue(name, stance, 10.0F, 40.0F);

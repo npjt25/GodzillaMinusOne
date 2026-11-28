@@ -73,6 +73,11 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DELAY_TICKS;
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DURATION_TICKS;
 
+    // Ghidorah, the one-headed wyvern boss
+    public static final ForgeConfigSpec.IntValue BOSS_FLIGHT_SPEED;
+    public static final ForgeConfigSpec.DoubleValue WYVERN_MAX_HEALTH;
+    public static final ForgeConfigSpec.ConfigValue<String> WYVERN_RESURRECTS_AS;
+
     static {
         BUILDER.push("godzilla");
         GODZILLA_MAX_HEALTH = BUILDER
@@ -289,6 +294,25 @@ public final class Config {
         GHIDORAH_STORM_DURATION_TICKS = BUILDER
                 .comment("How long (ticks) his weather after his entrance lasts. 0: none.")
                 .defineInRange("entranceStormDurationTicks", 6000, 0, 1_000_000);
+        BUILDER.pop();
+
+        BUILDER.push("ghidorah");
+        BOSS_FLIGHT_SPEED = BUILDER
+                .comment("Boss Flight Speed: how fast Ghidorah (the one-headed wyvern) flies, as a percent of its own speed",
+                        "(100: 26 blocks a second). Its takeoff, circling, banking, attack passes and landing all go by it. Read",
+                        "by the server every tick, so a change takes hold at once, mid-flight. Also on the in-game config screen.")
+                .defineInRange("bossFlightSpeedPercent", 100, 25, 400);
+        WYVERN_MAX_HEALTH = BUILDER
+                .comment("Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down",
+                        "and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the",
+                        "Lightning Rod Spear still can).")
+                .defineInRange("ghidorahMaxHealth", 1000.0, 2.0, 1_000_000.0);
+        WYVERN_RESURRECTS_AS = BUILDER
+                .comment("What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity",
+                        "id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays",
+                        "pending, the server log and nearby players are told) until it's set right.")
+                .define("ghidorahResurrectsAs", "godzillaminusone:king_ghidorah",
+                        o -> o instanceof String str && net.minecraft.resources.ResourceLocation.tryParse(str) != null);
         BUILDER.pop();
     }
 

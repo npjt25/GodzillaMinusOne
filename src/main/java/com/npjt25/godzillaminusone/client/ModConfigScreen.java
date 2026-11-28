@@ -37,11 +37,11 @@ public class ModConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        // two columns of seven rows, clear of the Done button even on a small window
+        // two columns of eight rows, clear of the Done button even on a small window
         int left = this.width / 2 - 155;
         int right = this.width / 2 + 5;
         int row = 22;
-        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 6 * row - 20));
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
         addRenderableWidget(CycleButton.onOffBuilder(ClientConfig.SHOW_BOSS_BAR.get())
                 .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".show_boss_bar.tooltip")))
                 .create(left, y, WIDTH, 20, Component.translatable(KEY + ".show_boss_bar"), (button, value) -> {
@@ -91,6 +91,9 @@ public class ModConfigScreen extends Screen {
                     Config.GHIDORAH_GETS_UP.set(value);
                     Config.SPEC.save();
                 }));
+        // Ghidorah: how fast it flies (the server reads it every tick)
+        addSlider(new NumberSlider(left, y + 7 * row, Config.SPEC, Config.BOSS_FLIGHT_SPEED, 25, 400, 5, "boss_flight_speed",
+                percent -> Component.translatable(KEY + ".percent", percent)));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 - 100, this.height - 40, 200, 20)
                 .build());

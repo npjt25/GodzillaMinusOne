@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.registry;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.item.HazmatSuitItem;
+import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
 import com.npjt25.godzillaminusone.item.NuclearBombItem;
 import com.npjt25.godzillaminusone.item.RemoteDetonatorItem;
 import com.npjt25.godzillaminusone.item.SearchlightItem;
@@ -18,6 +19,10 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, GodzillaMinusOne.MODID);
 
+    public static final RegistryObject<Item> GHIDORAH_SPAWN_EGG = ITEMS.register("ghidorah_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.GHIDORAH, 0x2C2A28, 0x8A6239, new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> LIGHTNING_ROD_SPEAR = ITEMS.register("lightning_rod_spear",
+            () -> new LightningRodSpearItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> TORRID = ITEMS.register("torrid",
             () -> new TorridItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> SEARCHLIGHT = ITEMS.register("searchlight",

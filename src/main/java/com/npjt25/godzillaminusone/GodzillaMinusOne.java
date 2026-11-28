@@ -68,5 +68,6 @@ public class GodzillaMinusOne {
         event.put(ModEntities.NAVAL_MINE.get(), NavalMineEntity.createAttributes().build());
         event.put(ModEntities.ODO_ISLAND_MONSTER.get(), OdoIslandMonsterEntity.createAttributes().build());
         event.put(ModEntities.KING_GHIDORAH.get(), KingGhidorahEntity.createAttributes().build());
+        event.put(ModEntities.GHIDORAH.get(), com.npjt25.godzillaminusone.entity.GhidorahEntity.createAttributes().build());
     }
 }

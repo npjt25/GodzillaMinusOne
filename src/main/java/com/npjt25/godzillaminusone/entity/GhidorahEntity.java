@@ -1,0 +1,1516 @@
+package com.npjt25.godzillaminusone.entity;
+
+import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.network.ModNetwork;
+import com.npjt25.godzillaminusone.registry.ModDamageTypes;
+import com.npjt25.godzillaminusone.registry.ModSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Ghidorah: the one-headed wyvern, a boss (tools/make_wyvern.py builds its model, texture and animations). It stands
+ * on its hind legs and its folded wings, as tall as Godzilla Minus One is drawn (45.5 blocks to the top of its head),
+ * and flies.
+ * <ul>
+ *   <li><b>Its meteor</b>: the first Ghidorah spawned in a world comes down out of the sky inside a meteor (once a
+ *   world: GhidorahEncounter remembers): 4 s falling at a slant, white-hot, trailing fire; 2 s struck and embedded, a
+ *   ring of dust, a thud and a crack of light; 5 s breaking out (its claw through the front, a slab pulled away, its
+ *   head, its throat, a foot, dragging itself free, its tail last); 3 s standing, wings thrown open, roaring with
+ *   lightning in its jaws; then it takes off. It's held where it struck all the while, and can't be hurt.</li>
+ *   <li><b>Flying</b>: takeoff, circling and banking round what it's after, attack passes (lightning from the air), and
+ *   coming down again of its own accord to fight on the ground. How fast: Boss Flight Speed (the config's
+ *   bossFlightSpeedPercent, read every tick).</li>
+ *   <li><b>Its attacks</b>, each with its windup and cooldown: lightning from its mouth (a ray from its mouth the way
+ *   its head is aimed, to the first thing or block it meets: an explosion there, breaking blocks as mobGriefing
+ *   allows, the beam drawn to it); its bite (where its jaws close, as they close: ahead of it, never round its tail);
+ *   its stomp (round its right foot as it comes down: knocked flying, debris thrown up).</li>
+ *   <li><b>Half its health</b>: the blow that takes it to half stops there (exactly half), and from then on arrows and
+ *   guns can't hurt it (all projectiles, this mod's Torrid and machine guns, and other mods' bullets and shots: by
+ *   damage type and by what hit it), though blows and the Lightning Rod Spear still can. Forced down out of the air
+ *   (if it's up), it's pinned to the ground struggling for 800 ticks from when it hits it (hits meanwhile don't start
+ *   them again), then gets up healed to at least 55%, and takes off. Half its health stops a blow again only once it's
+ *   above half again.</li>
+ *   <li><b>Its end</b>: below half, the Lightning Rod Spear (LightningRodSpearEntity) executes it. However it dies, it
+ *   collapses where it is and its corpse lies there, held, while lightning strikes it 5 to 10 times (how many, and
+ *   when, chosen as it dies: the first moments after, the last a minute after), thunder and a flash over its wings and
+ *   neck each time; at the last, the corpse is gone and King Ghidorah stands there (the config's ghidorahResurrectsAs:
+ *   exactly one, ever, from a corpse; if that isn't an entity in the game, the corpse waits, and says so).</li>
+ * </ul>
+ * Everything is the server's: its phase, timers, the strikes' schedule and its immunity are saved with it, and its
+ * phase and when it began are sent to the client (the game's time, so they agree).
+ */
+public class GhidorahEntity extends Monster implements GeoEntity {
+    // ------------------------------------------------------------------ its size (tools/make_wyvern.py measures it)
+    /** How much its model is drawn up: 97.3 units to the top of its head, standing, is 45.5 blocks. */
+    public static final float RENDER_SCALE = 7.4808F;
+    /** Blocks per model unit. */
+    public static final double UNIT = RENDER_SCALE / 16.0;
+    /** Where its mouth is (left, up, ahead of it: blocks) as it fires its lightning, standing and flying. */
+    public static final Vec3 MOUTH_STANDING = new Vec3(0.0, 34.77, 27.54);
+    public static final Vec3 MOUTH_FLYING = new Vec3(0.0, 18.53, 38.40);
+    /** Where its jaws close in its bite, and how far round that it bites. */
+    public static final Vec3 JAW_BITE = new Vec3(0.0, 1.23, 35.21);
+    public static final double BITE_RADIUS = 7.0;
+    /** Where its right foot comes down in its stomp, and how far round it the stomp reaches. */
+    public static final Vec3 STOMP_FOOT = new Vec3(-5.84, 1.44, -9.82);
+    public static final double STOMP_RADIUS = 16.0;
+    /** The meteor's fall (model units from where it strikes: from behind it and high up), and how deep it's sunk. */
+    public static final Vec3 METEOR_FROM = new Vec3(0.0, 520.0, 340.0);
+    public static final double METEOR_SUNK = -12.0;
+
+    // ------------------------------------------------------------------ its timings (ticks: its clips')
+    public static final int ENTRANCE_TICKS = 280;
+    public static final int ENTRANCE_IMPACT = 80;
+    public static final int ENTRANCE_BREAKOUT = 120;
+    public static final int ENTRANCE_REVEAL = 220;
+    /** The lightning flickering in its jaws as it roars at the end of its entrance. */
+    public static final int ENTRANCE_FLICKER_FROM = 244;
+    public static final int ENTRANCE_FLICKER_TO = 268;
+    public static final int TAKEOFF_TICKS = 40;
+    /** (when its feet leave the ground) */
+    public static final int TAKEOFF_LIFT = 14;
+    public static final int LAND_TICKS = 36;
+    public static final int LIGHTNING_TICKS = 44;
+    public static final int LIGHTNING_FIRE_TICK = 15;
+    public static final int LIGHTNING_FIRE_TICKS = 18;
+    public static final int BITE_TICKS = 26;
+    public static final int BITE_TICK = 13;
+    public static final int STOMP_TICKS = 34;
+    public static final int STOMP_TICK = 20;
+    public static final int ROAR_TICKS = 64;
+    public static final int STRUGGLE_TICKS = 800;
+    public static final int RECOVER_TICKS = 52;
+    /** Its resurrection ritual: the last strike, this long (ticks) after it dies; the first within these. */
+    public static final int RITUAL_TICKS = 1200;
+    private static final int FIRST_STRIKE_MIN = 20;
+    private static final int FIRST_STRIKE_MAX = 50;
+    private static final int RESURRECT_RETRY = 100;
+
+    private static final int LIGHTNING_COOLDOWN = 140;
+    private static final int BITE_COOLDOWN = 50;
+    private static final int STOMP_COOLDOWN = 90;
+    private static final int ROAR_COOLDOWN = 900;
+    private static final int PASS_COOLDOWN_MIN = 140;
+    private static final int PASS_COOLDOWN_MAX = 240;
+
+    /** Its flight (blocks a tick, at Boss Flight Speed 100%), its walk, its circle round what it's after. */
+    public static final double FLY_SPEED = 1.3;
+    public static final double WALK_SPEED = 0.26;
+    private static final double CIRCLE_RADIUS = 75.0;
+    private static final double CIRCLE_HEIGHT = 55.0;
+    private static final float TURN_RATE = 3.5F;
+    /** Damage of its attacks. */
+    private static final float LIGHTNING_DAMAGE = 40.0F;
+    private static final float LIGHTNING_POWER = 4.0F;
+    private static final double LIGHTNING_RANGE = 220.0;
+    private static final float BITE_DAMAGE = 60.0F;
+    private static final float STOMP_DAMAGE = 45.0F;
+
+    // ------------------------------------------------------------------ what it's doing
+    public enum Phase { ENTRANCE, GROUND, TAKEOFF, AIR, APPROACH, LANDING, DESCENT, STRUGGLE, RECOVER, DEAD }
+
+    public static final int ACTION_NONE = 0;
+    public static final int ACTION_LIGHTNING = 1;
+    public static final int ACTION_BITE = 2;
+    public static final int ACTION_STOMP = 3;
+    public static final int ACTION_ROAR = 4;
+
+    private static final EntityDataAccessor<Integer> DATA_PHASE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_PHASE_START = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION_START = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_ROLL = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_PITCH = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Vector3f> DATA_BEAM_END = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Boolean> DATA_IMMUNE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_FLASH = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_GLIDE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.ghidorah.walk");
+    private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.ghidorah.roar").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation TAKEOFF = RawAnimation.begin().thenPlay("animation.ghidorah.takeoff").thenLoop("animation.ghidorah.fly");
+    private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.ghidorah.fly");
+    private static final RawAnimation GLIDE = RawAnimation.begin().thenLoop("animation.ghidorah.glide");
+    private static final RawAnimation LAND = RawAnimation.begin().thenPlay("animation.ghidorah.land").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.lightning").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation FLY_LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.fly_lightning").thenLoop("animation.ghidorah.fly");
+    private static final RawAnimation BITE = RawAnimation.begin().thenPlay("animation.ghidorah.bite").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("animation.ghidorah.stomp").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation DESCENT = RawAnimation.begin().thenLoop("animation.ghidorah.descent");
+    private static final RawAnimation STRUGGLE = RawAnimation.begin().thenLoop("animation.ghidorah.struggle");
+    private static final RawAnimation RECOVER = RawAnimation.begin().thenPlay("animation.ghidorah.recover").thenLoop("animation.ghidorah.idle");
+    private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("animation.ghidorah.collapse").thenLoop("animation.ghidorah.corpse");
+    private static final RawAnimation ENTRANCE = RawAnimation.begin().thenPlay("animation.ghidorah.entrance").thenLoop("animation.ghidorah.idle");
+
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(Component.translatable("entity.godzillaminusone.ghidorah"),
+            BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
+
+    // ---- server state (saved)
+    private Phase phase = Phase.GROUND;
+    private int phaseTicks;
+    private int action = ACTION_NONE;
+    private int actionTicks;
+    /**
+     * Half its health stops the next blow that crosses it (armed again only once it's above half). (True from the
+     * start: set after the game's constructor has set its health.)
+     */
+    private boolean armed = true;
+    private boolean immune;
+    private int lightningCooldown = 60;
+    private int biteCooldown;
+    private int stompCooldown;
+    private int roarCooldown = 200;
+    private int passCooldown = PASS_COOLDOWN_MIN;
+    private int stayTicks;
+    private int stayFor = 400;
+    private boolean passing;
+    @Nullable
+    private Vec3 home;
+    @Nullable
+    private Vec3 landAt;
+    /** Where it struck, in its entrance (it's held there). */
+    @Nullable
+    private Vec3 anchor;
+    private boolean wantsEntrance;
+    /** (Game tests and the harness: it decides nothing for itself, only does what it's told and what's forced on it.) */
+    private boolean scripted;
+    // its ritual
+    private int[] strikes = new int[0];
+    private int strikesDone;
+    private int ritualTicks;
+    private boolean ritualChunkForced;
+    private boolean resurrected;
+    @Nullable
+    private String pendingReported;
+    // ---- not saved
+    @Nullable
+    private DamageSource incoming;
+    private float lastYaw;
+    private int targetScan;
+    /** (client: the phase and action its animation was last started for) */
+    private int animStamp = Integer.MIN_VALUE;
+    /** Where its mouth is drawn (the renderer: the bone's position, relative to it), for its beam. */
+    public Vec3 drawnMouth = Vec3.ZERO;
+
+    public GhidorahEntity(EntityType<? extends GhidorahEntity> type, Level level) {
+        super(type, level);
+        this.xpReward = 500;
+        this.noCulling = true;
+        setMaxUpStep(6.0F);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 1000.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ATTACK_DAMAGE, BITE_DAMAGE)
+                .add(Attributes.FOLLOW_RANGE, 200.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.ARMOR, 10.0);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PHASE, Phase.GROUND.ordinal());
+        this.entityData.define(DATA_PHASE_START, 0);
+        this.entityData.define(DATA_ACTION, ACTION_NONE);
+        this.entityData.define(DATA_ACTION_START, 0);
+        this.entityData.define(DATA_ROLL, 0.0F);
+        this.entityData.define(DATA_PITCH, 0.0F);
+        this.entityData.define(DATA_BEAM_END, new Vector3f());
+        this.entityData.define(DATA_IMMUNE, false);
+        this.entityData.define(DATA_FLASH, Integer.MIN_VALUE / 2);
+        this.entityData.define(DATA_GLIDE, false);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        // spawned (its egg, /summon, a spawner): the world's first comes down in its meteor
+        this.wantsEntrance = true;
+        applyMaxHealth();
+        return super.finalizeSpawn(level, difficulty, reason, data, tag);
+    }
+
+    private void applyMaxHealth() {
+        double max = Config.WYVERN_MAX_HEALTH.get();
+        if (getAttributeBaseValue(Attributes.MAX_HEALTH) != max) {
+            getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
+            setHealth((float) max);
+        }
+        this.armed = true;
+    }
+
+    // ------------------------------------------------------------------ what the client sees
+
+    public Phase getPhase() {
+        return Phase.values()[Mth.clamp(this.entityData.get(DATA_PHASE), 0, Phase.values().length - 1)];
+    }
+
+    /** Ticks since its phase began (the game's time: the same on server and client). */
+    public int phaseAge(float partialTick) {
+        return (int) (level().getGameTime() - this.entityData.get(DATA_PHASE_START));
+    }
+
+    public int getAction() {
+        return this.entityData.get(DATA_ACTION);
+    }
+
+    public int actionAge() {
+        return (int) (level().getGameTime() - this.entityData.get(DATA_ACTION_START));
+    }
+
+    public boolean inEntrance() {
+        return getPhase() == Phase.ENTRANCE;
+    }
+
+    public boolean isAirborne() {
+        Phase p = getPhase();
+        return p == Phase.AIR || p == Phase.APPROACH || p == Phase.DESCENT || p == Phase.TAKEOFF && phaseAge(0) >= TAKEOFF_LIFT;
+    }
+
+    /** Its lightning blazing from its mouth now. */
+    public boolean isFiring() {
+        int age = actionAge();
+        return getAction() == ACTION_LIGHTNING && age >= LIGHTNING_FIRE_TICK && age < LIGHTNING_FIRE_TICK + LIGHTNING_FIRE_TICKS;
+    }
+
+    public Vec3 getBeamEnd() {
+        return new Vec3(this.entityData.get(DATA_BEAM_END));
+    }
+
+    /** Its bank (degrees, its right wing down) and pitch (nose down), for the renderer. */
+    public float getRoll() {
+        return this.entityData.get(DATA_ROLL);
+    }
+
+    public float getFlightPitch() {
+        return this.entityData.get(DATA_PITCH);
+    }
+
+    /** Arrows and guns can't hurt it any more (from when it was first brought down to half). */
+    public boolean isImmuneToShots() {
+        return this.entityData.get(DATA_IMMUNE);
+    }
+
+    /** Ticks since lightning last struck its corpse (its flash: the renderer). */
+    public int flashAge() {
+        return (int) (level().getGameTime() - this.entityData.get(DATA_FLASH));
+    }
+
+    // ------------------------------------------------------------------ phases
+
+    private void setPhase(Phase phase) {
+        this.phase = phase;
+        this.phaseTicks = 0;
+        this.entityData.set(DATA_PHASE, phase.ordinal());
+        this.entityData.set(DATA_PHASE_START, (int) level().getGameTime());
+        setAction(ACTION_NONE);
+        boolean flying = phase == Phase.AIR || phase == Phase.APPROACH || phase == Phase.TAKEOFF || phase == Phase.ENTRANCE;
+        setNoGravity(flying);
+        this.noPhysics = flying && phase != Phase.TAKEOFF;
+        if (!flying) {
+            this.entityData.set(DATA_ROLL, 0.0F);
+            this.entityData.set(DATA_PITCH, 0.0F);
+        }
+        this.stayTicks = 0;
+    }
+
+    private void setAction(int action) {
+        this.action = action;
+        this.actionTicks = 0;
+        this.entityData.set(DATA_ACTION, action);
+        this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
+    }
+
+    /** Its phase now (server). */
+    public Phase phase() {
+        return this.phase;
+    }
+
+    /** Ticks into its phase (server). */
+    public int phaseTicks() {
+        return this.phaseTicks;
+    }
+
+    // ---- for game tests and the harness
+
+    public void setScripted(boolean scripted) {
+        this.scripted = scripted;
+    }
+
+    /** Skip its meteor (it's spawned as if the world had seen it already). */
+    public void skipEntrance() {
+        this.wantsEntrance = false;
+        if (this.phase == Phase.ENTRANCE) {
+            setPhase(Phase.GROUND);
+        }
+    }
+
+    public void startEntrance() {
+        this.wantsEntrance = false;
+        this.anchor = position();
+        setPhase(Phase.ENTRANCE);
+    }
+
+    public void takeOff() {
+        if (this.phase == Phase.GROUND) {
+            setPhase(Phase.TAKEOFF);
+        }
+    }
+
+    /** Up in the air at once (game tests): flying, circling where it is. */
+    public void startFlying() {
+        setPhase(Phase.AIR);
+        this.home = position();
+    }
+
+    public void land() {
+        if (this.phase == Phase.AIR) {
+            this.landAt = null;
+            setPhase(Phase.APPROACH);
+        }
+    }
+
+    public boolean startBite() {
+        return startGroundAction(ACTION_BITE);
+    }
+
+    public boolean startStomp() {
+        return startGroundAction(ACTION_STOMP);
+    }
+
+    public boolean startRoar() {
+        return startGroundAction(ACTION_ROAR);
+    }
+
+    /** Its lightning, at whatever it's after (or straight ahead), on the ground or in the air. */
+    public boolean startLightning() {
+        if (this.action != ACTION_NONE || this.phase != Phase.GROUND && this.phase != Phase.AIR) {
+            return false;
+        }
+        setAction(ACTION_LIGHTNING);
+        sound(ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), mouth(), 12.0F, 1.3F);
+        return true;
+    }
+
+    private boolean startGroundAction(int action) {
+        if (this.phase != Phase.GROUND || this.action != ACTION_NONE) {
+            return false;
+        }
+        setAction(action);
+        return true;
+    }
+
+    /** How many ticks of its struggle are left (game tests: cut short). */
+    public int struggleLeft() {
+        return this.phase == Phase.STRUGGLE ? STRUGGLE_TICKS - this.phaseTicks : 0;
+    }
+
+    public void setStruggleLeft(int ticks) {
+        if (this.phase == Phase.STRUGGLE) {
+            this.phaseTicks = Math.max(0, STRUGGLE_TICKS - ticks);
+        }
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    @Override
+    public void tick() {
+        if (!level().isClientSide && this.phase == Phase.ENTRANCE && this.anchor != null) {
+            // held where it struck: nothing moves it
+            setPos(this.anchor.x, this.anchor.y, this.anchor.z);
+            setDeltaMovement(Vec3.ZERO);
+        }
+        super.tick();
+        if (level().isClientSide) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) level();
+        this.bossEvent.setProgress(getHealth() / getMaxHealth());
+        if (isDeadOrDying()) {
+            return;
+        }
+        if (this.wantsEntrance) {
+            this.wantsEntrance = false;
+            if (GhidorahEncounter.get(level.getServer()).claimMeteor(getUUID())) {
+                startEntrance();
+            }
+        }
+        if (this.home == null) {
+            this.home = position();
+        }
+        if (!this.armed && getHealth() > getMaxHealth() * 0.5F) {
+            this.armed = true;
+        }
+        this.phaseTicks++;
+        this.actionTicks++;
+        this.stayTicks++;
+        tickCooldowns();
+        if (!this.scripted && --this.targetScan <= 0) {
+            this.targetScan = 20;
+            findTarget(level);
+        }
+        switch (this.phase) {
+            case ENTRANCE -> tickEntrance(level);
+            case GROUND -> tickGround(level);
+            case TAKEOFF -> tickTakeoff(level);
+            case AIR -> tickAir(level);
+            case APPROACH -> tickApproach(level);
+            case LANDING -> tickLanding(level);
+            case DESCENT -> tickDescent(level);
+            case STRUGGLE -> tickStruggle(level);
+            case RECOVER -> tickRecover(level);
+            default -> {
+            }
+        }
+        tickAction(level);
+        this.lastYaw = getYRot();
+    }
+
+    private void tickCooldowns() {
+        this.lightningCooldown--;
+        this.biteCooldown--;
+        this.stompCooldown--;
+        this.roarCooldown--;
+        this.passCooldown--;
+    }
+
+    private double speedFactor() {
+        return Config.BOSS_FLIGHT_SPEED.get() / 100.0;
+    }
+
+    /** How fast it flies now (blocks a tick): Boss Flight Speed. */
+    public double flightSpeed() {
+        return FLY_SPEED * speedFactor();
+    }
+
+    private void findTarget(ServerLevel level) {
+        LivingEntity t = getTarget();
+        if (t != null && (!t.isAlive() || t.isSpectator() || t instanceof Player p && p.isCreative() || distanceToSqr(t) > 260.0 * 260.0)) {
+            setTarget(null);
+        }
+        LivingEntity hurtBy = getLastHurtByMob();
+        if (hurtBy != null && hurtBy.isAlive() && !(hurtBy instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+            setTarget(hurtBy);
+            return;
+        }
+        if (getTarget() != null) {
+            return;
+        }
+        LivingEntity best = null;
+        double bestD = 200.0 * 200.0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(200.0, 120.0, 200.0),
+                e -> e.isAlive() && (e instanceof Player p && !p.isCreative() && !p.isSpectator() || e instanceof GodzillaEntity))) {
+            double d = distanceToSqr(e);
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        if (best != null) {
+            setTarget(best);
+        }
+    }
+
+    // ---- its meteor
+    private void tickEntrance(ServerLevel level) {
+        int t = this.phaseTicks;
+        Vec3 at = position();
+        if (t == 1) {
+            sound(SoundEvents.FIRECHARGE_USE, at.add(local(new Vec3(0.0, METEOR_FROM.y, -METEOR_FROM.z).scale(UNIT))), 30.0F, 0.4F);
+            sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 30.0F, 0.6F);
+        }
+        if (t == ENTRANCE_IMPACT) {
+            // struck: a thud, the ground shaking, a crack of light, a ring of dust; what's close is flung away
+            sound(SoundEvents.GENERIC_EXPLODE, at, 30.0F, 0.5F);
+            sound(ModSounds.GODZILLA_STOMP.get(), at, 30.0F, 0.6F);
+            sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 30.0F, 0.8F);
+            ModNetwork.shake(level, at, 220.0, 2.5F, 2.0F);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(14.0, 6.0, 14.0), e -> e != this)) {
+                Vec3 away = e.position().subtract(at).multiply(1.0, 0.0, 1.0);
+                away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);
+                e.hurt(ModDamageTypes.source(level, ModDamageTypes.KAIJU, this), 20.0F);
+                e.push(away.x * 2.5, 0.9, away.z * 2.5);
+                e.hurtMarked = true;
+            }
+        }
+        // breaking out: the rock cracking and giving
+        if (t == 124 || t == 140 || t == 160 || t == 182 || t == 198 || t == 210) {
+            sound(t == 160 ? ModSounds.KING_GHIDORAH_EARTH_CRACK.get() : SoundEvents.DEEPSLATE_BREAK, at, 20.0F, 0.5F);
+            sound(SoundEvents.STONE_BREAK, at, 20.0F, 0.6F);
+            if (t == 210) {
+                ModNetwork.shake(level, at, 120.0, 1.0F, 0.6F);
+            }
+        }
+        if (t == 236) {
+            sound(ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), at, 30.0F, 1.0F);
+        }
+        if (t >= ENTRANCE_TICKS) {
+            this.anchor = null;
+            setPhase(Phase.TAKEOFF);
+        }
+    }
+
+    // ---- on the ground
+    private void tickGround(ServerLevel level) {
+        setNoGravity(false);
+        this.noPhysics = false;
+        LivingEntity target = getTarget();
+        if (this.action != ACTION_NONE) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(0.0, v.y, 0.0);
+            if (target != null && (this.action == ACTION_LIGHTNING && this.actionTicks < LIGHTNING_FIRE_TICK || this.action == ACTION_BITE
+                    && this.actionTicks < BITE_TICK - 4)) {
+                faceTowards(target.position(), 4.0F);
+            }
+            return;
+        }
+        if (this.scripted) {
+            return;
+        }
+        if (target == null) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(0.0, v.y, 0.0);
+            if (this.stayTicks > 900) {
+                takeOff();
+            }
+            return;
+        }
+        double d = horizontal(target.position());
+        float off = Math.abs(Mth.wrapDegrees(yawTo(target.position()) - getYRot()));
+        // its attacks, each when it's ready and what it's after is where that attack reaches
+        if (this.biteCooldown <= 0 && d > 22.0 && d < 44.0 && off < 25.0F) {
+            this.biteCooldown = BITE_COOLDOWN;
+            startBite();
+            sound(ModSounds.KING_GHIDORAH_IDLE.get(), mouth(), 12.0F, 1.2F);
+            return;
+        }
+        if (this.stompCooldown <= 0 && d < 22.0) {
+            this.stompCooldown = STOMP_COOLDOWN;
+            startStomp();
+            return;
+        }
+        if (this.lightningCooldown <= 0 && d > 30.0 && d < 180.0 && off < 30.0F && hasLineOfSight(target)) {
+            this.lightningCooldown = LIGHTNING_COOLDOWN;
+            startLightning();
+            return;
+        }
+        if (this.roarCooldown <= 0 && d > 60.0) {
+            this.roarCooldown = ROAR_COOLDOWN;
+            startRoar();
+            return;
+        }
+        // into the air again, after a while down here, or when what it's after is out of reach on foot
+        if (this.stayTicks > this.stayFor || d > 140.0) {
+            takeOff();
+            return;
+        }
+        // walk up to it (to its bite's reach), turning as it goes
+        faceTowards(target.position(), 3.0F);
+        Vec3 v = getDeltaMovement();
+        if (d > 34.0 && off < 50.0F) {
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(WALK_SPEED);
+            setDeltaMovement(fwd.x, v.y, fwd.z);
+        } else {
+            setDeltaMovement(0.0, v.y, 0.0);
+        }
+    }
+
+    private void tickTakeoff(ServerLevel level) {
+        int t = this.phaseTicks;
+        double f = speedFactor();
+        if (t == 6) {
+            sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), position(), 20.0F, 0.8F);
+        }
+        if (t < TAKEOFF_LIFT) {
+            setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
+            return;
+        }
+        if (t == TAKEOFF_LIFT) {
+            sound(ModSounds.KING_GHIDORAH_FLYING.get(), position(), 20.0F, 0.9F);
+            this.noPhysics = true;
+            setNoGravity(true);
+        }
+        double climb = Math.min(1.3, 0.09 * (t - TAKEOFF_LIFT)) * Math.max(0.6, f);
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(0.35 * f);
+        setDeltaMovement(fwd.x, climb, fwd.z);
+        this.entityData.set(DATA_PITCH, -10.0F);
+        if (t >= TAKEOFF_TICKS) {
+            setPhase(Phase.AIR);
+            this.passCooldown = PASS_COOLDOWN_MIN;
+            this.stayFor = 500 + this.random.nextInt(300);
+        }
+    }
+
+    private void tickAir(ServerLevel level) {
+        LivingEntity target = getTarget();
+        Vec3 center = target != null ? target.position() : this.home;
+        double ground = groundAt(center);
+        double speed = flightSpeed();
+        boolean glide = true;
+        if (this.action == ACTION_LIGHTNING) {
+            // firing from the air: on as it was, its head turned on what it's after
+            glide = false;
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(speed * 0.8);
+            setDeltaMovement(fwd.x, 0.0, fwd.z);
+            bank(0.0F, 0.0F);
+        } else if (this.passing && target != null) {
+            // an attack pass: straight at it, a little above it, and its lightning when it's in reach
+            glide = false;
+            steer(target.position().add(0.0, 42.0, 0.0), speed * 1.1);
+            double d = horizontal(target.position());
+            if (d < 110.0 && d > 40.0 && hasLineOfSight(target) && startLightning()) {
+                this.passing = false;
+                this.passCooldown = PASS_COOLDOWN_MIN + this.random.nextInt(PASS_COOLDOWN_MAX - PASS_COOLDOWN_MIN);
+            } else if (d < 30.0 || this.stayTicks % 400 == 399) {
+                this.passing = false;
+                this.passCooldown = PASS_COOLDOWN_MIN;
+            }
+        } else {
+            // circling round it, banking into the turn
+            Vec3 off = position().subtract(center).multiply(1.0, 0.0, 1.0);
+            double a = Math.atan2(off.z, off.x) + 0.45;
+            Vec3 way = new Vec3(center.x + Math.cos(a) * CIRCLE_RADIUS, Math.max(ground, groundAt(position())) + CIRCLE_HEIGHT,
+                    center.z + Math.sin(a) * CIRCLE_RADIUS);
+            steer(way, speed);
+            if (!this.scripted && target != null && this.passCooldown <= 0) {
+                this.passing = true;
+            }
+        }
+        this.entityData.set(DATA_GLIDE, glide);
+        if (!this.scripted && this.stayTicks > this.stayFor && this.action == ACTION_NONE && (target == null || target.onGround())) {
+            this.landAt = null;
+            setPhase(Phase.APPROACH);
+        }
+    }
+
+    /** Coming down to fight on the ground: to a spot short of what it's after (or where it is), down onto it. */
+    private void tickApproach(ServerLevel level) {
+        LivingEntity target = getTarget();
+        if (this.landAt == null) {
+            Vec3 c = target != null ? target.position() : position();
+            Vec3 toUs = position().subtract(c).multiply(1.0, 0.0, 1.0);
+            toUs = toUs.lengthSqr() > 1.0 ? toUs.normalize() : Vec3.directionFromRotation(0.0F, getYRot()).reverse();
+            Vec3 spot = target != null ? c.add(toUs.scale(45.0)) : c.add(Vec3.directionFromRotation(0.0F, getYRot()).scale(40.0));
+            this.landAt = new Vec3(spot.x, groundAt(spot), spot.z);
+        }
+        double d = horizontal(this.landAt);
+        double f = speedFactor();
+        double ground = groundAt(position());
+        double height = getY() - ground;
+        this.entityData.set(DATA_GLIDE, true);
+        if (d > 25.0) {
+            steer(new Vec3(this.landAt.x, this.landAt.y + Math.max(6.0, Math.min(CIRCLE_HEIGHT, d * 0.35)), this.landAt.z),
+                    flightSpeed() * Mth.clamp(d / 80.0, 0.45, 1.0));
+        } else {
+            if (target != null) {
+                faceTowards(target.position(), 2.0F);
+            }
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(0.25 * f * Mth.clamp(d / 25.0, 0.0, 1.0));
+            setDeltaMovement(fwd.x, -Math.min(0.9 * Math.max(0.6, f), 0.1 + height * 0.05), fwd.z);
+            bank(0.0F, -8.0F);
+        }
+        if (height <= 2.5 || this.phaseTicks > 600) {
+            setPos(getX(), ground, getZ());
+            setDeltaMovement(Vec3.ZERO);
+            setPhase(Phase.LANDING);
+            sound(ModSounds.GODZILLA_STOMP.get(), position(), 20.0F, 0.7F);
+            ModNetwork.shake(level, position(), 100.0, 1.2F, 0.8F);
+        }
+    }
+
+    private void tickLanding(ServerLevel level) {
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0.0, v.y, 0.0);
+        if (this.phaseTicks >= LAND_TICKS) {
+            setPhase(Phase.GROUND);
+            this.stayFor = 360 + this.random.nextInt(300);
+            this.roarCooldown = Math.min(this.roarCooldown, 10);
+        }
+    }
+
+    // ---- brought down at half its health
+    private void tickDescent(ServerLevel level) {
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(v.x * 0.92, Math.max(v.y - 0.1, -1.5), v.z * 0.92);
+        float wob = Mth.sin(this.phaseTicks * 0.5F);
+        this.entityData.set(DATA_ROLL, 18.0F * wob);
+        this.entityData.set(DATA_PITCH, 14.0F + 6.0F * Mth.sin(this.phaseTicks * 0.3F));
+        if (onGround() || isInWater() || getY() - groundAt(position()) < 0.6 || this.phaseTicks > 600) {
+            touchDown(level);
+        }
+    }
+
+    private void touchDown(ServerLevel level) {
+        setPhase(Phase.STRUGGLE);         // (its 800 ticks from now: from when it hit the ground)
+        setDeltaMovement(Vec3.ZERO);
+        sound(SoundEvents.GENERIC_EXPLODE, position(), 25.0F, 0.5F);
+        sound(ModSounds.KING_GHIDORAH_HURT.get(), position(), 25.0F, 0.8F);
+        ModNetwork.shake(level, position(), 160.0, 2.0F, 1.2F);
+        dust(level, position(), 26.0, 120);
+    }
+
+    private void tickStruggle(ServerLevel level) {
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0.0, v.y, 0.0);
+        if (this.phaseTicks % 60 == 20) {
+            sound(ModSounds.KING_GHIDORAH_HURT.get(), mouth(), 14.0F, 0.7F + this.random.nextFloat() * 0.2F);
+        }
+        if (this.phaseTicks >= STRUGGLE_TICKS) {
+            setPhase(Phase.RECOVER);
+            float healed = Math.max(getHealth(), getMaxHealth() * 0.55F);
+            setHealth(healed);
+            if (healed > getMaxHealth() * 0.5F) {
+                this.armed = true;
+            }
+        }
+    }
+
+    private void tickRecover(ServerLevel level) {
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0.0, v.y, 0.0);
+        if (this.phaseTicks == 30) {
+            sound(ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), mouth(), 25.0F, 1.0F);
+        }
+        if (this.phaseTicks >= RECOVER_TICKS) {
+            setPhase(Phase.TAKEOFF);
+        }
+    }
+
+    // ---- its attacks
+    private void tickAction(ServerLevel level) {
+        int t = this.actionTicks;
+        switch (this.action) {
+            case ACTION_LIGHTNING -> {
+                if (t == LIGHTNING_FIRE_TICK) {
+                    fireLightning(level);
+                }
+                if (t >= LIGHTNING_TICKS) {
+                    setAction(ACTION_NONE);
+                }
+            }
+            case ACTION_BITE -> {
+                if (t == BITE_TICK) {
+                    bite(level);
+                }
+                if (t >= BITE_TICKS) {
+                    setAction(ACTION_NONE);
+                }
+            }
+            case ACTION_STOMP -> {
+                if (t == STOMP_TICK) {
+                    stomp(level);
+                }
+                if (t >= STOMP_TICKS) {
+                    setAction(ACTION_NONE);
+                }
+            }
+            case ACTION_ROAR -> {
+                if (t == 14) {
+                    sound(ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), mouth(), 30.0F, 0.95F);
+                }
+                if (t >= ROAR_TICKS) {
+                    setAction(ACTION_NONE);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Where its mouth is now (as it fires: standing or flying). */
+    public Vec3 mouth() {
+        return position().add(local(isAirborne() || this.phase == Phase.AIR ? MOUTH_FLYING : MOUTH_STANDING));
+    }
+
+    /**
+     * Its lightning: a ray from its mouth the way its head is turned (at what it's after, or straight ahead), to the
+     * first thing or block in its way; an explosion there (breaking blocks only as mobGriefing allows), what it hit hurt
+     * too; the beam drawn to it (GhidorahRenderer).
+     */
+    private void fireLightning(ServerLevel level) {
+        Vec3 from = mouth();
+        LivingEntity target = getTarget();
+        Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(from).normalize()
+                : Vec3.directionFromRotation(this.phase == Phase.AIR ? 30.0F : 15.0F, getYRot());
+        Vec3 impact = lightningHit(level, from, dir);
+        this.entityData.set(DATA_BEAM_END, impact.toVector3f());
+        level.explode(this, impact.x, impact.y, impact.z, LIGHTNING_POWER, Level.ExplosionInteraction.MOB);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
+            e.hurt(damageSources().lightningBolt(), LIGHTNING_DAMAGE);
+        }
+        sound(SoundEvents.LIGHTNING_BOLT_IMPACT, impact, 20.0F, 0.8F);
+        sound(SoundEvents.LIGHTNING_BOLT_THUNDER, from, 30.0F, 1.2F);
+    }
+
+    /** Where a ray from {@code from} along {@code dir} first meets something: an entity (not it) or a block. */
+    public Vec3 lightningHit(ServerLevel level, Vec3 from, Vec3 dir) {
+        Vec3 to = from.add(dir.scale(LIGHTNING_RANGE));
+        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, end, new AABB(from, end).inflate(2.0),
+                e -> e != this && !e.isSpectator() && e.isPickable() && !(e instanceof LightningRodSpearEntity));
+        return hit != null ? hit.getLocation() : end;
+    }
+
+    /** Its bite: as its jaws close, what's where they close (ahead of it; never round its tail). */
+    private void bite(ServerLevel level) {
+        Vec3 jaw = position().add(local(JAW_BITE));
+        sound(ModSounds.KING_GHIDORAH_BITE.get(), jaw, 20.0F, 0.8F);
+        for (LivingEntity e : biteVictims(level)) {
+            e.hurt(damageSources().mobAttack(this), BITE_DAMAGE);
+            Vec3 away = e.position().subtract(position()).multiply(1.0, 0.0, 1.0).normalize();
+            e.push(away.x * 1.2, 0.5, away.z * 1.2);
+            e.hurtMarked = true;
+        }
+    }
+
+    /** What its bite would catch now (game tests). */
+    public List<LivingEntity> biteVictims(ServerLevel level) {
+        Vec3 jaw = position().add(local(JAW_BITE));
+        AABB zone = new AABB(jaw, jaw).inflate(BITE_RADIUS);
+        return level.getEntitiesOfClass(LivingEntity.class, zone, e -> e != this && e.isAlive()
+                && e.getBoundingBox().distanceToSqr(jaw) <= BITE_RADIUS * BITE_RADIUS);
+    }
+
+    /** Its stomp: round its right foot as it comes down, everything knocked flying, debris thrown up. */
+    private void stomp(ServerLevel level) {
+        Vec3 foot = position().add(local(STOMP_FOOT));
+        sound(ModSounds.GODZILLA_STOMP.get(), foot, 25.0F, 0.8F);
+        ModNetwork.shake(level, foot, 120.0, 1.6F, 0.8F);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(foot, foot).inflate(STOMP_RADIUS, 8.0, STOMP_RADIUS),
+                e -> e != this && e.isAlive())) {
+            Vec3 away = e.position().subtract(foot).multiply(1.0, 0.0, 1.0);
+            double d = away.length();
+            if (d > STOMP_RADIUS) {
+                continue;
+            }
+            away = d > 1.0E-3 ? away.scale(1.0 / d) : new Vec3(1.0, 0.0, 0.0);
+            float k = (float) (1.0 - d / STOMP_RADIUS * 0.6);
+            e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this), STOMP_DAMAGE * k);
+            e.push(away.x * 2.6 * k, 0.9 * k, away.z * 2.6 * k);
+            e.hurtMarked = true;
+        }
+        dust(level, foot, STOMP_RADIUS, 60);
+        if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            // the ground round its foot thrown up
+            for (int i = 0; i < 8; i++) {
+                double a = this.random.nextDouble() * Math.PI * 2;
+                double r = 4.0 + this.random.nextDouble() * 8.0;
+                BlockPos top = BlockPos.containing(foot.x + Math.cos(a) * r, 0, foot.z + Math.sin(a) * r);
+                BlockPos p = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, top).below();
+                BlockState state = level.getBlockState(p);
+                if (state.isAir() || level.getBlockEntity(p) != null || !state.getFluidState().isEmpty()
+                        || !Destruction.canBreak(level, p, state, this)) {
+                    continue;
+                }
+                FallingBlockEntity chunk = FallingBlockEntity.fall(level, p, state);
+                chunk.setDeltaMovement(Math.cos(a) * 0.5, 0.8 + this.random.nextDouble() * 0.5, Math.sin(a) * 0.5);
+                chunk.hurtMarked = true;
+            }
+        }
+    }
+
+    private void dust(ServerLevel level, Vec3 at, double radius, int count) {
+        BlockState ground = level.getBlockState(BlockPos.containing(at).below());
+        ParticleOptions bits = new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : ground);
+        for (int i = 0; i < count; i++) {
+            double a = i * Math.PI * 2 / count;
+            double r = radius * (0.6 + 0.4 * this.random.nextDouble());
+            Vec3 p = at.add(Math.cos(a) * r, 0.5, Math.sin(a) * r);
+            far(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, p, 1, 0.5, 0.02);
+            far(level, bits, p, 3, 1.0, 0.2);
+        }
+    }
+
+    private void far(ServerLevel level, ParticleOptions type, Vec3 p, int count, double spread, double speed) {
+        for (ServerPlayer player : level.players()) {
+            level.sendParticles(player, type, true, p.x, p.y, p.z, count, spread, spread * 0.5, spread, speed);
+        }
+    }
+
+    // ------------------------------------------------------------------ steering
+
+    private void steer(Vec3 way, double speed) {
+        float want = yawTo(way);
+        float yaw = Mth.approachDegrees(getYRot(), want, (float) (TURN_RATE * Math.max(0.5, speedFactor())));
+        setYawAll(yaw);
+        double climb = Mth.clamp((way.y - getY()) * 0.05, -0.9, 0.9) * Math.max(0.6, speedFactor());
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, yaw).scale(speed);
+        setDeltaMovement(fwd.x, climb, fwd.z);
+        float rate = Mth.wrapDegrees(yaw - this.lastYaw);
+        bank(Mth.clamp(rate * 9.0F, -40.0F, 40.0F), (float) Mth.clamp(-climb * 22.0, -25.0, 25.0));
+    }
+
+    private void bank(float roll, float pitch) {
+        this.entityData.set(DATA_ROLL, Mth.lerp(0.15F, getRoll(), roll));
+        this.entityData.set(DATA_PITCH, Mth.lerp(0.1F, getFlightPitch(), pitch));
+    }
+
+    private void faceTowards(Vec3 p, float rate) {
+        setYawAll(Mth.approachDegrees(getYRot(), yawTo(p), rate));
+    }
+
+    private void setYawAll(float yaw) {
+        setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+    }
+
+    private float yawTo(Vec3 p) {
+        return (float) (Mth.atan2(p.z - getZ(), p.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    private double horizontal(Vec3 p) {
+        double dx = p.x - getX();
+        double dz = p.z - getZ();
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private double groundAt(Vec3 p) {
+        return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.x), Mth.floor(p.z));
+    }
+
+    /** A point given as (left, up, ahead of it), in the world (relative to it). */
+    public Vec3 local(Vec3 l) {
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double c = Mth.cos(yaw);
+        double s = Mth.sin(yaw);
+        return new Vec3(l.x * c - l.z * s, l.y, l.x * s + l.z * c);
+    }
+
+    private void sound(SoundEvent sound, Vec3 at, float volume, float pitch) {
+        level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    // ------------------------------------------------------------------ half its health, and arrows and guns
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide) {
+            return false;
+        }
+        boolean forced = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (isDeadOrDying()) {
+            // its corpse: nothing harms it (/kill clears it away)
+            if (forced) {
+                endRitual();
+                discard();
+            }
+            return false;
+        }
+        if (this.phase == Phase.ENTRANCE && !forced) {
+            return false;       // (in its meteor)
+        }
+        if (this.immune && !forced && isShot(source)) {
+            return false;
+        }
+        this.incoming = source;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            this.incoming = null;
+        }
+    }
+
+    /**
+     * Whether a hit is an arrow or a gun's: any projectile (the game's damage types tagged so, anything that's a
+     * Projectile), this mod's guns (the Torrid, the Shinsei Maru's machine gun), other mods' guns (damage types named
+     * for bullets, guns or shots; and whatever's fired at it: a hit that came from something other than whoever fired
+     * it, not a living thing and not an explosion). Not the Lightning Rod Spear, whose hits are its own.
+     */
+    public static boolean isShot(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        if (direct instanceof LightningRodSpearEntity) {
+            return false;
+        }
+        if (source.is(DamageTypeTags.IS_PROJECTILE) || source.is(ModDamageTypes.TORRID) || source.is(ModDamageTypes.MACHINE_GUN)) {
+            return true;
+        }
+        if (direct instanceof Projectile) {
+            return true;
+        }
+        ResourceLocation id = source.typeHolder().unwrapKey().map(ResourceKey::location).orElse(null);
+        if (id != null) {
+            String path = id.getPath();
+            for (String word : SHOT_WORDS) {
+                if (path.contains(word)) {
+                    return true;
+                }
+            }
+        }
+        return direct != null && direct != source.getEntity() && !(direct instanceof LivingEntity)
+                && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypeTags.DAMAGES_HELMET);
+    }
+
+    private static final String[] SHOT_WORDS = {"bullet", "gun", "shot", "projectile", "firearm", "ballistic", "arrow", "bolt_"};
+
+    /** Half its health stops the blow that crosses it, exactly there: it's brought down, and shots can't hurt it after. */
+    @Override
+    public void setHealth(float health) {
+        float half = getMaxHealth() * 0.5F;
+        if (this.armed && !level().isClientSide && getHealth() > half && health <= half
+                && (this.incoming == null || !this.incoming.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+            super.setHealth(half);
+            broughtDown();
+            return;
+        }
+        super.setHealth(health);
+    }
+
+    private void broughtDown() {
+        this.armed = false;
+        this.immune = true;
+        this.entityData.set(DATA_IMMUNE, true);
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        sound(ModSounds.KING_GHIDORAH_HURT.get(), mouth(), 30.0F, 0.6F);
+        boolean up = isAirborne() || getY() - groundAt(position()) > 3.0;
+        if (up) {
+            // forced down out of the sky, struggling all the way
+            Vec3 v = getDeltaMovement();
+            setPhase(Phase.DESCENT);
+            setDeltaMovement(v.x, Math.min(v.y, 0.0), v.z);
+        } else {
+            touchDown(level);
+        }
+    }
+
+    /** Below half its health (strictly): the Lightning Rod Spear can finish it. */
+    public boolean belowHalf() {
+        return isAlive() && !isDeadOrDying() && getHealth() < getMaxHealth() * 0.5F;
+    }
+
+    /**
+     * The Lightning Rod Spear has struck it: if it's (still) below half, it's executed, and its ritual begins. True if
+     * it was.
+     */
+    public boolean spearHit(Entity spear, @Nullable Entity thrower) {
+        if (!(level() instanceof ServerLevel level) || !belowHalf() || this.phase == Phase.ENTRANCE) {
+            return false;
+        }
+        DamageSource source = ModDamageTypes.source(level, ModDamageTypes.LIGHTNING_ROD_SPEAR, spear, thrower);
+        if (thrower instanceof Player player) {
+            setLastHurtByPlayer(player);
+        }
+        super.setHealth(0.0F);
+        die(source);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ its end: the ritual
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!(level() instanceof ServerLevel level)) {
+            return;
+        }
+        setPhase(Phase.DEAD);
+        setNoGravity(false);
+        this.noPhysics = false;
+        setTarget(null);
+        // the strikes: 5 to 10, the first in a moment or two, the last a minute after it dies
+        int n = 5 + this.random.nextInt(6);
+        int[] t = new int[n];
+        t[0] = FIRST_STRIKE_MIN + this.random.nextInt(FIRST_STRIKE_MAX - FIRST_STRIKE_MIN + 1);
+        t[n - 1] = RITUAL_TICKS;
+        for (int i = 1; i < n - 1; i++) {
+            t[i] = t[0] + 1 + this.random.nextInt(RITUAL_TICKS - t[0] - 1);
+        }
+        Arrays.sort(t, 1, n - 1);
+        for (int i = 1; i < n - 1; i++) {
+            t[i] = Math.max(t[i], t[i - 1] + 1);     // (no two at once)
+        }
+        this.strikes = t;
+        this.strikesDone = 0;
+        this.ritualTicks = 0;
+        holdChunk(level, true);
+        sound(ModSounds.KING_GHIDORAH_DEATH.get(), position(), 30.0F, 0.8F);
+    }
+
+    /** The strikes' times (ticks after it died), as chosen (game tests). */
+    public int[] ritualStrikes() {
+        return this.strikes.clone();
+    }
+
+    public int ritualTicks() {
+        return this.ritualTicks;
+    }
+
+    /** (game tests: on to a moment of its ritual) */
+    public void setRitualTicks(int ticks) {
+        this.ritualTicks = ticks;
+    }
+
+    public boolean isRitualPending() {
+        return isDeadOrDying() && !this.resurrected;
+    }
+
+    @Override
+    protected void tickDeath() {
+        // its corpse lies there, held, while the ritual runs (not gone in a second, as a mob's is)
+        this.deathTime = Math.min(this.deathTime + 1, 60);
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0.0, v.y, 0.0);
+        if (level() instanceof ServerLevel level && !isRemoved()) {
+            tickRitual(level);
+        }
+    }
+
+    private void tickRitual(ServerLevel level) {
+        if (this.resurrected) {
+            return;
+        }
+        this.ritualTicks++;
+        while (this.strikesDone < this.strikes.length && this.ritualTicks >= this.strikes[this.strikesDone]) {
+            strike(level, this.strikesDone);
+            this.strikesDone++;
+        }
+        if (this.strikes.length > 0 && this.strikesDone >= this.strikes.length
+                && (this.ritualTicks == this.strikes[this.strikes.length - 1] || this.ritualTicks % RESURRECT_RETRY == 0)) {
+            resurrect(level);
+        }
+    }
+
+    /** Lightning onto its corpse (its wings and neck, by turns): thunder, and the flash over it. */
+    private void strike(ServerLevel level, int k) {
+        Vec3[] spots = {new Vec3(0.0, 4.0, 22.0), new Vec3(26.0, 2.0, 0.0), new Vec3(-26.0, 2.0, 0.0), new Vec3(0.0, 8.0, 4.0)};
+        Vec3 at = position().add(local(spots[k % spots.length]));
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(at.x, at.y, at.z);
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 10000.0F, 0.8F + this.random.nextFloat() * 0.2F);
+        this.entityData.set(DATA_FLASH, (int) level.getGameTime());
+    }
+
+    /** How many strikes there have been. */
+    public int strikesDone() {
+        return this.strikesDone;
+    }
+
+    /**
+     * The last strike: the corpse goes, and what it raises stands there (ghidorahResurrectsAs): exactly one, ever, from
+     * this corpse. If that isn't an entity in the game, the corpse waits, and says so (once each time it's wrong in a
+     * new way), trying again every 5 s.
+     */
+    private void resurrect(ServerLevel level) {
+        GhidorahEncounter encounter = GhidorahEncounter.get(level.getServer());
+        if (encounter.raisedFrom(getUUID()) != null) {
+            this.resurrected = true;        // (its ritual ended already: a copy of the corpse, loaded again)
+            endRitual();
+            discard();
+            return;
+        }
+        String name = Config.WYVERN_RESURRECTS_AS.get();
+        EntityType<?> type = resurrectionType(name);
+        if (type == null) {
+            if (!name.equals(this.pendingReported)) {
+                this.pendingReported = name;
+                GodzillaMinusOne.LOGGER.warn("Ghidorah's resurrection is waiting: ghidorahResurrectsAs is '{}', which isn't an entity in this game", name);
+                Component msg = Component.translatable("entity.godzillaminusone.ghidorah.resurrection_pending", name);
+                for (ServerPlayer p : level.players()) {
+                    if (p.distanceToSqr(this) < 300.0 * 300.0) {
+                        p.sendSystemMessage(msg);
+                    }
+                }
+            }
+            return;
+        }
+        Entity raised = type.create(level);
+        if (raised == null) {
+            return;
+        }
+        raised.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
+        if (raised instanceof Mob mob) {
+            mob.setYBodyRot(getYRot());
+            mob.setYHeadRot(getYRot());
+            mob.setPersistenceRequired();
+        }
+        this.resurrected = true;
+        encounter.recordRisen(getUUID(), raised.getUUID());
+        level.addFreshEntity(raised);
+        sound(ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);
+        endRitual();
+        discard();
+    }
+
+    /** The entity type an id names, if it names one (not the registry's fallback). */
+    @Nullable
+    public static EntityType<?> resurrectionType(String name) {
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        return id != null && ForgeRegistries.ENTITY_TYPES.containsKey(id) ? ForgeRegistries.ENTITY_TYPES.getValue(id) : null;
+    }
+
+    private void holdChunk(ServerLevel level, boolean hold) {
+        if (hold == this.ritualChunkForced) {
+            return;
+        }
+        this.ritualChunkForced = hold;
+        level.setChunkForced(chunkPosition().x, chunkPosition().z, hold);
+    }
+
+    private void endRitual() {
+        if (level() instanceof ServerLevel level) {
+            holdChunk(level, false);
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy()) {
+            endRitual();
+        }
+        super.remove(reason);
+    }
+
+    // ------------------------------------------------------------------ a kaiju
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+    }
+
+    @Override
+    public boolean isInWall() {
+        return false;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 600.0 * 600.0;
+    }
+
+    @Override
+    public boolean canBeLeashed(Player player) {
+        return false;
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        this.bossEvent.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        this.bossEvent.removePlayer(player);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return ModSounds.KING_GHIDORAH_IDLE.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return ModSounds.KING_GHIDORAH_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return ModSounds.KING_GHIDORAH_DEATH.get();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 8.0F;
+    }
+
+    // ------------------------------------------------------------------ saved
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Phase", this.phase.name());
+        tag.putInt("PhaseTicks", this.phaseTicks);
+        tag.putInt("Action", this.action);
+        tag.putInt("ActionTicks", this.actionTicks);
+        tag.putBoolean("Armed", this.armed);
+        tag.putBoolean("Immune", this.immune);
+        tag.putBoolean("WantsEntrance", this.wantsEntrance);
+        tag.putBoolean("Scripted", this.scripted);
+        if (this.anchor != null) {
+            tag.putDouble("AnchorX", this.anchor.x);
+            tag.putDouble("AnchorY", this.anchor.y);
+            tag.putDouble("AnchorZ", this.anchor.z);
+        }
+        if (this.home != null) {
+            tag.putDouble("HomeX", this.home.x);
+            tag.putDouble("HomeY", this.home.y);
+            tag.putDouble("HomeZ", this.home.z);
+        }
+        tag.putIntArray("RitualStrikes", this.strikes);
+        tag.putInt("RitualStrikesDone", this.strikesDone);
+        tag.putInt("RitualTicks", this.ritualTicks);
+        tag.putBoolean("RitualChunk", this.ritualChunkForced);
+        tag.putBoolean("Resurrected", this.resurrected);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        try {
+            this.phase = Phase.valueOf(tag.getString("Phase"));
+        } catch (IllegalArgumentException e) {
+            this.phase = Phase.GROUND;
+        }
+        this.phaseTicks = tag.getInt("PhaseTicks");
+        this.action = tag.getInt("Action");
+        this.actionTicks = tag.getInt("ActionTicks");
+        this.armed = tag.getBoolean("Armed");
+        this.immune = tag.getBoolean("Immune");
+        this.wantsEntrance = tag.getBoolean("WantsEntrance");
+        this.scripted = tag.getBoolean("Scripted");
+        this.anchor = tag.contains("AnchorX") ? new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ")) : null;
+        this.home = tag.contains("HomeX") ? new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ")) : null;
+        this.strikes = tag.getIntArray("RitualStrikes");
+        this.strikesDone = tag.getInt("RitualStrikesDone");
+        this.ritualTicks = tag.getInt("RitualTicks");
+        this.ritualChunkForced = tag.getBoolean("RitualChunk");
+        this.resurrected = tag.getBoolean("Resurrected");
+        // (its phase and action sent on, as if they began when they did)
+        long now = level().getGameTime();
+        this.entityData.set(DATA_PHASE, this.phase.ordinal());
+        this.entityData.set(DATA_PHASE_START, (int) (now - this.phaseTicks));
+        this.entityData.set(DATA_ACTION, this.action);
+        this.entityData.set(DATA_ACTION_START, (int) (now - this.actionTicks));
+        this.entityData.set(DATA_IMMUNE, this.immune);
+        boolean flying = this.phase == Phase.AIR || this.phase == Phase.APPROACH || this.phase == Phase.ENTRANCE
+                || this.phase == Phase.TAKEOFF && this.phaseTicks >= TAKEOFF_LIFT;
+        setNoGravity(flying);
+        this.noPhysics = flying;
+        if (hasCustomName()) {
+            this.bossEvent.setName(getDisplayName());
+        }
+    }
+
+    // ------------------------------------------------------------------ its animations
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4, state -> {
+            Phase phase = getPhase();
+            int action = getAction();
+            int stamp = phase.ordinal() * 31 + action * 7 + this.entityData.get(DATA_ACTION_START) * 131
+                    + this.entityData.get(DATA_PHASE_START) * 17;
+            if (stamp != this.animStamp) {
+                this.animStamp = stamp;
+                state.getController().forceAnimationReset();
+            }
+            RawAnimation anim = switch (phase) {
+                case ENTRANCE -> ENTRANCE;
+                case TAKEOFF -> TAKEOFF;
+                case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : this.entityData.get(DATA_GLIDE) ? GLIDE : FLY;
+                case APPROACH -> GLIDE;
+                case LANDING -> LAND;
+                case DESCENT -> DESCENT;
+                case STRUGGLE -> STRUGGLE;
+                case RECOVER -> RECOVER;
+                case DEAD -> DEATH;
+                case GROUND -> switch (action) {
+                    case ACTION_LIGHTNING -> LIGHTNING;
+                    case ACTION_BITE -> BITE;
+                    case ACTION_STOMP -> STOMP;
+                    case ACTION_ROAR -> ROAR;
+                    default -> walking() ? WALK : IDLE;
+                };
+            };
+            return state.setAndContinue(anim);
+        }));
+    }
+
+    private boolean walking() {
+        double dx = getX() - this.xo;
+        double dz = getZ() - this.zo;
+        return dx * dx + dz * dz > 0.01 * 0.01;
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.cache;
+    }
+}
