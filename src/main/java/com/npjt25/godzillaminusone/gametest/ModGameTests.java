@@ -99,9 +99,18 @@ public final class ModGameTests {
      * Godzilla walks as he did before that rule, through whatever is in his way; walkingHeDestroysOnlyFromY60Up checks the
      * rule itself.)
      */
+    /**
+     * The chunk where {@code entity} is kept loaded and ticking: a test's own ground is, but what's spawned 4 blocks into it
+     * can be over the line into the next chunk, where it might not be found for hundreds of ticks (or ever).
+     */
+    private static void keepTicking(GameTestHelper helper, Entity entity) {
+        helper.getLevel().setChunkForced(entity.getBlockX() >> 4, entity.getBlockZ() >> 4, true);
+    }
+
     private static GodzillaEntity spawnGodzilla(GameTestHelper helper) {
         removeLeftoverGodzillas(helper);
         GodzillaEntity godzilla = helper.spawn(ModEntities.GODZILLA.get(), 4, 1, 4);
+        keepTicking(helper, godzilla);
         godzilla.setWalkFloorY(Integer.MIN_VALUE);
         return godzilla;
     }
@@ -2299,6 +2308,7 @@ public final class ModGameTests {
     private static KingGhidorahEntity spawnGhidorah(GameTestHelper helper) {
         removeLeftoverGhidorahs(helper);
         KingGhidorahEntity ghidorah = helper.spawn(ModEntities.KING_GHIDORAH.get(), 4, floorY(helper) + 1, 4);
+        keepTicking(helper, ghidorah);
         ghidorah.setNoAi(true);
         ghidorah.setWalkFloorY(Integer.MIN_VALUE);
         ghidorah.setDigs(false);       // (his landing's ditch would dig up the pocket the tests share: kingGhidorahsDitches checks it)
@@ -2873,6 +2883,7 @@ public final class ModGameTests {
     private static GodzillaMinusZeroEntity spawnZero(GameTestHelper helper) {
         removeLeftoverGodzillas(helper);
         GodzillaMinusZeroEntity zero = helper.spawn(ModEntities.GODZILLA_MINUS_ZERO.get(), 4, floorY(helper) + 1, 4);
+        keepTicking(helper, zero);
         zero.skipIntro();
         zero.setNoAi(true);
         zero.setWalkFloorY(Integer.MIN_VALUE);
