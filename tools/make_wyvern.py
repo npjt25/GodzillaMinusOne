@@ -700,8 +700,11 @@ def paint(m):
                 nrm = (F @ C[:3, :3] @ F) @ np.array(NORMALS[face], float)
                 paint_face(c, face, rect, world, nrm, img, alpha, glow, rng)
     out = np.concatenate([np.clip(img, 0, 1), alpha[..., None]], -1)
+    # (the glow is added on (RenderType.eyes), its alpha no mask: its colour is premultiplied, black where nothing glows)
+    glow = np.clip(glow, 0, 1)
+    glow[..., :3] *= glow[..., 3:4]
     return (Image.fromarray((out * 255).round().astype('uint8'), 'RGBA'),
-            Image.fromarray((np.clip(glow, 0, 1) * 255).round().astype('uint8'), 'RGBA'))
+            Image.fromarray((glow * 255).round().astype('uint8'), 'RGBA'))
 
 
 def geo_json(m):

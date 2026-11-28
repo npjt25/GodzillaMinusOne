@@ -125,13 +125,14 @@ final class WyvernScenes {
             GhidorahEntity g = client();
             return g != null && g.inEntrance();
         }, 100);
+        // (on its way down, the camera taking it in as it comes)
         checkServer("wyvern: the world's first, in its meteor (server)", level -> {
             GhidorahEntity g = onServer(level);
             GhidorahEncounter e = GhidorahEncounter.get(level.getServer());
             return g != null && g.phase() == GhidorahEntity.Phase.ENTRANCE && g.getUUID().equals(e.meteorBoss()) ? null
                     : "phase " + (g == null ? "none" : g.phase());
         });
-        waitTicks(36);
+        waitTicks(50);
         shot("ghidorah_meteor_descent");
         until("wyvern: its meteor strikes", () -> {
             GhidorahEntity g = client();
@@ -270,6 +271,7 @@ final class WyvernScenes {
             godzilla.setYBodyRot(0.0F);
             godzilla.setYHeadRot(0.0F);
             godzilla.setNoAi(true);
+            godzilla.skipIntro();       // (standing, not still rising out of the ground)
             level.addFreshEntity(godzilla);
             BlockPos ground = BlockPos.containing(AT.x - 35.0, AT.y, AT.z);
             for (int y = 0; y < 50; y++) {
@@ -286,8 +288,8 @@ final class WyvernScenes {
             return g != null ? null : "gone";
         });
         shot("ghidorah_scale_beside_godzilla");
-        commands("kill @e[type=godzillaminusone:godzilla]");
-        server("wyvern: the columns down", level -> {
+        server("wyvern: Godzilla gone again, and the columns", level -> {
+            level.getEntitiesOfClass(GodzillaEntity.class, new AABB(AT, AT).inflate(150.0)).forEach(Entity::discard);
             BlockPos ground = BlockPos.containing(AT.x - 35.0, AT.y, AT.z);
             for (int y = 0; y < 50; y++) {
                 level.setBlock(ground.above(y), Blocks.AIR.defaultBlockState(), 2);
