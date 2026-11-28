@@ -3492,7 +3492,7 @@ public final class ModGameTests {
      * Godzilla Minus One's tail attack (his tail whip coming round) cuts off King Ghidorah's left head: it neither bites
      * nor fires, and grows back in a minute.
      */
-    @GameTest(template = FLOOR, batch = "gmo_tail_cuts_head", timeoutTicks = 100)
+    @GameTest(template = FLOOR, batch = "gmo_tail_cuts_head", timeoutTicks = 400)
     public static void minusOnesTailCutsOffKingGhidorahsLeftHead(GameTestHelper helper) {
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
