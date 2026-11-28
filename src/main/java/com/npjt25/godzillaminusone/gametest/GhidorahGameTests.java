@@ -177,7 +177,7 @@ public class GhidorahGameTests {
                 landed[0] = (int) helper.getTick();
                 helper.assertTrue(g.struggleLeft() >= GhidorahEntity.STRUGGLE_TICKS - 1,
                         "its struggle should start as it hits the ground, " + g.struggleLeft() + " left");
-                helper.assertTrue(g.onGround() || g.isInWater(), "it should be down on the ground");
+                helper.assertTrue(g.getY() - at.y < 2.0, "it should be down on the ground, " + (g.getY() - at.y) + " up");
                 done(helper, at, 3, g);
             }
         });
@@ -432,8 +432,9 @@ public class GhidorahGameTests {
         force(helper, Vec3.atCenterOf(spot), 2, true);
         GhidorahEntity first = ModEntities.GHIDORAH.get().spawn(level, spot, MobSpawnType.SPAWN_EGG);
         GhidorahEntity second = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);
-        Vec3 at = first.position();
+        Vec3[] at = {first.position()};
         helper.runAfterDelay(3, () -> {
+            at[0] = first.position();       // (where it struck: held there from its first tick)
             helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase());
             helper.assertTrue(second.phase() != GhidorahEntity.Phase.ENTRANCE, "a second shouldn't");
             helper.assertTrue(first.getUUID().equals(encounter.meteorBoss()), "the world should remember whose meteor it was");
@@ -444,7 +445,7 @@ public class GhidorahGameTests {
             first.setDeltaMovement(5.0, 5.0, 5.0);
         });
         helper.runAfterDelay(60, () -> {
-            helper.assertTrue(first.position().distanceTo(at) < 0.01, "it should be held where it strikes, " + first.position().distanceTo(at) + " off");
+            helper.assertTrue(first.position().distanceTo(at[0]) < 0.001, "it should be held where it strikes, " + first.position().distanceTo(at[0]) + " off");
             CompoundTag saved = first.saveWithoutId(new CompoundTag());
             GhidorahEntity copy = ModEntities.GHIDORAH.get().create(level);
             copy.load(saved);

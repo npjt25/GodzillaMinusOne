@@ -101,7 +101,9 @@ public class LightningRodSpearItem extends Item {
         if (block.getType() != HitResult.Type.MISS) {
             end = block.getLocation();
         }
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, end, new AABB(eye, end).inflate(1.0),
+        // (looking well below the line of sight too: the game files a creature under where its feet are)
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, end,
+                new AABB(eye, end).inflate(1.0).expandTowards(0.0, -LightningRodSpearEntity.TALL, 0.0),
                 e -> e instanceof GhidorahEntity g && !g.isDeadOrDying());
         return hit != null && hit.getEntity() instanceof GhidorahEntity g ? g : null;
     }

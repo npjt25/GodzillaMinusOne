@@ -26,6 +26,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public class LightningRodSpearEntity extends AbstractArrow {
     private static final float DAMAGE = 8.0F;
+    /**
+     * How far below it to look for what it might strike: the game files each creature under where its feet are, and
+     * looks only round the spear for them, so a creature as tall as Ghidorah (46 blocks) would be missed anywhere but
+     * its feet. (What it strikes is still only what its path meets.)
+     */
+    public static final double TALL = 96.0;
 
     private ItemStack spear = new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get());
     private boolean struck;
@@ -54,7 +60,11 @@ public class LightningRodSpearEntity extends AbstractArrow {
     @Nullable
     @Override
     protected EntityHitResult findHitEntity(Vec3 from, Vec3 to) {
-        return this.struck ? null : super.findHitEntity(from, to);
+        if (this.struck) {
+            return null;
+        }
+        return net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level(), this, from, to,
+                getBoundingBox().expandTowards(getDeltaMovement()).inflate(1.0).expandTowards(0.0, -TALL, 0.0), this::canHitEntity);
     }
 
     @Override

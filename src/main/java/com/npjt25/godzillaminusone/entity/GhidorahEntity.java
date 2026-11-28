@@ -942,7 +942,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 to = from.add(dir.scale(LIGHTNING_RANGE));
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, end, new AABB(from, end).inflate(2.0),
+        // (looking well below its path too: the game files a creature under where its feet are, and Godzilla is tall)
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, end,
+                new AABB(from, end).inflate(2.0).expandTowards(0.0, -LightningRodSpearEntity.TALL, 0.0),
                 e -> e != this && !e.isSpectator() && e.isPickable() && !(e instanceof LightningRodSpearEntity));
         return hit != null ? hit.getLocation() : end;
     }
