@@ -487,6 +487,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         super.tick();
         if (level().isClientSide) {
+            clientTick();
             return;
         }
         ServerLevel level = (ServerLevel) level();
@@ -576,6 +577,30 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * (client) Its meteor's trail as it comes down: fire, lava and smoke streaming back along its path from where it is
+     * in its animation (the root's fall in tools/make_wyvern.py's entrance: METEOR_FROM to METEOR_SUNK).
+     */
+    private void clientTick() {
+        if (!inEntrance()) {
+            return;
+        }
+        int age = phaseAge(0.0F);
+        if (age >= ENTRANCE_IMPACT) {
+            return;
+        }
+        double k = Math.pow(Math.max(0, age) / (double) ENTRANCE_IMPACT, 1.6);
+        Vec3 m = METEOR_FROM.scale(1.0 - k).add(0.0, METEOR_SUNK * k + 30.0, 0.0);      // (its middle, model units)
+        Vec3 center = position().add(local(new Vec3(m.x, m.y, -m.z).scale(UNIT)));
+        Vec3 back = local(new Vec3(METEOR_FROM.x, METEOR_FROM.y, -METEOR_FROM.z)).normalize();
+        for (int i = 0; i < 14; i++) {
+            Vec3 p = center.add(back.scale(this.random.nextDouble() * 40.0))
+                    .add((this.random.nextDouble() - 0.5) * 14.0, (this.random.nextDouble() - 0.5) * 14.0, (this.random.nextDouble() - 0.5) * 14.0);
+            ParticleOptions type = i % 4 == 0 ? ParticleTypes.LAVA : i % 4 == 1 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE;
+            level().addAlwaysVisibleParticle(type, true, p.x, p.y, p.z, back.x * 0.4, back.y * 0.4, back.z * 0.4);
+        }
+    }
+
     // ---- its meteor
     private void tickEntrance(ServerLevel level) {
         int t = this.phaseTicks;
@@ -590,6 +615,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             sound(ModSounds.GODZILLA_STOMP.get(), at, 30.0F, 0.6F);
             sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 30.0F, 0.8F);
             ModNetwork.shake(level, at, 220.0, 2.5F, 2.0F);
+            far(level, ParticleTypes.FLASH, at.add(0.0, 8.0, 0.0), 3, 4.0, 0.0);
+            far(level, ParticleTypes.EXPLOSION_EMITTER, at.add(0.0, 4.0, 0.0), 4, 8.0, 0.0);
+            dust(level, at, 30.0, 160);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(14.0, 6.0, 14.0), e -> e != this)) {
                 Vec3 away = e.position().subtract(at).multiply(1.0, 0.0, 1.0);
                 away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);
@@ -602,6 +630,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (t == 124 || t == 140 || t == 160 || t == 182 || t == 198 || t == 210) {
             sound(t == 160 ? ModSounds.KING_GHIDORAH_EARTH_CRACK.get() : SoundEvents.DEEPSLATE_BREAK, at, 20.0F, 0.5F);
             sound(SoundEvents.STONE_BREAK, at, 20.0F, 0.6F);
+            far(level, new BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState()),
+                    at.add(local(new Vec3(0.0, 14.0, t < 170 ? 10.0 : 0.0))), 60, 10.0, 0.25);
             if (t == 210) {
                 ModNetwork.shake(level, at, 120.0, 1.0F, 0.6F);
             }
@@ -1175,7 +1205,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         setNoGravity(false);
         this.noPhysics = false;
         setTarget(null);
-        // the strikes: 5 to 10, the first in a moment or two, the last a minute after it dies
+        scheduleRitual();
+        holdChunk(level, true);
+        sound(ModSounds.KING_GHIDORAH_DEATH.get(), position(), 30.0F, 0.8F);
+    }
+
+    /** Its ritual's strikes: 5 to 10, the first in a moment or two, the last a minute after it dies (chosen once). */
+    private void scheduleRitual() {
         int n = 5 + this.random.nextInt(6);
         int[] t = new int[n];
         t[0] = FIRST_STRIKE_MIN + this.random.nextInt(FIRST_STRIKE_MAX - FIRST_STRIKE_MIN + 1);
@@ -1190,8 +1226,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.strikes = t;
         this.strikesDone = 0;
         this.ritualTicks = 0;
-        holdChunk(level, true);
-        sound(ModSounds.KING_GHIDORAH_DEATH.get(), position(), 30.0F, 0.8F);
     }
 
     /** The strikes' times (ticks after it died), as chosen (game tests). */
@@ -1226,6 +1260,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private void tickRitual(ServerLevel level) {
         if (this.resurrected) {
             return;
+        }
+        if (this.strikes.length == 0) {
+            // (dead some other way than dying: its health set to nothing; its ritual all the same)
+            scheduleRitual();
+            holdChunk(level, true);
         }
         this.ritualTicks++;
         while (this.strikesDone < this.strikes.length && this.ritualTicks >= this.strikes[this.strikesDone]) {

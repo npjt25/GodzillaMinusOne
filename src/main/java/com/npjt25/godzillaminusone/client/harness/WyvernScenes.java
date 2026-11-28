@@ -391,7 +391,6 @@ final class WyvernScenes {
         }, 100);
         waitTicks(45);
         shot("ghidorah_collapsed");
-        int[] firstStrike = {0};
         checkServer("wyvern: its ritual's strikes", level -> {
             GhidorahEntity g = onServer(level);
             if (g == null) {
@@ -400,11 +399,15 @@ final class WyvernScenes {
             int[] t = g.ritualStrikes();
             log("wyvern: its ritual: " + t.length + " strikes at " + java.util.Arrays.toString(t) + " ticks; " + g.strikesDone() + " so far, "
                     + g.ritualTicks() + " ticks in");
-            firstStrike[0] = t.length > 1 ? t[1] : 0;
             return t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS ? null : "strikes " + java.util.Arrays.toString(t);
         });
         camera("wyvern: its ritual", AT.add(70.0, 30.0, 80.0), AT.add(0.0, 4.0, 5.0), 80);
-        act("wyvern: on to its next strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), firstStrike[0] - 3)));
+        act("wyvern: on to its next strike (not its last)", g -> {
+            int[] t = g.ritualStrikes();
+            if (g.strikesDone() < t.length - 1) {
+                g.setRitualTicks(Math.max(g.ritualTicks(), t[g.strikesDone()] - 3));
+            }
+        });
         until("wyvern: struck, the flash over its wings and neck (on this client)", () -> {
             GhidorahEntity g = client();
             return g != null && g.isDeadOrDying() && g.flashAge() >= 1 && g.flashAge() <= 3;
