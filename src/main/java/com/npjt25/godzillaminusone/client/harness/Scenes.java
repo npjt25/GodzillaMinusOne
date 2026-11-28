@@ -103,6 +103,7 @@ final class Scenes {
         minusZero();
         kingGhidorah();
         kingGhidorahGround();
+        minusZeroHeldUp();
         ShapeScenes.script(); // (with Walkers installed: CI's client-shapes job)
     }
 
@@ -739,7 +740,7 @@ final class Scenes {
 
         // his whole breath (each shot logged with how far into his charge he was: the client's and the server's): his
         // charge and his beam; his first blast (in the air, 420 blocks off, where his beam ends: twice Minus One's
-        // cloud); his middle row of plates' glow dimmed, then the rows either side of it lit and punched up; his second laser, and the second
+        // cloud); his middle row of plates' glow dimmed, then the two rows either side of it on his back lit and punched up; his second laser, and the second
         // blast; then the burns it leaves on his mouth, throat and chest. (Godzillas aren't hurt by the blasts.)
         int[] chargeAt = {0};
         once("minus zero: mark his charge", () -> chargeAt[0] = now());
@@ -756,7 +757,10 @@ final class Scenes {
         Object[] cloudCam = {new Vec3(730.0, 20.0, 90.0), new Vec3(700.5, 110.0, 423.0), 90};
         Object[] platesCam = {new Vec3(760.0, 10.0, -30.0), new Vec3(700.5, -5.0, -5.0), 70};
         Object[] wallCam = {new Vec3(782.0, 12.0, 52.0), new Vec3(700.5, 0.0, 55.0), 80};
+        // (from behind him and high up: his back, his middle row and the V of his side rows either side of it)
+        Object[] backCam = {new Vec3(700.5, 85.0, -70.0), new Vec3(700.5, 0.0, 5.0), 70};
         int second = GodzillaEntity.SURGE_TICK;
+        zeroChargeShot("middle_row_lit", 285, backCam, false);
         zeroChargeShot("charging", 300, beamCam, false);
         zeroChargeShot("beam", 320, beamCam, false);
         // a wall 100 blocks ahead of him, across his beam: it stops there (drawn no further, its impact on the wall), not
@@ -768,6 +772,7 @@ final class Scenes {
         zeroChargeShot("first_blast_cloud", GodzillaEntity.CHARGE_BLAST_TICK + 34, cloudCam, true);
         zeroChargeShot("glow_dimmed", GodzillaEntity.CHARGE_BLAST_TICK + 40, platesCam, false);
         zeroChargeShot("plates_relit", second - 6, platesCam, false);
+        zeroChargeShot("side_rows_lit", second - 3, backCam, false);
         zeroChargeShot("second_laser", second + 8, beamCam, false);
         check("minus zero: his sounds: charged again, then his second beam firing", () -> {
             List<ShotsHarness.Heard> again = heard(chargeAt[0], "godzilla_minus_zero.charged_2nd_time");
@@ -1444,6 +1449,134 @@ final class Scenes {
 
     /** King Ghidorah as this client has him, alive or not (his corpse too). */
     @Nullable
+    /** Where Minus Zero is held up by King Ghidorah (minusZeroHeldUp): a patch of the flat world of its own. */
+    private static final Vec3 HELD_AT = new Vec3(1000.5, -60.0, 1000.5);
+
+    /**
+     * Godzilla Minus Zero held up by King Ghidorah: seized in his talons and carried up (his grab), then hauled up by
+     * his lift's beams. Each time he struggles (animation.gojira.lifted, on this client: torso tilted back, belly bared,
+     * head back and jaws open, arms flung out, legs kicking, tail trailing below).
+     */
+    private static void minusZeroHeldUp() {
+        commands("gamerule mobGriefing false", "time set 6000", "weather clear", "kill @e[type=godzillaminusone:godzilla_minus_zero]");
+        camera("held up: the ground", new Vec3(HELD_AT.x + 100.0, HELD_AT.y + 55.0, HELD_AT.z - 30.0),
+                new Vec3(HELD_AT.x, HELD_AT.y + 60.0, HELD_AT.z + 10.0), 85);
+        waitTicks(40);
+        server("held up: Minus Zero, and King Ghidorah after him", level -> {
+            GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+            zero.moveTo(HELD_AT.x, HELD_AT.y, HELD_AT.z + 30.0, 180.0F, 0.0F);
+            zero.setYBodyRot(180.0F);
+            zero.setYHeadRot(180.0F);
+            zero.skipIntro();
+            zero.setBreathCooldown(20 * 600);
+            zero.setNoAi(true);
+            level.addFreshEntity(zero);
+            KingGhidorahEntity g = ModEntities.KING_GHIDORAH.get().create(level);
+            g.moveTo(HELD_AT.x, HELD_AT.y, HELD_AT.z - 10.0, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            g.setDigs(false);
+            g.setNoAi(true);
+            level.addFreshEntity(g);
+        });
+        waitTicks(20);
+        server("held up: his grab", level -> {
+            KingGhidorahEntity g = heldGhidorah(level);
+            GodzillaMinusZeroEntity zero = heldZero(level);
+            if (g != null && zero != null) {
+                g.setNoAi(false);       // (his flight, as his grab in kingGhidorah)
+                g.startGrab(zero);
+            }
+        });
+        until("held up: in King Ghidorah's talons (on this client)", () -> {
+            GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+            return zero != null && zero.getVehicle() instanceof KingGhidorahEntity && zero.isHeldAloft();
+        }, 400);
+        waitTicks(25);
+        check("held up: he struggles in King Ghidorah's talons (animation.gojira.lifted)", () -> struggling());
+        shot("minus_zero_held_in_talons");
+        untilServer("held up: slammed down, King Ghidorah landed", level -> {
+            KingGhidorahEntity g = heldGhidorah(level);
+            return g != null && g.hasSlammed() && !g.isFlying();
+        }, 400);
+        onHeldGhidorah("held up: King Ghidorah's AI off again", g -> g.setNoAi(true));
+        waitTicks(20);
+        check("held up: let go, he stops struggling", () -> {
+            GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+            return zero != null && !zero.isHeldAloft() ? null : "still held";
+        });
+        server("held up: his lift", level -> {
+            KingGhidorahEntity g = heldGhidorah(level);
+            GodzillaMinusZeroEntity zero = heldZero(level);
+            if (g != null && zero != null) {
+                g.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, zero.position());
+                g.setYBodyRot(g.getYRot());
+                g.setYHeadRot(g.getYRot());
+                zero.setNoAi(false);    // (a mob with its AI off isn't moved: the lift's beams haul him up by moving him)
+                g.startLift(zero);
+            }
+        });
+        until("held up: hauled up by King Ghidorah's lift (on this client)", () -> {
+            GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isHeldAloft() && zero.getVehicle() == null;
+        }, 200);
+        waitTicks(30);
+        check("held up: he struggles in King Ghidorah's lift (animation.gojira.lifted)", () -> struggling());
+        shot("minus_zero_held_in_lift");
+        until("held up: dropped from the lift", () -> {
+            GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+            return zero != null && !zero.isHeldAloft();
+        }, 200);
+        server("held up: Minus Zero's AI off again", level -> {
+            GodzillaMinusZeroEntity zero = heldZero(level);
+            if (zero != null) {
+                zero.setNoAi(true);
+            }
+        });
+        commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
+        server("held up: King Ghidorah cleared away", level -> {
+            for (KingGhidorahEntity g : level.getEntities(ModEntities.KING_GHIDORAH.get(), e -> true)) {
+                g.discard();
+            }
+        });
+        waitTicks(5);
+    }
+
+    /** Whether Minus Zero's main animation on this client is his struggle (null), or what it is instead. */
+    @Nullable
+    private static String struggling() {
+        GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+        if (zero == null) {
+            return "gone";
+        }
+        var controller = zero.getAnimatableInstanceCache().getManagerForId(zero.getId()).getAnimationControllers().get("main");
+        var current = controller == null ? null : controller.getCurrentAnimation();
+        String name = current == null ? "none" : current.animation().name();
+        log("held up: Minus Zero's animation " + name + " (held " + zero.isHeldAloft() + ", on " + zero.getVehicle() + ")");
+        return "animation.gojira.lifted".equals(name) ? null : "playing " + name;
+    }
+
+    private static void onHeldGhidorah(String label, java.util.function.Consumer<KingGhidorahEntity> action) {
+        server(label, level -> {
+            KingGhidorahEntity g = heldGhidorah(level);
+            if (g != null) {
+                action.accept(g);
+            }
+        });
+    }
+
+    @Nullable
+    private static KingGhidorahEntity heldGhidorah(ServerLevel level) {
+        List<KingGhidorahEntity> all = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(HELD_AT, HELD_AT).inflate(300.0));
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    @Nullable
+    private static GodzillaMinusZeroEntity heldZero(ServerLevel level) {
+        List<GodzillaMinusZeroEntity> all = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(HELD_AT, HELD_AT).inflate(300.0));
+        return all.isEmpty() ? null : all.get(0);
+    }
+
     private static KingGhidorahEntity anyGhidorah() {
         if (mc().level == null) {
             return null;

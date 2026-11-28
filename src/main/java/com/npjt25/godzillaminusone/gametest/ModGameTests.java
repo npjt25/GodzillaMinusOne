@@ -2804,12 +2804,13 @@ public final class ModGameTests {
     }
 
     /**
-     * Godzilla Minus Zero's dorsal plates: the rows either side of his middle one are on bones of their own (T12_side
-     * ...), at the plates' places, and his charge has his middle row up (and lit) for his first beam and those rows for
-     * his second (his middle row down then).
+     * Godzilla Minus Zero's dorsal plates: his first charge is his middle row (down the middle of his back from his
+     * shoulders, and all his tail's, the plates either side of each of its own, on bones of their own at its place,
+     * T12_side ..., with it), up for his first beam and down for his second; his second charge is the two rows either
+     * side of it on his back (a V from his hips to his neck), down for his first beam and up for his second.
      */
     @GameTest(template = FLOOR, batch = "gmo_minus_zero_plates", timeoutTicks = 20)
-    public static void minusZerosSecondChargeIsHisSideRows(GameTestHelper helper) {
+    public static void minusZerosFirstChargeIsHisMiddleRowHisSecondHisSideRows(GameTestHelper helper) {
         com.google.gson.JsonObject geo = resourceJson("/assets/godzillaminusone/geo/entity/godzilla_minus_zero.geo.json");
         java.util.Map<String, com.google.gson.JsonObject> bones = new java.util.HashMap<>();
         for (com.google.gson.JsonElement b : geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
@@ -2826,15 +2827,69 @@ public final class ModGameTests {
                 .getAsJsonObject("animations").getAsJsonObject("animation.gojira.charge_zero").getAsJsonObject("bones");
         double first = GodzillaEntity.BEAM_START_TICK / 20.0 - 0.3;           // (his first beam about to fire)
         double second = 14.9167 + (GodzillaEntity.SURGE_TICK - GodzillaEntity.BEAM_START_TICK) / 20.0 - 0.1;   // (his second)
+        java.util.List<String> middle = new java.util.ArrayList<>(java.util.List.of("T", "T4", "T7", "T13", "T14"));
         for (String plate : flanked) {
-            double sideFirst = positionY(charge.getAsJsonObject(plate + "_side"), first);
-            double sideSecond = positionY(charge.getAsJsonObject(plate + "_side"), second);
-            double middleSecond = positionY(charge.getAsJsonObject(plate), second);
-            helper.assertTrue(sideFirst == 0.0 && sideSecond > 2.0 && middleSecond == 0.0,
-                    plate + ": the side rows should be down for his first beam (" + sideFirst + ") and up for his second (" + sideSecond
-                            + "), his middle row down then (" + middleSecond + ")");
+            middle.add(plate);
+            middle.add(plate + "_side");
+        }
+        for (String plate : middle) {
+            double up = positionY(charge.getAsJsonObject(plate), first);
+            double after = positionY(charge.getAsJsonObject(plate), second);
+            helper.assertTrue(up > 2.0 && after == 0.0, plate + " (his middle row) should be up for his first beam (" + up
+                    + ") and down for his second (" + after + ")");
+        }
+        for (String plate : new String[] {"T2", "T3", "T5", "T6", "T8", "T9", "T10", "T11"}) {
+            double before = positionY(charge.getAsJsonObject(plate), first);
+            double up = positionY(charge.getAsJsonObject(plate), second);
+            helper.assertTrue(before == 0.0 && up > 2.0, plate + " (his side rows) should be down for his first beam (" + before
+                    + ") and up for his second (" + up + ")");
         }
         helper.succeed();
+    }
+
+    /**
+     * Godzilla Minus Zero held up by King Ghidorah, in his talons or hauled up by his lift's beams, struggles (his
+     * animation.gojira.lifted, a loop: a suspended, backward-arched struggle); let go, he doesn't.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_zero_held_aloft", timeoutTicks = 500)
+    public static void minusZeroStrugglesHeldUpByKingGhidorah(GameTestHelper helper) {
+        com.google.gson.JsonObject lifted = resourceJson("/assets/godzillaminusone/animations/entity/godzilla_minus_zero.animation.json")
+                .getAsJsonObject("animations").getAsJsonObject("animation.gojira.lifted");
+        helper.assertTrue(lifted != null && lifted.get("loop").getAsBoolean(), "Minus Zero should have his struggle, looping");
+        com.google.gson.JsonObject bones = lifted.getAsJsonObject("bones");
+        for (String bone : new String[] {"Body", "Head", "Jew", "Right_arm", "Left_arm", "Leg", "Leg2", "bone11"}) {
+            helper.assertTrue(bones.has(bone), "his struggle should move " + bone);
+        }
+        GodzillaMinusZeroEntity zero = spawnZero(helper);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        int lift = 4 + KingGhidorahEntity.Head.MIDDLE.fireAt + 4;
+        int dropped = 4 + KingGhidorahEntity.BEAM_END_AT + 8;
+        long[] from = {-1L};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (!findable(helper, zero, ghidorah)) {
+                    return;
+                }
+                from[0] = helper.getTick();
+                helper.assertFalse(zero.isHeldAloft(), "on the ground, nothing has him");
+                helper.assertTrue(zero.startRiding(ghidorah, true), "King Ghidorah's talons should take him");
+                return;
+            }
+            long t = helper.getTick() - from[0];
+            if (t == 2) {
+                helper.assertTrue(zero.getVehicle() == ghidorah && zero.isHeldAloft(), "in King Ghidorah's talons, he's held up");
+                zero.stopRiding();
+            } else if (t == 4) {
+                helper.assertFalse(zero.isHeldAloft(), "let go, nothing has him");
+                ghidorah.startLift(zero);
+            } else if (t == lift) {
+                helper.assertTrue(zero.isHeldAloft(), "hauled up by King Ghidorah's lift, he's held up");
+            } else if (t == dropped) {
+                helper.assertFalse(zero.isHeldAloft(), "dropped from the lift, nothing has him");
+                remove(ghidorah, zero);
+                helper.succeed();
+            }
+        });
     }
 
     /** A bone's position channel's y at a time (the last keyframe at or before it). */

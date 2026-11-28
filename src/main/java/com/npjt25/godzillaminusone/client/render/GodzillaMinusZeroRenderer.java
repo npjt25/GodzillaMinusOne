@@ -54,6 +54,29 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
     }
 
     /**
+     * His first charge is his middle row of plates (down the middle of his back from his shoulders, and all his tail's,
+     * the plates either side of each of its own with it: T12_side ..., when their plate does): the rows either side of
+     * it on his back stay dark till his second (SIDE_TIMES).
+     */
+    private static final Set<String> SIDE_ROWS = Set.of("T2", "T3", "T5", "T6", "T8", "T9", "T10", "T11");
+    private static final String[] FLANKED = {"T12", "T15", "T16", "T17", "T18", "T19", "T20", "T21", "T22"};
+    private static final Map<String, Float> MIDDLE_TIMES = middleTimes();
+
+    private static Map<String, Float> middleTimes() {
+        Map<String, Float> times = new HashMap<>(PLATE_TIMES);
+        times.keySet().removeAll(SIDE_ROWS);
+        for (String plate : FLANKED) {
+            times.put(plate + "_side", PLATE_TIMES.get(plate));
+        }
+        return Map.copyOf(times);
+    }
+
+    @Override
+    protected Map<String, Float> plateTimes() {
+        return MIDDLE_TIMES;
+    }
+
+    /**
      * His middle row's glow (his first charge's), once he's fired: on through his first beam, until its explosion, then
      * dimming out over 2 s, and dark from then on: his second charge is the rows either side of it (sidePlateTimes).
      */
@@ -67,19 +90,21 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
     }
 
     /**
-     * His second charge: the rows of plates either side of his middle one (tools/make_minus_zero.py's T12_side ...),
-     * punching up one after another from the end of his tail as his middle row goes dark (tools/make_minus_zero_
-     * animations.py's SIDE_ORDER, SIDE_STEP apart from DIMMED + 0.05 s), each lighting as it rises, and on through his
-     * second beam.
+     * His second charge: the two rows of plates either side of his middle one on his back (a V from his hips up to his
+     * neck, seen from above), punching up a pair at a time from his hips to his neck as his middle row goes dark
+     * (tools/make_minus_zero_animations.py's SIDE_ROWS, SIDE_STEP apart from DIMMED + 0.05 s), each lighting as it
+     * rises, and on through his second beam.
      */
-    private static final String[] SIDE_ORDER = {"T22", "T21", "T20", "T19", "T18", "T17", "T16", "T15", "T12"};
-    private static final float SIDE_STEP = 0.1F;
+    private static final String[][] SIDE_ORDER = {{"T8", "T9"}, {"T5", "T6"}, {"T2", "T3"}, {"T10", "T11"}};
+    private static final float SIDE_STEP = 0.3F;
     private static final Map<String, Float> SIDE_TIMES = sideTimes();
 
     private static Map<String, Float> sideTimes() {
         Map<String, Float> times = new HashMap<>();
         for (int i = 0; i < SIDE_ORDER.length; i++) {
-            times.put(SIDE_ORDER[i] + "_side", DIMMED + 0.05F + i * SIDE_STEP);
+            for (String plate : SIDE_ORDER[i]) {
+                times.put(plate, DIMMED + 0.05F + i * SIDE_STEP);
+            }
         }
         return Map.copyOf(times);
     }

@@ -9,22 +9,32 @@ Minus One does), plus two that are his alone:
 
 animation.gojira.charge_zero -- his atomic breath with a second blast in it. Minus One's charge up to the end of his
     beam, where it holds for 6 s more (the beam goes on flickering as it does). His first charge is his middle row of
-    plates' (T, T2-T22: they punch up and light as Minus One's do, and slam down as he fires); the second is the row
-    either side of it (T12_side, T15_side ... T22_side, tools/make_minus_zero.py): in those 6 s, as their glow comes up
+    plates' (down the middle of his back from his shoulders, and all his tail's, the plates either side of each
+    of its own with it, T12_side ... T22_side, tools/make_minus_zero.py): they punch up and light as Minus One's do, and
+    slam down as he fires. The two rows either side of it on his back (SIDE_ROWS: from his hips up to his neck, in a V
+    seen from above) stay down and dark through it; they're his second charge: in those 6 s, as their glow comes up
     (the renderer: the middle row's dimmed out 2 s after the first explosion; these lit over the 2 s after that), they
-    punch up one after another from the end of his tail forward (SIDE_ORDER, SIDE_STEP apart) and slam down as he fires
-    his second laser (GodzillaEntity.SURGE_TICK), with the jolt of his first, while the middle row stays down. His
-    sounds: charged again as they light up, then his second beam firing. All that came after the beam in Minus One's
-    (the beam dying out, the roar) comes 6 s later.
+    punch up a pair at a time from his hips up to his neck (SIDE_STEP apart) and slam down as he fires his second laser
+    (GodzillaEntity.SURGE_TICK), with the jolt of his first, while the middle row stays down. His sounds: charged again
+    as they light up, then his second beam firing. All that came after the beam in Minus One's (the beam dying out, the
+    roar) comes 6 s later.
 
 animation.gojira.tail_strike -- the tail strike: the tip of his tail's plate (T22) punches up and glows (the renderer's
     tail-tip glow, GodzillaEntity's DATA_TAIL_GLOW) for 1 s, then spin_whip as Minus One does it, 1 s later; the plate
     goes back down once the whip is over. His sounds: the plate punching up, then his tail swinging round.
 
+animation.gojira.lifted -- held up off the ground by King Ghidorah (seized in his talons, or hauled up by his lift's
+    beams): a suspended, backward-arched struggle. His upper body is what's held up: his torso tilted back, chest and
+    belly pushed up and bared; his head tipped back, jaws open; his arms flung out from his chest, elbows bent, claws
+    open; his legs loose, knees bent, spread unevenly, kicking; his tail trailing below and behind him, its weight
+    dragging. It loops (STRUGGLE_LENGTH s), everything off balance and thrashing out of step (his tail a beat behind his
+    hips: the lag of the weight hanging off him).
+
 The game reads the times in GodzillaEntity (BEAM_START_TICK, CHARGE_BLAST_TICK, SURGE_TICK, SECOND_BEAM_END_TICK,
 Attack.TAIL_STRIKE) and GodzillaRenderer (FIRE, FIRST_BLAST, DIMMED, SURGE): they have to agree with the ones here.
 """
 import copy
+import math
 import json
 import os
 
@@ -42,10 +52,13 @@ FIRE = 14.9167              # his first laser (and the plates' first slam: 14.91
 SURGE = FIRE + EXTRA        # his second (SURGE_TICK 424: 120 ticks after the first)
 DIMMED = 18.92              # renderer DIMMED: his plates' glow at its lowest, coming back from here
 PLATE_UP = [0.0, 3.0, 4.0]  # the plates up, as in Minus One's charge
-# his second charge's plates, the row either side of the middle one, in the order they punch up (GodzillaRenderer's
-# SIDE_ORDER and SIDE_STEP, for their glow, have to agree)
-SIDE_ORDER = ['T22', 'T21', 'T20', 'T19', 'T18', 'T17', 'T16', 'T15', 'T12']
-SIDE_STEP = 0.1             # seconds between one and the next
+# his tail's plates with plates either side of them on bones of their own (T12_side ...): they go with their plate
+FLANKED = ['T12', 'T15', 'T16', 'T17', 'T18', 'T19', 'T20', 'T21', 'T22']
+# his second charge's plates, the two rows either side of his middle one on his back, a pair at a time in the order
+# they punch up, from his hips to his neck (GodzillaMinusZeroRenderer's SIDE_ROWS and SIDE_STEP, for their glow, have
+# to agree)
+SIDE_ROWS = [('T8', 'T9'), ('T5', 'T6'), ('T2', 'T3'), ('T10', 'T11')]
+SIDE_STEP = 0.3             # seconds between one pair and the next
 SIDE_RISE = 0.25            # seconds each takes to punch up
 FLICKER = 0.041667          # the beam's flicker (its bone B alternates every 1/24 s)
 
@@ -145,19 +158,27 @@ def charge_zero(charge):
                 out[t(SURGE + 0.0833)] = [body[0] + 5.0, body[1], body[2]]
                 out[t(SURGE + 0.375)] = body
             bone[kind] = sort_channel(out)
-    # the rows either side punching up as their glow comes back, one after another from the end of his tail, then down
-    # with his second laser (as the middle row with his first)
-    for i, plate in enumerate(SIDE_ORDER):
+    # his tail's flanking plates: up and down with their plate in his first charge, his middle row's
+    for plate in FLANKED:
+        anim['bones'][plate + '_side'] = copy.deepcopy(anim['bones'][plate])
+    # the rows either side of his middle one on his back: down through his first charge; punching up a pair at a time as
+    # their glow comes up, from his hips to his neck, then down with his second laser (as the middle row with his first)
+    for i, pair in enumerate(SIDE_ROWS):
         up = DIMMED + 0.05 + i * SIDE_STEP
-        anim['bones'][plate + '_side'] = {'position': sort_channel({
-            t(0.0): [0.0, 0.0, 0.0],
-            t(up): [0.0, 0.0, 0.0],
-            t(up + SIDE_RISE * 0.6): [0.0, round(PLATE_UP[1] * 1.15, 3), round(PLATE_UP[2] * 1.15, 3)],   # (overshooting)
-            t(up + SIDE_RISE): list(PLATE_UP),
-            t(SURGE): list(PLATE_UP),
-            t(SURGE + 0.0833): [0.0, -0.45, -0.6],
-            t(SURGE + 0.2083): [0.0, 0.0, 0.0],
-        })}
+        for plate in pair:
+            source = charge['bones'][plate]['position']
+            raised = sample(source, 10.42)          # (as far as Minus One's go up)
+            slam = sample(source, 15.0)             # (and down, as he fires)
+            assert raised[1] > 2.0, (plate, raised)
+            anim['bones'][plate] = {'position': sort_channel({
+                t(0.0): [0.0, 0.0, 0.0],
+                t(up): [0.0, 0.0, 0.0],
+                t(up + SIDE_RISE * 0.6): [round(v * 1.15, 3) for v in raised],   # (overshooting)
+                t(up + SIDE_RISE): list(raised),
+                t(SURGE): list(raised),
+                t(SURGE + 0.0833): list(slam),
+                t(SURGE + 0.2083): [0.0, 0.0, 0.0],
+            })}
     for kind in ('sound_effects', 'particle_effects'):
         if kind in anim:
             anim[kind] = shift(anim[kind], HOLD_AT, EXTRA)
@@ -205,12 +226,71 @@ def tail_strike(spin):
     return anim
 
 
+# --- held up by King Ghidorah: his struggle (a loop)
+STRUGGLE_LENGTH = 1.6
+# bone: (rest of the pose, its swing either way, how far out of step: a fraction of the loop) -- rotations, degrees
+STRUGGLE = {
+    # his torso tilted back, chest and belly pushed up and bared (he's held up by it: his hips hang below and behind)
+    'Body': ([-30.0, 0.0, 0.0], [4.0, 6.0, 5.0], 0.0),
+    'Metalbody': ([-8.0, 0.0, 0.0], [3.0, 0.0, 2.0], 0.1),
+    'Chest': ([-10.0, 0.0, 0.0], [4.0, 3.0, 0.0], 0.15),
+    # his head tipped back, jaws open (snapping)
+    'Neck': ([-14.0, 0.0, 0.0], [4.0, 6.0, 0.0], 0.2),
+    'neck2': ([-8.0, 0.0, 0.0], [3.0, 4.0, 0.0], 0.25),
+    'Head': ([-24.0, 0.0, 0.0], [6.0, 8.0, 4.0], 0.3),
+    'Jew': ([34.0, 0.0, 0.0], [8.0, 0.0, 0.0], 0.55),
+    # his arms flung out from his chest, elbows bent, claws open, clawing at the air
+    'Right_arm': ([22.0, 0.0, 70.0], [14.0, 6.0, 12.0], 0.05),
+    'bone': ([-55.0, 0.0, 0.0], [15.0, 0.0, 0.0], 0.2),
+    'bone2': ([-15.0, 0.0, 15.0], [10.0, 0.0, 0.0], 0.3),
+    'Finger': ([-30.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.4),
+    'bone3': ([-30.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.4),
+    'Left_arm': ([22.0, 0.0, -70.0], [14.0, 6.0, 12.0], 0.55),
+    'bone4': ([-55.0, 0.0, 0.0], [15.0, 0.0, 0.0], 0.7),
+    'bone5': ([-15.0, 0.0, -15.0], [10.0, 0.0, 0.0], 0.8),
+    'Finger2': ([-30.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.9),
+    'bone6': ([-30.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.9),
+    # his legs loose, hanging below his hips and trailing back, knees bent, spread unevenly, kicking out of step
+    'Leg': ([32.0, 0.0, 12.0], [14.0, 0.0, 5.0], 0.0),
+    'Leg_bone': ([28.0, 0.0, 0.0], [14.0, 0.0, 0.0], 0.12),
+    'Foot': ([28.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.2),
+    'Leg2': ([16.0, 0.0, -22.0], [16.0, 0.0, 6.0], 0.45),
+    'Leg_bone2': ([45.0, 0.0, 0.0], [16.0, 0.0, 0.0], 0.57),
+    'Foot2': ([30.0, 0.0, 0.0], [10.0, 0.0, 0.0], 0.65),
+    # his tail trailing below and behind him, its weight dragging it down: each length a beat behind the one before
+    'bone11': ([-6.0, 0.0, 0.0], [3.0, 7.0, 0.0], 0.15),
+    'bone13': ([-6.0, 0.0, 0.0], [3.0, 7.0, 0.0], 0.25),
+    'bone14': ([-5.0, 0.0, 0.0], [3.0, 7.0, 0.0], 0.35),
+    'bone16': ([-4.0, 0.0, 0.0], [3.0, 8.0, 0.0], 0.45),
+    'bone17': ([-3.0, 0.0, 0.0], [3.0, 8.0, 0.0], 0.55),
+    'bone18': ([-3.0, 0.0, 0.0], [3.0, 9.0, 0.0], 0.65),
+}
+STRUGGLE_KEYS = 8           # keyframes round the loop
+
+
+def lifted():
+    """His struggle held up by King Ghidorah: each bone's pose, swinging round it (a sine, out of step), looping."""
+    bones = {}
+    for name, (rest, swing, phase) in STRUGGLE.items():
+        channel = {}
+        for i in range(STRUGGLE_KEYS + 1):
+            time = STRUGGLE_LENGTH * i / STRUGGLE_KEYS
+            w = math.sin(2.0 * math.pi * (i / STRUGGLE_KEYS - phase))
+            # (side to side and twisting a half-step behind the up and down: thrashing, not just nodding)
+            w2 = math.sin(2.0 * math.pi * (i / STRUGGLE_KEYS - phase - 0.25))
+            value = [round(rest[0] + swing[0] * w, 3), round(rest[1] + swing[1] * w2, 3), round(rest[2] + swing[2] * w2, 3)]
+            channel[t(time)] = {'post': value, 'lerp_mode': 'catmullrom'}
+        bones[name] = {'rotation': channel}
+    return {'loop': True, 'animation_length': STRUGGLE_LENGTH, 'bones': bones}
+
+
 def main():
     with open(SOURCE) as f:
         data = json.load(f)
     animations = data['animations']
     animations['animation.gojira.charge_zero'] = charge_zero(animations['animation.gojira.charge'])
     animations['animation.gojira.tail_strike'] = tail_strike(animations['animation.gojira.spin_whip'])
+    animations['animation.gojira.lifted'] = lifted()
     with open(TARGET, 'w') as f:
         json.dump(data, f, separators=(',', ':'))
         f.write('\n')

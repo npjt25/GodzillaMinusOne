@@ -58,6 +58,17 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return CHARGE;
     }
 
+    private static final RawAnimation LIFTED = RawAnimation.begin().thenLoop("animation.gojira.lifted");
+
+    /**
+     * Held up by King Ghidorah, a suspended, backward-arched struggle (tools/make_minus_zero_animations.py): his torso
+     * tilted back, belly bared, head back and jaws open, arms flung out, legs loose and kicking, tail trailing below.
+     */
+    @Override
+    protected RawAnimation heldAnimation() {
+        return LIFTED;
+    }
+
     /** Brought down, he falls for good: no Godzilla after him, and he doesn't regenerate. */
     @Override
     protected Defeat defeatOutcome() {

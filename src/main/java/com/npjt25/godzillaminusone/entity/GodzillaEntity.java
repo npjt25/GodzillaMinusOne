@@ -243,6 +243,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_BURNS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Minus Zero's tail strike wound up: the plate at the end of his tail punched up and glowing. */
     private static final EntityDataAccessor<Boolean> DATA_TAIL_GLOW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Held up off the ground by King Ghidorah: seized in his talons, or hauled up by his lift's beams (heldAnimation). */
+    private static final EntityDataAccessor<Boolean> DATA_HELD = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** After the beam his mouth is left burnt raw: it smokes, blisters and heals over this many ticks. */
     public static final int BURN_TICKS = 40 * 20;
@@ -415,6 +417,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_REARED, false);
         this.entityData.define(DATA_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
+        this.entityData.define(DATA_HELD, false);
     }
 
     @Override
@@ -593,6 +596,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.entityData.get(DATA_REARED);
     }
 
+    /** Held up off the ground by King Ghidorah (in his talons, or by his lift's beams): Minus Zero struggles. */
+    public boolean isHeldAloft() {
+        return this.entityData.get(DATA_HELD);
+    }
+
+    /** King Ghidorah's lift has him in its beams this tick (it keeps telling him, for as long as it hauls him up). */
+    public void heldByLift() {
+        this.liftHeldTicks = 3;
+    }
+
+    private int liftHeldTicks;
+
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
         return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
@@ -728,6 +743,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.phaseTicks++;
         if (getBurnTicks() > 0) {
             this.entityData.set(DATA_BURNS, getBurnTicks() - 1);
+        }
+        if (this.liftHeldTicks > 0) {
+            this.liftHeldTicks--;
+        }
+        boolean held = isAlive() && (getVehicle() instanceof KingGhidorahEntity || this.liftHeldTicks > 0);
+        if (held != isHeldAloft()) {
+            this.entityData.set(DATA_HELD, held);
         }
         this.bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
         if (this.tickCount % 4 == 0) {
@@ -2984,6 +3006,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             default:
                 break;
         }
+        RawAnimation held = isHeldAloft() ? heldAnimation() : null;
+        if (held != null) {
+            return state.setAndContinue(held);
+        }
         if (isCharging()) {
             return state.setAndContinue(chargeAnimation());
         }
@@ -3003,6 +3029,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** His charge (Minus Zero's has his second blast in it: animation.gojira.charge_zero). */
     protected RawAnimation chargeAnimation() {
         return CHARGE;
+    }
+
+    /** Held up off the ground by King Ghidorah, his struggle, if he has one (Minus Zero: animation.gojira.lifted). */
+    @Nullable
+    protected RawAnimation heldAnimation() {
+        return null;
     }
 
     // ------------------------------------------------------------------ played by a player (Walkers: entity.PlayerGodzilla)

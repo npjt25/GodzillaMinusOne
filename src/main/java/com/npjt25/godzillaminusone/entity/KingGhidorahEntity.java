@@ -1227,6 +1227,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (t < first || t >= BEAM_END_AT) {
             return;
         }
+        if (e instanceof GodzillaEntity godzilla) {
+            godzilla.heldByLift();     // (hauled up in his beams: Minus Zero struggles, GodzillaEntity.isHeldAloft)
+        }
         double rise = e.getY() - this.liftedFromY;
         double vy = rise < LIFT_HEIGHT ? 0.95 : 0.06;
         e.setDeltaMovement(e.getDeltaMovement().multiply(0.3, 0.0, 0.3).add(0.0, vy, 0.0));

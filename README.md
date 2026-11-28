@@ -216,7 +216,7 @@ the blue one a player.*
   `regenerates = false`) as before.
 - **His look**: Minus One evolved, this mod's own design (`tools/make_minus_zero.py`): Minus One's model with a
   **second, staggered row of plates** along his lower back and tail, smaller than the first and tilted out (the
-  **side rows**: they rise and light for his second blast, his middle row for his first), **overlapping armour bands**
+  plates either side of each of his tail's own), **overlapping armour bands**
   round his upper arms and forearms and **layered caps** on his shoulders, a **row of spines along either side of his
   tail**, **every plate drawn out into a short, broad point** (a third of the plate's height again; the plate at the
   end of his tail into the longest on his tail), **thicker thighs and shins**, and a
@@ -225,11 +225,13 @@ the blue one a player.*
   drawn only as far as that block, its impact blazing there (a blue-white flash, blue fire spraying off it, debris and
   smoke), its blast goes off there, and nothing beyond it is hit.
 - **His atomic breath has a second blast**: the charge is Minus One's, but only his **middle row of dorsal plates**
-  lights up and punches up for it (the side rows stay down and dark); his beam fires and, 2 seconds later, the
-  first nuclear explosion goes up where it lands. His beam stays on (his first breath lasts longer than Minus One's)
-  while the blue glow on his middle row **dims out over 2 seconds**; then **the side rows light up** in a sharper,
-  brighter blue and **punch up**, one after another from the end of his tail forward, over the next 2 seconds (the
-  middle row stays down); then they **punch back down** and he **fires a second blast**: the
+  (down the middle of his back from his shoulders, and all of his tail's) lights up and punches up for it; the **two
+  side rows** either side of it on his back (a V from his hips up to his neck, seen from above) stay down and dark.
+  His beam fires and, 2 seconds later, the first nuclear explosion goes up where it lands. His beam stays on (his
+  first breath lasts longer than Minus One's) while the blue glow on his middle row **dims out over 2 seconds**; then
+  **the two side rows light up** in a sharper, brighter blue and **punch up**, a pair at a time from his hips up to
+  his neck, over the next second (the middle row stays down); then they **punch back down** and he **fires a second
+  blast**: the
   beam grows about a third wider and twice as bright, hits a wider band round it, twice as often, and 2 seconds after
   it lands **a second nuclear explosion** goes up. **His own sounds**: as his plates finish lighting up again, he
   **charges again** (finishing as he fires), and his **second beam fires** with its own sound. Each explosion is **twice the size of Minus One's**: twice every
@@ -383,6 +385,12 @@ the blue one a player.*
   - **If King Ghidorah seizes Minus Zero in his talons, Minus Zero's breath is cancelled** (charging or firing: it's
     over, and comes back after its cooldown). Minus Zero only starts a breath with his feet on the ground (not carried,
     not in the air), so **his beam always comes from his mouth**, where he stands.
+  - **Held up by King Ghidorah, Minus Zero struggles** (in his talons, or hauled up by his lift's beams): a
+    suspended, **backward-arched** struggle, off balance, his **torso tilted back with his chest and belly pushed up
+    and bared**, his **head tipped back, jaws open**, his **arms flung out from his chest**, elbows bent and claws open,
+    his **legs loose, knees bent, spread unevenly and kicking**, and his **tail trailing below and behind him**: King
+    Ghidorah has his upper body, his hips, legs and tail hanging after it (`animation.gojira.lifted`, a loop, his limbs
+    thrashing out of step). Let go, he's himself again.
 - His spawn egg is a vanilla-style egg in weathered gold with burgundy spots. He doesn't despawn.
 
 **His model** (`assets/godzillaminusone/geo/entity/king_ghidorah.geo.json`, GeckoLib 4, Forge 1.20.1): 104 bones in a

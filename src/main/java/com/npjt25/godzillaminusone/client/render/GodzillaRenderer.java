@@ -64,7 +64,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     private static final float BURN_HEAT_SECONDS = 8.0F;
 
     /** Dorsal plate bones and the time (s into the charge animation) each one is punched up. */
-    private static final Map<String, Float> PLATE_TIMES = Map.ofEntries(
+    protected static final Map<String, Float> PLATE_TIMES = Map.ofEntries(
             Map.entry("T22", 0.08F), Map.entry("T21", 0.17F), Map.entry("T20", 0.25F), Map.entry("T19", 3.29F),
             Map.entry("T18", 4.38F), Map.entry("T17", 5.12F), Map.entry("T16", 5.58F), Map.entry("T15", 6.0F),
             Map.entry("T12", 6.29F), Map.entry("T13", 6.29F), Map.entry("T14", 6.29F),
@@ -112,7 +112,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 }
             }
             case PLATES -> {
-                Float time = PLATE_TIMES.get(name);
+                Float time = plateTimes().get(name);
                 if (time != null) {
                     float glow = plateGlow(time);
                     if (glow > 0.01F) {
@@ -166,6 +166,11 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         return BURNS_GLOW;
     }
 
+    /** The plates lit in his charge, and when each lights (Minus Zero: his first charge's, his middle row). */
+    protected Map<String, Float> plateTimes() {
+        return PLATE_TIMES;
+    }
+
     /** His plates' charge glow (Minus Zero's has his own plates in it). */
     protected ResourceLocation plateGlow() {
         return PLATE_GLOW;
@@ -181,8 +186,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     }
 
     /**
-     * Minus Zero's second row of plates (either side of the middle one: T12_side ...), lit for his second blast, and
-     * the charge animation seconds each punches up (Minus One has none).
+     * Minus Zero's second rows of plates (either side of his middle one on his back), lit for his second blast, and the
+     * charge animation seconds each punches up (Minus One has none).
      */
     protected Map<String, Float> sidePlateTimes() {
         return Map.of();
