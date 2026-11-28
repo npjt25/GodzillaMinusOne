@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
@@ -171,6 +172,31 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int WHIP_HIT_AT = 15;
     /** The tick his beams stop (the animation's BEAM_END: as long as his gravity beam sound roars, before it fades). */
     public static final int BEAM_END_AT = 136;
+    /**
+     * His gravity beams (to destroy: not his lift) blaze this much longer, 4 s, and so does their trail of explosions
+     * (animation.king_ghidorah.gravity_beam holds them that much longer; their sound sounds again to last it out).
+     */
+    public static final int BEAM_EXTRA_TICKS = 80;
+    public static final int GRAVITY_BEAM_TICKS = BEAM_TICKS + BEAM_EXTRA_TICKS;
+    public static final int GRAVITY_BEAM_END_AT = BEAM_END_AT + BEAM_EXTRA_TICKS;
+    /** A head cut off (Godzilla's tail: GodzillaEntity.tailCutsHead) grows back after a minute. */
+    public static final int HEAD_REGROW_TICKS = 60 * 20;
+    /** At a sixth of his health or less, Minus Zero's beam finishes him (GodzillaEntity.finishingBreathAt). */
+    public static final float FINISHABLE_HEALTH = 1.0F / 6.0F;
+    /** His collapse (animation.king_ghidorah.death, 3.6 s); then his corpse lies there (ghidorahCorpseSeconds). */
+    public static final int DEATH_TICKS = 72;
+    /** Disintegrating, his corpse crumbles away over this long. */
+    public static final int CRUMBLE_TICKS = 50;
+
+    /** When his beams stop: his gravity beams' {@link #GRAVITY_BEAM_END_AT}, his lift's {@link #BEAM_END_AT}. */
+    public static int beamEndAt(int action) {
+        return action == ACTION_BEAM ? GRAVITY_BEAM_END_AT : BEAM_END_AT;
+    }
+
+    /** How long his gravity beams ({@link #GRAVITY_BEAM_TICKS}) or his lift ({@link #BEAM_TICKS}) lasts in all. */
+    public static int beamTicks(int action) {
+        return action == ACTION_BEAM ? GRAVITY_BEAM_TICKS : BEAM_TICKS;
+    }
 
     public static final double BEAM_MIN_RANGE = 40.0;
     public static final double BEAM_RANGE = 160.0;
@@ -180,10 +206,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final double BORE_RADIUS = 2.5;
     /** How high his lift hauls what it holds before it lets go. */
     public static final double LIFT_HEIGHT = 34.0;
-    private static final double BITE_RADIUS = 18.0;
-    private static final double STOMP_RADIUS = 16.0;
-    private static final double WHIP_INNER = 8.0;
-    private static final double WHIP_OUTER = 66.0;
+    static final double BITE_RADIUS = 18.0;
+    static final double STOMP_RADIUS = 16.0;
+    static final double WHIP_INNER = 8.0;
+    static final double WHIP_OUTER = 66.0;
     /** How high over the ground he carries what he's grabbed before he slams it down. */
     public static final double GRAB_ALTITUDE = 48.0;
     private static final double FLY_SPEED = 1.6;
@@ -198,20 +224,24 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * beams fire (animation seconds).
      */
     public enum Head {
-        MIDDLE("c", 0.0, 70.1, 55.4, 0.0, 49.1, 65.2, 1.2),
-        RIGHT("r", 19.4, 66.6, 51.2, 25.7, 47.5, 57.7, 1.35),
-        LEFT("l", -19.4, 66.9, 51.4, -25.7, 47.5, 57.7, 1.5);
+        MIDDLE("c", 0.0, 70.1, 55.4, 0.0, 49.1, 65.2, 1.2, 0.0, 96.6, 11.8),
+        RIGHT("r", 19.4, 66.6, 51.2, 25.7, 47.5, 57.7, 1.35, 18.4, 91.4, 9.7),
+        LEFT("l", -19.4, 66.9, 51.4, -25.7, 47.5, 57.7, 1.5, -18.4, 91.4, 9.7);
 
         public final String bone;
         final Vec3 beamMouth;
         public final Vec3 biteMouth;
+        /** Where its neck ends, cut off (where its last neck bone, neck_*_8, hinges, as he stands). */
+        final Vec3 stump;
         /** The tick its beam fires. */
         public final int fireAt;
 
-        Head(String bone, double bx, double by, double bz, double kx, double ky, double kz, double fireSeconds) {
+        Head(String bone, double bx, double by, double bz, double kx, double ky, double kz, double fireSeconds,
+             double sx, double sy, double sz) {
             this.bone = bone;
             this.beamMouth = new Vec3(bx, by, bz).scale(UNIT);
             this.biteMouth = new Vec3(kx, ky, kz).scale(UNIT);
+            this.stump = new Vec3(sx, sy, sz).scale(UNIT);
             this.fireAt = (int) Math.round(fireSeconds * 20);
         }
 
@@ -244,6 +274,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Vector3f> DATA_AIM = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> DATA_FLYING = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_CARRYING = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Which of his heads are cut off (a bit for each, by Head ordinal). */
+    private static final EntityDataAccessor<Integer> DATA_SEVERED = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -251,6 +283,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
 
     private int beamCooldown = 60;
+    /** Server side: for each head cut off, ticks until it's grown back (0: it doesn't, or it's whole). */
+    private final int[] regrowIn = new int[3];
+    /** Server side: ticks his corpse has lain there (since he started to collapse). */
+    private int corpseTicks;
     private int liftCooldown = 200;
     private int grabCooldown = 200;
     private int biteCooldown;
@@ -356,6 +392,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_AIM, new Vector3f());
         this.entityData.define(DATA_FLYING, false);
         this.entityData.define(DATA_CARRYING, false);
+        this.entityData.define(DATA_SEVERED, 0);
     }
 
     @Override
@@ -417,7 +454,87 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public boolean isFiring(Head head) {
         int action = getAction();
         int t = getActionTicks();
-        return (action == ACTION_BEAM || action == ACTION_LIFT) && t >= head.fireAt && t < BEAM_END_AT + head.ordinal() * 2;
+        return (action == ACTION_BEAM || action == ACTION_LIFT) && t >= head.fireAt && t < beamEndAt(action) + head.ordinal() * 2
+                && !isSevered(head);
+    }
+
+    // ------------------------------------------------------------------ his heads cut off
+
+    /** Whether {@code head} is cut off (Godzilla's tail; Minus Zero's finishing beam rips off his middle one). */
+    public boolean isSevered(Head head) {
+        return (this.entityData.get(DATA_SEVERED) & (1 << head.ordinal())) != 0;
+    }
+
+    /**
+     * Server side: {@code head} cut off (nothing happens if it is already): blood sprays from the stump, it can neither
+     * bite nor fire, and after {@code regrowTicks} it grows back (0: it doesn't).
+     */
+    public void severHead(Head head, int regrowTicks) {
+        if (!(level() instanceof ServerLevel level) || isSevered(head)) {
+            return;
+        }
+        this.entityData.set(DATA_SEVERED, this.entityData.get(DATA_SEVERED) | (1 << head.ordinal()));
+        this.regrowIn[head.ordinal()] = regrowTicks;
+        Vec3 stump = stump(head);
+        level.sendParticles(BLOOD, stump.x, stump.y, stump.z, 160, 2.5, 2.5, 2.5, 0.0);
+        level.sendParticles(ParticleTypes.LAVA, stump.x, stump.y, stump.z, 20, 1.5, 1.5, 1.5, 0.0);
+        level.sendParticles(ParticleTypes.EXPLOSION, stump.x, stump.y, stump.z, 3, 1.0, 1.0, 1.0, 0.0);
+        sound(level, stump, ModSounds.KING_GHIDORAH_HURT.get(), 20.0F, 0.6F);
+        sound(level, stump, SoundEvents.PLAYER_ATTACK_CRIT, 16.0F, 0.5F);
+        int action = getAction();
+        if (action == ACTION_BITE + head.ordinal()) {
+            endAction(); // (its bite stops short)
+        }
+    }
+
+    /** Where {@code head}'s neck ends when it's cut off (world). */
+    public Vec3 stump(Head head) {
+        return locator(head.stump);
+    }
+
+    private void regrowTick(ServerLevel level) {
+        for (Head head : Head.values()) {
+            int k = head.ordinal();
+            if (this.regrowIn[k] > 0 && --this.regrowIn[k] == 0 && isSevered(head)) {
+                this.entityData.set(DATA_SEVERED, this.entityData.get(DATA_SEVERED) & ~(1 << k));
+                Vec3 stump = stump(head);
+                level.sendParticles(ParticleTypes.GLOW, stump.x, stump.y, stump.z, 60, 2.0, 3.0, 2.0, 0.05);
+                sound(level, stump, ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 12.0F, 1.3F);
+            }
+        }
+    }
+
+    /** Game tests: ticks until {@code head} grows back (0: it isn't growing back). */
+    public int regrowsIn(Head head) {
+        return this.regrowIn[head.ordinal()];
+    }
+
+    /** Blood (dark red). */
+    public static final net.minecraft.core.particles.DustParticleOptions BLOOD =
+            new net.minecraft.core.particles.DustParticleOptions(new Vector3f(0.45F, 0.02F, 0.02F), 2.5F);
+
+    /** Whether Minus Zero's beam would finish him now: a sixth of his health or less ({@link #FINISHABLE_HEALTH}). */
+    public boolean finishable() {
+        return isAlive() && !inEntrance() && getHealth() <= getMaxHealth() * FINISHABLE_HEALTH;
+    }
+
+    /**
+     * Minus Zero's last beam strikes him, a sixth of his health or less left: it rips his middle head off, and he
+     * collapses (dead: then his corpse, ghidorahCorpseSeconds, ghidorahGetsUp).
+     */
+    public void finishOff(DamageSource source) {
+        if (!(level() instanceof ServerLevel level) || !isAlive()) {
+            return;
+        }
+        severHead(Head.MIDDLE, 0);
+        Vec3 stump = stump(Head.MIDDLE);
+        level.sendParticles(BLOOD, stump.x, stump.y + 3.0, stump.z, 240, 4.0, 5.0, 4.0, 0.0);
+        level.sendParticles(ParticleTypes.FLASH, stump.x, stump.y, stump.z, 2, 0.0, 0.0, 0.0, 0.0);
+        ModNetwork.shake(level, stump, 160.0, 1.2F, 2.0F);
+        endAction();
+        this.lifted = null;
+        setHealth(0.0F);
+        die(source);
     }
 
     public boolean isBusy() {
@@ -526,9 +643,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** World position of a point on him: {@code x} blocks to his right, {@code y} up, {@code z} forward. */
     public Vec3 locator(Vec3 local) {
-        Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+        return locate(position(), this.yBodyRot, local);
+    }
+
+    /** A point on him ({right, up, forward} blocks from his feet), standing at {@code pos} facing {@code yaw}. */
+    public static Vec3 locate(Vec3 pos, float yaw, Vec3 local) {
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, yaw);
         Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
-        return position().add(fwd.scale(local.z)).add(right.scale(local.x)).add(0.0, local.y, 0.0);
+        return pos.add(fwd.scale(local.z)).add(right.scale(local.x)).add(0.0, local.y, 0.0);
     }
 
     public Vec3 beamMouth(Head head) {
@@ -563,6 +685,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         super.tick();
         if (level().isClientSide) {
+            if (this.dead && !isDeadOrDying()) {
+                this.dead = false;      // (his corpse got up again: ghidorahGetsUp)
+                this.deathTime = 0;
+            }
             walkClockTick();
             EffectHooks.ghidorah.tick(this);
             return;
@@ -581,6 +707,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (isDeadOrDying()) {
             return;
         }
+        regrowTick(level);
         if (this.beamCooldown > 0) {
             this.beamCooldown--;
         }
@@ -695,7 +822,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             case ACTION_BEAM, ACTION_LIFT -> {
                 beamTick(level, action, t, target);
-                if (t >= BEAM_TICKS) {
+                if (t >= beamTicks(action)) {
                     this.lifted = null;
                     endAction();
                 }
@@ -869,7 +996,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** The head nearest a point: the middle one unless it's well off to his right or left. */
     public Head nearestHead(Vec3 point) {
         double side = localOf(point).x;
-        return side > 10.0 ? Head.RIGHT : side < -10.0 ? Head.LEFT : Head.MIDDLE;
+        Head head = side > 10.0 ? Head.RIGHT : side < -10.0 ? Head.LEFT : Head.MIDDLE;
+        if (!isSevered(head)) {
+            return head;
+        }
+        // (that head cut off: the next one along bites instead)
+        for (Head other : new Head[] {Head.MIDDLE, side > 0.0 ? Head.RIGHT : Head.LEFT, side > 0.0 ? Head.LEFT : Head.RIGHT}) {
+            if (!isSevered(other)) {
+                return other;
+            }
+        }
+        return head;
     }
 
     /** A point relative to him: {right, up, forward} blocks. */
@@ -908,9 +1045,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** Where his right foot comes down in his stomp ({right, up, forward} blocks). */
+    public static final Vec3 STOMP_FOOT = new Vec3(11.4, 0.0, 2.2).scale(UNIT);
+
     /** Where his right foot comes down. */
     public Vec3 stompFoot() {
-        return locator(new Vec3(11.4, 0.0, 2.2).scale(UNIT));
+        return locator(STOMP_FOOT);
     }
 
     public void startStomp() {
@@ -1007,19 +1147,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     private void beamTick(ServerLevel level, int action, int t, @Nullable LivingEntity target) {
         LivingEntity follow = action == ACTION_LIFT ? this.lifted : target;
-        if (follow != null && follow.isAlive() && t < BEAM_END_AT) {
+        if (follow != null && follow.isAlive() && t < beamEndAt(action)) {
             // the aim follows what it's after (a step behind, the beams: at once, the lift)
             Vec3 c = follow.getBoundingBox().getCenter();
             this.entityData.set(DATA_AIM, (action == ACTION_LIFT ? c : getAim().lerp(c, 0.15)).toVector3f());
         }
         Vec3 aim = getAim();
-        if (reached(Head.MIDDLE.fireAt)) {
-            // (the sound of all three firing: it roars as long as they do, and dies away as they stop)
+        if (reached(Head.MIDDLE.fireAt) || action == ACTION_BEAM && reached(Head.MIDDLE.fireAt + BEAM_EXTRA_TICKS)) {
+            // (the sound of all three firing: it roars as long as they do, and dies away as they stop; his gravity beams
+            // blaze 4 s longer than it lasts, so it sounds again to last them out)
             Vec3 m = beamMouth(Head.MIDDLE);
             sound(level, m, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F, 1.0F);
         }
         for (Head head : Head.values()) {
-            if (reached(head.fireAt)) {
+            if (reached(head.fireAt) && !isSevered(head)) {
                 Vec3 m = beamMouth(head);
                 if (action == ACTION_BEAM && breaksBlocks(level)) {
                     this.vaporizing.add(new Vaporize(level, m, beamEnd(head, m, aim)));
@@ -1646,14 +1787,69 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         super.die(source);
     }
 
-    /** Brought down, he collapses (animation.king_ghidorah.death, 3.6 s) before he's gone. */
+    /**
+     * Brought down, he collapses (animation.king_ghidorah.death, 3.6 s) and his corpse lies there, ghidorahCorpseSeconds;
+     * then he gets up again (ghidorahGetsUp: his heads all back, his health whole) or disintegrates, crumbling away into
+     * golden dust over a couple of seconds.
+     */
     @Override
     protected void tickDeath() {
-        this.deathTime++;
-        if (this.deathTime >= 72 && !level().isClientSide && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+        if (this.deathTime < DEATH_TICKS) {
+            this.deathTime++;       // (his collapse; his corpse then lies as it fell)
+        }
+        if (!(level() instanceof ServerLevel level) || isRemoved()) {
+            return;
+        }
+        this.corpseTicks++;
+        this.bossEvent.setVisible(false);
+        int lies = DEATH_TICKS + Config.GHIDORAH_CORPSE_SECONDS.get() * 20;
+        if (this.corpseTicks < lies) {
+            return;
+        }
+        if (Config.GHIDORAH_GETS_UP.get()) {
+            getUp(level);
+            return;
+        }
+        int t = this.corpseTicks - lies;
+        AABB box = getBoundingBox();
+        double w = box.getXsize() / 2.0;
+        double h = box.getYsize() / 2.0;
+        Vec3 c = box.getCenter();
+        level.sendParticles(GOLD_DUST, c.x, c.y - h * 0.5, c.z, 60, w * 0.8, h * 0.6, w * 0.8, 0.02);
+        level.sendParticles(ParticleTypes.ASH, c.x, c.y - h * 0.5, c.z, 40, w * 0.8, h * 0.6, w * 0.8, 0.02);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y - h * 0.7, c.z, 8, w * 0.6, h * 0.3, w * 0.6, 0.01);
+        if (t == 0) {
+            sound(level, c, SoundEvents.AMETHYST_BLOCK_BREAK, 20.0F, 0.5F);
+            sound(level, c, ModSounds.KING_GHIDORAH_DEATH.get(), 14.0F, 0.6F);
+        }
+        if (t >= CRUMBLE_TICKS) {
+            level.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    /** Golden dust (his corpse crumbling away). */
+    public static final net.minecraft.core.particles.DustParticleOptions GOLD_DUST =
+            new net.minecraft.core.particles.DustParticleOptions(new Vector3f(0.95F, 0.75F, 0.2F), 2.0F);
+
+    /** His corpse gets up again (ghidorahGetsUp): his heads all back, his health whole, and he roars. */
+    private void getUp(ServerLevel level) {
+        this.dead = false;
+        this.deathTime = 0;
+        this.corpseTicks = 0;
+        this.entityData.set(DATA_SEVERED, 0);
+        java.util.Arrays.fill(this.regrowIn, 0);
+        setHealth(getMaxHealth());
+        this.hurtTime = 0;
+        this.bossEvent.setVisible(true);
+        setTarget(null);
+        this.lastTarget = null;
+        startAction(ACTION_ROAR);
+    }
+
+    /** Game tests: how long his corpse has lain (ticks since he started to collapse), 0 while he's alive. */
+    public int corpseTicks() {
+        return this.corpseTicks;
     }
 
     @Override
@@ -1818,6 +2014,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         tag.putLong("StormAt", this.stormAt);
         tag.putInt("RetreatCooldown", this.retreatCooldown);
+        tag.putInt("Severed", this.entityData.get(DATA_SEVERED));
+        tag.putIntArray("RegrowIn", this.regrowIn);
+        tag.putInt("CorpseTicks", this.corpseTicks);
         // (the light blocks his beams lit, if he's saved as they blaze: taken away again when he's loaded)
         tag.putLongArray("BeamLights", this.beamLights.stream().mapToLong(BlockPos::asLong).toArray());
     }
@@ -1836,6 +2035,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         this.stormAt = tag.contains("StormAt") ? tag.getLong("StormAt") : -1L;
         this.retreatCooldown = tag.getInt("RetreatCooldown");
+        this.entityData.set(DATA_SEVERED, tag.getInt("Severed"));
+        int[] regrow = tag.getIntArray("RegrowIn");
+        System.arraycopy(regrow, 0, this.regrowIn, 0, Math.min(regrow.length, this.regrowIn.length));
+        this.corpseTicks = tag.getInt("CorpseTicks");
+        if (getHealth() <= 0.0F) {
+            this.deathTime = DEATH_TICKS; // (loaded as a corpse: it lies as it fell, the collapse not played again)
+        }
         for (long pos : tag.getLongArray("BeamLights")) {
             this.beamLights.add(BlockPos.of(pos));
         }
@@ -1845,6 +2051,54 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (hasCustomName()) {
             this.bossEvent.setName(getDisplayName());
         }
+    }
+
+    // ------------------------------------------------------------------ played by a player (Walkers / ReMorphed: PlayerGhidorah)
+
+    /** Client side, as a player's shape: whose. */
+    @Nullable
+    private Player shapeOf;
+
+    /** Whether this is a player's shape (drawn in their place by Walkers), not a King Ghidorah of his own. */
+    public boolean isShape() {
+        return this.shapeOf != null;
+    }
+
+    /**
+     * Client side, as a player's shape (Walkers draws it in their place, but never ticks it): where they are, flying as
+     * they fly, his beams where they look; whatever he's doing over when its animation is.
+     */
+    public void prepareAsShape(Player player) {
+        this.shapeOf = player;
+        setPosRaw(player.getX(), player.getY(), player.getZ());
+        boolean flying = player.getAbilities().flying;
+        if (isFlying() != flying) {
+            this.entityData.set(DATA_FLYING, flying);
+        }
+        int action = getAction();
+        if (action != ACTION_NONE && getActionTicks() >= shapeActionTicks(action)) {
+            this.entityData.set(DATA_ACTION, ACTION_NONE);
+        } else if (action == ACTION_BEAM || action == ACTION_LIFT) {
+            this.entityData.set(DATA_AIM, PlayerGhidorah.aim(player).toVector3f());
+        }
+    }
+
+    /** Client side, as a player's shape: they've made a move ({@code action}: ACTION_BITE + a head, ACTION_BEAM...), now. */
+    public void playShapeAction(int action) {
+        this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
+        this.entityData.set(DATA_ACTION, action);
+    }
+
+    /** How long each of his moves lasts (its animation). */
+    public static int shapeActionTicks(int action) {
+        return switch (action) {
+            case ACTION_ROAR -> ROAR_TICKS;
+            case ACTION_BITE, ACTION_BITE + 1, ACTION_BITE + 2 -> BITE_TICKS;
+            case ACTION_BEAM, ACTION_LIFT -> beamTicks(action);
+            case ACTION_STOMP -> STOMP_TICKS;
+            case ACTION_WHIP -> WHIP_TICKS;
+            default -> 0;
+        };
     }
 
     // ------------------------------------------------------------------ GeckoLib
@@ -1923,7 +2177,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         @Override
         protected double adjustTick(double tick) {
             double t = super.adjustTick(tick);
-            if (getAnimationState() == State.RUNNING && this.currentAnimation != null
+            if (getAnimationState() == State.RUNNING && this.currentAnimation != null && !this.animatable.isShape()
                     && WALK_NAME.equals(this.currentAnimation.animation().name())) {
                 return this.animatable.walkClock(tick - Math.floor(tick));
             }

@@ -12,7 +12,8 @@ import software.bernie.geckolib.model.data.EntityModelData;
  * King Ghidorah's model (tools/make_ghidorah.py: geo, texture and animations). On top of whatever he's doing, each
  * head has a mind of its own: it looks about at its own pace (its own rhythms, out of step with the others), turns
  * towards what he's looking at (the middle head most, the outer two less, and not quite where it looks), and settles
- * down while he bites, roars or fires.
+ * down while he bites, roars or fires. A head cut off (KingGhidorahEntity.isSevered) isn't drawn, nor the top of its
+ * neck (neck_*_8): its neck ends in a stump.
  */
 public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntity> {
     /** Per head (middle, right, left): yaw and pitch rhythms (radians a second), phases, how far it wanders, how much it follows his gaze. */
@@ -36,6 +37,10 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float follow = calm > 0.0F ? 1.0F : 0.0F;
         float lookYaw = data != null ? Mth.clamp(data.netHeadYaw(), -60.0F, 60.0F) * follow : 0.0F;
         float lookPitch = data != null ? Mth.clamp(data.headPitch(), -30.0F, 30.0F) * follow : 0.0F;
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            boolean severed = entity.isSevered(head);
+            getBone("neck_" + head.bone + "_8").ifPresent(b -> b.setHidden(severed));
+        }
         for (int k = 0; k < 3; k++) {
             float[] m = MINDS[k];
             // its own glances about: a slow sweep, a quicker twitch, now and then a long look one way

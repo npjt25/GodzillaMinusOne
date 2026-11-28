@@ -1361,37 +1361,43 @@ def tail_whip(t):
     return p
 
 
-# (his beams fire as long as his gravity beam sound roars, about 5.6 s, and stop as it fades)
+# (his beams fire as long as his gravity beam sound roars, about 5.6 s, and stop as it fades; his gravity beams, not
+# his lift, blaze BEAM_EXTRA longer: KingGhidorahEntity.BEAM_EXTRA_TICKS)
 BEAM_LEN = 7.8
 BEAM_FIRE = {'c': 1.2, 'r': 1.35, 'l': 1.5}
 BEAM_END = 6.8
+BEAM_EXTRA = 4.0
 
 
-def gravity_beam(t, lift=False):
+def gravity_beam(t, lift=False, end=BEAM_END, length=BEAM_LEN):
     p = Pose()
-    brace = window(t, 0.0, 0.9, BEAM_END, BEAM_LEN)
+    brace = window(t, 0.0, 0.9, end, length)
     crouch(p, 1.0 + 0.3 * brace)
     blend_wings(p, [(STANCE, 1.0 - 0.6 * brace), (SPREAD, 0.6 * brace)])
     p.sym('wing_shoulder', 0, 0, 6 * brace * math.sin(TAU * t * 1.4))
     p.add('pelvis', 'position', [0, -1.0 * brace, 0])
     p.rot('torso', 4 * brace)
-    breathe(p, t, BEAM_LEN, 1, 0.5)
+    breathe(p, t, length, 1, 0.5)
     for k, h in enumerate(HEADS):
         t0 = BEAM_FIRE[h]
         coil = window(t, 0.1 + 0.12 * k, t0 - 0.1, t0 - 0.1, t0 + 0.1)        # draws back, aiming
-        fire = window(t, t0 - 0.05, t0 + 0.08, BEAM_END - 0.1 * k, BEAM_END + 0.5)
+        fire = window(t, t0 - 0.05, t0 + 0.08, end - 0.1 * k, end + 0.5)
         kick = math.exp(-((t - t0) / 0.09) ** 2) if t > t0 - 0.3 else 0.0      # the recoil
         shake = math.sin(TAU * 11 * t + k * 1.7) * fire
         side = SIDE[h]
-        raise_ = window(t, 1.7, 3.1, BEAM_END, BEAM_END + 0.5) if lift else 0.0  # lifting what it holds
+        raise_ = window(t, 1.7, 3.1, end, end + 0.5) if lift else 0.0  # lifting what it holds
         neck_curl(p, h, [-8 * coil - 4 * fire, -5 * coil - 3 * fire, -2 * coil - 3 * raise_, 2 * coil + 1 * fire,
                          4 * coil + 3 * fire - 4 * raise_, 4 * coil + 4 * fire - 4 * raise_, 2 * coil + 2 * fire - 6 * kick,
                          -2 * coil - 4 * kick],
                   yaw=-side * 8 * (coil + fire))
         head_look(p, h, -10 * (coil + fire) * 0.8 - 12 * kick + 0.8 * shake - 30 * raise_, side * 4 * fire, 0,
                   jaw=20 * coil + 34 * fire + 8 * kick + 1.5 * shake)
-    tails(p, t, BEAM_LEN, 3.0 + 3 * brace, 2, lift=4 * brace, low=3.0)
+    tails(p, t, length, 3.0 + 3 * brace, 2, lift=4 * brace, low=3.0)
     return p
+
+
+def gravity_beam_long(t):
+    return gravity_beam(t, end=BEAM_END + BEAM_EXTRA, length=BEAM_LEN + BEAM_EXTRA)
 
 
 def gravity_lift(t):
@@ -1551,7 +1557,7 @@ CLIPS = {
     'bite_l': (bite_of('l'), BITE_LEN, False),
     'stomp': (stomp, STOMP_LEN, False),
     'tail_whip': (tail_whip, WHIP_LEN, False),
-    'gravity_beam': (gravity_beam, BEAM_LEN, False),
+    'gravity_beam': (gravity_beam_long, BEAM_LEN + BEAM_EXTRA, False),
     'gravity_lift': (gravity_lift, BEAM_LEN, False),
     'fly': (fly, FLY_LEN, True),
     'fly_carry': (fly_carry, FLY_LEN, True),

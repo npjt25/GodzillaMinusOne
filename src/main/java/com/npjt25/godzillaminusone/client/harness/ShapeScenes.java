@@ -9,6 +9,7 @@ import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStride;
 import com.npjt25.godzillaminusone.entity.PlayerGodzilla;
+import com.npjt25.godzillaminusone.entity.PlayerGhidorah;
 import com.npjt25.godzillaminusone.entity.PlayerOdo;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import net.minecraft.client.CameraType;
@@ -64,6 +65,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
 final class ShapeScenes {
     private static final Vec3 GODZILLA_AT = new Vec3(300.5, -60.0, 300.5);
     private static final Vec3 ODO_AT = new Vec3(380.5, -60.0, 300.5);
+    private static final Vec3 GHIDORAH_AT = new Vec3(520.5, -60.0, 300.5);
 
     static void script() {
         if (!ModList.get().isLoaded("walkers")) {
@@ -72,6 +74,7 @@ final class ShapeScenes {
         }
         log("shapes: Walkers " + version("walkers") + ", ReMorphed " + version("remorphed") + ", CraftedCore " + version("craftedcore"));
         godzilla();
+        ghidorah();
         odo();
     }
 
@@ -475,6 +478,142 @@ final class ShapeScenes {
     }
 
 
+
+    // ------------------------------------------------------------------ King Ghidorah
+
+    /**
+     * Playing as King Ghidorah (through ReMorphed's morph request where it's there, else Walkers'): both sides have him,
+     * the view's third person with the camera pulled far back (all of him, wings and all, in the picture), his moves on
+     * their keys (J bites the pig in front of him, B fires his gravity beams where he's looking: a trail of explosions,
+     * rooted while they blaze; K roars), he can fly (in survival too: double-tap jump), and changing back takes it all
+     * back (first person, no flying).
+     */
+    private static void ghidorah() {
+        server("shapes: to King Ghidorah's ground", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            player.teleportTo(level, GHIDORAH_AT.x, GHIDORAH_AT.y, GHIDORAH_AT.z, 0.0F, 0.0F);
+        });
+        waitTicks(10);
+        boolean[] remorphed = {false};
+        once("shapes: as King Ghidorah, through ReMorphed", () -> {
+            remorphed[0] = morphThroughReMorphed(ModEntities.KING_GHIDORAH.get());
+            log("shapes: ReMorphed's morph request (King Ghidorah) sent: " + remorphed[0]);
+        });
+        waitTicks(20);
+        server("shapes: as King Ghidorah (Walkers, if ReMorphed didn't)", level -> {
+            if (!PlayerGhidorah.isGhidorah(serverPlayer(level))) {
+                log("shapes: King Ghidorah taken through Walkers: " + setShape(serverPlayer(level), ModEntities.KING_GHIDORAH.get().create(level)));
+            } else {
+                log("shapes: King Ghidorah taken through ReMorphed");
+            }
+        });
+        waitTicks(60);
+        check("shapes: playing as King Ghidorah (both sides)", () -> mc().player != null && Shapes.ghidorahOf(mc().player) != null ? null
+                : "the client doesn't have him");
+        checkServer("shapes: the server has him too", level -> PlayerGhidorah.isGhidorah(serverPlayer(level)) ? null : "not on the server");
+        check("shapes: as King Ghidorah, third person, pulled far back to show all of him", () -> {
+            LocalPlayer player = mc().player;
+            if (player == null) {
+                return "no player";
+            }
+            double d = mc().gameRenderer.getMainCamera().getPosition().distanceTo(player.getEyePosition());
+            log(String.format(java.util.Locale.ROOT, "shapes: King Ghidorah %.1f tall, the camera %.1f blocks from his eyes",
+                    player.getBbHeight(), d));
+            return mc().options.getCameraType() != CameraType.FIRST_PERSON && d > 60.0 ? null
+                    : String.format("%s, camera %.1f blocks from his eyes", mc().options.getCameraType(), d);
+        });
+        check("shapes: as King Ghidorah, his keys count", () -> ModKeyContexts.GHIDORAH_SHAPE.isActive() ? null : "their context isn't active");
+        once("shapes: the HUD on (King Ghidorah)", () -> mc().options.hideGui = false);
+        waitTicks(5);
+        shot("shape_ghidorah_hud");
+        once("shapes: the HUD off (King Ghidorah)", () -> mc().options.hideGui = true);
+
+        // J: a bite, at the pig in front of him
+        once("shapes: King Ghidorah looks ahead", () -> {
+            if (mc().player != null) {
+                mc().player.setYRot(0.0F);
+                mc().player.setXRot(20.0F);
+            }
+        });
+        waitTicks(10);
+        pigAt("shapes: a pig in front of his jaws", player -> {
+            Vec3 jaws = com.npjt25.godzillaminusone.entity.KingGhidorahEntity.locate(player.position(), player.yBodyRot,
+                    com.npjt25.godzillaminusone.entity.KingGhidorahEntity.Head.MIDDLE.biteMouth);
+            return new Vec3(jaws.x, player.getY() + 1.5, jaws.z);
+        });
+        waitTicks(5);
+        tap("shapes: J (King Ghidorah)", GLFW.GLFW_KEY_J);
+        waitTicks(30);
+        checkServer("shapes: J bites (the pig in front of him is hurt)", ShapeScenes::pigBitten);
+        checkServer("shapes: it was his bite", level -> PlayerGhidorah.lastMove(serverPlayer(level)) == PlayerGhidorah.Move.BITE ? null
+                : "last move " + PlayerGhidorah.lastMove(serverPlayer(level)));
+
+        // B: his gravity beams, where he's looking (the ground ahead): a trail of explosions; rooted while they blaze
+        once("shapes: King Ghidorah looks at the ground ahead", () -> {
+            if (mc().player != null) {
+                mc().player.setXRot(35.0F);
+            }
+        });
+        waitTicks(5);
+        tap("shapes: B (King Ghidorah)", GLFW.GLFW_KEY_B);
+        waitTicks(70);
+        checkServer("shapes: B fires his gravity beams: explosions where they strike, and he's rooted", level -> {
+            ServerPlayer player = serverPlayer(level);
+            int blasts = PlayerGhidorah.trailBlasts(player);
+            log("shapes: King Ghidorah's beams set off " + blasts + " explosions");
+            return blasts > 0 && PlayerGhidorah.isRooted(player) ? null : blasts + " explosions, rooted " + PlayerGhidorah.isRooted(player);
+        });
+        check("shapes: his heads are firing (as drawn)", () -> {
+            var g = mc().player == null ? null : Shapes.ghidorahOf(mc().player);
+            return g != null && g.isFiring(com.npjt25.godzillaminusone.entity.KingGhidorahEntity.Head.MIDDLE) ? null : "not firing";
+        });
+        shot("shape_ghidorah_gravity_beams");
+        waitTicks(com.npjt25.godzillaminusone.entity.KingGhidorahEntity.GRAVITY_BEAM_TICKS);
+        checkServer("shapes: free again once his beams stop", level -> PlayerGhidorah.isRooted(serverPlayer(level)) ? "still rooted" : null);
+
+        // K: his roar
+        tap("shapes: K (King Ghidorah)", GLFW.GLFW_KEY_K);
+        waitTicks(10);
+        checkServer("shapes: K roars", level -> PlayerGhidorah.lastMove(serverPlayer(level)) == PlayerGhidorah.Move.ROAR ? null
+                : "last move " + PlayerGhidorah.lastMove(serverPlayer(level)));
+        waitTicks(com.npjt25.godzillaminusone.entity.KingGhidorahEntity.ROAR_TICKS);
+
+        // he flies, in survival too
+        server("shapes: King Ghidorah in survival", level -> serverPlayer(level).setGameMode(GameType.SURVIVAL));
+        waitTicks(10);
+        checkServer("shapes: as King Ghidorah, he may fly (survival)", level -> serverPlayer(level).getAbilities().mayfly ? null : "can't fly");
+        server("shapes: up into the air", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, GHIDORAH_AT.x, GHIDORAH_AT.y + 30.0, GHIDORAH_AT.z, 0.0F, 10.0F);
+        });
+        waitTicks(30);
+        check("shapes: in the air, he's drawn flying", () -> {
+            var g = mc().player == null ? null : Shapes.ghidorahOf(mc().player);
+            return g != null && g.isFlying() ? null : "not flying";
+        });
+        shot("shape_ghidorah_flying");
+        server("shapes: back to himself (from King Ghidorah)", level -> log("shapes: back: " + setShape(serverPlayer(level), null)));
+        waitTicks(30);
+        checkServer("shapes: himself again, in survival he can't fly", level -> {
+            ServerPlayer player = serverPlayer(level);
+            return !PlayerGhidorah.isGhidorah(player) && !player.getAbilities().mayfly ? null
+                    : "King Ghidorah " + PlayerGhidorah.isGhidorah(player) + ", may fly " + player.getAbilities().mayfly;
+        });
+        check("shapes: himself again, first person", () -> mc().options.getCameraType() == CameraType.FIRST_PERSON ? null
+                : "still " + mc().options.getCameraType());
+        server("shapes: back on the ground, creative", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        });
+        waitTicks(10);
+    }
 
     // ------------------------------------------------------------------ the Odo Island Monster
 

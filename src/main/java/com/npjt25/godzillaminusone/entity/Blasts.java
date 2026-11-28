@@ -85,6 +85,21 @@ public final class Blasts {
         }
     }
 
+    /**
+     * An explosion of {@code power} set off by {@code source} (a player playing as King Ghidorah: his gravity beams'
+     * trail) that spares {@code spared}; it breaks blocks only if {@code breaks}, and what it breaks disintegrates.
+     */
+    public static void explodeSparing(ServerLevel level, Vec3 pos, float power, Entity source, Entity spared, boolean breaks) {
+        SPARED.add(spared);
+        disintegrate = breaks;
+        try {
+            level.explode(source, pos.x, pos.y, pos.z, power, breaks ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+        } finally {
+            SPARED.clear();
+            disintegrate = false;
+        }
+    }
+
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!SPARED.isEmpty()) {

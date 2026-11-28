@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.compat;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.fml.ModList;
@@ -72,6 +73,12 @@ public final class Shapes {
     @Nullable
     public static GodzillaEntity godzillaOf(Player player) {
         return shapeOf(player) instanceof GodzillaEntity godzilla ? godzilla : null;
+    }
+
+    /** The King Ghidorah {@code player} has become (with Walkers or ReMorphed), if they have. */
+    @Nullable
+    public static KingGhidorahEntity ghidorahOf(Player player) {
+        return shapeOf(player) instanceof KingGhidorahEntity ghidorah ? ghidorah : null;
     }
 
     /** {@code player} brought Godzilla down: with ReMorphed, that unlocks his shape, as killing anything else would. */

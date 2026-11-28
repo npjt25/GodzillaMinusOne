@@ -1377,8 +1377,67 @@ final class Scenes {
                     : "no ditch: " + gone + " of " + all + ", y " + g.getY() + ", " + g.ditches() + " ditches";
         });
         shot("king_ghidorah_landing_ditch");
+
+        // a head cut off (Godzilla's tail does it), then his end: Minus Zero's last beam rips his middle head off, and his
+        // corpse lies where he fell
+        server("ghidorah ground: his left head cut off", level -> {
+            KingGhidorahEntity g = digGhidorah(level);
+            if (g != null) {
+                g.setNoAi(true);
+                g.severHead(KingGhidorahEntity.Head.LEFT, 0);
+            }
+        });
+        waitTicks(10);
+        once("ghidorah ground: the camera on his heads", () -> {
+            KingGhidorahEntity g = find(KingGhidorahEntity.class);
+            if (g != null) {
+                view(g.locator(new Vec3(-55.0, 85.0, 105.0)), g.locator(new Vec3(0.0, 75.0, 0.0)));
+            }
+        });
+        waitTicks(10);
+        check("ghidorah ground: his left head is cut off (on this client too)", () -> {
+            KingGhidorahEntity g = find(KingGhidorahEntity.class);
+            return g == null ? "gone" : g.isSevered(KingGhidorahEntity.Head.LEFT) && !g.isSevered(KingGhidorahEntity.Head.MIDDLE) ? null
+                    : "left " + g.isSevered(KingGhidorahEntity.Head.LEFT) + ", middle " + g.isSevered(KingGhidorahEntity.Head.MIDDLE);
+        });
+        shot("king_ghidorah_left_head_cut_off");
+        server("ghidorah ground: Minus Zero's last beam", level -> {
+            KingGhidorahEntity g = digGhidorah(level);
+            if (g != null) {
+                g.setHealth(g.getMaxHealth() / 7.0F);
+                g.finishOff(com.npjt25.godzillaminusone.registry.ModDamageTypes.source(level,
+                        com.npjt25.godzillaminusone.registry.ModDamageTypes.ATOMIC_BREATH, null));
+            }
+        });
+        waitTicks(KingGhidorahEntity.DEATH_TICKS + 30);
+        check("ghidorah ground: his corpse lies there, its middle head gone", () -> {
+            KingGhidorahEntity g = anyGhidorah();
+            return g == null ? "his corpse is gone" : g.isDeadOrDying() && g.isSevered(KingGhidorahEntity.Head.MIDDLE) ? null
+                    : "dead " + g.isDeadOrDying() + ", middle head cut off " + g.isSevered(KingGhidorahEntity.Head.MIDDLE);
+        });
+        shot("king_ghidorah_corpse");
+        once("ghidorah ground: the camera back", () -> view(null, null));
+        server("ghidorah ground: his corpse cleared away", level -> {
+            for (KingGhidorahEntity g : level.getEntities(ModEntities.KING_GHIDORAH.get(), e -> true)) {
+                g.discard();
+            }
+        });
         commands("kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=minecraft:pig]", "weather clear", "gamerule mobGriefing false");
         waitTicks(5);
+    }
+
+    /** King Ghidorah as this client has him, alive or not (his corpse too). */
+    @Nullable
+    private static KingGhidorahEntity anyGhidorah() {
+        if (mc().level == null) {
+            return null;
+        }
+        for (net.minecraft.world.entity.Entity e : mc().level.entitiesForRendering()) {
+            if (e instanceof KingGhidorahEntity g && !g.isRemoved()) {
+                return g;
+            }
+        }
+        return null;
     }
 
     /** The camera Minus Zero's charge is being shot from (zeroChargeShot moves it only when a shot wants another). */
@@ -2142,6 +2201,28 @@ final class Scenes {
                     : String.format("swimming %s, reared %s, roaring %s, feet %.2f under", g.isSwimmingAtSurface(), g.isReared(), g.isRoaring(), below);
         });
         shot("godzilla_swimming_again");
+
+        // his last stand: mines bring him down to a quarter of his health as he swims: up out of the water, a roar, his breath
+        server("swim rear-up: a mine brings him down to a quarter of his health", level -> {
+            GodzillaEntity g = serverGodzilla(level);
+            if (g != null) {
+                float mine = (float) (g.getMaxHealth() * com.npjt25.godzillaminusone.Config.MINE_DAMAGE_PERCENT.get() / 100.0);
+                g.setHealth(g.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH + mine * 0.5F);
+                g.hitByNavalMine(com.npjt25.godzillaminusone.registry.ModDamageTypes.source(level,
+                        com.npjt25.godzillaminusone.registry.ModDamageTypes.NAVAL_MINE, null));
+            }
+        });
+        waitTicks(GodzillaEntity.REAR_TICKS + 160);
+        checkServer("swim rear-up: his last stand: charging his breath, standing up in the water", level -> {
+            GodzillaEntity g = serverGodzilla(level);
+            if (g == null) {
+                return "gone";
+            }
+            double below = REAR_POOL_SURFACE - g.getY();
+            return g.inLastStand() && g.isCharging() && g.isReared() && Math.abs(below - GodzillaEntity.REAR_SINK) < 0.6 ? null
+                    : String.format("last stand %s, charging %s, reared %s, feet %.2f under", g.inLastStand(), g.isCharging(), g.isReared(), below);
+        });
+        shot("godzilla_last_stand_charging");
         commands("kill @e[type=godzillaminusone:godzilla]", "gamerule mobGriefing true");
     }
 

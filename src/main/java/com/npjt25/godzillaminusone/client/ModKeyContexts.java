@@ -37,6 +37,19 @@ public enum ModKeyContexts implements IKeyConflictContext {
             return other == this || other == KeyConflictContext.IN_GAME || other == KeyConflictContext.UNIVERSAL;
         }
     },
+    /** Playing as King Ghidorah (Walkers / ReMorphed): his keys can share Godzilla's (nobody is both at once). */
+    GHIDORAH_SHAPE {
+        @Override
+        public boolean isActive() {
+            Minecraft mc = Minecraft.getInstance();
+            return KeyConflictContext.IN_GAME.isActive() && mc.player != null && Shapes.ghidorahOf(mc.player) != null;
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            return other == this || other == KeyConflictContext.IN_GAME || other == KeyConflictContext.UNIVERSAL;
+        }
+    },
     /** Playing as the Odo Island Monster (Walkers / ReMorphed). */
     ODO_SHAPE {
         @Override

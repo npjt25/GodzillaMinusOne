@@ -46,11 +46,30 @@ public final class GhidorahEffects {
         if (!(g.level() instanceof ClientLevel level)) {
             return;
         }
+        bleed(level, g);
         int action = g.getAction();
         if (action == KingGhidorahEntity.ACTION_ENTRANCE) {
             entrance(level, g, g.getActionTicks());
         } else if (action == KingGhidorahEntity.ACTION_BEAM || action == KingGhidorahEntity.ACTION_LIFT) {
             beams(level, g, action == KingGhidorahEntity.ACTION_BEAM);
+        }
+    }
+
+    /** Blood dripping and spurting from the stump of a head cut off. */
+    private static void bleed(ClientLevel level, KingGhidorahEntity g) {
+        RandomSource r = g.getRandom();
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            if (!g.isSevered(head)) {
+                continue;
+            }
+            Vec3 stump = g.stump(head);
+            for (int i = 0; i < 3; i++) {
+                level.addParticle(KingGhidorahEntity.BLOOD, stump.x + (r.nextDouble() - 0.5) * 2.0, stump.y + (r.nextDouble() - 0.5) * 1.5,
+                        stump.z + (r.nextDouble() - 0.5) * 2.0, 0.0, -0.05, 0.0);
+            }
+            if (r.nextInt(4) == 0) {
+                level.addParticle(ParticleTypes.FALLING_LAVA, stump.x, stump.y - 0.5, stump.z, 0.0, 0.0, 0.0);
+            }
         }
     }
 

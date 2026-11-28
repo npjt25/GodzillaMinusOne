@@ -68,6 +68,8 @@ public final class Config {
     // ---- King Ghidorah
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_RETREATS;
     public static final ForgeConfigSpec.IntValue GHIDORAH_RETREAT_HEALTH_PERCENT;
+    public static final ForgeConfigSpec.IntValue GHIDORAH_CORPSE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_GETS_UP;
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DELAY_TICKS;
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DURATION_TICKS;
 
@@ -270,6 +272,15 @@ public final class Config {
         GHIDORAH_RETREAT_HEALTH_PERCENT = BUILDER
                 .comment("How low his health (percent of its max) must fall before he retreats.")
                 .defineInRange("retreatHealthPercent", 20, 1, 99);
+        GHIDORAH_CORPSE_SECONDS = BUILDER
+                .comment("When King Ghidorah dies he collapses and his corpse lies where he fell for this many seconds; then he",
+                        "gets up again or disintegrates (ghidorahGetsUp). Also on the in-game config screen.")
+                .defineInRange("ghidorahCorpseSeconds", 60, 0, 36000);
+        GHIDORAH_GETS_UP = BUILDER
+                .comment("true: once ghidorahCorpseSeconds are up, King Ghidorah gets up again (his heads all back, his health",
+                        "whole). false: his corpse disintegrates, crumbling away into golden dust, and he's gone for good.",
+                        "Also on the in-game config screen.")
+                .define("ghidorahGetsUp", false);
         GHIDORAH_STORM_DELAY_TICKS = BUILDER
                 .comment("Ticks (20 a second) after his entrance has finished that his weather comes over the dimension he",
                         "rose in (no rain, the sky overcast, lightning twice as often as in a thunderstorm; only where there's",

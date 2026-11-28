@@ -59,7 +59,8 @@ public final class GodzillaStride {
         if (through) {
             player.noPhysics = true; // (until his next tick: his moves in between are taken as they come)
         }
-        climb(player, godzilla && !through);
+        // (played King Ghidorah climbs too: as big as he is, he'd be stopped by a step otherwise)
+        climb(player, godzilla && !through || player.isAlive() && PlayerGhidorah.isGhidorah(player));
     }
 
     /** Climbing: he steps up as high as playerGodzillaStepHeight (on top of a player's own step). */

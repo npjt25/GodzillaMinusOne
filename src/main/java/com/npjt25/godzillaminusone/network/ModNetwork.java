@@ -43,6 +43,11 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(GhidorahWeatherPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(GhidorahWeatherPacket::encode).decoder(GhidorahWeatherPacket::decode)
                 .consumerMainThread(GhidorahWeatherPacket::handle).add();
+        CHANNEL.messageBuilder(GhidorahMoveRequestPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GhidorahMoveRequestPacket::encode).decoder(GhidorahMoveRequestPacket::decode)
+                .consumerMainThread(GhidorahMoveRequestPacket::handle).add();
+        CHANNEL.messageBuilder(GhidorahMovePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(GhidorahMovePacket::encode).decoder(GhidorahMovePacket::decode).consumerMainThread(GhidorahMovePacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {

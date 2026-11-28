@@ -20,6 +20,8 @@ import net.minecraftforge.fml.common.Mod;
  *       Godzilla Minus Zero, his with its second blast);</li>
  *   <li>{@code /godzilla tailstrike}: Minus Zero's tail strike (only as him).</li>
  * </ul>
+ * And playing as King Ghidorah (entity.PlayerGhidorah): {@code /kingghidorah bite}, {@code stomp}, {@code tailwhip},
+ * {@code roar}, {@code beam} (his gravity beams), {@code lift}.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class GodzillaCommands {
@@ -38,6 +40,34 @@ public final class GodzillaCommands {
             root.then(Commands.literal((String) entry[0]).executes(context -> use(context.getSource(), move)));
         }
         event.getDispatcher().register(root);
+        LiteralArgumentBuilder<CommandSourceStack> ghidorah = Commands.literal("kingghidorah");
+        for (Object[] entry : GHIDORAH_MOVES) {
+            PlayerGhidorah.Move move = (PlayerGhidorah.Move) entry[1];
+            ghidorah.then(Commands.literal((String) entry[0]).executes(context -> useGhidorah(context.getSource(), move)));
+        }
+        event.getDispatcher().register(ghidorah);
+    }
+
+    /** Playing as King Ghidorah: each command's word, and his move it makes. */
+    private static final Object[][] GHIDORAH_MOVES = {
+            {"bite", PlayerGhidorah.Move.BITE}, {"stomp", PlayerGhidorah.Move.STOMP}, {"tailwhip", PlayerGhidorah.Move.TAIL_WHIP},
+            {"roar", PlayerGhidorah.Move.ROAR}, {"beam", PlayerGhidorah.Move.GRAVITY_BEAM}, {"lift", PlayerGhidorah.Move.LIFT}};
+
+    private static int useGhidorah(CommandSourceStack source, PlayerGhidorah.Move move) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!PlayerGhidorah.isGhidorah(player)) {
+            source.sendFailure(Component.translatable(KEY + "not_ghidorah"));
+            return 0;
+        }
+        if (!PlayerGhidorah.use(player, move)) {
+            boolean recharging = move == PlayerGhidorah.Move.GRAVITY_BEAM && PlayerGhidorah.beamCooldown(player) > 0
+                    || move == PlayerGhidorah.Move.LIFT && PlayerGhidorah.liftCooldown(player) > 0;
+            if (!recharging && move != PlayerGhidorah.Move.LIFT) {
+                source.sendFailure(Component.translatable(KEY + "busy")); // (recharging, or nothing to lift: it says so itself)
+            }
+            return 0;
+        }
+        return 1;
     }
 
     private static int use(CommandSourceStack source, PlayerGodzilla.Move move) throws CommandSyntaxException {

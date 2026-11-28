@@ -1,0 +1,546 @@
+package com.npjt25.godzillaminusone.entity;
+
+import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.compat.Shapes;
+import com.npjt25.godzillaminusone.network.GhidorahMovePacket;
+import com.npjt25.godzillaminusone.network.ModNetwork;
+import com.npjt25.godzillaminusone.registry.ModSounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A player playing as King Ghidorah (Walkers, or ReMorphed, which builds on it: compat.Shapes), server side. Walkers
+ * gives them his size and draws him in their place; this gives them his moves, on their own keys
+ * (client.PlayerGhidorahControls) and as commands (/kingghidorah ...: GodzillaCommands), each with his own animation,
+ * seen by everyone, and his own blows, as the mob deals them:
+ *
+ * <ul>
+ *   <li>{@link Move#BITE}: the head on the side he's looking bites (the middle one straight ahead).</li>
+ *   <li>{@link Move#STOMP}: his right foot comes down: what's round it is struck and flung, the ground shakes.</li>
+ *   <li>{@link Move#TAIL_WHIP}: both tails swing round behind and about him.</li>
+ *   <li>{@link Move#ROAR}: his wing-span roar.</li>
+ *   <li>{@link Move#GRAVITY_BEAM}: all three heads fire where he's looking, for as long as the mob's (11.8 s), a trail of
+ *       explosions where they strike, following his look; he stands his ground meanwhile. Then they need 15 s to
+ *       recharge.</li>
+ *   <li>{@link Move#LIFT}: his beams seize what he's looking at (up to 160 blocks off), haul it 34 blocks up and let it
+ *       fall. 20 s to recharge.</li>
+ *   <li>He flies (double-tap jump, as in creative), his wings beating: the mob's flight, his to steer.</li>
+ * </ul>
+ * Whatever interrupts him (changing back, dying, respawning, changing dimension, logging out) frees him.
+ */
+@Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class PlayerGhidorah {
+    public enum Move {
+        BITE(KingGhidorahEntity.BITE_TICKS), STOMP(KingGhidorahEntity.STOMP_TICKS), TAIL_WHIP(KingGhidorahEntity.WHIP_TICKS),
+        ROAR(KingGhidorahEntity.ROAR_TICKS), GRAVITY_BEAM(KingGhidorahEntity.GRAVITY_BEAM_TICKS), LIFT(KingGhidorahEntity.BEAM_TICKS);
+
+        /** Ticks it takes (his animation's length): he can't make another move till it's over. */
+        public final int length;
+
+        Move(int length) {
+            this.length = length;
+        }
+    }
+
+    /** His gravity beams need this long to recharge after they stop, his lift this long (as the mob's). */
+    public static final int BEAM_COOLDOWN = 15 * 20;
+    public static final int LIFT_COOLDOWN = 20 * 20;
+    /** Rooted while his beams blaze (the mob stands his ground too). */
+    private static final UUID ROOTED_ID = UUID.fromString("0b6f1d2a-8d7e-4c3b-9a51-6e2f4c8d1b37");
+    private static final AttributeModifier ROOTED = new AttributeModifier(ROOTED_ID, "King Ghidorah firing his gravity beams", -1.0,
+            AttributeModifier.Operation.MULTIPLY_TOTAL);
+    private static final float TRAIL_POWER = 4.5F;
+
+    private static final Map<UUID, State> STATES = new HashMap<>();
+    /** Players this has let fly (to take it back when they change back). */
+    private static final Set<UUID> FLIGHT_GIVEN = new HashSet<>();
+
+    /** One player's moves. */
+    private static final class State {
+        @Nullable
+        Move move;
+        int at;
+        int action;
+        KingGhidorahEntity.Head head = KingGhidorahEntity.Head.MIDDLE;
+        int beamReadyAt;
+        int liftReadyAt;
+        @Nullable
+        LivingEntity lifted;
+        double liftedFromY;
+        @Nullable
+        Move last;
+        int lastAt = -1;
+        int blasts;
+    }
+
+    /** Whether {@code player} is playing as King Ghidorah. */
+    public static boolean isGhidorah(Player player) {
+        return Shapes.ghidorahOf(player) != null;
+    }
+
+    /** For the in-game checks: the last move {@code player} made (null: none yet), and when (their ticks). */
+    @Nullable
+    public static Move lastMove(Player player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? null : state.last;
+    }
+
+    public static int lastMoveAt(Player player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? -1 : state.lastAt;
+    }
+
+    /** For the in-game checks: how many explosions {@code player}'s gravity beams have set off. */
+    public static int trailBlasts(Player player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? 0 : state.blasts;
+    }
+
+    /** Whether {@code player}, as him, is rooted to the spot by his beams. */
+    public static boolean isRooted(Player player) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.hasModifier(ROOTED);
+    }
+
+    /** Ticks until {@code player}'s gravity beams, and their lift, are ready again. */
+    public static int beamCooldown(ServerPlayer player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? 0 : Math.max(0, state.beamReadyAt - player.tickCount);
+    }
+
+    public static int liftCooldown(ServerPlayer player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? 0 : Math.max(0, state.liftReadyAt - player.tickCount);
+    }
+
+    /**
+     * A key pressed (client.PlayerGhidorahControls) or a /kingghidorah command: the move, if he's King Ghidorah and free to
+     * make it. Returns whether he made it.
+     */
+    public static boolean use(ServerPlayer player, Move move) {
+        KingGhidorahEntity shape = Shapes.ghidorahOf(player);
+        if (!player.isAlive() || player.isSpectator() || shape == null) {
+            return false;
+        }
+        State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
+        if (state.move != null) {
+            return false;
+        }
+        int action;
+        switch (move) {
+            case BITE -> {
+                state.head = headFor(player);
+                action = KingGhidorahEntity.ACTION_BITE + state.head.ordinal();
+            }
+            case STOMP -> action = KingGhidorahEntity.ACTION_STOMP;
+            case TAIL_WHIP -> action = KingGhidorahEntity.ACTION_WHIP;
+            case ROAR -> action = KingGhidorahEntity.ACTION_ROAR;
+            case GRAVITY_BEAM -> {
+                if (recharging(player, state.beamReadyAt)) {
+                    return false;
+                }
+                action = KingGhidorahEntity.ACTION_BEAM;
+            }
+            case LIFT -> {
+                if (recharging(player, state.liftReadyAt)) {
+                    return false;
+                }
+                LivingEntity seized = lookedAt(player);
+                if (seized == null) {
+                    player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".ghidorah_nothing_to_lift"), true);
+                    return false;
+                }
+                state.lifted = seized;
+                state.liftedFromY = seized.getY();
+                action = KingGhidorahEntity.ACTION_LIFT;
+            }
+            default -> throw new IllegalStateException();
+        }
+        state.move = move;
+        state.at = player.tickCount;
+        state.action = action;
+        state.last = move;
+        state.lastAt = player.tickCount;
+        if (move == Move.GRAVITY_BEAM || move == Move.LIFT) {
+            root(player, true);
+        }
+        ModNetwork.sendNear(player.serverLevel(), player.position(), 512.0,
+                new GhidorahMovePacket(player.getId(), action, beamCooldown(player), liftCooldown(player)));
+        return true;
+    }
+
+    /** Still recharging: says how long for (above the hotbar), and that it can't be made yet. */
+    private static boolean recharging(ServerPlayer player, int readyAt) {
+        int left = readyAt - player.tickCount;
+        if (left <= 0) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".ghidorah_recharging", (left + 19) / 20), true);
+        return true;
+    }
+
+    /** The head on the side he's looking (more than 20 degrees off his heading), else the middle one. */
+    private static KingGhidorahEntity.Head headFor(Player player) {
+        float off = net.minecraft.util.Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot);
+        return off > 20.0F ? KingGhidorahEntity.Head.RIGHT : off < -20.0F ? KingGhidorahEntity.Head.LEFT : KingGhidorahEntity.Head.MIDDLE;
+    }
+
+    /** What he's looking at, as far as his beams reach (nothing solid in the way). */
+    @Nullable
+    private static LivingEntity lookedAt(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 far = eye.add(player.getLookAngle().scale(KingGhidorahEntity.BEAM_RANGE));
+        Vec3 end = player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(4.0),
+                e -> e instanceof LivingEntity living && living.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), eye.distanceToSqr(end));
+        return hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        boolean ghidorah = player.isAlive() && isGhidorah(player);
+        flight(player, ghidorah);
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.move == null) {
+            root(player, false);
+        }
+        if (state == null) {
+            return;
+        }
+        if (!ghidorah) {
+            stop(player, state);
+            return;
+        }
+        if (state.move == null) {
+            return;
+        }
+        int t = player.tickCount - state.at;
+        ServerLevel level = player.serverLevel();
+        switch (state.move) {
+            case BITE -> {
+                if (t == KingGhidorahEntity.BITE_SNAP_AT - 5) {
+                    sound(player, at(player, state.head.biteMouth), ModSounds.KING_GHIDORAH_BITE.get(), 10.0F);
+                }
+                if (t == KingGhidorahEntity.BITE_SNAP_AT) {
+                    bite(player, state.head);
+                }
+            }
+            case STOMP -> {
+                if (t == KingGhidorahEntity.STOMP_HIT_AT) {
+                    stomp(player);
+                }
+            }
+            case TAIL_WHIP -> {
+                if (t == KingGhidorahEntity.WHIP_HIT_AT - 6) {
+                    sound(player, player.position(), ModSounds.MINUS_ZERO_TAIL_SWING.get(), 12.0F);
+                }
+                if (t == KingGhidorahEntity.WHIP_HIT_AT) {
+                    whip(player);
+                }
+            }
+            case ROAR -> {
+                if (t == 6) {
+                    roar(player);
+                }
+            }
+            case GRAVITY_BEAM, LIFT -> beams(level, player, state, t);
+        }
+        if (t >= state.move.length) {
+            if (state.move == Move.GRAVITY_BEAM) {
+                state.beamReadyAt = player.tickCount + BEAM_COOLDOWN;
+            } else if (state.move == Move.LIFT) {
+                state.liftReadyAt = player.tickCount + LIFT_COOLDOWN;
+                state.lifted = null;
+            }
+            state.move = null;
+            root(player, false);
+            ModNetwork.send(player, new GhidorahMovePacket(player.getId(), -1, beamCooldown(player), liftCooldown(player)));
+        }
+    }
+
+    /** As him he flies (double-tap jump): let them, and take it back when they change back (unless they could anyway). */
+    private static void flight(ServerPlayer player, boolean ghidorah) {
+        Abilities abilities = player.getAbilities();
+        if (ghidorah) {
+            if (!abilities.mayfly) {
+                abilities.mayfly = true;
+                player.onUpdateAbilities();
+                FLIGHT_GIVEN.add(player.getUUID());
+            }
+        } else if (FLIGHT_GIVEN.remove(player.getUUID()) && !player.isCreative() && !player.isSpectator()) {
+            abilities.mayfly = false;
+            abilities.flying = false;
+            player.onUpdateAbilities();
+        }
+    }
+
+    /** Whether {@code player} was let fly by playing as him (game tests). */
+    public static boolean flightGiven(Player player) {
+        return FLIGHT_GIVEN.contains(player.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            State state = STATES.get(player.getUUID());
+            if (state != null) {
+                stop(player, state);
+            }
+            root(player, false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            State state = STATES.get(player.getUUID());
+            if (state != null) {
+                stop(player, state);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            State state = STATES.get(player.getUUID());
+            if (state != null) {
+                stop(player, state);
+            }
+            FLIGHT_GIVEN.remove(player.getUUID());
+        }
+    }
+
+    private static void stop(ServerPlayer player, State state) {
+        root(player, false);
+        state.move = null;
+        state.lifted = null;
+        STATES.remove(player.getUUID());
+    }
+
+    private static void root(ServerPlayer player, boolean on) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        if (on && !speed.hasModifier(ROOTED)) {
+            speed.addTransientModifier(ROOTED);
+        } else if (!on) {
+            speed.removeModifier(ROOTED_ID);
+        }
+    }
+
+    // ------------------------------------------------------------------ blows
+
+    /** A point on him ({right, up, forward} blocks, as the mob's locator), turned as he faces. */
+    static Vec3 at(Player player, Vec3 local) {
+        return KingGhidorahEntity.locate(player.position(), player.yBodyRot, local);
+    }
+
+    private static void sound(Player player, Vec3 at, SoundEvent sound, float volume) {
+        player.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, 1.0F);
+    }
+
+    private static float damage() {
+        return Config.GODZILLA_ATTACK_DAMAGE.get().floatValue();
+    }
+
+    private static List<LivingEntity> victims(ServerPlayer player, AABB box) {
+        return player.serverLevel().getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator()
+                && !(e instanceof ArmorStand) && e.getVehicle() != player);
+    }
+
+    private static void strike(ServerPlayer player, LivingEntity e, float damage, Vec3 away, double push, double up) {
+        DamageSource source = player.damageSources().playerAttack(player);
+        if (e.hurt(source, damage)) {
+            Vec3 h = away.multiply(1, 0, 1);
+            h = h.lengthSqr() > 1.0E-6 ? h.normalize() : Vec3.ZERO;
+            e.setDeltaMovement(e.getDeltaMovement().add(h.scale(push)).add(0.0, up, 0.0));
+            e.hurtMarked = true;
+        }
+    }
+
+    private static void bite(ServerPlayer player, KingGhidorahEntity.Head head) {
+        Vec3 jaws = at(player, head.biteMouth);
+        double r = KingGhidorahEntity.BITE_RADIUS;
+        AABB zone = new AABB(jaws.x - r, player.getY() - 6.0, jaws.z - r, jaws.x + r, jaws.y + 10.0, jaws.z + r);
+        for (LivingEntity e : victims(player, zone)) {
+            Vec3 c = e.getBoundingBox().getCenter();
+            if (Math.pow(c.x - jaws.x, 2) + Math.pow(c.z - jaws.z, 2) < r * r) {
+                strike(player, e, damage(), e.position().subtract(player.position()), 2.0, 0.8);
+            }
+        }
+        if (PlayerGodzilla.mayDestroy(player)) {
+            Vec3 push = Vec3.directionFromRotation(0.0F, player.yBodyRot).scale(0.6).add(0.0, 0.4, 0.0);
+            Destruction.tearThrough(player.serverLevel(), player, jaws, 7.0, push);
+        }
+    }
+
+    private static void stomp(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 foot = at(player, KingGhidorahEntity.STOMP_FOOT);
+        level.playSound(null, foot.x, foot.y + 12.0, foot.z, ModSounds.GODZILLA_STOMP.get(), SoundSource.PLAYERS, 24.0F, 1.0F);
+        ModNetwork.shake(level, foot, 80.0, 1.6F, 1.2F);
+        double r = KingGhidorahEntity.STOMP_RADIUS;
+        for (LivingEntity e : victims(player, new AABB(foot, foot).inflate(r, 8.0, r))) {
+            Vec3 d = e.position().subtract(foot);
+            if (d.horizontalDistance() < r + e.getBbWidth() / 2.0 && e.getY() < foot.y + 8.0) {
+                strike(player, e, damage(), d, 1.6, 1.2);
+            }
+        }
+        if (PlayerGodzilla.mayDestroy(player) && Config.FOOTPRINTS.get()) {
+            Destruction.footprint(level, player, foot, player.yBodyRot, 9.0, 12.0);
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, foot.x, foot.y + 1.0, foot.z, 2, 4.0, 0.5, 4.0, 0.0);
+    }
+
+    private static void whip(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 c = player.position();
+        level.playSound(null, c.x, c.y + 6.0, c.z, ModSounds.GODZILLA_ATTACK.get(), SoundSource.PLAYERS, 12.0F, 0.7F);
+        double outer = KingGhidorahEntity.WHIP_OUTER;
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, player.yBodyRot);
+        for (LivingEntity e : victims(player, player.getBoundingBox().inflate(outer, 10.0, outer))) {
+            Vec3 d = e.position().subtract(c);
+            double h = d.horizontalDistance();
+            double ahead = d.x * fwd.x + d.z * fwd.z;
+            if (h > KingGhidorahEntity.WHIP_INNER && h < outer && ahead < 20.0 && e.getY() < c.y + 30.0) {
+                strike(player, e, damage(), d, 3.0, 1.0);
+            }
+        }
+        if (PlayerGodzilla.mayDestroy(player)) {
+            Destruction.tailSweep(level, player, c, KingGhidorahEntity.WHIP_INNER, outer, 24);
+        }
+    }
+
+    private static void roar(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, player.getX(), player.getY() + player.getBbHeight() * 0.8, player.getZ(),
+                ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), SoundSource.PLAYERS, 25.0F, 1.0F);
+        for (LivingEntity entity : Blasts.livingNear(level, player.position(), 64.0, player)) {
+            entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1), player);
+            entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1), player);
+        }
+        ModNetwork.shake(level, player.position(), 96.0, 0.6F, 2.5F);
+    }
+
+    /** Where he's looking, as far as his beams reach (or the first thing solid in the way). */
+    public static Vec3 aim(Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 far = eye.add(player.getLookAngle().scale(KingGhidorahEntity.BEAM_RANGE));
+        return player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+    }
+
+    /**
+     * His gravity beams, or his lift ({@code t} ticks in): each head from when it fires (Head.fireAt) to when it stops,
+     * aimed where he's looking. His gravity beams strike where they land, a blow every 8 ticks and an explosion every 4
+     * (breaking blocks if he may: playerGodzillaBreaksBlocks); his lift hauls what it holds up, holds it there, and lets
+     * it fall.
+     */
+    private static void beams(ServerLevel level, ServerPlayer player, State state, int t) {
+        boolean lift = state.move == Move.LIFT;
+        int action = state.action;
+        Vec3 aim = lift && state.lifted != null && state.lifted.isAlive() ? state.lifted.getBoundingBox().getCenter() : aim(player);
+        if (t == KingGhidorahEntity.Head.MIDDLE.fireAt || !lift && t == KingGhidorahEntity.Head.MIDDLE.fireAt + KingGhidorahEntity.BEAM_EXTRA_TICKS) {
+            sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F);
+        }
+        int end = KingGhidorahEntity.beamEndAt(action);
+        if (!lift) {
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, player.yBodyRot);
+            Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
+            boolean breaks = PlayerGodzilla.mayDestroy(player);
+            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                int since = t - head.fireAt;
+                if (since < 0 || t >= end + head.ordinal() * 2) {
+                    continue;
+                }
+                Vec3 mouth = at(player, head.beamMouth);
+                Vec3 spread = head.spread(t);
+                Vec3 to = aim.add(right.scale(spread.x)).add(0.0, spread.y, 0.0);
+                Vec3 far = mouth.add(to.subtract(mouth).normalize().scale(KingGhidorahEntity.BEAM_RANGE));
+                Vec3 hit = level.clip(new ClipContext(mouth, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+                if (since % 8 == 0) {
+                    zap(player, hit);
+                }
+                if (since >= 2 && since % 4 == 0) {
+                    Blasts.explodeSparing(level, hit, TRAIL_POWER, player, player, breaks);
+                    state.blasts++;
+                }
+            }
+            return;
+        }
+        LivingEntity e = state.lifted;
+        int first = KingGhidorahEntity.Head.MIDDLE.fireAt;
+        if (e == null || !e.isAlive() || t < first || t >= end) {
+            return;
+        }
+        double rise = e.getY() - state.liftedFromY;
+        double vy = rise < KingGhidorahEntity.LIFT_HEIGHT ? 0.95 : 0.06;
+        e.setDeltaMovement(e.getDeltaMovement().multiply(0.3, 0.0, 0.3).add(0.0, vy, 0.0));
+        e.hurtMarked = true;
+        e.fallDistance = 0.0F;
+        if (t == end - 1) {
+            e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0).add(0.0, -0.4, 0.0));
+            e.hurtMarked = true;
+        }
+    }
+
+    /** What's round where a beam strikes is struck down and flung. */
+    private static void zap(ServerPlayer player, Vec3 at) {
+        double r = KingGhidorahEntity.VAPORIZE_RADIUS;
+        for (LivingEntity e : victims(player, new AABB(at, at).inflate(r))) {
+            Vec3 c = e.getBoundingBox().getCenter();
+            if (c.distanceTo(at) < r + e.getBbWidth() / 2.0 && e.hurt(player.damageSources().indirectMagic(player, player), damage())) {
+                e.setDeltaMovement(e.getDeltaMovement().add(c.subtract(at).normalize().scale(0.8)).add(0.0, 1.0, 0.0));
+                e.hurtMarked = true;
+            }
+        }
+        player.serverLevel().sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    /** The entity a lift by {@code player} holds, if any (game tests). */
+    @Nullable
+    public static Entity lifted(Player player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? null : state.lifted;
+    }
+
+    private PlayerGhidorah() {
+    }
+}

@@ -160,6 +160,11 @@ the blue one a player.*
   going off on him as he swims makes him rear up out of the water**: he stands upright, his knees clear of the
   surface (feet 7.5 blocks under it, knees about 4.5 blocks above it), roars, and when his roar is over (about 6 seconds in all) goes back to
   swimming.
+- **His last stand**: when naval mines bring him down to **a quarter of his health or less**, he shakes off the
+  stun and **roars**, then **charges his atomic breath and fires**, whatever the distance and however long it has
+  left to recharge: at his target, or with none (an empty Shinsei Maru) at the boat, or where the mine went off. **In
+  deep water he stands up out of it first** (knees above the surface, as above) and charges and fires standing
+  there, then swims on. Once a life (again once he's healed back to half his health).
   At zero health he collapses (5 seconds), lies defeated for **15 seconds**, then regenerates and rises again. **Set
   how long he lies there in game**: Mods, Godzilla Minus One, Config, **Lies Downed** (0 to 10 minutes, in steps of 5
   seconds). It's `downedSeconds` (0 to 3600, default 15) in the `godzilla` section of
@@ -286,7 +291,8 @@ the blue one a player.*
     them up as they do his) and crackling with forking bolts, **lighting up the ground and the air round them** with
     warm yellow light as they sweep (light blocks in the air along them, gone as they stop), that bore straight
     through whatever is in their way, **leave a trail of explosions where they strike as they sweep** (his gravity
-    beams; not his lift), and **vaporize every block 12 blocks round where they
+    beams; not his lift: **they blaze 4 seconds longer than his lift, 11.8 s in all**, the explosions with them, their
+    sound sounding again to last them out), and **vaporize every block 12 blocks round where they
     strike** (and along their last stretch of path), and whatever is caught there (all but liquids and bedrock;
     `breaksBlocks` and mobGriefing allowing).
   - **Lift**: his beams seize their target, **haul it high into the air** (34 blocks), hold it, and let it fall.
@@ -304,6 +310,17 @@ the blue one a player.*
 - **Retreat**: with his health low (`retreatHealthPercent`, 20%) he takes to the air and flies away from whatever
   he's fighting, lands far off and lets it go (healing while he's left alone). Switch it off on the in-game config
   screen ("King Ghidorah Retreats") or with `retreats` in `godzillaminusone-common.toml`.
+- **Godzilla's tail cuts off his left head**: Godzilla Minus One's tail attack (his tail whip; he has no tail strike)
+  or Godzilla Minus Zero's **Tail Strike** (mob or played, either) coming round onto him **cuts off his left head**:
+  blood sprays and keeps dripping from the stump, that head neither bites nor fires its beam, and **after a minute it
+  grows back** (a glow, a roar).
+- **Minus Zero finishes him**: once King Ghidorah is down to **a sixth of his health or less**, Godzilla Minus Zero
+  fires his breath at him **one last time** (whatever its recharge, even having fired at him before), and when the beam
+  strikes him **it rips his middle head off and he collapses**.
+- **His corpse**: when he dies he collapses (3.6 s) and **his corpse lies where he fell** (its missing heads still
+  missing) for **`ghidorahCorpseSeconds`** (60), then **disintegrates**, crumbling away into golden dust; or, with
+  **`ghidorahGetsUp`** on, **he gets up again**, all three heads back and his health whole. Both are on the in-game
+  config screen too ("Ghidorah's Corpse Lies", "Then Ghidorah: Gets Up / Disintegrates").
 - **His entrance**: spawned (his egg, `/summon`), **he rises out of the ground**, about 15 seconds: the ground cracks,
   cracks spreading out from where he'll rise with dust spurting from them, a deep rumble and the sound of breaking
   earth, bursts of dirt and rock; one head rises through the broken ground and looks deliberately about; the other two
@@ -693,6 +710,28 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
 - Walkers' own keys are G, U, V and R (its shape's ability). **R is also this mod's "Vehicle Action"** (the Shinsei
   Maru's mines, the searchlight's lamp); rebind one of them if you use both.
 
+### Playing as King Ghidorah (Walkers / ReMorphed)
+
+- **Take his shape as any other** (Walkers' menu, or ReMorphed's once you've brought him down: his death counts). The
+  view switches to **third person**, pulled far back so **all of him, three heads, both tails and his wings spread,
+  is in the picture**, and back to first person when you change back.
+- **His moves, on their own keys** (Options, Controls, Key Binds, Godzilla Minus One, "King Ghidorah: ..." to rebind;
+  they only count while you're him, so they share Godzilla's keys), each also a command:
+
+  | Key | Command | Move |
+  |---|---|---|
+  | **J** | `/kingghidorah bite` | A bite: the head on the side you look to (the middle one straight ahead) |
+  | **H** | `/kingghidorah stomp` | His stomp: what's round his foot struck and flung, the ground shaking, a footprint |
+  | **Z** | `/kingghidorah tailwhip` | Both tails swung round behind him |
+  | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers |
+  | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
+  | **X** | `/kingghidorah lift` | **Lift**: his beams seize what you're looking at (up to 160 blocks), haul it 34 blocks up and let it fall; 20 s to recharge |
+
+  The list is on screen (top left) with the beams' and the lift's recharge times. **He flies**: double-tap
+  **Jump** (as in creative, survival too), Jump to climb, Sneak to dive, his flying animation playing. He steps up
+  onto what's in his way (as played Godzilla climbs). Changing back, dying or logging out frees you, and takes the
+  flying back (unless you could fly anyway).
+
 ### Playing as the Odo Island Monster (Walkers / ReMorphed)
 
 Take his shape as you would Godzilla's (`godzillaminusone:odo_island_monster`):
@@ -799,6 +838,8 @@ mod's part:
   | `playerGodzillaStepHeight` | `playable` | 20 | Playing as Godzilla, climbing: how high (blocks) he steps straight up. |
   | `shindenInhaleKnockout` | `weapons` | true | During his in-breath before the beam (from when his plates are all lit and his mouth opens: the last 5 s), a Shinden (crash, blown up near him, ejected from and flying on into him, or a Torrid burst) brings him down in one hit. |
   | `playerOdoBlocksPerSecond` | `playable` | 12.0 | Playing as the Odo: his speed, blocks a second on level ground (1 to 20), no key held. |
+  | `ghidorahCorpseSeconds` | `king_ghidorah` | 60 | How long (seconds, 0 to 36000) King Ghidorah's corpse lies where he fell before he gets up again or disintegrates. |
+  | `ghidorahGetsUp` | `king_ghidorah` | false | true: he gets up again (all his heads back, full health); false: his corpse disintegrates into golden dust. |
   | `playerOdoBiteDamage` | `playable` | 30 | Playing as the Odo: bite damage. | (The crater, flattening
   and building settings have new names, so a config file from an earlier version picks up the new defaults; so does
   the Odo's speed: `playerOdoRunSpeed` (6) and then `playerOdoRunBlocksPerSecond`, a speed while a key was held, before.)

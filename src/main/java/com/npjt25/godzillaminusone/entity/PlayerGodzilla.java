@@ -179,11 +179,16 @@ public final class PlayerGodzilla {
         switch (move) {
             case TAIL_WHIP -> {
                 later(state, player, 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F));
+                if (!shape.tailStrikes()) {
+                    // (as Minus One, his tail attack cuts off King Ghidorah's left head; Minus Zero's tail strike does)
+                    later(state, player, 17, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
+                }
                 later(state, player, 26, () -> tailSweep(player, 30.0 * s, 38.0 * s, 0.35F, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F));
             }
             case TAIL_STRIKE -> {
                 float power = GodzillaEntity.TAIL_STRIKE_POWER;
                 later(state, player, 37, () -> tailStrike(player, 0.0, 30.0 * s, 0.4F * power, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F));
+                later(state, player, 37, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
                 later(state, player, 46, () -> tailStrike(player, 30.0 * s, 38.0 * s, 0.35F * power, SoundEvents.PLAYER_ATTACK_CRIT, 1.5F));
             }
             case SCRATCH -> {

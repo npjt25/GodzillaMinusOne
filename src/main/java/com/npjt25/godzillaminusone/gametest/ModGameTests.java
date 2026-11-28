@@ -2351,7 +2351,11 @@ public final class ModGameTests {
         double entrance = animations.getAsJsonObject("animation.king_ghidorah.entrance").get("animation_length").getAsDouble();
         helper.assertTrue(Math.abs(entrance * 20.0 - KingGhidorahEntity.ENTRANCE_TICKS) < 1.0, "his entrance lasts " + entrance + " s");
         double beam = animations.getAsJsonObject("animation.king_ghidorah.gravity_beam").get("animation_length").getAsDouble();
-        helper.assertTrue(Math.abs(beam * 20.0 - KingGhidorahEntity.BEAM_TICKS) < 1.0, "his beams last " + beam + " s");
+        helper.assertTrue(Math.abs(beam * 20.0 - KingGhidorahEntity.GRAVITY_BEAM_TICKS) < 1.0, "his gravity beams last " + beam + " s");
+        double lift = animations.getAsJsonObject("animation.king_ghidorah.gravity_lift").get("animation_length").getAsDouble();
+        helper.assertTrue(Math.abs(lift * 20.0 - KingGhidorahEntity.BEAM_TICKS) < 1.0, "his lift lasts " + lift + " s");
+        helper.assertTrue(KingGhidorahEntity.GRAVITY_BEAM_TICKS - KingGhidorahEntity.BEAM_TICKS == 80,
+                "his gravity beams should last 4 s longer than his lift");
         // his walk sounds a footstep as each hind foot comes down: two a stride, half a stride apart
         double walk = animations.getAsJsonObject("animation.king_ghidorah.walk").get("animation_length").getAsDouble();
         helper.assertTrue(Math.abs(walk * 20.0 - KingGhidorahEntity.WALK_TICKS) < 1.0, "his stride lasts " + walk + " s");
@@ -3476,6 +3480,233 @@ public final class ModGameTests {
             remove(godzilla, quarry);
             fillChannel(helper, floor, depth, end, true);
             release.forEach(Runnable::run);
+        });
+    }
+    // ------------------------------------------------------------------ King Ghidorah's heads, his end, Godzilla's last stand
+
+    /**
+     * Godzilla Minus One's tail attack (his tail whip coming round) cuts off King Ghidorah's left head: it neither bites
+     * nor fires, and grows back in a minute.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_tail_cuts_head", timeoutTicks = 100)
+    public static void minusOnesTailCutsOffKingGhidorahsLeftHead(GameTestHelper helper) {
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setNoAi(true);
+        helper.assertFalse(godzilla.tailStrikes(), "Minus One has no tail strike: his tail whip it is");
+        godzilla.strikeNow("spin_whip");
+        helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail should cut off King Ghidorah's left head");
+        helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.MIDDLE) || ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT),
+                "only his left head");
+        helper.assertTrue(ghidorah.regrowsIn(KingGhidorahEntity.Head.LEFT) == KingGhidorahEntity.HEAD_REGROW_TICKS
+                        && KingGhidorahEntity.HEAD_REGROW_TICKS == 60 * 20, "it should grow back in a minute");
+        helper.assertTrue(ghidorah.nearestHead(ghidorah.locator(new Vec3(-30.0, 0.0, 20.0))) != KingGhidorahEntity.Head.LEFT,
+                "a head that's gone doesn't bite: another bites instead");
+        ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 20.0, 80.0)));
+        // (it grows back: shown here on the right one, cut off for 20 ticks)
+        ghidorah.severHead(KingGhidorahEntity.Head.RIGHT, 20);
+        helper.runAtTickTime(KingGhidorahEntity.Head.LEFT.fireAt + 2, () -> {
+            helper.assertTrue(ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE), "his middle head should fire");
+            helper.assertFalse(ghidorah.isFiring(KingGhidorahEntity.Head.LEFT), "a head that's gone doesn't fire");
+        });
+        helper.runAtTickTime(40, () -> {
+            helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT), "a head cut off should grow back when its time's up");
+            helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his left head isn't back yet");
+            remove(ghidorah, godzilla);
+            helper.succeed();
+        });
+    }
+
+    /** ...and so does Godzilla Minus Zero's tail strike. */
+    @GameTest(template = FLOOR, batch = "gmo_tail_strike_cuts_head", timeoutTicks = 20)
+    public static void minusZerosTailStrikeCutsOffKingGhidorahsLeftHead(GameTestHelper helper) {
+        GodzillaMinusZeroEntity zero = spawnZero(helper);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        zero.strikeNow("tail_strike");
+        helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his tail strike should cut off King Ghidorah's left head");
+        remove(ghidorah, zero);
+        helper.succeed();
+    }
+
+    /**
+     * King Ghidorah down to a sixth of his health: Minus Zero fires at him one last time (even having fired at him
+     * before), and his beam rips King Ghidorah's middle head off; he collapses, and his corpse lies where he fell.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_zero_finishes_ghidorah", timeoutTicks = 400)
+    public static void minusZerosLastBeamFinishesKingGhidorah(GameTestHelper helper) {
+        GodzillaMinusZeroEntity zero = spawnZero(helper);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        CompoundTag tag = zero.saveWithoutId(new CompoundTag());
+        tag.putBoolean("BreathedAtGhidorah", true);     // (his one breath at him already fired)
+        zero.load(tag);
+        helper.assertFalse(zero.finishingBreathAt(ghidorah), "at full health, King Ghidorah isn't to be finished off");
+        ghidorah.setHealth(ghidorah.getMaxHealth() / 6.0F - 1.0F);
+        helper.assertTrue(ghidorah.finishable() && zero.finishingBreathAt(ghidorah), "at a sixth of his health, Minus Zero finishes him");
+        zero.setNoAi(false);
+        zero.setBreathCooldown(100000);
+        zero.setFirstBreathDelay(100000);
+        zero.setTarget(ghidorah);
+        long[] struck = {-1L};
+        helper.onEachTick(() -> {
+            if (struck[0] < 0) {
+                // (seeing his rival he roars first; then, whatever his recharge, his breath)
+                if (!zero.isCharging()) {
+                    return;
+                }
+                struck[0] = helper.getTick();
+                zero.setNoAi(true);
+                zero.strikeWithBeam(ghidorah);
+                helper.assertTrue(ghidorah.isDeadOrDying(), "his beam should finish King Ghidorah off");
+                helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.MIDDLE), "it rips his middle head off");
+                zero.cancelBreath();
+                return;
+            }
+            if (helper.getTick() == struck[0] + KingGhidorahEntity.DEATH_TICKS + 20) {
+                helper.assertFalse(ghidorah.isRemoved(), "his corpse should lie where he fell");
+                helper.assertTrue(ghidorah.corpseTicks() > KingGhidorahEntity.DEATH_TICKS, "it's lain there since, " + ghidorah.corpseTicks());
+                remove(ghidorah, zero);
+                helper.succeed();
+            }
+        });
+    }
+
+    /** King Ghidorah's corpse, ghidorahCorpseSeconds after he falls: disintegrates, or (ghidorahGetsUp) he gets up again whole. */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_corpse", timeoutTicks = 300)
+    public static void kingGhidorahsCorpseDisintegratesOrHeGetsUp(GameTestHelper helper) {
+        int seconds = Config.GHIDORAH_CORPSE_SECONDS.get();
+        boolean getsUp = Config.GHIDORAH_GETS_UP.get();
+        Config.GHIDORAH_CORPSE_SECONDS.set(1);
+        Config.GHIDORAH_GETS_UP.set(false);
+        KingGhidorahEntity first = spawnGhidorah(helper);
+        first.severHead(KingGhidorahEntity.Head.LEFT, 0);
+        first.kill();
+        helper.assertTrue(first.isDeadOrDying() && !first.isRemoved(), "dead, he lies there");
+        int crumbled = KingGhidorahEntity.DEATH_TICKS + 20 + KingGhidorahEntity.CRUMBLE_TICKS + 5;
+        helper.runAtTickTime(KingGhidorahEntity.DEATH_TICKS + 10, () -> helper.assertFalse(first.isRemoved(), "his corpse should lie there a second"));
+        helper.runAtTickTime(crumbled, () -> {
+            helper.assertTrue(first.isRemoved(), "his corpse should have crumbled away");
+            Config.GHIDORAH_GETS_UP.set(true);
+            KingGhidorahEntity second = spawnGhidorah(helper);
+            second.severHead(KingGhidorahEntity.Head.MIDDLE, 0);
+            second.kill();
+            helper.runAtTickTime(crumbled + KingGhidorahEntity.DEATH_TICKS + 25, () -> {
+                helper.assertTrue(second.isAlive() && second.getHealth() == second.getMaxHealth(), "he should be up again, whole, health "
+                        + second.getHealth());
+                helper.assertFalse(second.isSevered(KingGhidorahEntity.Head.MIDDLE), "with all his heads");
+                Config.GHIDORAH_CORPSE_SECONDS.set(seconds);
+                Config.GHIDORAH_GETS_UP.set(getsUp);
+                remove(second);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** His gravity beams (to destroy, not his lift) blaze 4 s longer than they did, their trail of explosions too. */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_long_beam", timeoutTicks = 300)
+    public static void kingGhidorahsGravityBeamsLastFourSecondsLonger(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        long[] from = {-1};
+        int[] blasts = {0};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (!findable(helper, ghidorah)) {
+                    return;
+                }
+                from[0] = helper.getTick();
+                ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 24.0, 60.0)));
+            }
+            long t = helper.getTick() - from[0];
+            if (t == KingGhidorahEntity.BEAM_END_AT + 20) {
+                blasts[0] = ghidorah.trailBlasts();
+                helper.assertTrue(ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE), "past where they used to stop, his beams should still blaze");
+            }
+            if (t == KingGhidorahEntity.GRAVITY_BEAM_END_AT - 4) {
+                helper.assertTrue(ghidorah.trailBlasts() > blasts[0], "and their explosions go on");
+            }
+            if (t == KingGhidorahEntity.GRAVITY_BEAM_END_AT + 10) {
+                helper.assertFalse(ghidorah.isFiringAny(), "4 s on, they should have stopped");
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(griefing, level.getServer());
+                remove(ghidorah);
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * Naval mines bring Godzilla down to a quarter of his health: his last stand. On land he roars, then charges his
+     * atomic breath (whatever its recharge, with nothing to aim at) and fires.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_last_stand", timeoutTicks = 500)
+    public static void aQuarterOfHisHealthLeftHeRoarsChargesAndFires(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.setFirstBreathDelay(100000);
+        float mine = (float) (godzilla.getMaxHealth() * Config.MINE_DAMAGE_PERCENT.get() / 100.0);
+        godzilla.setHealth(godzilla.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH + mine * 0.5F);
+        godzilla.hitByNavalMine(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, null));
+        helper.assertTrue(godzilla.getHealth() <= godzilla.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH && godzilla.inLastStand(),
+                "a mine bringing him down to a quarter of his health should start his last stand");
+        helper.runAtTickTime(GodzillaEntity.REAR_ROAR_AT + 5, () -> helper.assertTrue(godzilla.isRoaring(), "he should roar"));
+        helper.runAtTickTime(GodzillaEntity.REAR_TICKS + 5, () -> helper.assertTrue(godzilla.isCharging(),
+                "then charge his breath, charge " + godzilla.getChargeTicks()));
+        helper.runAtTickTime(GodzillaEntity.REAR_TICKS + GodzillaEntity.BEAM_START_TICK + 5, () -> {
+            helper.assertTrue(godzilla.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK, "and fire it, charge " + godzilla.getChargeTicks());
+            remove(godzilla); // (before its blast)
+            level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(griefing, level.getServer());
+            helper.succeed();
+        });
+    }
+
+    /** ...and swimming, he rears up out of the water, his knees clear of it, roars, and charges and fires standing there. */
+    @GameTest(template = FLOOR, batch = "gmo_last_stand_in_water", timeoutTicks = 600)
+    public static void aQuarterOfHisHealthLeftHeStandsUpInTheWaterAndFires(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        int depth = 20;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.setFirstBreathDelay(100000);
+        double surface = helper.absoluteVec(new Vec3(0, floor + depth + 1, 0)).y - 0.1;
+        double swimY = surface - GodzillaEntity.SWIM_SINK;
+        Vec3 middle = helper.absoluteVec(new Vec3(4.5, 0.0, 4.5));
+        godzilla.moveTo(middle.x, swimY, middle.z, 0.0F, 0.0F);
+        float mine = (float) (godzilla.getMaxHealth() * Config.MINE_DAMAGE_PERCENT.get() / 100.0);
+        long[] hit = {-1L};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (hit[0] < 0) {
+                if (godzilla.isSwimmingAtSurface() && Math.abs(godzilla.getY() - swimY) < 0.5) {
+                    godzilla.setHealth(godzilla.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH + mine * 0.5F);
+                    godzilla.hitByNavalMine(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, null));
+                    helper.assertTrue(godzilla.inLastStand() && godzilla.isReared(), "his last stand, swimming: he should rear up");
+                    hit[0] = now;
+                }
+                return;
+            }
+            long t = now - hit[0];
+            if (t == GodzillaEntity.REAR_TICKS + 20) {
+                helper.assertTrue(godzilla.isCharging() && godzilla.isReared() && godzilla.isSwimmingAtSurface(),
+                        "he should charge standing up in the water: charging " + godzilla.isCharging() + ", reared " + godzilla.isReared());
+                helper.assertTrue(Math.abs(godzilla.getY() - (surface - GodzillaEntity.REAR_SINK)) < 0.5,
+                        "his knees clear of the water, feet " + (surface - godzilla.getY()) + " under");
+            }
+            if (t == GodzillaEntity.REAR_TICKS + GodzillaEntity.BEAM_START_TICK + 5) {
+                helper.assertTrue(godzilla.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK && godzilla.isReared(),
+                        "and fire it standing there, charge " + godzilla.getChargeTicks());
+                remove(godzilla); // (before its blast)
+                fillPool(helper, floor, depth, true);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(griefing, level.getServer());
+                helper.succeed();
+            }
         });
     }
 }

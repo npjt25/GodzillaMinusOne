@@ -96,10 +96,11 @@ public final class PlayerGodzillaControls {
         clientTicks++;
         Minecraft mc = Minecraft.getInstance();
         boolean godzilla = mc.player != null && Shapes.godzillaOf(mc.player) != null;
-        if (godzilla && mc.options.getCameraType().isFirstPerson()) {
+        boolean big = mc.player != null && bigShape(mc.player);
+        if (big && mc.options.getCameraType().isFirstPerson()) {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             forcedThirdPerson = true;
-        } else if (!godzilla && forcedThirdPerson) {
+        } else if (!big && forcedThirdPerson) {
             forcedThirdPerson = false;
             if (mc.player != null) {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -186,7 +187,7 @@ public final class PlayerGodzillaControls {
     @SubscribeEvent
     public static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
         Camera camera = event.getCamera();
-        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player) || Shapes.godzillaOf(player) == null) {
+        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player) || !bigShape(player)) {
             return;
         }
         Vec3 middle = player.getPosition((float) event.getPartialTick()).add(0.0, player.getBbHeight() * 0.55, 0.0);
@@ -198,9 +199,21 @@ public final class PlayerGodzillaControls {
         CameraPlacement.pullBack(camera, player, middle, cameraDistance(player));
     }
 
-    /** How far back the camera has to be for all of him, tail and all, to fit in the picture. */
+    /**
+     * How far back the camera has to be for all of him, tail and all, to fit in the picture (King Ghidorah: his wings
+     * too, spread over twice as wide as he's tall).
+     */
     static double cameraDistance(Player player) {
-        return Math.max(4.0, player.getBbHeight() * 1.3 + 6.0);
+        double distance = Math.max(4.0, player.getBbHeight() * 1.3 + 6.0);
+        return Shapes.ghidorahOf(player) != null ? distance * 1.15 : distance;
+    }
+
+    /**
+     * Whether {@code player} is playing as one of the giants (Godzilla, Minus Zero, King Ghidorah): seen from behind
+     * (third person, forced), the camera pulled back to fit all of him in.
+     */
+    public static boolean bigShape(Player player) {
+        return Shapes.godzillaOf(player) != null || Shapes.ghidorahOf(player) != null;
     }
 
     /** Before a player is drawn: if they're Godzilla, he's got ready to be drawn as them. */
