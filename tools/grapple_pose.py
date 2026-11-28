@@ -39,12 +39,12 @@ def zero_pose():
         'Jew': [38.0, 0.0, 0.0],
         # arms bent, braced against the necks: his right (your left) out and down onto the neck by his side, his left
         # (your right) across onto the one round his belly
-        'Right_arm': [-20.0, 0.0, 38.0],
-        'bone': [-55.0, 0.0, 0.0],
-        'bone2': [-10.0, 0.0, 0.0],
-        'Left_arm': [-35.0, 0.0, -30.0],
-        'bone4': [-60.0, 0.0, 0.0],
-        'bone5': [-10.0, 0.0, 0.0],
+        'Right_arm': [12.0, 0.0, 66.0],
+        'bone': [-38.0, 0.0, 0.0],
+        'bone2': [0.0, 0.0, 10.0],
+        'Left_arm': [12.0, 0.0, -60.0],
+        'bone4': [-38.0, 0.0, 0.0],
+        'bone5': [0.0, 0.0, -10.0],
         # standing his ground, feet apart
         'Leg': [-6.0, 0.0, 6.0],
         'Leg2': [4.0, 0.0, -6.0],

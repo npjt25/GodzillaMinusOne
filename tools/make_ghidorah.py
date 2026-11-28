@@ -1609,6 +1609,9 @@ def statue_grapple(t):
     p.sym('wing_hand', 0, 0, 34)
     for i, a in enumerate((16, 8, 0)):
         p.sym('wing_finger%d' % (i + 1), 0, 0, a)
+    # (his right wing swept further round, out beyond Minus Zero's other side: he stands off to Minus Zero's left, and
+    # turned, so that the two wings frame them both)
+    p.rot('wing_shoulder_r', 0, -40, 0)
     p.sym('leg_thigh', -10, 0, 6)
     p.sym('leg_shin', 18)
     p.sym('leg_foot', -8)
