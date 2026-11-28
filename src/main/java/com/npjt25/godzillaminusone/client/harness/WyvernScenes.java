@@ -196,10 +196,8 @@ final class WyvernScenes {
                 roll[0] = Math.max(roll[0], Math.abs(g.getRoll()));
             }
             return null;
-        }, () -> {
-            log("wyvern: banked up to " + roll[0] + " degrees");
-            return roll[0] > 3.0F ? null : "it didn't bank (" + roll[0] + ")";
-        });
+        }, () -> "banked up to " + roll[0] + " degrees");
+        check("wyvern: it banked into its turns", () -> roll[0] > 3.0F ? null : "it didn't bank (" + roll[0] + " degrees)");
         until("wyvern: in view, flying past", () -> {
             GhidorahEntity g = client();
             if (g == null) {
@@ -245,7 +243,7 @@ final class WyvernScenes {
         });
         until("wyvern: firing (on this client)", () -> {
             GhidorahEntity g = client();
-            return g != null && g.isFiring() && g.actionAge() >= GhidorahEntity.LIGHTNING_FIRE_TICK + 4;
+            return g != null && g.isFiring() && g.actionAge() >= GhidorahEntity.LIGHTNING_FIRE_TICK + 6;
         }, 80);
         shot("ghidorah_lightning");
         check("wyvern: its lightning drawn from its mouth, where the server fires it from", () -> {
@@ -259,8 +257,8 @@ final class WyvernScenes {
                     drawn.y, drawn.x, drawn.z, fired.y, fired.x, fired.z, g.getBeamEnd()));
             return drawn.distanceTo(fired) < 6.0 ? null : "drawn " + drawn.distanceTo(fired) + " blocks from where it fires";
         });
-        checkServer("wyvern: the pig struck", level -> level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0)).isEmpty()
-                ? null : "the pig's still there");
+        checkServer("wyvern: the pig struck", level -> level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0), Pig::isAlive)
+                .isEmpty() ? null : "the pig's still alive");
     }
 
     // ------------------------------------------------------------------ its size

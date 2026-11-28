@@ -1072,7 +1072,7 @@ def land(t):
 
 
 LIGHTNING_LEN = 2.2
-LIGHTNING_FIRE = (0.75, 1.65)       # its mouth open, the bolt going (GhidorahEntity.LIGHTNING_FIRE_TICK and _TICKS)
+LIGHTNING_FIRE = (0.75, 1.65)       # its mouth open, the bolt going (GhidorahEntity.LIGHTNING_FIRE_TICK: 4 ticks on, the client's blend)
 
 
 def lightning_head(p, t, base, fwd):
@@ -1107,7 +1107,7 @@ def fly_lightning(t):
 
 
 BITE_LEN = 1.3
-BITE_SHUT = 0.65            # its jaws close (GhidorahEntity.BITE_TICK)
+BITE_SHUT = 0.65            # its jaws close (GhidorahEntity.BITE_TICK: 4 ticks on, the client's blend)
 
 
 def bite(t):
@@ -1126,7 +1126,7 @@ def bite(t):
 
 
 STOMP_LEN = 1.7
-STOMP_DOWN = 1.0            # its foot comes down (GhidorahEntity.STOMP_TICK)
+STOMP_DOWN = 1.0            # its foot comes down (GhidorahEntity.STOMP_TICK: 4 ticks on, the client's blend)
 
 
 def stomp(t):

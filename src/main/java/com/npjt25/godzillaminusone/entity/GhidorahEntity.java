@@ -118,6 +118,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final double METEOR_SUNK = -12.0;
 
     // ------------------------------------------------------------------ its timings (ticks: its clips')
+    // (Its lightning, bite and stomp land 4 ticks after their moment in the clip, at 20 ticks a second: the client blends
+    // 4 ticks into a clip before playing it, so that is when the jaws close or the foot comes down on screen.)
     public static final int ENTRANCE_TICKS = 280;
     public static final int ENTRANCE_IMPACT = 80;
     public static final int ENTRANCE_BREAKOUT = 120;
@@ -130,12 +132,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int TAKEOFF_LIFT = 14;
     public static final int LAND_TICKS = 36;
     public static final int LIGHTNING_TICKS = 44;
-    public static final int LIGHTNING_FIRE_TICK = 15;
+    public static final int LIGHTNING_FIRE_TICK = 19;
     public static final int LIGHTNING_FIRE_TICKS = 18;
     public static final int BITE_TICKS = 26;
-    public static final int BITE_TICK = 13;
+    public static final int BITE_TICK = 17;
     public static final int STOMP_TICKS = 34;
-    public static final int STOMP_TICK = 20;
+    public static final int STOMP_TICK = 24;
     public static final int ROAR_TICKS = 64;
     public static final int STRUGGLE_TICKS = 800;
     public static final int RECOVER_TICKS = 52;
@@ -489,6 +491,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (level().isClientSide) {
             clientTick();
             return;
+        }
+        if (this.phase == Phase.ENTRANCE && this.anchor != null) {
+            setPos(this.anchor.x, this.anchor.y, this.anchor.z);       // (and held there after the game's moving it)
+            setDeltaMovement(Vec3.ZERO);
         }
         ServerLevel level = (ServerLevel) level();
         this.bossEvent.setProgress(getHealth() / getMaxHealth());
