@@ -1460,8 +1460,10 @@ final class Scenes {
      */
     private static void minusZeroHeldUp() {
         commands("gamerule mobGriefing false", "time set 6000", "weather clear", "kill @e[type=godzillaminusone:godzilla_minus_zero]");
-        camera("held up: the ground", new Vec3(HELD_AT.x + 100.0, HELD_AT.y + 55.0, HELD_AT.z - 30.0),
-                new Vec3(HELD_AT.x, HELD_AT.y + 60.0, HELD_AT.z + 10.0), 85);
+        // (close enough that both stay in this client's entity tracking range, about 128 blocks at render distance 8,
+        // wherever his dive lets Minus Zero go)
+        camera("held up: the ground", new Vec3(HELD_AT.x + 80.0, HELD_AT.y + 55.0, HELD_AT.z + 5.0),
+                new Vec3(HELD_AT.x, HELD_AT.y + 60.0, HELD_AT.z + 15.0), 85);
         waitTicks(40);
         server("held up: Minus Zero, and King Ghidorah after him", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
