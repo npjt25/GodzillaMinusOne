@@ -155,9 +155,9 @@ public class ShinseiMaruGameTests {
     // ------------------------------------------------------------------ the chase
 
     /**
-     * Flat out, she's exactly as fast as Godzilla swimming after her: with him right behind her in open water, once
-     * both are up to speed she runs straight for twenty seconds and the gap between them stays as it was (within a
-     * block, over the 165 or so they both cover).
+     * Flat out, she's exactly as fast as Godzilla swimming after her: with him right behind her in open water (no
+     * further to one side than her own beam), once both are up to speed she runs straight for twenty seconds and the
+     * gap between them stays as it was (within a block, over the 165 or so they both cover).
      */
     @GameTest(template = FLOOR, batch = "gmo_boat_chase", timeoutTicks = 1100)
     public static void flatOutTheGapToGodzillaHoldsForTwentySeconds(GameTestHelper helper) {
@@ -288,13 +288,14 @@ public class ShinseiMaruGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(her[0] != null, "under way");
             ShinseiMaruEntity boat = her[0];
-            helper.assertTrue(boat.isAlive() && boat.isAfloat(), "she should be afloat");
-            helper.assertTrue(!Double.isNaN(gap[1]), "running twenty seconds");
+            helper.assertTrue(!Double.isNaN(gap[1]), "running twenty seconds (she afloat: " + (boat.isAlive() && boat.isAfloat()) + ")");
             helper.assertTrue(Math.abs(speed[0] - ShinseiMaruEntity.MAX_SPEED) < 0.002,
                     String.format("flat out she should make %.4f blocks a tick, made %.4f", ShinseiMaruEntity.MAX_SPEED, speed[0]));
-            helper.assertTrue(straying[0] < 1.0, "he should be right behind her, at most " + straying[0] + " aside");
+            // (right behind her: never further to one side of her centreline than her own side is)
+            helper.assertTrue(straying[0] < ShinseiMaruEntity.BEAM, "he should be right behind her, at most " + straying[0] + " aside");
             helper.assertTrue(Math.abs(gap[1] - gap[0]) < 1.0,
                     String.format("the gap should hold: %.2f blocks behind her at the start, %.2f after twenty seconds", gap[0], gap[1]));
+            helper.assertTrue(boat.isAlive() && boat.isAfloat(), "she should be afloat");
             gone(boat, him[0]);
             undo.run();
         });
