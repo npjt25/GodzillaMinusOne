@@ -102,7 +102,8 @@ public final class Config {
         EVOLVES_INTO_MINUS_ZERO = BUILDER
                 .comment("When Godzilla Minus One's health reaches zero he collapses, lies there for downedSeconds, and then rises as",
                         "Godzilla Minus Zero (twice his height; every move and number his), once, in his place. Minus Zero brought",
-                        "down falls for good. Set false for Minus One to regenerate (or die, with regenerates = false) as before.")
+                        "down falls for good. Set false for Minus One to regenerate (or die, with regenerates = false) as before.",
+                        "In game: Mods, Godzilla Minus One, Config, Minus One Downed (Minus Zero / Gets Up / Dies).")
                 .define("evolvesIntoMinusZero", true);
         CALM_REGEN_PERCENT = BUILDER
                 .comment("Percent of max health healed every 5 seconds while he has no target.")

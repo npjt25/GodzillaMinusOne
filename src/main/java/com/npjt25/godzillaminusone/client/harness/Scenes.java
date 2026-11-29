@@ -162,7 +162,22 @@ final class Scenes {
 
     // ------------------------------------------------------------------ the config screen
 
-    /** The config screen (Mods, Godzilla Minus One, Config) has Godzilla's downed time and the played Godzilla's movement. */
+    /** The config screen's widget whose label starts with {@code prefix}, or null. */
+    @org.jetbrains.annotations.Nullable
+    private static net.minecraft.client.gui.components.AbstractWidget configWidget(String prefix) {
+        if (mc().screen == null) {
+            return null;
+        }
+        return mc().screen.children().stream()
+                .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractWidget)
+                .map(w -> (net.minecraft.client.gui.components.AbstractWidget) w)
+                .filter(w -> w.getMessage().getString().startsWith(prefix)).findFirst().orElse(null);
+    }
+
+    /**
+     * The config screen (Mods, Godzilla Minus One, Config) has Godzilla's downed time, the played Godzilla's movement,
+     * and what becomes of Minus One brought down, which clicked round saves each choice.
+     */
     private static void configScreen() {
         once("config: open", () -> mc().setScreen(new com.npjt25.godzillaminusone.client.ModConfigScreen(null)));
         waitTicks(10);
@@ -176,9 +191,39 @@ final class Scenes {
             log("config: " + labels);
             boolean downed = labels.stream().anyMatch(l -> l.startsWith("Lies Downed: "));
             boolean stride = labels.stream().anyMatch(l -> l.startsWith("Played Godzilla: "));
-            return downed && stride ? null : "missing: " + (downed ? "" : "downed time ") + (stride ? "" : "movement");
+            boolean minusOne = labels.contains("Minus One Downed: Minus Zero");
+            return downed && stride && minusOne ? null : "missing: " + (downed ? "" : "downed time ") + (stride ? "" : "movement ")
+                    + (minusOne ? "" : "Minus One Downed: Minus Zero (the default)");
         });
         shot("config_screen");
+        // Minus One Downed, clicked round: Gets Up (he stands back up as Minus One), Dies, and back to Minus Zero
+        String[][] downedRound = {{"Gets Up", "false", "true"}, {"Dies", "false", "false"}, {"Minus Zero", "true", "false"}};
+        for (String[] step : downedRound) {
+            once("config: Minus One Downed, clicked", () -> {
+                net.minecraft.client.gui.components.AbstractWidget button = configWidget("Minus One Downed: ");
+                if (button != null) {
+                    button.onClick(button.getX() + 2, button.getY() + 2);
+                }
+            });
+            waitTicks(2);
+            check("config: Minus One Downed: " + step[0], () -> {
+                net.minecraft.client.gui.components.AbstractWidget button = configWidget("Minus One Downed: ");
+                String label = button == null ? null : button.getMessage().getString();
+                boolean evolves = Config.EVOLVES_INTO_MINUS_ZERO.get();
+                boolean regenerates = Config.GODZILLA_REGENERATES.get();
+                return ("Minus One Downed: " + step[0]).equals(label) && evolves == Boolean.parseBoolean(step[1])
+                        && (step[0].equals("Minus Zero") || regenerates == Boolean.parseBoolean(step[2])) ? null
+                        : String.format("shows %s; evolvesIntoMinusZero %b, regenerates %b", label, evolves, regenerates);
+            });
+            if (step[0].equals("Gets Up")) {
+                shot("config_screen_minus_one_gets_up");
+            }
+        }
+        // (and regenerating as it was: on)
+        once("config: regenerates on again", () -> {
+            Config.GODZILLA_REGENERATES.set(true);
+            Config.SPEC.save();
+        });
         once("config: close", () -> mc().setScreen(null));
         waitTicks(5);
     }

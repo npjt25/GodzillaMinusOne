@@ -221,5 +221,10 @@
   "death.attack.godzillaminusone.lightning_rod_spear": "%1$s was run through by a Lightning Rod Spear",
   "death.attack.godzillaminusone.lightning_rod_spear.player": "%1$s was run through by %2$s's Lightning Rod Spear",
   "config.godzillaminusone.boss_flight_speed": "Boss Flight Speed: %s",
-  "config.godzillaminusone.boss_flight_speed.tooltip": "How fast Ghidorah flies: its takeoff, circling and banking, attack passes and landing (100%: 26 blocks a second). Takes hold at once, even mid-flight. (For worlds played on this computer; a server has its own setting.)"
+  "config.godzillaminusone.boss_flight_speed.tooltip": "How fast Ghidorah flies: its takeoff, circling and banking, attack passes and landing (100%: 26 blocks a second). Takes hold at once, even mid-flight. (For worlds played on this computer; a server has its own setting.)",
+  "config.godzillaminusone.minus_one_downed": "Minus One Downed",
+  "config.godzillaminusone.minus_one_downed.minus_zero": "Minus Zero",
+  "config.godzillaminusone.minus_one_downed.gets_up": "Gets Up",
+  "config.godzillaminusone.minus_one_downed.dies": "Dies",
+  "config.godzillaminusone.minus_one_downed.tooltip": "What becomes of Godzilla Minus One when his health runs out, once he's lain there (Lies Downed): Minus Zero, and Godzilla Minus Zero (twice his height) rises in his place; Gets Up, and he stands back up as Minus One, at full health, every time; Dies, and he stays dead. (Brought down by King Ghidorah, he gets up the first time and dies the second, whatever this says.) (For worlds played on this computer; a server has its own setting.)"
 }

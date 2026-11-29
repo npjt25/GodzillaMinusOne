@@ -199,7 +199,8 @@ the blue one a player.*
 
 ### Godzilla Minus Zero
 
-- **What Godzilla Minus One becomes when he's brought down.** At zero health Minus One collapses (5 s) and lies there
+- **What Godzilla Minus One becomes when he's brought down** (unless you've set otherwise: **Minus One Downed** in
+  the config screen, below, has him **get back up as Minus One** instead, or die). At zero health Minus One collapses (5 s) and lies there
   for the downed time (**Lies Downed** in the config screen, `downedSeconds`), and then **Godzilla Minus Zero rises in
   his place**: exactly one, where Minus One lay, facing the way he faced, at full health (Minus One's maximum health),
   getting up with Godzilla's rise and roar, and going after whoever brought Minus One down if they're still about.
@@ -230,7 +231,8 @@ the blue one a player.*
 - **His spawn egg** ("Spawn Godzilla Minus Zero", creative tab, no recipe): a vanilla-style egg, charcoal with
   grey-green spots. He rises out of the ground and roars, as Godzilla does from his egg. No natural spawning.
 - `evolvesIntoMinusZero` (`godzilla` section, on): turn it off for Minus One to regenerate (or die, with
-  `regenerates = false`) as before.
+  `regenerates = false`) as before. In game: Mods, Godzilla Minus One, Config, **Minus One Downed** (**Minus Zero**,
+  **Gets Up** or **Dies**).
 - **His look**: Minus One evolved, this mod's own design (`tools/make_minus_zero.py`): Minus One's model with a
   **second, staggered row of plates** along his lower back and tail, smaller than the first and tilted out (the
   plates either side of each of his tail's own), **overlapping armour bands**
@@ -906,6 +908,11 @@ mod's part:
   - **Roar: every** sets how often he roars on his own, from 30 seconds to 10 minutes, or off (2 minutes).
   - **Lies Downed** sets how long Godzilla lies defeated when his health bar hits zero (after his 5 s collapse), from
     0 to 10 minutes in steps of 5 seconds (15 seconds by default; `downedSeconds`).
+  - **Minus One Downed: Minus Zero / Gets Up / Dies**: what becomes of Godzilla Minus One once he's lain there.
+    **Minus Zero** (the default): Godzilla Minus Zero rises in his place. **Gets Up**: he **stands back up as Minus
+    One**, at full health, every time he's brought down (no Minus Zero). **Dies**: he stays dead. (`evolvesIntoMinusZero`
+    and `regenerates`; brought down by King Ghidorah he still gets up the first time and dies the second, whatever
+    this says. The server keeps it: in single player, the world on your computer.)
   - **Played Godzilla: Auto-Climb / Walk Through**: how you get about playing as him (also the **M** key).
   - **King Ghidorah Retreats**: whether King Ghidorah flies off when his health runs low (on).
   - **Ghidorah's Entrance Shake**: how hard the ground shakes your view as he rises out of it (0 to 100%, 60).

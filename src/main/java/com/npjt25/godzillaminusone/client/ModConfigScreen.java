@@ -19,7 +19,8 @@ import java.util.function.IntFunction;
 
 /**
  * The mod's settings screen (Mods, Godzilla Minus One, Config). Changes are saved right away. The atomic breath's
- * and the roar's intervals and how long he lies defeated are gameplay settings (config/godzillaminusone-common.toml): they apply to worlds played
+ * and the roar's intervals, how long he lies defeated and what becomes of Minus One then are gameplay settings
+ * (config/godzillaminusone-common.toml): they apply to worlds played
  * on this computer; a dedicated server keeps its own. The atomic blast's settings are this player's own
  * (config/godzillaminusone-client.toml, which also has the flash's, fireball's, dust wave's and cooling's times).
  */
@@ -94,6 +95,12 @@ public class ModConfigScreen extends Screen {
         // Ghidorah: how fast it flies (the server reads it every tick)
         addSlider(new NumberSlider(left, y + 7 * row, Config.SPEC, Config.BOSS_FLIGHT_SPEED, 25, 400, 5, "boss_flight_speed",
                 percent -> Component.translatable(KEY + ".percent", percent)));
+        // Godzilla Minus One brought down: rises as Minus Zero, gets back up as himself, or dies
+        addRenderableWidget(CycleButton.builder(Downed::label)
+                .withValues(Downed.values())
+                .withInitialValue(Downed.current())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".minus_one_downed.tooltip")))
+                .create(right, y + 7 * row, WIDTH, 20, Component.translatable(KEY + ".minus_one_downed"), (button, value) -> value.apply()));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 - 100, this.height - 40, 200, 20)
                 .build());
@@ -109,6 +116,37 @@ public class ModConfigScreen extends Screen {
     private void addSlider(NumberSlider slider) {
         slider.setTooltip(Tooltip.create(Component.translatable(KEY + "." + slider.name + ".tooltip")));
         addRenderableWidget(slider);
+    }
+
+    /**
+     * What becomes of Godzilla Minus One when his health runs out and he's lain there (Lies Downed): he rises as
+     * Godzilla Minus Zero in his place (evolvesIntoMinusZero), gets back up as Minus One at full health
+     * (evolvesIntoMinusZero off, regenerates on), or dies (both off).
+     */
+    private enum Downed {
+        MINUS_ZERO("minus_zero"), GETS_UP("gets_up"), DIES("dies");
+
+        private final String key;
+
+        Downed(String key) {
+            this.key = key;
+        }
+
+        Component label() {
+            return Component.translatable(KEY + ".minus_one_downed." + this.key);
+        }
+
+        static Downed current() {
+            return Config.EVOLVES_INTO_MINUS_ZERO.get() ? MINUS_ZERO : Config.GODZILLA_REGENERATES.get() ? GETS_UP : DIES;
+        }
+
+        void apply() {
+            Config.EVOLVES_INTO_MINUS_ZERO.set(this == MINUS_ZERO);
+            if (this != MINUS_ZERO) {
+                Config.GODZILLA_REGENERATES.set(this == GETS_UP);
+            }
+            Config.SPEC.save();
+        }
     }
 
     /** A number of seconds as minutes and seconds (0 is off). */

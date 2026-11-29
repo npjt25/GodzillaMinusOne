@@ -306,6 +306,47 @@ public final class ModGameTests {
         });
     }
 
+    /**
+     * The config screen's "Minus One Downed: Gets Up" (evolvesIntoMinusZero off, regenerates on), set in the config
+     * itself: brought down, Minus One lies there and then stands back up as Minus One, at full health, and no Minus
+     * Zero rises. (What becomes of him is settled as he collapses, so the config is put back as it was straight away.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_downed_gets_up", timeoutTicks = 1600)
+    public static void minusOneSetToGetUpStandsBackUpAsMinusOne(GameTestHelper helper) {
+        removeLeftoverGodzillas(helper);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        boolean[] blown = {false};
+        GodzillaEntity.Defeat[] outcome = {null};
+        helper.onEachTick(() -> {
+            if (blown[0] || !findable(helper, godzilla)) {
+                return;
+            }
+            blown[0] = true;
+            boolean evolves = Config.EVOLVES_INTO_MINUS_ZERO.get();
+            boolean regenerates = Config.GODZILLA_REGENERATES.get();
+            try {
+                Config.EVOLVES_INTO_MINUS_ZERO.set(false);
+                Config.GODZILLA_REGENERATES.set(true);
+                godzilla.setHealth(10.0F);
+                detonateMine(helper, 4, 14);
+                outcome[0] = godzilla.getDefeat();
+            } finally {
+                Config.EVOLVES_INTO_MINUS_ZERO.set(evolves);
+                Config.GODZILLA_REGENERATES.set(regenerates);
+            }
+            helper.assertTrue(outcome[0] == GodzillaEntity.Defeat.REGENERATE, "set to get up, he should regenerate, was " + outcome[0]);
+            helper.assertTrue(godzilla.getPhase() == GodzillaEntity.Phase.COLLAPSING, "at zero health he should collapse, was " + godzilla.getPhase());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(blown[0], "the mine hasn't gone off yet");
+            helper.assertTrue(minusZeros(helper, godzilla.position(), 200.0).isEmpty(), "no Minus Zero should rise");
+            helper.assertTrue(godzilla.isAlive() && godzilla.getType() == ModEntities.GODZILLA.get(), "he should still be Minus One");
+            helper.assertTrue(godzilla.isActive() && godzilla.getHealth() >= godzilla.getMaxHealth() - 0.5F,
+                    "he should stand back up at full health, was " + godzilla.getPhase() + " / " + godzilla.getHealth());
+            remove(godzilla);
+        });
+    }
+
     /** The Minus Zeros (alive) in the world within {@code radius} of {@code at}. */
     private static List<GodzillaMinusZeroEntity> minusZeros(GameTestHelper helper, Vec3 at, double radius) {
         return new ArrayList<>(helper.getLevel().getEntities(ModEntities.GODZILLA_MINUS_ZERO.get(),
