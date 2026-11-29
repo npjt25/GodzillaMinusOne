@@ -241,8 +241,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Ticks into a peek that his head is up out of the water (animation.gojira.swim_peek: up by 0.7 s, under from 4.7 s). */
     public static final int PEEK_HEAD_UP_FROM = 12;
     public static final int PEEK_HEAD_UP_TO = 94;
-    /** A mine he's caught, held between his jaws (its middle: animation.gojira.swim_mine_hold), right, up, forward. */
-    public static final Vec3 MOUTH_MINE = new Vec3(0.0, 3.95, 26.6);
+    /**
+     * Holding a mine he's caught, his head raised high out of the water (animation.gojira.swim_mine_hold), his mouth
+     * (the head's "Y" locator) and the middle of the mine, between his jaws and clear of the water: right, up, forward.
+     */
+    public static final Vec3 HOLD_MOUTH = new Vec3(0.0, 7.75, 24.4);
+    public static final Vec3 MOUTH_MINE = new Vec3(0.0, 6.2, 23.9);
     /** How long he holds a mine he's caught before he spits it out (still live), if nobody sets it off first. */
     public static final int MINE_HOLD_TICKS = 10 * 20;
     /** A mine set off in his jaws: this share of his max health, his upper jaw blown off, and stunned this long... */
@@ -1782,6 +1786,20 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Where the middle of the mine he holds is (between his jaws, his head up: {@link #MOUTH_MINE}). */
     public Vec3 mouthMineCentre() {
         return locator(MOUTH_MINE.x, MOUTH_MINE.y, MOUTH_MINE.z);
+    }
+
+    /**
+     * Client side: where the middle of the mine he holds is drawn: where his mouth was drawn (as his head moves in his
+     * animation), and from it as far as {@link #MOUTH_MINE} is from {@link #HOLD_MOUTH}; until he's been drawn, where
+     * the server has it.
+     */
+    public Vec3 heldMineDrawnCentre() {
+        Vec3 mouth = drawnMouth();
+        if (mouth == null) {
+            return mouthMineCentre();
+        }
+        Vec3 off = locator(MOUTH_MINE.x - HOLD_MOUTH.x, MOUTH_MINE.y - HOLD_MOUTH.y, MOUTH_MINE.z - HOLD_MOUTH.z).subtract(position());
+        return mouth.add(off);
     }
 
     /**

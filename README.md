@@ -164,7 +164,8 @@ the blue one a player.*
   swimming.
 - **A naval mine in his mouth** (Godzilla Minus One only): while his **head is up out of the water** as he swims
   (the 4 seconds of his glare every 10 seconds), a naval mine that **touches his mouth is caught in his jaws**. He
-  keeps his head up, his jaw open round it, and swims on with it, biting nothing; his own radiation, heat and blows
+  lifts his head high out of the water with it, the mine clear of the water between his open jaws, and swims on with
+  it, biting nothing; his own radiation, heat and blows
   don't set it off. **Shoot it there** (a round from the Shinsei Maru's gun, an arrow, a Remote Detonator: anything
   but him) and it goes off in his mouth: it takes **three quarters of his health**, **blows the top of his jaw off**
   (his snout and upper teeth gone, the wound raw, smoking and dripping) and **stuns him for 8 seconds**. In the last

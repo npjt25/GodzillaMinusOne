@@ -6,6 +6,7 @@ import com.npjt25.godzillaminusone.client.ModKeyMappings;
 import com.npjt25.godzillaminusone.client.PlayerGodzillaControls;
 import com.npjt25.godzillaminusone.client.SearchlightGlow;
 import com.npjt25.godzillaminusone.client.ShinseiMaruSounds;
+import com.npjt25.godzillaminusone.client.render.NavalMineRenderer;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStatueEntity;
@@ -2328,8 +2329,23 @@ final class Scenes {
             log(String.format("mouth mine: his mouth drawn %.2f blocks from where the server holds the mine", off));
             return off < 3.0 ? null : String.format("his mouth is drawn %.2f blocks from the mine", off);
         });
+        check("mouth mine: the mine drawn where the server holds it, his head up, clear of the water", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            NavalMineEntity mine = find(NavalMineEntity.class);
+            if (g == null || mine == null || !mine.isHeld()) {
+                return "godzilla " + g + ", mine " + mine;
+            }
+            Vec3 drawn = g.heldMineDrawnCentre();
+            double off = drawn.distanceTo(mine.getBoundingBox().getCenter());
+            double clear = drawn.y - NavalMineRenderer.HELD_RADIUS - CHASE_SURFACE;
+            double mouth = g.drawnMouth() == null ? Double.NaN : g.drawnMouth().y - CHASE_SURFACE;
+            log(String.format("mouth mine: drawn %.2f blocks from where the server holds it; its underside %.2f above the"
+                    + " water, his mouth %.2f", off, clear, mouth));
+            return off < 1.0 && clear > 0.0 && mouth > 2.5 ? null
+                    : String.format("drawn %.2f off, its underside %.2f above the water, his mouth %.2f", off, clear, mouth);
+        });
         shot("godzilla_mine_in_mouth");
-        viewOnGodzilla("mouth mine: his head, close up", new Vec3(-9.0, 5.0, 24.0), new Vec3(0.0, 4.0, 26.5));
+        viewOnGodzilla("mouth mine: his head, close up", new Vec3(-10.0, 7.0, 21.0), new Vec3(0.0, 6.5, 24.0));
         shot("godzilla_mine_in_mouth_close");
         // the Shinsei Maru ahead of him, her stern (and her gun) towards him: the player at the gun shoots the mine
         server("mouth mine: the Shinsei Maru ahead of him, the player at her gun", level -> {
@@ -2375,7 +2391,7 @@ final class Scenes {
                     && !g.holdsMine() ? null
                     : String.format("health %.0f (expected %.0f), stunned %b, jaw %d", g.getHealth(), expected, g.isStunned(), g.getJawTicks());
         });
-        viewOnGodzilla("mouth mine: his head, his jaw blown off", new Vec3(-9.0, 5.0, 24.0), new Vec3(0.0, 4.0, 26.5));
+        viewOnGodzilla("mouth mine: his head, his jaw blown off", new Vec3(-10.0, 7.0, 21.0), new Vec3(0.0, 6.5, 24.0));
         waitTicks(20);
         shot("godzilla_jaw_blown_off");
         untilServer("mouth mine: his jaw growing back", level -> {

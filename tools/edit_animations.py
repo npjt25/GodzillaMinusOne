@@ -15,7 +15,7 @@ twice):
     then snapping through in a wave from its base to its tip),
   * "animation.gojira.swim_peek": while he swims, his head rises out of the water (eyes just above the surface,
     the snout level) and glares ahead for 4 seconds, then sinks back,
-  * "animation.gojira.swim_mine_hold" (looping): a naval mine caught in his jaws as he swims, head up as in the peek,
+  * "animation.gojira.swim_mine_hold" (looping): a naval mine caught in his jaws as he swims, head raised high,
     the jaw wide open round it, working at it (swim_mine_hold; GodzillaEntity's mouth mine),
   * five held poses for the thumbnail statues (entity.GodzillaStatueEntity), after the film's posters:
     "animation.gojira.pose_charging_roar" (roaring, one arm flung out, the glowing tail raised high round his
@@ -433,9 +433,11 @@ def swim_peek(anims):
 
 
 def swim_mine_hold(anims):
-    """His head up as in swim_peek's glare (held, looking straight ahead), the jaw open wide round the naval mine he's
-    caught (28 degrees, working a little at it): a loop for as long as he holds it. Only the neck, head and jaw: the
-    rest of him swims on (swim2)."""
+    """His head raised high out of the water with the naval mine he's caught (higher than swim_peek's glare: his upper
+    jaw some 3.4 blocks above the surface, the tip of his lower jaw just clear of it, his snout tipped up 14 degrees),
+    the jaw open wide round it (28 degrees, working a little at it): a loop for as long as he holds it. Only the neck,
+    head and jaw: the rest of him swims on (swim2). His mouth (the head's "Y" bone) is then GodzillaEntity.HOLD_MOUTH,
+    and the mine between his jaws GodzillaEntity.MOUTH_MINE."""
     swim = anims["animation.gojira.swim2"]["bones"]
     head0 = sample(swim["Head"]["rotation"], 0.0)
     neck0 = sample(swim["Neck"]["rotation"], 0.0)
@@ -443,13 +445,13 @@ def swim_mine_hold(anims):
     def over(base, d):
         return [round(a + b, 4) for a, b in zip(base, d)]
 
-    head = over(head0, (55, 0, -head0[2]))
+    head = over(head0, (70, 0, -head0[2]))
     return {
         "loop": True,
         "animation_length": 1.6,
         "bones": {
-            "Neck": {"rotation": over(neck0, (-55, 0, 0))},
-            "neck2": {"rotation": [-10, 0, 0]},
+            "Neck": {"rotation": over(neck0, (-75, 0, 0))},
+            "neck2": {"rotation": [-25, 0, 0]},
             "Head": {"rotation": keyed({0.0: head, 0.8: over(head, (-2, 0, 0)), 1.6: head})},
             "Jew": {"rotation": keyed({0.0: [28, 0, 0], 0.4: [31, 0, 0], 0.8: [26, 0, 0], 1.2: [30, 0, 0], 1.6: [28, 0, 0]})},
         },

@@ -13,15 +13,17 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * The naval mine. Caught in Godzilla's jaws (NavalMineEntity#isHeld), it's drawn where his mouth was drawn a moment ago
- * (GodzillaRenderer hands it to him: the head's "Y" locator, as his head moves in his animations), a little smaller
- * there, between his teeth; where the server has it (GodzillaEntity#mouthMineCentre) only until he's been drawn.
+ * The naval mine (its model's origin is its middle: afloat, half of it is under water). Caught in Godzilla's jaws
+ * (NavalMineEntity#isHeld), it's drawn between them, by where his mouth was drawn a moment ago (GodzillaRenderer hands
+ * it to him: the head's "Y" locator, as his head moves in his animations: GodzillaEntity#heldMineDrawnCentre), smaller
+ * there, so that it fits between his teeth and clears the water; where the server has it (GodzillaEntity#mouthMineCentre)
+ * only until he's been drawn.
  */
 public class NavalMineRenderer extends GeoEntityRenderer<NavalMineEntity> {
-    /** How big it's drawn in his jaws (its own size: 3 blocks across, as big as his head). */
-    private static final float HELD_SCALE = 0.75F;
-    /** Its middle, below his mouth's locator: between his jaws, open round it. */
-    private static final double HELD_DROP = 0.4;
+    /** How big it's drawn in his jaws (its own size: some 5 blocks across, its horns 7: bigger than his head)... */
+    public static final float HELD_SCALE = 0.55F;
+    /** ...and so the radius of its body there (the model's plates: 30 pixels out, drawn 1.3 times; not its horns). */
+    public static final double HELD_RADIUS = 30.0 / 16.0 * 1.3 * HELD_SCALE;
 
     public NavalMineRenderer(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(GodzillaMinusOne.id("naval_mine")));
@@ -37,16 +39,14 @@ public class NavalMineRenderer extends GeoEntityRenderer<NavalMineEntity> {
             super.render(mine, entityYaw, partialTick, poseStack, bufferSource, packedLight);
             return;
         }
-        Vec3 mouth = holder.drawnMouth();
-        Vec3 centre = mouth != null ? mouth.subtract(0.0, HELD_DROP * holder.bodyScale(), 0.0) : holder.mouthMineCentre();
+        Vec3 centre = holder.heldMineDrawnCentre();
         double x = Mth.lerp(partialTick, mine.xo, mine.getX());
         double y = Mth.lerp(partialTick, mine.yo, mine.getY());
         double z = Mth.lerp(partialTick, mine.zo, mine.getZ());
-        double half = mine.getBbHeight() / 2.0;
+        float scale = (float) (HELD_SCALE * holder.bodyScale());
         poseStack.pushPose();
         poseStack.translate(centre.x - x, centre.y - y, centre.z - z);
-        poseStack.scale(HELD_SCALE, HELD_SCALE, HELD_SCALE);
-        poseStack.translate(0.0, -half, 0.0);
+        poseStack.scale(scale, scale, scale);
         super.render(mine, holder.yBodyRot, partialTick, poseStack, bufferSource, packedLight);
         poseStack.popPose();
     }
