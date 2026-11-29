@@ -99,6 +99,8 @@ final class Scenes {
         searchlightOperator();
         boat();
         boatChase();
+        mouthMine();
+        roarGlass();
         shinden();
         godzilla();
         swimmingRearUp();
@@ -2208,7 +2210,7 @@ final class Scenes {
             view(null, null);
             mc().options.setCameraType(CameraType.FIRST_PERSON);
         });
-        waitTicks(340);
+        waitTicks(360);
         checkServer("chase: flat out for twenty seconds, the gap to him holds", level -> {
             ShinseiMaruEntity boat = chaseBoat(level);
             GodzillaEntity g = chaseGodzilla(level);
@@ -2220,8 +2222,8 @@ final class Scenes {
             double speed = (boat.getZ() - gap[1]) / t;
             log(String.format("chase: over %d ticks the gap went from %.2f to %.2f blocks; she made %.4f blocks a tick (top %.4f), "
                     + "him %.2f aside", t, gap[0], now, speed, ShinseiMaruEntity.MAX_SPEED, g.getX() - boat.getX()));
-            if (t < 400) {
-                return "only " + t + " ticks";
+            if (t < 380) {
+                return "only " + t + " ticks"; // (the client's waits run a little ahead of the server's ticks: ~20 s)
             }
             return Math.abs(now - gap[0]) < 1.5 && Math.abs(speed - ShinseiMaruEntity.MAX_SPEED) < 0.003 ? null
                     : String.format("the gap went from %.2f to %.2f over %d ticks; she made %.4f a tick", gap[0], now, t, speed);
@@ -2269,6 +2271,217 @@ final class Scenes {
             view(null, null);
             mc().options.setCameraType(CameraType.FIRST_PERSON);
         });
+    }
+
+    // ------------------------------------------------------------------ a naval mine in his mouth
+
+    /**
+     * In the chase's channel (deep water): Godzilla Minus One swimming (held still), a naval mine floating where his mouth
+     * comes up; his head comes up out of the water and the mine's caught in his jaws. The player, at the Shinsei Maru's
+     * gun ahead of him, shoots it there: his upper jaw's blown off, he's stunned; 8 seconds later his jaw has grown back
+     * and he roars.
+     */
+    private static void mouthMine() {
+        camera("mouth mine: the channel", new Vec3(1997.0, -34.0, 95.0), new Vec3(2012.5, -40.0, 84.0), 60);
+        commands("forceload add 2000 40 2024 140", "time set 6000", "weather clear");
+        waitTicks(60);
+        server("mouth mine: Godzilla swimming, a mine where his mouth comes up", level -> {
+            GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+            g.moveTo(2012.5, CHASE_SURFACE - GodzillaEntity.SWIM_SINK, 58.5, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            g.skipIntro();
+            g.setNoAi(true);
+            g.setBreathCooldown(100000);
+            level.addFreshEntity(g);
+        });
+        untilServer("mouth mine: he swims", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.isSwimmingAtSurface();
+        }, 200);
+        server("mouth mine: the mine", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            Vec3 mouth = g.locator(GodzillaEntity.PEEK_MOUTH.x, GodzillaEntity.PEEK_MOUTH.y, GodzillaEntity.PEEK_MOUTH.z);
+            NavalMineEntity mine = ModEntities.NAVAL_MINE.get().create(level);
+            mine.moveTo(mouth.x, mouth.y - 1.5, mouth.z, 0.0F, 0.0F);
+            level.addFreshEntity(mine);
+        });
+        waitTicks(30);
+        checkServer("mouth mine: his head down in the water, it isn't caught", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && !g.holdsMine() ? null : "caught with his head under";
+        });
+        server("mouth mine: his head comes up out of the water", level -> chaseGodzilla(level).peekNow());
+        untilServer("mouth mine: caught in his jaws", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.holdsMine();
+        }, 60);
+        waitTicks(30);
+        check("mouth mine: drawn between his jaws", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            NavalMineEntity mine = find(NavalMineEntity.class);
+            if (g == null || mine == null || !mine.isHeld() || g.drawnMouth() == null) {
+                return "godzilla " + g + ", mine " + mine + ", held " + (mine != null && mine.isHeld()) + ", mouth drawn "
+                        + (g != null ? g.drawnMouth() : null);
+            }
+            double off = g.drawnMouth().distanceTo(mine.getBoundingBox().getCenter());
+            log(String.format("mouth mine: his mouth drawn %.2f blocks from where the server holds the mine", off));
+            return off < 3.0 ? null : String.format("his mouth is drawn %.2f blocks from the mine", off);
+        });
+        shot("godzilla_mine_in_mouth");
+        viewOnGodzilla("mouth mine: his head, close up", new Vec3(-9.0, 5.0, 24.0), new Vec3(0.0, 4.0, 26.5));
+        shot("godzilla_mine_in_mouth_close");
+        // the Shinsei Maru ahead of him, her stern (and her gun) towards him: the player at the gun shoots the mine
+        server("mouth mine: the Shinsei Maru ahead of him, the player at her gun", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            ShinseiMaruEntity boat = ModEntities.SHINSEI_MARU.get().create(level);
+            boat.moveTo(2012.5, CHASE_SURFACE - ShinseiMaruEntity.DRAFT, g.getZ() + 58.0, 0.0F, 0.0F);
+            level.addFreshEntity(boat);
+            boat.placeParts();
+            ServerPlayer player = serverPlayer(level);
+            player.stopRiding();
+            player.setGameMode(GameType.CREATIVE);
+            Vec3 at = boat.at(new Vec3(0.0, ShinseiMaruEntity.GUN_DECK, -4.5));
+            player.teleportTo(level, at.x, at.y, at.z, 180.0F, 0.0F);
+            ShinseiMaruPart[] parts = boat.getParts();
+            parts[parts.length - 1].interact(player, InteractionHand.MAIN_HAND);
+        });
+        waitTicks(30);
+        once("mouth mine: the gunner aims at the mine in his mouth", () -> {
+            NavalMineEntity mine = find(NavalMineEntity.class);
+            if (mine != null && mc().player != null) {
+                float[] aim = look(mc().player.getEyePosition(), mine.getBoundingBox().getCenter());
+                mc().player.setYRot(aim[0]);
+                mc().player.setXRot(aim[1]);
+            }
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            mc().options.fov().set(60);
+        });
+        waitTicks(10);
+        shot("godzilla_mine_in_mouth_from_the_gun");
+        float[] health = {0.0F};
+        server("mouth mine: his health, before", level -> health[0] = chaseGodzilla(level).getHealth());
+        once("mouth mine: fire", () -> mc().options.keyUse.setDown(true));
+        untilServer("mouth mine: the mine goes off in his mouth", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.getJawTicks() > 0;
+        }, 60);
+        once("mouth mine: cease fire", () -> mc().options.keyUse.setDown(false));
+        checkServer("mouth mine: three quarters of his health gone, his upper jaw blown off, stunned", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            float expected = health[0] - g.getMaxHealth() * GodzillaEntity.MOUTH_MINE_DAMAGE;
+            return Math.abs(g.getHealth() - expected) < 2.0F && g.isStunned() && g.getJawTicks() > GodzillaEntity.JAW_REGROW_TICKS
+                    && !g.holdsMine() ? null
+                    : String.format("health %.0f (expected %.0f), stunned %b, jaw %d", g.getHealth(), expected, g.isStunned(), g.getJawTicks());
+        });
+        viewOnGodzilla("mouth mine: his head, his jaw blown off", new Vec3(-9.0, 5.0, 24.0), new Vec3(0.0, 4.0, 26.5));
+        waitTicks(20);
+        shot("godzilla_jaw_blown_off");
+        untilServer("mouth mine: his jaw growing back", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.getJawTicks() > 0 && g.getJawTicks() <= GodzillaEntity.JAW_REGROW_TICKS / 2;
+        }, GodzillaEntity.JAW_TICKS + 20);
+        shot("godzilla_jaw_regrowing");
+        untilServer("mouth mine: after 8 seconds his jaw's grown back, and he roars", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.getJawTicks() == 0 && !g.isStunned() && g.isRoaring();
+        }, 80);
+        viewOnGodzilla("mouth mine: roaring, his jaw whole", new Vec3(-30.0, 20.0, 40.0), new Vec3(0.0, 25.0, 8.0));
+        waitTicks(15);
+        shot("godzilla_jaw_regrown_roar");
+        server("mouth mine: over", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.stopRiding();
+            player.setGameMode(GameType.SPECTATOR);
+            for (Entity e : level.getEntitiesOfClass(Entity.class, CHASE, e -> e instanceof GodzillaEntity || e instanceof ShinseiMaruEntity
+                    || e instanceof NavalMineEntity)) {
+                e.discard();
+            }
+        });
+        commands("forceload remove 2000 40 2024 140");
+        once("mouth mine: camera back", () -> {
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+        });
+    }
+
+    /** Looks from a point in Godzilla's frame (blocks right, up, forward of his feet) at another. */
+    private static void viewOnGodzilla(String label, Vec3 eye, Vec3 target) {
+        once(label, () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            if (g != null) {
+                view(g.locator(eye.x, eye.y, eye.z), g.locator(target.x, target.y, target.z));
+                mc().options.fov().set(60);
+            }
+        });
+        waitTicks(2);
+    }
+
+    // ------------------------------------------------------------------ a roar shatters glass
+
+    /** A little glass house (panes in its walls, glass blocks for its roof), {@code d} blocks east of x 2300. */
+    private static String[] glassHouse(int d) {
+        int x0 = 2300 + d;
+        int x1 = x0 + 8;
+        return new String[] {
+                String.format("fill %d -60 -4 %d -55 4 minecraft:stone_bricks", x0, x1),
+                String.format("fill %d -59 -3 %d -56 3 minecraft:air", x0 + 1, x1 - 1),
+                String.format("fill %d -59 -4 %d -56 4 minecraft:glass_pane", x0 + 1, x1 - 1),
+                String.format("fill %d -59 -3 %d -57 3 minecraft:air", x0 + 1, x1 - 1),
+                String.format("fill %d -55 -3 %d -55 3 minecraft:glass", x0 + 1, x1 - 1),
+                String.format("fill %d -59 -3 %d -56 -3 minecraft:light_blue_stained_glass_pane", x0, x0),
+        };
+    }
+
+    private static int glassIn(ServerLevel level, int d) {
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(2300 + d, -60, -4, 2308 + d, -55, 4)) {
+            if (com.npjt25.godzillaminusone.entity.Destruction.isGlass(level.getBlockState(pos))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Godzilla roars: a glass house 30 blocks away shatters, every pane; one 100 blocks away is left whole. */
+    private static void roarGlass() {
+        camera("roar glass: the houses", new Vec3(2320.0, -50.0, -30.0), new Vec3(2334.0, -57.0, 0.0), 70);
+        waitTicks(40);
+        List<String> build = new ArrayList<>();
+        build.addAll(List.of(glassHouse(30)));
+        build.addAll(List.of(glassHouse(100)));
+        commands(build.toArray(new String[0]));
+        int[] before = {0, 0};
+        server("roar glass: Godzilla beside them", level -> {
+            before[0] = glassIn(level, 30);
+            before[1] = glassIn(level, 100);
+            GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+            g.moveTo(2300.5, -60.0, 0.5, -90.0F, 0.0F);
+            g.setYBodyRot(-90.0F);
+            g.skipIntro();
+            g.setNoAi(true);
+            g.setBreathCooldown(100000);
+            level.addFreshEntity(g);
+        });
+        waitTicks(30);
+        shot("roar_glass_before");
+        server("roar glass: he roars", level -> {
+            for (GodzillaEntity g : level.getEntitiesOfClass(GodzillaEntity.class, new AABB(2290, -70, -10, 2310, 0, 10))) {
+                g.setRoarTimer(1);
+            }
+        });
+        waitTicks(25);
+        shot("roar_glass_after");
+        checkServer("roar glass: the near house's glass all shattered, the far one's whole", level -> {
+            int near = glassIn(level, 30);
+            int far = glassIn(level, 100);
+            log(String.format("roar glass: near house %d -> %d glass, far house %d -> %d", before[0], near, before[1], far));
+            return before[0] > 20 && near == 0 && far == before[1] ? null
+                    : String.format("near house %d -> %d, far house %d -> %d", before[0], near, before[1], far);
+        });
+        server("roar glass: over", level -> level.getEntitiesOfClass(GodzillaEntity.class, new AABB(2280, -70, -20, 2320, 0, 20))
+                .forEach(Entity::discard));
     }
 
     /**

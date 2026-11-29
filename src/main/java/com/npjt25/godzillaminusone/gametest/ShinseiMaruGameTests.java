@@ -41,10 +41,10 @@ import java.util.Set;
 public class ShinseiMaruGameTests {
     private static final String FLOOR = "test_floor";
     /** Played up in the open air (the tests' own pockets are underground, in whatever rock the world has there). */
-    private static final int SKY = 200;
+    static final int SKY = 200;
 
     /** Where a test's water is laid out: over its structure, up at {@link #SKY}. */
-    private static BlockPos base(GameTestHelper helper) {
+    static BlockPos base(GameTestHelper helper) {
         return helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
     }
 
@@ -52,7 +52,7 @@ public class ShinseiMaruGameTests {
      * Deep water from (x0, z0) to (x1, z1) blocks off {@code base}, {@code depth} deep over a floor, walled round with
      * barriers a block above the surface, its chunks kept loaded and ticking; returns what undoes it all (air again).
      */
-    private static Runnable water(GameTestHelper helper, int x0, int z0, int x1, int z1, int depth) {
+    static Runnable water(GameTestHelper helper, int x0, int z0, int x1, int z1, int depth) {
         ServerLevel level = helper.getLevel();
         BlockPos base = base(helper);
         List<long[]> chunks = new ArrayList<>();
@@ -87,7 +87,7 @@ public class ShinseiMaruGameTests {
     }
 
     /** The height of the surface of water {@code depth} deep laid by {@link #water}. */
-    private static double surface(GameTestHelper helper, int depth) {
+    static double surface(GameTestHelper helper, int depth) {
         return base(helper).getY() + depth + 8.0 / 9.0;
     }
 
@@ -101,7 +101,7 @@ public class ShinseiMaruGameTests {
     }
 
     /** Keeps the chunks round {@link #base} ({@code r} out) loaded and ticking; returns what lets them go. */
-    private static Runnable keep(GameTestHelper helper, int r) {
+    static Runnable keep(GameTestHelper helper, int r) {
         ServerLevel level = helper.getLevel();
         BlockPos base = base(helper);
         List<long[]> chunks = new ArrayList<>();

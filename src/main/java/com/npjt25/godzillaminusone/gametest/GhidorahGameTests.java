@@ -426,19 +426,27 @@ public class GhidorahGameTests {
     @GameTest(template = FLOOR, batch = "gmo_wyvern_meteor", timeoutTicks = 400)
     public static void ghidorahsMeteorComesOnceAWorld(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        // (no other Ghidorah about to claim the world's meteor first: any left over from another test goes)
+        for (GhidorahEntity leftover : level.getEntities(ModEntities.GHIDORAH.get(), e -> true)) {
+            leftover.discard();
+        }
         GhidorahEncounter encounter = GhidorahEncounter.get(level.getServer());
         encounter.reset();
         BlockPos spot = helper.absolutePos(new BlockPos(4, floorY(helper) + 1, 4));
         force(helper, Vec3.atCenterOf(spot), 2, true);
         GhidorahEntity first = ModEntities.GHIDORAH.get().spawn(level, spot, MobSpawnType.SPAWN_EGG);
-        GhidorahEntity second = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);
+        GhidorahEntity[] second = {null};
         Vec3[] at = {first.position()};
         helper.runAfterDelay(3, () -> {
             at[0] = first.position();       // (where it struck: held there from its first tick)
             helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase());
-            helper.assertTrue(second.phase() != GhidorahEntity.Phase.ENTRANCE, "a second shouldn't");
             helper.assertTrue(first.getUUID().equals(encounter.meteorBoss()), "the world should remember whose meteor it was");
-            second.discard();
+            // (a second, once the first has had its meteor: whichever of two spawned together ticks first would have it)
+            second[0] = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);
+        });
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(second[0].phase() != GhidorahEntity.Phase.ENTRANCE, "a second shouldn't come in a meteor");
+            second[0].discard();
             float health = first.getHealth();
             helper.assertTrue(!first.hurt(level.damageSources().generic(), 100.0F) && first.getHealth() == health,
                     "it can't be hurt in its meteor");

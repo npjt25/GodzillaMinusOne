@@ -46,6 +46,11 @@ public final class Blasts {
      * Shinsei Maru's crew only get scratched, and Godzilla loses a slice of his health and is stunned.
      */
     public static void navalMine(ServerLevel level, Vec3 pos, @Nullable Entity mine, @Nullable Entity attacker) {
+        navalMine(level, pos, mine, attacker, null);
+    }
+
+    /** The same, sparing {@code spared} (the Godzilla it went off in the mouth of: GodzillaEntity#mouthMineBlast is his). */
+    public static void navalMine(ServerLevel level, Vec3 pos, @Nullable Entity mine, @Nullable Entity attacker, @Nullable LivingEntity spared) {
         double radius = Config.MINE_BLAST_RADIUS.get();
 
         ModNetwork.sendNear(level, pos, 512.0, new FxPacket(FxPacket.Type.MINE_BLAST, pos));
@@ -55,6 +60,9 @@ public final class Blasts {
 
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, mine, attacker);
         for (LivingEntity target : livingNear(level, pos, radius, mine)) {
+            if (target == spared) {
+                continue;
+            }
             if (target instanceof GodzillaEntity godzilla) {
                 godzilla.hitByNavalMine(source);
             } else if (target instanceof KingGhidorahEntity ghidorah) {

@@ -459,10 +459,22 @@ public final class PlayerGodzilla {
         }
     }
 
+    /**
+     * Playing as Godzilla (or King Ghidorah: PlayerGhidorah), a roar shatters the glass round you, as the mob's does
+     * (roarShattersGlassRadius), where you may break blocks ({@link #mayDestroy}).
+     */
+    static void roarShatters(ServerPlayer player, double scale) {
+        if (mayDestroy(player)) {
+            Destruction.shatterGlass(player.serverLevel(), player.position(), GodzillaEntity.REAL_HEIGHT * scale,
+                    Config.ROAR_SHATTERS_GLASS_RADIUS.get(), player);
+        }
+    }
+
     private static void roar(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         GodzillaEntity.broadcastRoar(level, player.getX(), player.getY() + 30.0 * scale(player), player.getZ(), ModSounds.GODZILLA_ROAR.get(),
                 player.getRandom().nextLong(), GodzillaEntity.roarVolume(scale(player)));
+        roarShatters(player, scale(player));
         for (LivingEntity entity : Blasts.livingNear(level, player.position(), 48.0 * scale(player), player)) {
             if (!(entity instanceof GodzillaEntity)) {
                 entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1), player);
@@ -519,6 +531,7 @@ public final class PlayerGodzilla {
             // the roar as the beam dies out, as the mob's: he stays rooted until it's over (CHARGE_LENGTH)
             GodzillaEntity.broadcastRoar(level, player.getX(), player.getY() + 30.0 * shape.bodyScale(), player.getZ(),
                     ModSounds.GODZILLA_ROAR.get(), player.getRandom().nextLong(), GodzillaEntity.roarVolume(shape.bodyScale()));
+            roarShatters(player, shape.bodyScale());
             ModNetwork.sendNear(level, player.position(), 512.0,
                     new GodzillaMovePacket(player.getId(), Move.ROAR.ordinal(), breathCooldown(player), "roar"));
         }

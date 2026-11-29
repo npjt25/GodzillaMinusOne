@@ -162,6 +162,20 @@ the blue one a player.*
   going off on him as he swims makes him rear up out of the water**: he stands upright, his knees clear of the
   surface (feet 7.5 blocks under it, knees about 4.5 blocks above it), roars, and when his roar is over (about 6 seconds in all) goes back to
   swimming.
+- **A naval mine in his mouth** (Godzilla Minus One only): while his **head is up out of the water** as he swims
+  (the 4 seconds of his glare every 10 seconds), a naval mine that **touches his mouth is caught in his jaws**. He
+  keeps his head up, his jaw open round it, and swims on with it, biting nothing; his own radiation, heat and blows
+  don't set it off. **Shoot it there** (a round from the Shinsei Maru's gun, an arrow, a Remote Detonator: anything
+  but him) and it goes off in his mouth: it takes **three quarters of his health**, **blows the top of his jaw off**
+  (his snout and upper teeth gone, the wound raw, smoking and dripping) and **stuns him for 8 seconds**. In the last
+  second and a half his jaw grows back, and then he **roars** (rearing up out of the water to do it). Brought that
+  low, it's his last stand (below): the roar, then his breath. Nobody shoots it, and after 10 seconds he spits it
+  out, still live. With his head down in the water he doesn't catch mines (his radiation sets them off as before).
+- **His roar shatters glass**: every block and pane of glass (clear, stained, tinted, any mod's) within **70 blocks**
+  of him, from his feet to his head, the nearest first as the roar runs out from him. So does **King Ghidorah's**, and
+  yours playing as either. Set the distance with `roarShattersGlassRadius` (0 to 256, default 70; 0 = never) in the
+  `godzilla` section of `config/godzillaminusone-common.toml`; it also needs `breaksBlocks` and the `mobGriefing`
+  gamerule, like everything else he breaks.
 - **His last stand**: when naval mines bring him down to **a quarter of his health or less**, he shakes off the
   stun and **roars**, then **charges his atomic breath and fires**, whatever the distance and however long it has
   left to recharge: at his target, or with none (an empty Shinsei Maru) at the boat, or where the mine went off. **In

@@ -932,6 +932,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (reached(250)) {
             level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(),
                     SoundSource.HOSTILE, 25.0F, 1.0F);
+            roarShatters(level);
         }
         if (t >= ENTRANCE_TICKS) {
             endAction();
@@ -984,6 +985,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         // (his wings spread wide as he roars; loud enough to carry 400 blocks, from up where his heads are)
         level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(),
                 SoundSource.HOSTILE, 25.0F, 1.0F);
+        roarShatters(level);
+    }
+
+    /**
+     * His roar shatters every block and pane of glass within roarShattersGlassRadius (70) blocks of him, from his feet
+     * to the tops of his heads (with breaksBlocks and mobGriefing, as the rest of what he breaks).
+     */
+    private void roarShatters(ServerLevel level) {
+        if (breaksBlocks(level)) {
+            Destruction.shatterGlass(level, position(), REAL_HEIGHT, Config.ROAR_SHATTERS_GLASS_RADIUS.get(), this);
+        }
     }
 
     /** Roar now (a game test, or the harness). */

@@ -230,6 +230,26 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** While he swims, his head comes up out of the water every 10 seconds to glare around (for 4 of them). */
     public static final int SWIM_PEEK_INTERVAL = 10 * 20;
     private static final RawAnimation SWIM_BITE_ANIM = RawAnimation.begin().thenPlay("animation.gojira.swim_bite");
+    /** A naval mine caught in his jaws as he swims, his head held up out of the water (tools/edit_animations.py). */
+    private static final RawAnimation SWIM_MINE_HOLD = RawAnimation.begin().thenLoop("animation.gojira.swim_mine_hold");
+    /**
+     * His mouth with his head up out of the water as he peeks (the head's "Y" locator in animation.gojira.swim_peek:
+     * blocks right, up, forward of his feet), and how near it a naval mine has to be to be caught there.
+     */
+    public static final Vec3 PEEK_MOUTH = new Vec3(0.0, 4.35, 26.85);
+    public static final double MOUTH_CATCH_REACH = 2.5;
+    /** Ticks into a peek that his head is up out of the water (animation.gojira.swim_peek: up by 0.7 s, under from 4.7 s). */
+    public static final int PEEK_HEAD_UP_FROM = 12;
+    public static final int PEEK_HEAD_UP_TO = 94;
+    /** A mine he's caught, held between his jaws (its middle: animation.gojira.swim_mine_hold), right, up, forward. */
+    public static final Vec3 MOUTH_MINE = new Vec3(0.0, 3.95, 26.6);
+    /** How long he holds a mine he's caught before he spits it out (still live), if nobody sets it off first. */
+    public static final int MINE_HOLD_TICKS = 10 * 20;
+    /** A mine set off in his jaws: this share of his max health, his upper jaw blown off, and stunned this long... */
+    public static final float MOUTH_MINE_DAMAGE = 0.75F;
+    public static final int JAW_TICKS = 8 * 20;
+    /** ...the last of which his jaw takes to grow back, before he roars. */
+    public static final int JAW_REGROW_TICKS = 30;
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.gojira.roar");
 
     private static final EntityDataAccessor<Integer> DATA_PHASE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
@@ -245,6 +265,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_TAIL_GLOW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** Held up off the ground by King Ghidorah: seized in his talons, or hauled up by his lift's beams (heldAnimation). */
     private static final EntityDataAccessor<Boolean> DATA_HELD = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The naval mine he's caught in his jaws (its entity id), or -1. */
+    private static final EntityDataAccessor<Integer> DATA_MOUTH_MINE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    /** Ticks until his upper jaw, blown off by a mine set off in his mouth, has grown back (0: whole). */
+    private static final EntityDataAccessor<Integer> DATA_JAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
 
     /** After the beam his mouth is left burnt raw: it smokes, blisters and heals over this many ticks. */
     public static final int BURN_TICKS = 40 * 20;
@@ -281,6 +305,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private Attack pendingAttack;
     private int comboStep;
     private int swimPeekTicks;
+    /** Server side: ticks since his last peek began (his head up out of the water: PEEK_HEAD_UP_FROM to _TO), or -1. */
+    private int peekAge = -1;
+    /** Server side: ticks he's held the mine in his jaws. */
+    private int mineHeldTicks;
+    /** Where the mine that blew his jaw off went off (his last stand's breath goes there, with nobody else to aim at). */
+    @Nullable
+    private Vec3 mouthBlastAt;
+    /** Client side: where his mouth was last drawn (the head's "Y" locator, client.render.GodzillaRenderer), and when. */
+    @Nullable
+    private Vec3 drawnMouth;
+    private int drawnMouthTick;
     /** Server side: ticks since he reared up out of the water to roar (-1: he hasn't). */
     private int rearTicks = -1;
     /** His last stand (mines brought him down to a quarter of his health): under way, and had this life. */
@@ -418,6 +453,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
         this.entityData.define(DATA_HELD, false);
+        this.entityData.define(DATA_MOUTH_MINE, -1);
+        this.entityData.define(DATA_JAW, 0);
     }
 
     @Override
@@ -700,6 +737,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.bossEvent.setVisible(true);
                 if (level() instanceof ServerLevel level) {
                     broadcastRoar(level, ModSounds.GODZILLA_ROAR2.get());   // (animation.gojira.roar2)
+                    roarShatters(level);
                 }
             }
             case ACTIVE -> {
@@ -738,9 +776,16 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (getBurnTicks() > 0) {
                 burnEffects();
             }
+            if (getJawTicks() > 0) {
+                jawWoundEffects();
+            }
             return;
         }
         this.phaseTicks++;
+        if (!isActive() && (holdsMine() || getJawTicks() > 0)) {
+            letGoOfMine(false);                 // (brought down: whatever he held drops, his jaw's whole again as he lies)
+            this.entityData.set(DATA_JAW, 0);
+        }
         if (getBurnTicks() > 0) {
             this.entityData.set(DATA_BURNS, getBurnTicks() - 1);
         }
@@ -866,6 +911,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     || finishingBreathAt(target);
             // (only with his feet on the ground: not carried, not hauled up or falling, so it's from his mouth, where he stands)
             if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
+                    && this.entityData.get(DATA_MOUTH_MINE) < 0
                     && !isPassenger() && onGround() && !holdsBreathAt(target)
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
@@ -877,15 +923,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.rearTicks >= 0) {
             tickRear();
         }
-        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared()) {
+        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
-                this.swimPeekTicks = 0;
-                this.swimPeeks++;
-                triggerAnim("action", "swim_peek");
+                startPeek();
+            } else if (this.peekAge >= 0) {
+                this.peekAge++;
             }
         } else {
             this.swimPeekTicks = 0;
+            this.peekAge = -1;
         }
+        tickMouthMine(level);
+        tickJaw();
 
         if (this.pendingHitTicks >= 0) {
             if (target != null) {
@@ -1683,6 +1732,189 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         roar();
     }
 
+    // ------------------------------------------------------------------ a naval mine in his mouth
+
+    /** His head comes up out of the water to glare round (animation.gojira.swim_peek). */
+    private void startPeek() {
+        this.swimPeekTicks = 0;
+        this.swimPeeks++;
+        this.peekAge = 0;
+        triggerAnim("action", "swim_peek");
+    }
+
+    /** For the game tests and the harness: his head comes up out of the water now, as it does every 10 seconds. */
+    public void peekNow() {
+        if (isSwimmingAtSurface()) {
+            startPeek();
+        }
+    }
+
+    /** For the game tests: his head up out of the water already (as if {@code ticks} into a peek). */
+    public void setPeekAge(int ticks) {
+        this.peekAge = ticks;
+    }
+
+    /**
+     * Server side: whether his head is up out of the water, his mouth at the surface (swimming, in a peek): a naval mine
+     * that touches it there is caught in his jaws. (Swimming with his head down, he's under it; standing, it's far above.)
+     */
+    public boolean headUpAtTheSurface() {
+        return isSwimmingAtSurface() && !isReared() && this.peekAge >= PEEK_HEAD_UP_FROM && this.peekAge <= PEEK_HEAD_UP_TO;
+    }
+
+    /** Only Godzilla Minus One catches mines in his mouth (Minus Zero, twice his size, would make nothing of one). */
+    protected boolean catchesMines() {
+        return true;
+    }
+
+    /** Whether he has a naval mine in his mouth (his head held up, his jaw open round it: animation.gojira.swim_mine_hold). */
+    public boolean holdsMine() {
+        return this.entityData.get(DATA_MOUTH_MINE) >= 0;
+    }
+
+    /** The naval mine caught in his jaws, or null. */
+    @Nullable
+    public NavalMineEntity heldMine() {
+        int id = this.entityData.get(DATA_MOUTH_MINE);
+        return id >= 0 && level().getEntity(id) instanceof NavalMineEntity mine && mine.isAlive() ? mine : null;
+    }
+
+    /** Where the middle of the mine he holds is (between his jaws, his head up: {@link #MOUTH_MINE}). */
+    public Vec3 mouthMineCentre() {
+        return locator(MOUTH_MINE.x, MOUTH_MINE.y, MOUTH_MINE.z);
+    }
+
+    /**
+     * A mine in his jaws: held for {@link #MINE_HOLD_TICKS} (his radiation, his heat and his own blows don't set it off:
+     * NavalMineEntity), then spat out, still live; let go of at once if he's no longer swimming with his head up. With
+     * none, his head up at the surface: a naval mine touching his mouth is caught.
+     */
+    private void tickMouthMine(ServerLevel level) {
+        NavalMineEntity held = heldMine();
+        if (this.entityData.get(DATA_MOUTH_MINE) >= 0 && held == null) {
+            letGoOfMine(false); // (gone: set off, picked up...)
+            return;
+        }
+        if (held != null) {
+            if (!isSwimmingAtSurface() || isReared() || this.stunTicks > 0) {
+                letGoOfMine(false);
+            } else if (++this.mineHeldTicks >= MINE_HOLD_TICKS) {
+                letGoOfMine(true);
+            }
+            return;
+        }
+        if (!catchesMines() || !headUpAtTheSurface() || getJawTicks() > 0 || this.stunTicks > 0 || isCharging()
+                || this.pendingHitTicks >= 0) {
+            return;
+        }
+        Vec3 mouth = locator(PEEK_MOUTH.x, PEEK_MOUTH.y, PEEK_MOUTH.z);
+        double reach = MOUTH_CATCH_REACH * bodyScale();
+        for (NavalMineEntity mine : level.getEntitiesOfClass(NavalMineEntity.class, new AABB(mouth, mouth).inflate(reach + 2.0),
+                m -> m.isAlive() && !m.isHeld())) {
+            AABB box = mine.getBoundingBox();
+            Vec3 nearest = new Vec3(Mth.clamp(mouth.x, box.minX, box.maxX), Mth.clamp(mouth.y, box.minY, box.maxY),
+                    Mth.clamp(mouth.z, box.minZ, box.maxZ));
+            if (nearest.distanceToSqr(mouth) <= reach * reach) {
+                catchMine(mine);
+                return;
+            }
+        }
+    }
+
+    /** The mine is caught between his jaws: his head stays up, his jaw open round it ("mouth" controller: swim_mine_hold). */
+    public void catchMine(NavalMineEntity mine) {
+        mine.hold(this);
+        this.entityData.set(DATA_MOUTH_MINE, mine.getId());
+        this.mineHeldTicks = 0;
+        this.peekAge = -1;
+        Vec3 at = mouthMineCentre();
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 4.0F, 0.5F);
+        level().playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 2.0F, 1.2F);
+    }
+
+    /** He lets go of the mine: spat out ahead of him (still live), or just dropped. */
+    private void letGoOfMine(boolean spit) {
+        NavalMineEntity mine = heldMine();
+        this.entityData.set(DATA_MOUTH_MINE, -1);
+        this.mineHeldTicks = 0;
+        if (mine != null) {
+            mine.release();
+            if (spit) {
+                Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+                mine.setDeltaMovement(forward.scale(0.6).add(0.0, 0.35, 0.0));
+                mine.hurtMarked = true;
+            }
+        }
+    }
+
+    /**
+     * The mine in his jaws set off (shot, or by any means but his own): it takes {@link #MOUTH_MINE_DAMAGE} of his max
+     * health, blows his upper jaw off, and stuns him for {@link #JAW_TICKS} (8 s), all of which his jaw takes to grow
+     * back; then he roars (rearing up out of the water, swimming) or, if that's left him at a quarter of his health or
+     * less, makes his last stand: the roar, then his breath. Called by NavalMineEntity#detonate, before the blast
+     * (Blasts#navalMine), which spares him: this is all it does to him.
+     */
+    public void mouthMineBlast(NavalMineEntity mine, @Nullable Entity by) {
+        letGoOfMine(false);
+        if (!(level() instanceof ServerLevel level) || !isActive()) {
+            return;
+        }
+        this.mouthBlastAt = mine.position();
+        this.peekAge = -1;
+        this.pendingHitTicks = -1;
+        this.pendingAttack = null;
+        this.stunTicks = JAW_TICKS;
+        this.entityData.set(DATA_JAW, JAW_TICKS);
+        getNavigation().stop();
+        Vec3 at = mouthMineCentre();
+        level.playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 6.0F, 0.6F);
+        ModNetwork.shake(level, at, 64.0, 0.8F, 1.5F);
+        this.invulnerableTime = 0;
+        hurt(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, mine, by), getMaxHealth() * MOUTH_MINE_DAMAGE);
+    }
+
+    /** Ticks until his upper jaw has grown back (0: whole). */
+    public int getJawTicks() {
+        return this.entityData.get(DATA_JAW);
+    }
+
+    /** How much of his upper jaw there is to draw: none once it's blown off, growing back over the last 1.5 s. */
+    public float upperJaw(float partialTick) {
+        int ticks = getJawTicks();
+        if (ticks <= 0) {
+            return 1.0F;
+        }
+        return Mth.clamp(1.0F - (ticks - partialTick) / JAW_REGROW_TICKS, 0.0F, 1.0F);
+    }
+
+    /** His jaw grows back; when it has, he roars (or makes his last stand, brought that low). */
+    private void tickJaw() {
+        int ticks = getJawTicks();
+        if (ticks <= 0) {
+            return;
+        }
+        this.entityData.set(DATA_JAW, --ticks);
+        if (ticks == 0) {
+            if (!this.lastStandUsed && !isCharging() && getHealth() <= getMaxHealth() * LAST_STAND_HEALTH) {
+                lastStand(this.mouthBlastAt != null ? this.mouthBlastAt : position());
+            } else {
+                rearUp();
+            }
+        }
+    }
+
+    /** Client side: where his mouth was drawn (GodzillaRenderer, as it draws him). */
+    public void setDrawnMouth(Vec3 mouth) {
+        this.drawnMouth = mouth;
+        this.drawnMouthTick = this.tickCount;
+    }
+
+    /** Client side: where his mouth was drawn a moment ago, or null if he hasn't been lately. */
+    @Nullable
+    public Vec3 drawnMouth() {
+        return this.drawnMouth != null && this.tickCount - this.drawnMouthTick <= 2 ? this.drawnMouth : null;
+    }
+
     /** For the game tests: whether he's in the middle of a roar he let out on his own. */
     public boolean isRoaring() {
         return this.roaringTicks > 0;
@@ -1697,6 +1929,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         triggerAnim("action", "roar");
         if (level() instanceof ServerLevel level) {
             broadcastRoar(level, ModSounds.GODZILLA_ROAR.get());
+            roarShatters(level);
+        }
+    }
+
+    /**
+     * His roar shatters every block and pane of glass within roarShattersGlassRadius (70) blocks of him, from his feet
+     * to the top of his head (with breaksBlocks and mobGriefing, as the rest of what he breaks).
+     */
+    private void roarShatters(ServerLevel level) {
+        if (Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this)) {
+            Destruction.shatterGlass(level, position(), REAL_HEIGHT * bodyScale(), Config.ROAR_SHATTERS_GLASS_RADIUS.get(), this);
         }
     }
 
@@ -1786,6 +2029,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_BURNS, ticks);
     }
 
+    /** Client side: where his upper jaw was blown off, it smokes and steams, and shreds of it drip, until it's grown back. */
+    private void jawWoundEffects() {
+        Vec3 mouth = drawnMouth() != null ? drawnMouth() : mouthMineCentre();
+        Level level = level();
+        boolean regrowing = getJawTicks() <= JAW_REGROW_TICKS;
+        for (int i = 0; i < (regrowing ? 1 : 3); i++) {
+            level.addParticle(i == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, mouth.x + this.random.nextGaussian() * 0.8,
+                    mouth.y + this.random.nextGaussian() * 0.5, mouth.z + this.random.nextGaussian() * 0.8, 0.0, 0.06, 0.0);
+        }
+        if (!regrowing && this.random.nextInt(3) == 0) {
+            level.addParticle(ParticleTypes.DAMAGE_INDICATOR, mouth.x + this.random.nextGaussian() * 0.6, mouth.y,
+                    mouth.z + this.random.nextGaussian() * 0.6, 0.0, -0.05, 0.0);
+        }
+        if (regrowing && this.random.nextInt(2) == 0) {
+            level.addParticle(ParticleTypes.CRIMSON_SPORE, mouth.x + this.random.nextGaussian() * 0.7, mouth.y + this.random.nextGaussian() * 0.4,
+                    mouth.z + this.random.nextGaussian() * 0.7, 0.0, 0.0, 0.0);
+        }
+    }
+
     /** Client side: his burnt mouth smokes, spits embers while still hot, and blisters pop as it heals. */
     private void burnEffects() {
         float burns = getBurns(0.0F);
@@ -1843,6 +2105,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final Attack[] COMBO = {Attack.SWIPE_RIGHT, Attack.SWIPE_LEFT, Attack.SPIN};
 
     private void startAttack(@Nullable LivingEntity target) {
+        if (this.entityData.get(DATA_MOUTH_MINE) >= 0) {
+            return; // (his mouth full of naval mine: no biting until he's let go of it)
+        }
         Attack attack;
         if (isSwimmingAtSurface()) {
             attack = Attack.SWIM_BITE;
@@ -2170,7 +2435,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             hurt(source, amount);
         }
         if (isActive() && !this.lastStandUsed && !isCharging() && getHealth() <= getMaxHealth() * LAST_STAND_HEALTH) {
-            lastStand(source);
+            lastStand(source.getSourcePosition());
         } else if (isActive() && isSwimmingAtSurface()) {
             rearUp();
         } else if (isActive() && !isCharging()) {
@@ -2184,13 +2449,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * atomic breath and fires: at his target, or with none (the Shinsei Maru empty) at the boat, or where the mine went
      * off. In the water he stays standing up through it all, and swims again when it's over.
      */
-    private void lastStand(DamageSource source) {
+    private void lastStand(@Nullable Vec3 from) {
         this.lastStandUsed = true;
         this.lastStand = true;
         this.stunTicks = 0;
         if (getTarget() == null) {
             ShinseiMaruEntity boat = getHuntedBoat();
-            Vec3 from = source.getSourcePosition();
             this.breathAt = boat != null ? boat.position().add(0.0, 2.0, 0.0) : from;
         }
         if (this.rearTicks >= 0) {
@@ -2990,6 +3254,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("roar", ROAR)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
+        // (last: over the others' neck, head and jaw while he has a mine in his mouth)
+        controllers.add(new AnimationController<>(this, "mouth", 3,
+                state -> holdsMine() ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
     }
 
     private PlayState mainAnimation(AnimationState<GodzillaEntity> state) {

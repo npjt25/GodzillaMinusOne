@@ -13,6 +13,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
+import software.bernie.geckolib.cache.object.GeoQuad;
+import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
@@ -31,6 +34,9 @@ import java.util.Set;
  *       moment the charge animation punches each of them up,</li>
  *   <li>the atomic breath: bone "B", which the charge animation stretches into the beam, drawn as glowing energy.</li>
  * </ol>
+ * His upper jaw (the head's snout and upper teeth) is left out while it's blown off (a naval mine set off in his
+ * mouth: GodzillaEntity#mouthMineBlast), the wound raw (the burns pass), and grows back from where it broke. Where his
+ * mouth is drawn (the head's "Y" locator) is handed to him, for the mine held in it (NavalMineRenderer).
  * The add-on draws him at 6.1x (about 35 blocks tall); here he is scaled up evenly, 7.83x, to stand 10 blocks
  * taller: about 45 blocks tall, 22 wide and 76 long, tail and dorsal plates included.
  */
@@ -60,6 +66,15 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             {1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F}, {1.0F, 1.0F, 1.0F, 0.8F, 0.95F, 1.0F},
             {2.6F, 1.18F, 1.18F, 0.45F, 0.8F, 1.0F}, {4.5F, 1.4F, 1.4F, 0.3F, 0.6F, 1.0F}, {7.0F, 1.7F, 1.7F, 0.15F, 0.35F, 0.9F}};
     private static final Set<String> BURN_BONES = Set.of("Head", "Jew", "neck2");
+    /** The bone his upper jaw is part of, and the locator at his mouth (between his jaws). */
+    private static final String HEAD_BONE = "Head";
+    private static final String MOUTH_BONE = "Y";
+    /**
+     * His upper jaw: the head's cubes this far forward (model pixels, z; his face is towards -z), before they're turned:
+     * the snout and upper teeth, forward of his eyes. It grows back from the point {@link #JAW_ROOT} (pixels).
+     */
+    private static final float UPPER_JAW_Z = -30.0F;
+    private static final float[] JAW_ROOT = {0.0F, 73.5F, -30.0F};
     /** Seconds the burnt flesh keeps glowing hot. */
     private static final float BURN_HEAT_SECONDS = 8.0F;
 
@@ -78,6 +93,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     }
 
     private Pass pass = Pass.MODEL;
+    /** How much of his upper jaw is drawn this frame (1: whole; GodzillaEntity#upperJaw). */
+    private float upperJaw = 1.0F;
+    private final Map<GeoCube, Boolean> upperJawCubes = new java.util.IdentityHashMap<>();
     /** The TAIL_TIP pass's size (across, up, along his tail), as many times the plate's own. */
     private float[] tipHalo = {1.0F, 1.0F, 1.0F};
     private float chargeSeconds;
@@ -97,18 +115,74 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     }
 
     @Override
+    public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
+                       int packedLight) {
+        this.upperJaw = entity.upperJaw(partialTick);
+        java.util.Optional<GeoBone> mouth = getGeoModel().getBone(MOUTH_BONE);
+        mouth.ifPresent(bone -> bone.setTrackingMatrices(true));
+        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        this.upperJaw = 1.0F;
+        // where his mouth was just drawn (relative to where he's drawn, as GeckoLib tracks it), for a mine held in it
+        mouth.ifPresent(bone -> {
+            org.joml.Vector3d local = bone.getLocalPosition();
+            entity.setDrawnMouth(new net.minecraft.world.phys.Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()) + local.x,
+                    Mth.lerp(partialTick, entity.yo, entity.getY()) + local.y, Mth.lerp(partialTick, entity.zo, entity.getZ()) + local.z));
+        });
+    }
+
+    /** A bone's cubes; the head's without its upper jaw while that's blown off (or growing back from where it broke). */
+    private void renderCubes(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
+                             float red, float green, float blue, float alpha) {
+        if (this.upperJaw >= 1.0F || !HEAD_BONE.equals(bone.getName()) || bone.isHidden()) {
+            super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+            return;
+        }
+        for (GeoCube cube : bone.getCubes()) {
+            boolean jaw = this.upperJawCubes.computeIfAbsent(cube, GodzillaRenderer::isUpperJaw);
+            if (jaw && this.upperJaw <= 0.0F) {
+                continue;
+            }
+            poseStack.pushPose();
+            if (jaw) {
+                float x = JAW_ROOT[0] / 16.0F, y = JAW_ROOT[1] / 16.0F, z = JAW_ROOT[2] / 16.0F;
+                poseStack.translate(x, y, z);
+                poseStack.scale(this.upperJaw, this.upperJaw, this.upperJaw);
+                poseStack.translate(-x, -y, -z);
+            }
+            renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+            poseStack.popPose();
+        }
+    }
+
+    /** Whether a cube of his head is part of his upper jaw: forward of {@link #UPPER_JAW_Z} (its middle, before it's turned). */
+    private static boolean isUpperJaw(GeoCube cube) {
+        double z = 0.0;
+        int n = 0;
+        for (GeoQuad quad : cube.quads()) {
+            if (quad == null) {
+                continue;
+            }
+            for (GeoVertex vertex : quad.vertices()) {
+                z += vertex.position().z();
+                n++;
+            }
+        }
+        return n > 0 && z / n * 16.0 < UPPER_JAW_Z;
+    }
+
+    @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
                                   float red, float green, float blue, float alpha) {
         String name = bone.getName();
         switch (this.pass) {
             case MODEL, EYES -> {
                 if (!BEAM_BONE.equals(name)) {
-                    super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                    renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
                 }
             }
             case BURNS -> {
                 if (burnBones().contains(name)) {
-                    super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                    renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
                 }
             }
             case PLATES -> {
@@ -131,7 +205,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             case MOUTH -> {
                 if (MOUTH_BONES.contains(name)) {
-                    super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                    renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
                 }
             }
             case BEAM -> {
@@ -276,6 +350,17 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             this.godzilla.renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F, 1.0F, 1.0F);
             float burns = entity.getBurns(partialTick);
+            if (entity.getJawTicks() > 0) {
+                // his upper jaw blown off: the wound raw and hot, closing up as the jaw grows back
+                float raw = Mth.clamp((entity.getJawTicks() - partialTick) / GodzillaEntity.JAW_REGROW_TICKS, 0.0F, 1.0F);
+                this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.entityTranslucent(this.godzilla.burns()), partialTick,
+                        packedLight, 1.0F, 1.0F, 1.0F, Math.max(raw, 0.35F));
+                float glow = 0.6F * raw * (0.85F + 0.15F * Mth.sin((entity.tickCount + partialTick) * 1.7F));
+                if (glow > 0.01F) {
+                    this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.burnsGlow()), partialTick,
+                            glow, glow, glow);
+                }
+            }
             if (burns > 0.0F) {
                 // the wounds close up from their edges; the flesh still writhes as it knits
                 float time = entity.tickCount + partialTick;

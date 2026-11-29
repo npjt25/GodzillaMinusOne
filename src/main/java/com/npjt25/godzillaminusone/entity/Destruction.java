@@ -341,6 +341,9 @@ public final class Destruction {
         if (!DITCHES.isEmpty()) {
             DITCHES.removeIf(ditch -> ditch.level == level && ditch.run(Ditch.BUDGET));
         }
+        if (!SHATTERS.isEmpty()) {
+            SHATTERS.removeIf(shatter -> shatter.level == level && shatter.tick());
+        }
     }
 
     @SubscribeEvent
@@ -348,6 +351,7 @@ public final class Destruction {
         WAVES.clear();
         SWEEPS.clear();
         DITCHES.clear();
+        SHATTERS.clear();
     }
 
     /**
@@ -358,6 +362,115 @@ public final class Destruction {
         WAVES.removeIf(wave -> wave.level == level);
         SWEEPS.removeIf(sweep -> sweep.level == level);
         DITCHES.removeIf(ditch -> ditch.level == level);
+        SHATTERS.removeIf(shatter -> shatter.level == level);
+    }
+
+    // ------------------------------------------------------------------ a roar shatters glass
+
+    private static final List<Shatter> SHATTERS = new ArrayList<>();
+
+    /** Glass (forge:glass: clear, stained, tinted) and glass panes (forge:glass_panes), any mod's. */
+    public static boolean isGlass(BlockState state) {
+        return state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES);
+    }
+
+    /**
+     * A roar (Godzilla's, King Ghidorah's, a player's playing as either): every block of glass and pane of glass within
+     * {@code radius} blocks of the one roaring shatters, the nearest first, the shock running out from him at
+     * {@link Shatter#SPEED} blocks a tick. Measured from the nearest point of a line {@code height} blocks up from
+     * {@code feet} (his whole height: windows up at his head as well as down at his feet). Only loaded chunks are
+     * looked at, and a chunk section without glass in it isn't read at all. {@code breaker} is whoever roared (block
+     * protection asks about them); returns how many will shatter.
+     */
+    public static int shatterGlass(ServerLevel level, Vec3 feet, double height, double radius, @Nullable LivingEntity breaker) {
+        if (radius <= 0.0) {
+            return 0;
+        }
+        List<long[]> found = new ArrayList<>();      // (position, squared distance)
+        double r2 = radius * radius;
+        int x0 = Mth.floor(feet.x - radius) >> 4;
+        int x1 = Mth.floor(feet.x + radius) >> 4;
+        int z0 = Mth.floor(feet.z - radius) >> 4;
+        int z1 = Mth.floor(feet.z + radius) >> 4;
+        double bottom = feet.y;
+        double top = feet.y + height;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) {
+                    continue;
+                }
+                net.minecraft.world.level.chunk.LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    net.minecraft.world.level.chunk.LevelChunkSection section = sections[i];
+                    int baseY = chunk.getSectionYFromSectionIndex(i) << 4;
+                    if (section.hasOnlyAir() || baseY + 16 < bottom - radius || baseY > top + radius
+                            || !section.maybeHas(Destruction::isGlass)) {
+                        continue;
+                    }
+                    for (int y = 0; y < 16; y++) {
+                        double wy = baseY + y + 0.5;
+                        double dy = wy < bottom ? bottom - wy : wy > top ? wy - top : 0.0;
+                        for (int z = 0; z < 16; z++) {
+                            for (int x = 0; x < 16; x++) {
+                                if (!isGlass(section.getBlockState(x, y, z))) {
+                                    continue;
+                                }
+                                double dx = (cx << 4) + x + 0.5 - feet.x;
+                                double dz = (cz << 4) + z + 0.5 - feet.z;
+                                double d2 = dx * dx + dz * dz + dy * dy;
+                                if (d2 <= r2) {
+                                    found.add(new long[]{pos.set((cx << 4) + x, baseY + y, (cz << 4) + z).asLong(), (long) d2});
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!found.isEmpty()) {
+            found.sort((a, b) -> Long.compare(a[1], b[1]));
+            SHATTERS.add(new Shatter(level, breaker, found));
+        }
+        return found.size();
+    }
+
+    /** A roar's shock, running out through the glass it found: nearest first, as far each tick as the shock has gone. */
+    private static final class Shatter {
+        /** Blocks the shock runs out per tick (sound: 17 a tick; a little slower, so it's seen to spread). */
+        static final double SPEED = 10.0;
+        /** At most this many panes a tick (a glass tower then takes a few ticks more). */
+        static final int BUDGET = 400;
+
+        final ServerLevel level;
+        @Nullable
+        final LivingEntity breaker;
+        final List<long[]> glass;
+        int next;
+        int age;
+
+        Shatter(ServerLevel level, @Nullable LivingEntity breaker, List<long[]> glass) {
+            this.level = level;
+            this.breaker = breaker;
+            this.glass = glass;
+        }
+
+        /** Shatters what the shock has reached this tick; whether it's all gone. */
+        boolean tick() {
+            double reach = ++this.age * SPEED;
+            double reach2 = reach * reach;
+            int done = 0;
+            while (this.next < this.glass.size() && done < BUDGET && this.glass.get(this.next)[1] <= reach2) {
+                BlockPos pos = BlockPos.of(this.glass.get(this.next++)[0]);
+                BlockState state = this.level.getBlockState(pos);
+                if (isGlass(state) && canBreak(this.level, pos, state, this.breaker)) {
+                    this.level.destroyBlock(pos, false, this.breaker);   // (the glass-breaking sound and shards)
+                    done++;
+                }
+            }
+            return this.next >= this.glass.size();
+        }
     }
 
     private static final class BlastWave {

@@ -23,6 +23,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         bossBarName(Component.translatable("boss." + GodzillaMinusOne.MODID + ".godzilla_minus_zero"));
     }
 
+    /** A naval mine is nothing in his mouth: he doesn't catch them (Minus One does). */
+    @Override
+    protected boolean catchesMines() {
+        return false;
+    }
+
     @Override
     public double bodyScale() {
         return SCALE;

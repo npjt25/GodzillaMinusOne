@@ -31,6 +31,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue KNOCK_DOWN_TO_HEIGHT;
     public static final ForgeConfigSpec.IntValue DEMOLITION_INTERVAL;
     public static final ForgeConfigSpec.IntValue ROAR_INTERVAL;
+    public static final ForgeConfigSpec.IntValue ROAR_SHATTERS_GLASS_RADIUS;
     public static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
 
     // ---- Atomic breath
@@ -156,6 +157,10 @@ public final class Config {
                 .comment("Seconds between the roars he lets out on his own (0 = only when he fires or is hit). Also in the",
                         "config menu: Mods, Godzilla Minus One, Config.")
                 .defineInRange("roarIntervalSeconds", 120, 0, 3600);
+        ROAR_SHATTERS_GLASS_RADIUS = BUILDER
+                .comment("Blocks round Godzilla (Minus One, Minus Zero) and King Ghidorah, played or not, in which their roar",
+                        "shatters every block and pane of glass (also needs breaksBlocks and the mobGriefing gamerule; 0 = never).")
+                .defineInRange("roarShattersGlassRadius", 70, 0, 256);
         DOWNED_SECONDS = BUILDER
                 .comment("Resting time, in seconds: when his health reaches zero he plays his collapse (5 s), then lies defeated",
                         "for this many seconds before he regenerates and gets back up (the timer starts once the collapse is over",
