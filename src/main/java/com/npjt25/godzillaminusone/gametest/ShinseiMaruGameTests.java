@@ -135,7 +135,7 @@ public class ShinseiMaruGameTests {
     @GameTest(template = FLOOR, batch = "gmo_boat_chase", timeoutTicks = 900)
     public static void flatOutTheGapToGodzillaHoldsForTwentySeconds(GameTestHelper helper) {
         int depth = 20;
-        Runnable undo = water(helper, -6, -8, 6, 262, depth);
+        Runnable undo = water(helper, -6, -8, 6, 310, depth);
         double surface = surface(helper, depth);
         // (anything another test left that he'd go for first, or instead: Godzillas, King Ghidorah, boats, mines)
         for (GodzillaEntity leftover : helper.getLevel().getEntities(ModEntities.GODZILLA.get(), e -> true)) {
@@ -151,7 +151,9 @@ public class ShinseiMaruGameTests {
         godzilla.setYHeadRot(0.0F);
         helper.getLevel().addFreshEntity(godzilla);
         godzilla.skipIntro();
-        ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 42.0, 0.0F);
+        // 48 blocks ahead of him: well clear of his bite (swimming, it reaches some 33 blocks), which he'd otherwise get
+        // her in as he picks up speed faster than she does
+        ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 52.0, 0.0F);
         boat.autopilot(1.0F, 0.0F);
         long[] swimming = {-1L};
         long[] from = {-1L};
@@ -171,7 +173,14 @@ public class ShinseiMaruGameTests {
                 gap[0] = boat.getZ() - godzilla.getZ();
                 start[0] = boat.position();
             }
-            if (now % 100 == 0) {
+            if (boat.isRemoved() && gap[0] >= 0.0 && !Double.isNaN(gap[0])) {
+                gap[0] = Double.NaN;    // (logged once)
+                GodzillaMinusOne.LOGGER.info("the chase, tick {}: she's gone ({}), at z {}; him at z {}; round her: {}", now,
+                        boat.getRemovalReason(), String.format("%.1f", boat.getZ() - base.getZ()),
+                        String.format("%.1f", godzilla.getZ() - base.getZ()),
+                        helper.getLevel().getEntities(boat, boat.getBoundingBox().inflate(24.0), e -> !(e instanceof ShinseiMaruPart)));
+            }
+            if (now % 100 == 0 || now < 200 && now % 20 == 0) {
                 GodzillaMinusOne.LOGGER.info("the chase, tick {}: him at z {} swimming {} hunting her {} target {}; her at z {} afloat {}",
                         now, String.format("%.1f", godzilla.getZ() - base.getZ()), godzilla.isSwimmingAtSurface(),
                         godzilla.getHuntedBoat() == boat, godzilla.getTarget(), String.format("%.1f", boat.getZ() - base.getZ()), boat.isAfloat());

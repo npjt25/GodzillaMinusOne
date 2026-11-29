@@ -1067,6 +1067,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             return false; // her own crew
         }
         if (source.is(DamageTypeTags.IS_EXPLOSION) || source.getEntity() instanceof GodzillaEntity) {
+            com.npjt25.godzillaminusone.GodzillaMinusOne.LOGGER.debug("Shinsei Maru {} wrecked by {} ({})", getId(), source.getMsgId(), source.getEntity());
             wreck();
             return true;
         }
