@@ -168,8 +168,8 @@ public class RoarAndMouthMineGameTests {
      * Swimming with his head down, a mine at his mouth isn't caught; his head up out of the water (a peek), it is: held
      * in his jaws, it goes where his mouth goes, and neither his radiation nor his own blows set it off. Shot there, it
      * takes three quarters of his health (the blast spares him otherwise: no rearing up), blows his upper jaw off and
-     * stuns him for 8 seconds; then his jaw has grown back and he roars (here, brought down to a quarter of his
-     * health, his last stand: reared up out of the water).
+     * stuns him for 8 seconds; then his jaw has grown back and he roars, reared up out of the water (his last stand,
+     * if that's left him at a quarter of his health or less).
      */
     @GameTest(template = FLOOR, batch = "gmo_mouth_mine", timeoutTicks = 400)
     public static void aMineShotInHisMouthBlowsHisJawOff(GameTestHelper helper) {
@@ -223,7 +223,9 @@ public class RoarAndMouthMineGameTests {
             helper.assertTrue(!godzilla.isStunned(), "and he's no longer stunned");
             helper.assertTrue(godzilla.getRearTicks() >= 0 && godzilla.isRoaring(),
                     "his jaw grown back, he should rear up and roar, rear ticks " + godzilla.getRearTicks() + ", roaring " + godzilla.isRoaring());
-            helper.assertTrue(godzilla.inLastStand(), "brought down to a quarter of his health, it's his last stand");
+            // (his last stand too, if he's still at a quarter of his health or less: calm, he heals a little meanwhile)
+            helper.assertTrue(godzilla.inLastStand() == godzilla.getHealth() <= godzilla.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH,
+                    "his last stand if, and only if, he's at a quarter of his health or less: " + godzilla.getHealth() + " of " + godzilla.getMaxHealth());
             remove(godzilla);
             undo.run();
             helper.succeed();

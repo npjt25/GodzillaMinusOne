@@ -137,9 +137,13 @@ public class ShinseiMaruGameTests {
         int depth = 20;
         Runnable undo = water(helper, -6, -8, 6, 262, depth);
         double surface = surface(helper, depth);
+        // (anything another test left that he'd go for first, or instead: Godzillas, King Ghidorah, boats, mines)
         for (GodzillaEntity leftover : helper.getLevel().getEntities(ModEntities.GODZILLA.get(), e -> true)) {
             leftover.discard();
         }
+        helper.getLevel().getEntities(ModEntities.KING_GHIDORAH.get(), e -> true).forEach(Entity::discard);
+        helper.getLevel().getEntities(ModEntities.SHINSEI_MARU.get(), e -> true).forEach(Entity::discard);
+        helper.getLevel().getEntities(ModEntities.NAVAL_MINE.get(), e -> true).forEach(Entity::discard);
         BlockPos base = base(helper);
         GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(helper.getLevel());
         godzilla.moveTo(base.getX() + 0.5, surface - GodzillaEntity.SWIM_SINK, base.getZ() + 4.5, 0.0F, 0.0F);
@@ -166,6 +170,11 @@ public class ShinseiMaruGameTests {
                 from[0] = now;
                 gap[0] = boat.getZ() - godzilla.getZ();
                 start[0] = boat.position();
+            }
+            if (now % 100 == 0) {
+                GodzillaMinusOne.LOGGER.info("the chase, tick {}: him at z {} swimming {} hunting her {} target {}; her at z {} afloat {}",
+                        now, String.format("%.1f", godzilla.getZ() - base.getZ()), godzilla.isSwimmingAtSurface(),
+                        godzilla.getHuntedBoat() == boat, godzilla.getTarget(), String.format("%.1f", boat.getZ() - base.getZ()), boat.isAfloat());
             }
             if (from[0] >= 0 && now <= from[0] + 400) {
                 straying[0] = Math.max(straying[0], Math.abs(godzilla.getX() - boat.getX()));
