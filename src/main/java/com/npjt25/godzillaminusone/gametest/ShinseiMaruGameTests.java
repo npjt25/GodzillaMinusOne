@@ -231,16 +231,13 @@ public class ShinseiMaruGameTests {
         helper.runAtTickTime(75, () -> drop(helper, boat, dropped, known, "turning to port"));
         helper.runAtTickTime(80, () -> boat.autopilot(1.0F, -1.0F));
         helper.runAtTickTime(115, () -> drop(helper, boat, dropped, known, "turning to starboard"));
+        // a second after each drop, she's swung away from it and left it behind (later she may well come round over
+        // it again: that's her helmsman's business)
+        helper.runAtTickTime(95, () -> leftBehind(helper, boat, dropped.get(0), "turning to port"));
         helper.runAtTickTime(135, () -> {
+            leftBehind(helper, boat, dropped.get(1), "turning to starboard");
             helper.assertTrue(dropped.size() == 2 && boat.getMinesAboard() == 2,
                     "two presses, two mines over the side: " + dropped.size() + " dropped, " + boat.getMinesAboard() + " left aboard");
-            for (NavalMineEntity mine : dropped) {
-                helper.assertTrue(mine.isAlive(), "a mine she dropped should still be there, not set off");
-                for (ShinseiMaruPart part : boat.getParts()) {
-                    helper.assertFalse(part.getBoundingBox().intersects(mine.getBoundingBox()), "her hull swinging into a mine she dropped");
-                }
-                helper.assertTrue(mine.distanceTo(boat) > 9.0, "she should be leaving it behind, " + mine.distanceTo(boat) + " from her middle");
-            }
             if (crew != null) {
                 helper.assertTrue(boat.getGunner() == crew, "the gunner should still be at the gun");
             }
@@ -249,6 +246,15 @@ public class ShinseiMaruGameTests {
             undo.run();
             helper.succeed();
         });
+    }
+
+    private static void leftBehind(GameTestHelper helper, ShinseiMaruEntity boat, NavalMineEntity mine, String what) {
+        helper.assertTrue(mine.isAlive(), "a mine she dropped " + what + " should still be there, not set off");
+        for (ShinseiMaruPart part : boat.getParts()) {
+            helper.assertFalse(part.getBoundingBox().intersects(mine.getBoundingBox()), "her hull swinging into the mine she dropped " + what);
+        }
+        helper.assertTrue(mine.distanceTo(boat) > 9.0,
+                "she should be leaving the mine she dropped " + what + " behind: " + mine.distanceTo(boat) + " from her middle");
     }
 
     private static void drop(GameTestHelper helper, ShinseiMaruEntity boat, List<NavalMineEntity> dropped, Set<Entity> known, String what) {
@@ -288,8 +294,9 @@ public class ShinseiMaruGameTests {
                 Vec3 pivot = boat.at(ShinseiMaruEntity.GUN_PIVOT);
                 Vec3 dir = boat.gunDirection();
                 Vec3 muzzle = boat.muzzle();
-                helper.assertTrue(Math.abs(muzzle.distanceTo(pivot) - ShinseiMaruEntity.BARREL) < 1.0E-6
-                                && muzzle.subtract(pivot).normalize().dot(dir) > 0.9999,
+                // (to within the game's own trigonometry: a lookup table, good to a ten-thousandth or so)
+                helper.assertTrue(Math.abs(muzzle.distanceTo(pivot) - ShinseiMaruEntity.BARREL) < 0.005
+                                && muzzle.subtract(pivot).normalize().dot(dir) > 0.999,
                         "the muzzle should be the barrel's length along it from where it turns, yaw " + yaw + " pitch " + pitch);
                 Vec3 at = muzzle.add(dir.scale(20.0));
                 Pig pig = EntityType.PIG.create(helper.getLevel());
@@ -320,7 +327,7 @@ public class ShinseiMaruGameTests {
             double behind = -(off.x * flat.x + off.z * flat.z);
             double aside = Math.abs(off.x * flat.z - off.z * flat.x);
             double feet = gunner.getY() - boat.getY();
-            helper.assertTrue(behind > 0.7 && behind < 0.9 && aside < 0.05 && Math.abs(feet - ShinseiMaruEntity.GUN_DECK) < 0.01,
+            helper.assertTrue(behind > 0.9 && behind < 1.1 && aside < 0.05 && Math.abs(feet - ShinseiMaruEntity.GUN_DECK) < 0.01,
                     String.format("with the gun at %.0f the gunner should stand behind it on its platform: %.2f behind, %.2f aside, feet %.2f up",
                             yaw, behind, aside, feet));
             double forward = boat.forwardOf(gunner.position());

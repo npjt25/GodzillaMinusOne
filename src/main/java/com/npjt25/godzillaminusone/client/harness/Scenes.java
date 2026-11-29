@@ -1874,7 +1874,7 @@ final class Scenes {
         onBoat("boat: in her starboard side passage", 1.35, ShinseiMaruEntity.DECK + 0.1, 3.3, 180.0F);
         once("boat: walk aft along it", () -> mc().options.keyUp.setDown(true));
         double[] passage = {Double.MAX_VALUE, -Double.MAX_VALUE};
-        during("boat: walking aft along her side passage, beside the cabin", 40, () -> {
+        during("boat: walking aft along her side passage, beside the cabin", 22, () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             LocalPlayer player = mc().player;
             if (boat == null || player == null) {
@@ -2059,7 +2059,7 @@ final class Scenes {
             Vec3 off = player.position().subtract(pivot);
             Vec3 dir = boat.gunDirection().multiply(1.0, 0.0, 1.0).normalize();
             double behind = -(off.x * dir.x + off.z * dir.z);
-            return behind > 0.6 && behind < 1.0 ? null : String.format("%.2f behind the gun's pivot", behind);
+            return behind > 0.8 && behind < 1.2 ? null : String.format("%.2f behind the gun's pivot", behind);
         });
         once("boat: camera back to the gunner", () -> {
             view(null, null);
@@ -2152,9 +2152,13 @@ final class Scenes {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             return boat != null && mc().player != null && boat.getGunner() == mc().player ? null : "not at the gun";
         });
+        // under way first; then he's put in the water behind her, 40 blocks back (his swimming bite reaches 33)
+        server("chase: flat out", level -> chaseBoat(level).autopilot(1.0F, 0.0F));
+        waitTicks(50);
         server("chase: Godzilla behind her", level -> {
+            ShinseiMaruEntity boat = chaseBoat(level);
             GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
-            g.moveTo(2012.5, CHASE_SURFACE - GodzillaEntity.SWIM_SINK, 6.5, 0.0F, 0.0F);
+            g.moveTo(2012.5, CHASE_SURFACE - GodzillaEntity.SWIM_SINK, boat.getZ() - 40.0, 0.0F, 0.0F);
             g.setYBodyRot(0.0F);
             g.setYHeadRot(0.0F);
             g.skipIntro();
@@ -2165,8 +2169,7 @@ final class Scenes {
             GodzillaEntity g = chaseGodzilla(level);
             return g != null && g.isSwimmingAtSurface();
         }, 200);
-        server("chase: flat out", level -> chaseBoat(level).autopilot(1.0F, 0.0F));
-        waitTicks(120);
+        waitTicks(100);
         // both up to speed: twenty seconds straight, the gap measured on the server at either end
         double[] gap = {0.0, 0.0};
         long[] t0 = {0L};

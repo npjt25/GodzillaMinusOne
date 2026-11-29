@@ -106,13 +106,13 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     /** The helmsman stands at the wheel, inside the wheelhouse, close behind its forward windows. */
     public static final Vec3 HELM = new Vec3(0.0, 1.15, 3.2);
     /** Where the gun turns and tilts (on its barrel's axis), and pivot to muzzle. */
-    public static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.85, -4.05);
+    public static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.7, -4.05);
     public static final double BARREL = 1.56;
     /**
      * Where the gunner stands with the gun pointing dead astern: on its platform, behind it, at its grips. As it turns
      * he goes round its pedestal with it, always behind it ({@link #gunnerStation}).
      */
-    public static final Vec3 GUNNER = new Vec3(0.0, 1.5, -3.25);
+    public static final Vec3 GUNNER = new Vec3(0.0, 1.5, -3.05);
     /** Where a dropped mine goes in: this far forward of her middle (astern of her transom). */
     public static final double STERN = -8.6;
     /** Half her beam where she's widest, her bow and her transom (blocks from her middle). */

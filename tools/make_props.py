@@ -522,10 +522,10 @@ CABIN_HALF = 1.125
 CABIN_TOP = 3.0                  # under the roof
 ROOF = 3.15                      # the roof's top: its observation platform
 PLATFORM = (10.4, 12.6)          # the raised gun platform, fore and aft
-GUN_D, GUN_Y = 11.75, 2.85       # where the gun turns, on its barrel's axis (ShinseiMaruEntity.GUN_PIVOT)
+GUN_D, GUN_Y = 11.75, 2.7        # where the gun turns, on its barrel's axis (ShinseiMaruEntity.GUN_PIVOT)
 BARREL = 1.56                    # pivot to muzzle
 HELM_D = 4.5                     # where the helmsman stands, close behind the forward windows (ShinseiMaruEntity.HELM)
-GUNNER_D = 10.95                 # where the gunner stands, behind the gun (ShinseiMaruEntity.GUNNER)
+GUNNER_D = 10.75                 # where the gunner stands, behind the gun (ShinseiMaruEntity.GUNNER)
 MAST_D, MAST_TOP = 8.0, 6.4
 EXHAUST = (9.15, 0.75, 4.45)     # the exhaust pipe's mouth (d, s, y): ShinseiMaruEntity.EXHAUST
 ARM_D, ARM_S = 14.65, -1.0       # the stern's lifting arm (on her port quarter)
@@ -661,6 +661,10 @@ def shinsei_maru():
         c.append(H(dmid - length / 2 - 0.02, dmid + length / 2 + 0.02, -0.08, 0.08, ymid - 0.08, ymid + 0.08, "hull",
                    rot=(-angle, 0, 0), pivot=(dmid, 0.0, ymid)))
     c.append(H(-0.02, 0.22, -0.1, 0.1, 1.94, 2.06, "rim"))
+    # the breasthook: her bow closed over between the rims, ahead of the foredeck (no planking seen from inside)
+    for d0, d1 in zip(np.arange(0.06, 0.9, 0.12), np.arange(0.18, 1.02, 0.12)):
+        dm = (d0 + d1) / 2
+        c.append(H(d0, d1 + 0.01, -(half_beam(dm) - 0.02), half_beam(dm) - 0.02, sheer(dm) - 0.07, sheer(dm) + 0.02, "deck"))
     # her transom: square across her stern, planked
     tb, tt, tw = keel(LENGTH), sheer(LENGTH), half_beam(LENGTH)
     for i in range(4):
