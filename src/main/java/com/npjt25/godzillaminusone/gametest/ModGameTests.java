@@ -2696,14 +2696,17 @@ public final class ModGameTests {
         Pig pig = cellPig(helper, 4 + 30, release);
         pig.setInvulnerable(false);
         // (the ground he flies over, up to 80 blocks on past the pig, kept ticking: carrying it up and diving he flies on
-        // ahead, and in a chunk that isn't ticking he'd hang there, mid-flight)
+        // ahead, and in a chunk that isn't ticking he'd hang there, mid-flight; so he only goes for it once they all are,
+        // a newly loaded one taking a while)
         ServerLevel level = helper.getLevel();
         BlockPos base = helper.absolutePos(new BlockPos(4, 0, 0));
+        List<ChunkPos> path = new ArrayList<>();
         for (int z = base.getZ() - 16; z <= base.getZ() + 4 + 30 + 80; z += 16) {
             int cx = base.getX() >> 4;
             int cz = z >> 4;
             level.setChunkForced(cx, cz, true);
             release.add(() -> level.setChunkForced(cx, cz, false));
+            path.add(new ChunkPos(cx, cz));
         }
         boolean[] carried = {false};
         boolean[] flew = {false};
@@ -2712,7 +2715,8 @@ public final class ModGameTests {
         boolean[] landed = {false};
         boolean[] letGo = {false};
         helper.onEachTick(() -> {
-            if (!started[0] && findable(helper, ghidorah, pig)) {
+            if (!started[0] && findable(helper, ghidorah, pig)
+                    && path.stream().allMatch(c -> level.isPositionEntityTicking(c.getMiddleBlockPosition(base.getY())))) {
                 started[0] = true;
                 ghidorah.startGrab(pig);
             }
@@ -2726,7 +2730,7 @@ public final class ModGameTests {
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(started[0], "the pig can't be found yet");
+            helper.assertTrue(started[0], "the pig can't be found yet, or the ground he'd fly over isn't all ticking yet");
             helper.assertTrue(flew[0], "he should have taken off");
             helper.assertTrue(carried[0], "he should have seized the pig in his talons");
             helper.assertTrue(slammed[0], "he should have dived and slammed it down (flying " + ghidorah.isFlying() + ", action "

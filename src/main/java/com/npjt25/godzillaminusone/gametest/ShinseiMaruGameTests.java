@@ -159,30 +159,32 @@ public class ShinseiMaruGameTests {
      * both are up to speed she runs straight for twenty seconds and the gap between them stays as it was (within a
      * block, over the 165 or so they both cover).
      */
-    @GameTest(template = FLOOR, batch = "gmo_boat_chase", timeoutTicks = 900)
+    @GameTest(template = FLOOR, batch = "gmo_boat_chase", timeoutTicks = 1100)
     public static void flatOutTheGapToGodzillaHoldsForTwentySeconds(GameTestHelper helper) {
         int depth = 20;
         Runnable undo = water(helper, -6, -8, 6, 310, depth);
         clearOver(helper, -6, -8, 6, 310, depth, 14);
         double surface = surface(helper, depth);
+        ServerLevel level = helper.getLevel();
         // (anything another test left that he'd go for first, or instead: Godzillas, King Ghidorah, boats, mines)
-        for (GodzillaEntity leftover : helper.getLevel().getEntities(ModEntities.GODZILLA.get(), e -> true)) {
+        for (GodzillaEntity leftover : level.getEntities(ModEntities.GODZILLA.get(), e -> true)) {
             leftover.discard();
         }
-        helper.getLevel().getEntities(ModEntities.KING_GHIDORAH.get(), e -> true).forEach(Entity::discard);
-        helper.getLevel().getEntities(ModEntities.SHINSEI_MARU.get(), e -> true).forEach(Entity::discard);
-        helper.getLevel().getEntities(ModEntities.NAVAL_MINE.get(), e -> true).forEach(Entity::discard);
+        level.getEntities(ModEntities.KING_GHIDORAH.get(), e -> true).forEach(Entity::discard);
+        level.getEntities(ModEntities.SHINSEI_MARU.get(), e -> true).forEach(Entity::discard);
+        level.getEntities(ModEntities.NAVAL_MINE.get(), e -> true).forEach(Entity::discard);
         BlockPos base = base(helper);
-        GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(helper.getLevel());
-        godzilla.moveTo(base.getX() + 0.5, surface - GodzillaEntity.SWIM_SINK, base.getZ() + 4.5, 0.0F, 0.0F);
-        godzilla.setYBodyRot(0.0F);
-        godzilla.setYHeadRot(0.0F);
-        helper.getLevel().addFreshEntity(godzilla);
-        godzilla.skipIntro();
-        // 48 blocks ahead of him: well clear of his bite (swimming, it reaches some 33 blocks), which he'd otherwise get
-        // her in as he picks up speed faster than she does
-        ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 52.0, 0.0F);
-        boat.autopilot(1.0F, 0.0F);
+        // Every chunk along her water has to be up and running (its entities ticking) before she sets off: one that
+        // isn't yet when she gets to it (newly loaded, a long way from anything) holds her still there until it is.
+        List<BlockPos> chunks = new ArrayList<>();
+        for (int cx = (base.getX() - 7) >> 4; cx <= (base.getX() + 7) >> 4; cx++) {
+            for (int cz = (base.getZ() - 9) >> 4; cz <= (base.getZ() + 311) >> 4; cz++) {
+                chunks.add(new BlockPos(cx * 16 + 8, base.getY() + depth, cz * 16 + 8));
+            }
+        }
+        long[] go = {-1L};
+        GodzillaEntity[] him = {null};
+        ShinseiMaruEntity[] her = {null};
         long[] swimming = {-1L};
         long[] from = {-1L};
         // the gap at the start and after twenty seconds; her speed over them; how far he strayed from right behind her
@@ -190,24 +192,50 @@ public class ShinseiMaruGameTests {
         double[] speed = {Double.NaN};
         double[] straying = {0.0};
         Vec3[] start = {null};
+        Vec3[] last = {null};
+        int[] herTicks = {0};
         boolean[] stalled = {false};
-        helper.runAtTickTime(5, () -> {
-            // (again, once what was left in chunks only just loaded has loaded too)
-            List<Entity> theirs = List.of(godzilla, boat);
-            AABB box = new AABB(base.getX() - 7, base.getY(), base.getZ() - 9, base.getX() + 8, base.getY() + depth + 16, base.getZ() + 312);
-            helper.getLevel().getEntities((Entity) null, box, e -> !theirs.contains(e) && !(e instanceof Player)
-                    && !(e instanceof ShinseiMaruPart)).forEach(e -> {
-                GodzillaMinusOne.LOGGER.info("the chase: cleared away, left over from another test: {}", e);
-                e.discard();
-            });
-        });
         helper.onEachTick(() -> {
             long now = helper.getTick();
-            if (!stalled[0] && now >= 50 && now <= 400 && !boat.isRemoved()
-                    && boat.getDeltaMovement().horizontalDistance() < 0.1) {
-                // under way she shouldn't stop: what's in her way?
+            if (go[0] < 0) {
+                List<BlockPos> waiting = chunks.stream().filter(c -> !level.isPositionEntityTicking(c)).toList();
+                if (!waiting.isEmpty()) {
+                    if (now % 40 == 0) {
+                        GodzillaMinusOne.LOGGER.info("the chase, tick {}: {} of {} chunks along her water not ticking yet", now,
+                                waiting.size(), chunks.size());
+                    }
+                    helper.assertTrue(now < 400, "the chunks along her water should be up and running: still waiting for " + waiting);
+                    return;
+                }
+                go[0] = now;
+                GodzillaMinusOne.LOGGER.info("the chase: all {} chunks along her water ticking at tick {}", chunks.size(), now);
+                // (again, now that what was left in chunks only just loaded has loaded too)
+                AABB box = new AABB(base.getX() - 7, base.getY(), base.getZ() - 9, base.getX() + 8, base.getY() + depth + 16, base.getZ() + 312);
+                level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !(e instanceof ShinseiMaruPart)).forEach(e -> {
+                    GodzillaMinusOne.LOGGER.info("the chase: cleared away, left over from another test: {}", e);
+                    e.discard();
+                });
+                GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
+                godzilla.moveTo(base.getX() + 0.5, surface - GodzillaEntity.SWIM_SINK, base.getZ() + 4.5, 0.0F, 0.0F);
+                godzilla.setYBodyRot(0.0F);
+                godzilla.setYHeadRot(0.0F);
+                level.addFreshEntity(godzilla);
+                godzilla.skipIntro();
+                // 48 blocks ahead of him: well clear of his bite (swimming, it reaches some 33 blocks), which he'd
+                // otherwise get her in as he picks up speed faster than she does
+                ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 52.0, 0.0F);
+                boat.autopilot(1.0F, 0.0F);
+                him[0] = godzilla;
+                her[0] = boat;
+                return;
+            }
+            GodzillaEntity godzilla = him[0];
+            ShinseiMaruEntity boat = her[0];
+            long t = now - go[0];
+            if (!stalled[0] && t >= 50 && t <= 600 && !boat.isRemoved() && last[0] != null
+                    && boat.position().distanceTo(last[0]) < 0.01) {
+                // under way she shouldn't stop: is she still being ticked, and is anything in her way?
                 stalled[0] = true;
-                ServerLevel level = helper.getLevel();
                 Vec3 bow = boat.at(new Vec3(0.0, 0.0, ShinseiMaruEntity.BOW));
                 List<String> blocks = new ArrayList<>();
                 for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(bow.add(-3, -2, -3)), BlockPos.containing(bow.add(3, 8, 4)))) {
@@ -216,36 +244,40 @@ public class ShinseiMaruGameTests {
                         blocks.add(state.getBlock() + " at " + p.subtract(base).toShortString());
                     }
                 }
-                GodzillaMinusOne.LOGGER.info("the chase, tick {}: she's stopped, her bow at {} (from the start of the water), "
-                                + "her speed {}, afloat {}; blocks round her bow: {}; round her: {}",
-                        now, bow.subtract(Vec3.atLowerCornerOf(base)), boat.getDeltaMovement(), boat.isAfloat(), blocks,
+                GodzillaMinusOne.LOGGER.info("the chase, {} ticks in: she's stopped at {} (her bow {} from the start of the water); "
+                                + "ticked {} ({} -> {}); her chunk {} entity-ticking {}; her speed {}, afloat {}; blocks round her bow: {}; "
+                                + "round her: {}", t, boat.position(), bow.subtract(Vec3.atLowerCornerOf(base)),
+                        boat.tickCount != herTicks[0], herTicks[0], boat.tickCount, boat.chunkPosition(),
+                        level.isPositionEntityTicking(boat.blockPosition()), boat.getDeltaMovement(), boat.isAfloat(), blocks,
                         level.getEntities(boat, boat.getBoundingBox().inflate(6.0), e -> !(e instanceof ShinseiMaruPart)));
             }
+            last[0] = boat.position();
+            herTicks[0] = boat.tickCount;
             if (swimming[0] < 0 && godzilla.isSwimmingAtSurface()) {
-                swimming[0] = now;
+                swimming[0] = t;
             }
-            if (from[0] < 0 && swimming[0] >= 0 && now >= swimming[0] + 80 && now >= 100 && godzilla.getHuntedBoat() == boat) {
+            if (from[0] < 0 && swimming[0] >= 0 && t >= swimming[0] + 80 && t >= 100 && godzilla.getHuntedBoat() == boat) {
                 // both up to speed: him swimming 4 seconds, her 5 seconds flat out
-                from[0] = now;
+                from[0] = t;
                 gap[0] = boat.getZ() - godzilla.getZ();
                 start[0] = boat.position();
             }
             if (boat.isRemoved() && gap[0] >= 0.0 && !Double.isNaN(gap[0])) {
                 gap[0] = Double.NaN;    // (logged once)
-                GodzillaMinusOne.LOGGER.info("the chase, tick {}: she's gone ({}), at z {}; him at z {}; round her: {}", now,
+                GodzillaMinusOne.LOGGER.info("the chase, {} ticks in: she's gone ({}), at z {}; him at z {}; round her: {}", t,
                         boat.getRemovalReason(), String.format("%.1f", boat.getZ() - base.getZ()),
                         String.format("%.1f", godzilla.getZ() - base.getZ()),
-                        helper.getLevel().getEntities(boat, boat.getBoundingBox().inflate(24.0), e -> !(e instanceof ShinseiMaruPart)));
+                        level.getEntities(boat, boat.getBoundingBox().inflate(24.0), e -> !(e instanceof ShinseiMaruPart)));
             }
-            if (now % 100 == 0 || now < 200 && now % 20 == 0) {
-                GodzillaMinusOne.LOGGER.info("the chase, tick {}: him at z {} swimming {} hunting her {} target {}; her at z {} afloat {}",
-                        now, String.format("%.1f", godzilla.getZ() - base.getZ()), godzilla.isSwimmingAtSurface(),
+            if (t % 100 == 0 || t < 200 && t % 20 == 0) {
+                GodzillaMinusOne.LOGGER.info("the chase, {} ticks in: him at z {} swimming {} hunting her {} target {}; her at z {} afloat {}",
+                        t, String.format("%.1f", godzilla.getZ() - base.getZ()), godzilla.isSwimmingAtSurface(),
                         godzilla.getHuntedBoat() == boat, godzilla.getTarget(), String.format("%.1f", boat.getZ() - base.getZ()), boat.isAfloat());
             }
-            if (from[0] >= 0 && now <= from[0] + 400) {
+            if (from[0] >= 0 && t <= from[0] + 400) {
                 straying[0] = Math.max(straying[0], Math.abs(godzilla.getX() - boat.getX()));
             }
-            if (from[0] >= 0 && now == from[0] + 400) {
+            if (from[0] >= 0 && t == from[0] + 400) {
                 gap[1] = boat.getZ() - godzilla.getZ();
                 Vec3 run = boat.position().subtract(start[0]);
                 speed[0] = Math.sqrt(run.x * run.x + run.z * run.z) / 400.0;
@@ -254,6 +286,8 @@ public class ShinseiMaruGameTests {
             }
         });
         helper.succeedWhen(() -> {
+            helper.assertTrue(her[0] != null, "under way");
+            ShinseiMaruEntity boat = her[0];
             helper.assertTrue(boat.isAlive() && boat.isAfloat(), "she should be afloat");
             helper.assertTrue(!Double.isNaN(gap[1]), "running twenty seconds");
             helper.assertTrue(Math.abs(speed[0] - ShinseiMaruEntity.MAX_SPEED) < 0.002,
@@ -261,7 +295,7 @@ public class ShinseiMaruGameTests {
             helper.assertTrue(straying[0] < 1.0, "he should be right behind her, at most " + straying[0] + " aside");
             helper.assertTrue(Math.abs(gap[1] - gap[0]) < 1.0,
                     String.format("the gap should hold: %.2f blocks behind her at the start, %.2f after twenty seconds", gap[0], gap[1]));
-            gone(boat, godzilla);
+            gone(boat, him[0]);
             undo.run();
         });
     }
