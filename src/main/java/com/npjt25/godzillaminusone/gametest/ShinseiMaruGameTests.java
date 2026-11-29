@@ -115,6 +115,33 @@ public class ShinseiMaruGameTests {
         return () -> chunks.forEach(c -> level.setChunkForced((int) c[0], (int) c[1], false));
     }
 
+    /**
+     * Clears what other tests (laid out round this one, and each with its own build up at {@link #SKY}) may have left
+     * over water laid by {@link #water} (x0, z0)-(x1, z1), {@code depth} deep: any block above it, to {@code above} over
+     * its surface, and anything (but a player) in the water or over it.
+     */
+    static void clearOver(GameTestHelper helper, int x0, int z0, int x1, int z1, int depth, int above) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = x0 - 1; x <= x1 + 1; x++) {
+            for (int z = z0 - 1; z <= z1 + 1; z++) {
+                for (int y = depth + 2; y <= depth + 1 + above; y++) {
+                    if (!level.getBlockState(pos.set(base.getX() + x, base.getY() + y, base.getZ() + z)).isAir()) {
+                        level.setBlock(pos, air, 2);
+                    }
+                }
+            }
+        }
+        AABB box = new AABB(base.getX() + x0 - 1, base.getY(), base.getZ() + z0 - 1,
+                base.getX() + x1 + 2, base.getY() + depth + 2 + above, base.getZ() + z1 + 2);
+        level.getEntities((Entity) null, box, e -> !(e instanceof Player) && !(e instanceof ShinseiMaruPart)).forEach(e -> {
+            GodzillaMinusOne.LOGGER.info("cleared away, left over from another test: {}", e);
+            e.discard();
+        });
+    }
+
     private static void gone(Entity... entities) {
         for (Entity e : entities) {
             if (e != null) {
@@ -136,6 +163,7 @@ public class ShinseiMaruGameTests {
     public static void flatOutTheGapToGodzillaHoldsForTwentySeconds(GameTestHelper helper) {
         int depth = 20;
         Runnable undo = water(helper, -6, -8, 6, 310, depth);
+        clearOver(helper, -6, -8, 6, 310, depth, 14);
         double surface = surface(helper, depth);
         // (anything another test left that he'd go for first, or instead: Godzillas, King Ghidorah, boats, mines)
         for (GodzillaEntity leftover : helper.getLevel().getEntities(ModEntities.GODZILLA.get(), e -> true)) {
@@ -162,8 +190,37 @@ public class ShinseiMaruGameTests {
         double[] speed = {Double.NaN};
         double[] straying = {0.0};
         Vec3[] start = {null};
+        boolean[] stalled = {false};
+        helper.runAtTickTime(5, () -> {
+            // (again, once what was left in chunks only just loaded has loaded too)
+            List<Entity> theirs = List.of(godzilla, boat);
+            AABB box = new AABB(base.getX() - 7, base.getY(), base.getZ() - 9, base.getX() + 8, base.getY() + depth + 16, base.getZ() + 312);
+            helper.getLevel().getEntities((Entity) null, box, e -> !theirs.contains(e) && !(e instanceof Player)
+                    && !(e instanceof ShinseiMaruPart)).forEach(e -> {
+                GodzillaMinusOne.LOGGER.info("the chase: cleared away, left over from another test: {}", e);
+                e.discard();
+            });
+        });
         helper.onEachTick(() -> {
             long now = helper.getTick();
+            if (!stalled[0] && now >= 50 && now <= 400 && !boat.isRemoved()
+                    && boat.getDeltaMovement().horizontalDistance() < 0.1) {
+                // under way she shouldn't stop: what's in her way?
+                stalled[0] = true;
+                ServerLevel level = helper.getLevel();
+                Vec3 bow = boat.at(new Vec3(0.0, 0.0, ShinseiMaruEntity.BOW));
+                List<String> blocks = new ArrayList<>();
+                for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(bow.add(-3, -2, -3)), BlockPos.containing(bow.add(3, 8, 4)))) {
+                    BlockState state = level.getBlockState(p);
+                    if (!state.isAir() && !state.is(Blocks.WATER)) {
+                        blocks.add(state.getBlock() + " at " + p.subtract(base).toShortString());
+                    }
+                }
+                GodzillaMinusOne.LOGGER.info("the chase, tick {}: she's stopped, her bow at {} (from the start of the water), "
+                                + "her speed {}, afloat {}; blocks round her bow: {}; round her: {}",
+                        now, bow.subtract(Vec3.atLowerCornerOf(base)), boat.getDeltaMovement(), boat.isAfloat(), blocks,
+                        level.getEntities(boat, boat.getBoundingBox().inflate(6.0), e -> !(e instanceof ShinseiMaruPart)));
+            }
             if (swimming[0] < 0 && godzilla.isSwimmingAtSurface()) {
                 swimming[0] = now;
             }
