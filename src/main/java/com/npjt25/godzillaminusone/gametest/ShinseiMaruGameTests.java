@@ -1,0 +1,399 @@
+package com.npjt25.godzillaminusone.gametest;
+
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.NavalMineEntity;
+import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
+import com.npjt25.godzillaminusone.entity.ShinseiMaruPart;
+import com.npjt25.godzillaminusone.registry.ModEntities;
+import com.npjt25.godzillaminusone.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The Shinsei Maru as she is now, after the film (entity.ShinseiMaruEntity, tools/make_props.py): flat out, the gap to
+ * Godzilla swimming after her holds for twenty seconds; her mines go in behind her stern while she turns, with nobody at
+ * the gun or a gunner there; her gun's rounds come from its muzzle wherever it points, across her own decks too; her
+ * gunner goes round the gun with it; her side passages have room for whoever walks them.
+ */
+@GameTestHolder(GodzillaMinusOne.MODID)
+@PrefixGameTestTemplate(false)
+public class ShinseiMaruGameTests {
+    private static final String FLOOR = "test_floor";
+    /** Played up in the open air (the tests' own pockets are underground, in whatever rock the world has there). */
+    private static final int SKY = 200;
+
+    /** Where a test's water is laid out: over its structure, up at {@link #SKY}. */
+    private static BlockPos base(GameTestHelper helper) {
+        return helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
+    }
+
+    /**
+     * Deep water from (x0, z0) to (x1, z1) blocks off {@code base}, {@code depth} deep over a floor, walled round with
+     * barriers a block above the surface, its chunks kept loaded and ticking; returns what undoes it all (air again).
+     */
+    private static Runnable water(GameTestHelper helper, int x0, int z0, int x1, int z1, int depth) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper);
+        List<long[]> chunks = new ArrayList<>();
+        for (int cx = (base.getX() + x0 - 1) >> 4; cx <= (base.getX() + x1 + 1) >> 4; cx++) {
+            for (int cz = (base.getZ() + z0 - 1) >> 4; cz <= (base.getZ() + z1 + 1) >> 4; cz++) {
+                if (level.setChunkForced(cx, cz, true)) {
+                    chunks.add(new long[]{cx, cz});
+                }
+            }
+        }
+        fill(level, base, x0, z0, x1, z1, depth, false);
+        return () -> {
+            fill(level, base, x0, z0, x1, z1, depth, true);
+            chunks.forEach(c -> level.setChunkForced((int) c[0], (int) c[1], false));
+        };
+    }
+
+    private static void fill(ServerLevel level, BlockPos base, int x0, int z0, int x1, int z1, int depth, boolean clear) {
+        BlockState barrier = Blocks.BARRIER.defaultBlockState();
+        BlockState water = Blocks.WATER.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = x0 - 1; x <= x1 + 1; x++) {
+            for (int z = z0 - 1; z <= z1 + 1; z++) {
+                boolean wall = x < x0 || x > x1 || z < z0 || z > z1;
+                for (int y = 0; y <= depth + 1; y++) {
+                    BlockState state = clear ? air : y == 0 || wall ? barrier : y <= depth ? water : air;
+                    level.setBlock(pos.set(base.getX() + x, base.getY() + y, base.getZ() + z), state, 2);
+                }
+            }
+        }
+    }
+
+    /** The height of the surface of water {@code depth} deep laid by {@link #water}. */
+    private static double surface(GameTestHelper helper, int depth) {
+        return base(helper).getY() + depth + 8.0 / 9.0;
+    }
+
+    private static ShinseiMaruEntity boat(GameTestHelper helper, double x, double y, double z, float yaw) {
+        ShinseiMaruEntity boat = ModEntities.SHINSEI_MARU.get().create(helper.getLevel());
+        BlockPos base = base(helper);
+        boat.moveTo(base.getX() + 0.5 + x, y, base.getZ() + 0.5 + z, yaw, 0.0F);
+        helper.getLevel().addFreshEntity(boat);
+        boat.placeParts();
+        return boat;
+    }
+
+    /** Keeps the chunks round {@link #base} ({@code r} out) loaded and ticking; returns what lets them go. */
+    private static Runnable keep(GameTestHelper helper, int r) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper);
+        List<long[]> chunks = new ArrayList<>();
+        for (int cx = (base.getX() >> 4) - r; cx <= (base.getX() >> 4) + r; cx++) {
+            for (int cz = (base.getZ() >> 4) - r; cz <= (base.getZ() >> 4) + r; cz++) {
+                if (level.setChunkForced(cx, cz, true)) {
+                    chunks.add(new long[]{cx, cz});
+                }
+            }
+        }
+        return () -> chunks.forEach(c -> level.setChunkForced((int) c[0], (int) c[1], false));
+    }
+
+    private static void gone(Entity... entities) {
+        for (Entity e : entities) {
+            if (e != null) {
+                e.stopRiding();
+                e.ejectPassengers();
+                e.discard();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ the chase
+
+    /**
+     * Flat out, she's exactly as fast as Godzilla swimming after her: with him right behind her in open water, once
+     * both are up to speed she runs straight for twenty seconds and the gap between them stays as it was (within a
+     * block, over the 165 or so they both cover).
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_chase", timeoutTicks = 900)
+    public static void flatOutTheGapToGodzillaHoldsForTwentySeconds(GameTestHelper helper) {
+        int depth = 20;
+        Runnable undo = water(helper, -6, -8, 6, 262, depth);
+        double surface = surface(helper, depth);
+        for (GodzillaEntity leftover : helper.getLevel().getEntities(ModEntities.GODZILLA.get(), e -> true)) {
+            leftover.discard();
+        }
+        BlockPos base = base(helper);
+        GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(helper.getLevel());
+        godzilla.moveTo(base.getX() + 0.5, surface - GodzillaEntity.SWIM_SINK, base.getZ() + 4.5, 0.0F, 0.0F);
+        godzilla.setYBodyRot(0.0F);
+        godzilla.setYHeadRot(0.0F);
+        helper.getLevel().addFreshEntity(godzilla);
+        godzilla.skipIntro();
+        ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 42.0, 0.0F);
+        boat.autopilot(1.0F, 0.0F);
+        long[] swimming = {-1L};
+        long[] from = {-1L};
+        // the gap at the start and after twenty seconds; her speed over them; how far he strayed from right behind her
+        double[] gap = {0.0, Double.NaN};
+        double[] speed = {Double.NaN};
+        double[] straying = {0.0};
+        Vec3[] start = {null};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (swimming[0] < 0 && godzilla.isSwimmingAtSurface()) {
+                swimming[0] = now;
+            }
+            if (from[0] < 0 && swimming[0] >= 0 && now >= swimming[0] + 80 && now >= 100 && godzilla.getHuntedBoat() == boat) {
+                // both up to speed: him swimming 4 seconds, her 5 seconds flat out
+                from[0] = now;
+                gap[0] = boat.getZ() - godzilla.getZ();
+                start[0] = boat.position();
+            }
+            if (from[0] >= 0 && now <= from[0] + 400) {
+                straying[0] = Math.max(straying[0], Math.abs(godzilla.getX() - boat.getX()));
+            }
+            if (from[0] >= 0 && now == from[0] + 400) {
+                gap[1] = boat.getZ() - godzilla.getZ();
+                Vec3 run = boat.position().subtract(start[0]);
+                speed[0] = Math.sqrt(run.x * run.x + run.z * run.z) / 400.0;
+                GodzillaMinusOne.LOGGER.info("the chase: gap {} -> {} over 20 s, her speed {} (top {}), him at most {} aside",
+                        gap[0], gap[1], speed[0], ShinseiMaruEntity.MAX_SPEED, straying[0]);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(boat.isAlive() && boat.isAfloat(), "she should be afloat");
+            helper.assertTrue(!Double.isNaN(gap[1]), "running twenty seconds");
+            helper.assertTrue(Math.abs(speed[0] - ShinseiMaruEntity.MAX_SPEED) < 0.002,
+                    String.format("flat out she should make %.4f blocks a tick, made %.4f", ShinseiMaruEntity.MAX_SPEED, speed[0]));
+            helper.assertTrue(straying[0] < 1.0, "he should be right behind her, at most " + straying[0] + " aside");
+            helper.assertTrue(Math.abs(gap[1] - gap[0]) < 1.0,
+                    String.format("the gap should hold: %.2f blocks behind her at the start, %.2f after twenty seconds", gap[0], gap[1]));
+            gone(boat, godzilla);
+            undo.run();
+        });
+    }
+
+    // ------------------------------------------------------------------ her mines, turning
+
+    /**
+     * Under way, the wheel hard over one way and then the other, each mine she drops (the helmsman's key: one mine a
+     * press) goes into the water behind her stern, on her centreline as she then lies, and stays there clear of her as
+     * she swings away; with a gunner at the gun as well as without.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning", timeoutTicks = 300)
+    public static void herMinesGoInBehindHerTurningWithNobodyAtTheGun(GameTestHelper helper) {
+        minesWhileTurning(helper, false);
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning_gunner", timeoutTicks = 300)
+    public static void herMinesGoInBehindHerTurningWithAGunnerAtTheGun(GameTestHelper helper) {
+        minesWhileTurning(helper, true);
+    }
+
+    private static void minesWhileTurning(GameTestHelper helper, boolean manned) {
+        int depth = 4;
+        Runnable undo = water(helper, -26, -26, 26, 26, depth);
+        double surface = surface(helper, depth);
+        ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, -16.0, 0.0F);
+        boat.getMines().setItem(0, new ItemStack(ModItems.NAVAL_MINE_SPAWN_EGG.get(), 4));
+        Player gunner = null;
+        if (manned) {
+            gunner = helper.makeMockPlayer();
+            gunner.moveTo(boat.position());
+            ShinseiMaruPart[] parts = boat.getParts();
+            helper.assertTrue(parts[parts.length - 1].interact(gunner, InteractionHand.MAIN_HAND).consumesAction(), "the gunner should board her");
+            helper.assertTrue(boat.getGunner() == gunner && boat.getControllingPassenger() == null, "at the gun, not the wheel");
+        }
+        Player crew = gunner;
+        boat.autopilot(1.0F, 0.0F);
+        List<NavalMineEntity> dropped = new ArrayList<>();
+        Set<Entity> known = new HashSet<>();
+        // ahead to get way on, hard to port and drop one, hard to starboard and drop another
+        helper.runAtTickTime(50, () -> boat.autopilot(1.0F, 1.0F));
+        helper.runAtTickTime(75, () -> drop(helper, boat, dropped, known, "turning to port"));
+        helper.runAtTickTime(80, () -> boat.autopilot(1.0F, -1.0F));
+        helper.runAtTickTime(115, () -> drop(helper, boat, dropped, known, "turning to starboard"));
+        helper.runAtTickTime(135, () -> {
+            helper.assertTrue(dropped.size() == 2 && boat.getMinesAboard() == 2,
+                    "two presses, two mines over the side: " + dropped.size() + " dropped, " + boat.getMinesAboard() + " left aboard");
+            for (NavalMineEntity mine : dropped) {
+                helper.assertTrue(mine.isAlive(), "a mine she dropped should still be there, not set off");
+                for (ShinseiMaruPart part : boat.getParts()) {
+                    helper.assertFalse(part.getBoundingBox().intersects(mine.getBoundingBox()), "her hull swinging into a mine she dropped");
+                }
+                helper.assertTrue(mine.distanceTo(boat) > 9.0, "she should be leaving it behind, " + mine.distanceTo(boat) + " from her middle");
+            }
+            if (crew != null) {
+                helper.assertTrue(boat.getGunner() == crew, "the gunner should still be at the gun");
+            }
+            dropped.forEach(Entity::discard);
+            gone(crew, boat);
+            undo.run();
+            helper.succeed();
+        });
+    }
+
+    private static void drop(GameTestHelper helper, ShinseiMaruEntity boat, List<NavalMineEntity> dropped, Set<Entity> known, String what) {
+        AABB around = boat.getBoundingBox().inflate(16.0);
+        known.addAll(helper.getLevel().getEntitiesOfClass(NavalMineEntity.class, around));
+        float turnedFrom = boat.yRotO;
+        helper.assertTrue(Math.abs(Mth.wrapDegrees(boat.getYRot() - turnedFrom)) > 1.0F, "she should be turning, " + what);
+        helper.assertTrue(boat.dropMine(null), "with mines aboard she should drop one, " + what);
+        List<NavalMineEntity> fresh = new ArrayList<>(helper.getLevel().getEntitiesOfClass(NavalMineEntity.class, around, m -> !known.contains(m)));
+        helper.assertTrue(fresh.size() == 1, "one press should put one mine over the side, " + what + ": " + fresh.size());
+        NavalMineEntity mine = fresh.get(0);
+        double astern = boat.forwardOf(mine.position());
+        double side = boat.sideOf(mine.position());
+        helper.assertTrue(astern < ShinseiMaruEntity.TRANSOM - 0.4 && astern > ShinseiMaruEntity.TRANSOM - 2.0 && Math.abs(side) < 0.3,
+                String.format("%s, the mine should go in just behind her stern: %.2f forward of her middle (her transom %.1f), %.2f to starboard",
+                        what, astern, ShinseiMaruEntity.TRANSOM, side));
+        helper.assertTrue(mine.getY() < boat.waterSurface(), "it should go into the water, " + what);
+        dropped.add(mine);
+        known.add(mine);
+    }
+
+    // ------------------------------------------------------------------ her gun
+
+    /**
+     * Wherever her gun points (all round its arc, up and down), its rounds come from its muzzle, the barrel's length
+     * out from where it turns, along it; they pass over her own decks (her parts don't stop them) and hit what's there.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_gun_arc", timeoutTicks = 40)
+    public static void herGunFiresFromItsMuzzleWhereverItPoints(GameTestHelper helper) {
+        // (up in the open air, all done before she has a tick to fall in)
+        Runnable let = keep(helper, 2);
+        ShinseiMaruEntity boat = boat(helper, 0.0, SKY + 40.0, 0.0, 30.0F);
+        List<Pig> pigs = new ArrayList<>();
+        for (float yaw = -ShinseiMaruEntity.GUN_ARC; yaw <= ShinseiMaruEntity.GUN_ARC; yaw += 45.0F) {
+            for (float pitch : new float[] {-45.0F, -20.0F, 0.0F, 15.0F}) {
+                boat.pointGun(yaw, pitch);
+                Vec3 pivot = boat.at(ShinseiMaruEntity.GUN_PIVOT);
+                Vec3 dir = boat.gunDirection();
+                Vec3 muzzle = boat.muzzle();
+                helper.assertTrue(Math.abs(muzzle.distanceTo(pivot) - ShinseiMaruEntity.BARREL) < 1.0E-6
+                                && muzzle.subtract(pivot).normalize().dot(dir) > 0.9999,
+                        "the muzzle should be the barrel's length along it from where it turns, yaw " + yaw + " pitch " + pitch);
+                Vec3 at = muzzle.add(dir.scale(20.0));
+                Pig pig = EntityType.PIG.create(helper.getLevel());
+                pig.moveTo(at.x, at.y - pig.getBbHeight() / 2.0, at.z, 0.0F, 0.0F);
+                pig.setNoAi(true);
+                helper.getLevel().addFreshEntity(pig);
+                pigs.add(pig);
+                helper.assertTrue(boat.fireGun(null, true), "the gun should fire");
+                helper.assertTrue(pig.getHealth() < pig.getMaxHealth(),
+                        String.format("a round from the gun at yaw %.0f, pitch %.0f should hit what it points at, over her own decks", yaw, pitch));
+                pig.discard();
+            }
+        }
+        // and the gunner stands behind it, at its grips, wherever it points
+        Player gunner = helper.makeMockPlayer();
+        gunner.moveTo(boat.position());
+        ShinseiMaruPart[] parts = boat.getParts();
+        parts[parts.length - 1].interact(gunner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(boat.getGunner() == gunner, "the gunner should be at the gun");
+        for (float yaw : new float[] {-135.0F, -60.0F, 0.0F, 60.0F, 135.0F}) {
+            gunner.setYRot(boat.getYRot() + 180.0F + yaw);
+            gunner.setXRot(0.0F);
+            boat.pointGun(yaw, 0.0F);
+            boat.positionRider(gunner);
+            Vec3 pivot = boat.at(ShinseiMaruEntity.GUN_PIVOT);
+            Vec3 off = gunner.position().subtract(pivot);
+            Vec3 flat = boat.gunDirection().multiply(1.0, 0.0, 1.0).normalize();
+            double behind = -(off.x * flat.x + off.z * flat.z);
+            double aside = Math.abs(off.x * flat.z - off.z * flat.x);
+            double feet = gunner.getY() - boat.getY();
+            helper.assertTrue(behind > 0.7 && behind < 0.9 && aside < 0.05 && Math.abs(feet - ShinseiMaruEntity.GUN_DECK) < 0.01,
+                    String.format("with the gun at %.0f the gunner should stand behind it on its platform: %.2f behind, %.2f aside, feet %.2f up",
+                            yaw, behind, aside, feet));
+            double forward = boat.forwardOf(gunner.position());
+            helper.assertTrue(forward < ShinseiMaruEntity.PLATFORM_FORE && forward > ShinseiMaruEntity.PLATFORM_AFT
+                            && Math.abs(boat.sideOf(gunner.position())) < ShinseiMaruEntity.PLATFORM_HALF,
+                    "he should stay on the gun platform, yaw " + yaw);
+        }
+        gone(gunner, boat);
+        let.run();
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ her decks
+
+    /**
+     * Whichever way she heads, there's deck under anyone anywhere on her decks, at each one's height: the foredeck, her
+     * side passages either side of the cabin, the cabin's roof, the aft working deck, the gun platform, the low stern;
+     * none well out past her side; and her side passages have room for a player to walk them, clear of the cabin.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_decks_new", timeoutTicks = 20)
+    public static void herDecksHoldAndHerSidePassagesHaveRoomAtAnyHeading(GameTestHelper helper) {
+        ShinseiMaruEntity boat = boat(helper, 0.0, SKY + 40.0, 0.0, 0.0F);
+        // (forward from, to; half the width tested; the deck's height)
+        double[][] decks = {
+                {6.0, 6.8, 0.4, ShinseiMaruEntity.FOREDECK},
+                {4.2, 5.6, 1.05, ShinseiMaruEntity.FOREDECK},
+                {-0.8, 3.6, 0.65, ShinseiMaruEntity.ROOF},
+                {-2.4, -1.4, 1.4, ShinseiMaruEntity.AFT_DECK},
+                {-4.6, -3.0, 0.85, ShinseiMaruEntity.GUN_DECK},
+                {-7.4, -5.2, 1.15, ShinseiMaruEntity.STERN_DECK},
+        };
+        for (float heading = 0.0F; heading < 360.0F; heading += 22.5F) {
+            boat.setYRot(heading);
+            boat.placeParts();
+            for (double[] deck : decks) {
+                for (double f = deck[0]; f <= deck[1] + 1.0E-6; f += 0.2) {
+                    for (double s = -deck[2]; s <= deck[2] + 1.0E-6; s += deck[2] / 3.0) {
+                        helper.assertTrue(standsOn(boat, f, s, deck[3]),
+                                String.format("no deck under (%.1f forward, %.2f to starboard) at %.2f, heading %.1f", f, s, deck[3], heading));
+                    }
+                }
+            }
+            for (double f = -0.8; f <= 3.6; f += 0.2) {
+                for (int side : new int[] {-1, 1}) {
+                    double s = side * 1.35;
+                    helper.assertTrue(standsOn(boat, f, s, ShinseiMaruEntity.DECK),
+                            String.format("no deck in her side passage at (%.1f, %.2f), heading %.1f", f, s, heading));
+                    Vec3 at = boat.at(new Vec3(s, ShinseiMaruEntity.DECK, f));
+                    AABB body = new AABB(at.x - 0.3, at.y + 0.01, at.z - 0.3, at.x + 0.3, at.y + 1.8, at.z + 0.3);
+                    for (ShinseiMaruPart part : boat.getParts()) {
+                        // (more than a step up: the cabin, not the foredeck's edge)
+                        helper.assertFalse(part.getBoundingBox().maxY - boat.getY() > ShinseiMaruEntity.DECK + 0.6 && part.getBoundingBox().intersects(body),
+                                String.format("the cabin in the way in her side passage at (%.1f, %.2f), heading %.1f", f, s, heading));
+                    }
+                }
+            }
+            helper.assertFalse(standsOn(boat, 0.0, ShinseiMaruEntity.BEAM + 0.9, ShinseiMaruEntity.DECK),
+                    "deck reaching out past her side, heading " + heading);
+        }
+        gone(boat);
+        helper.succeed();
+    }
+
+    /** Whether a player's feet (0.6 wide) at (forward, to starboard) on her, at {@code top} above her keel, rest on a deck tile. */
+    private static boolean standsOn(ShinseiMaruEntity boat, double forward, double side, double top) {
+        Vec3 at = boat.at(new Vec3(side, top, forward));
+        AABB feet = new AABB(at.x - 0.3, at.y - 0.05, at.z - 0.3, at.x + 0.3, at.y + 0.05, at.z + 0.3);
+        for (ShinseiMaruPart part : boat.getParts()) {
+            AABB deck = part.getBoundingBox();
+            if (deck.intersects(feet) && Math.abs(deck.maxY - at.y) < 0.12) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

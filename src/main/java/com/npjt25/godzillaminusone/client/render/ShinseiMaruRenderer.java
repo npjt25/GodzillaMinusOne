@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * The Shinsei Maru (tools/make_props.py, built at half size): she faces her heading and rides the swell, the stern gun
- * turns and tilts the way it's aimed, the rack on deck shows as many of her naval mines as she carries (up to three),
+ * turns and tilts the way it's aimed, her stern deck shows as many of her naval mines as she carries (up to three),
  * and she rocks when she's hit.
  */
 public class ShinseiMaruRenderer extends GeoEntityRenderer<ShinseiMaruEntity> {

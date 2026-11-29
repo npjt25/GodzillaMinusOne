@@ -1909,28 +1909,7 @@ public final class ModGameTests {
         });
     }
 
-    /**
-     * Whichever way she heads, there's deck under anyone standing anywhere on her decks (the main deck and side decks
-     * at deck height, the wheelhouse roof up at the helm), and none well out past her side.
-     */
-    @GameTest(template = FLOOR, batch = "gmo_boat_decks", timeoutTicks = 20)
-    public static void theShinseiMarusDecksHoldAtAnyHeading(GameTestHelper helper) {
-        ShinseiMaruEntity boat = helper.spawn(ModEntities.SHINSEI_MARU.get(), new Vec3(4.5, floorY(helper) + 1, 4.5));
-        for (float heading = 0.0F; heading < 360.0F; heading += 22.5F) {
-            boat.setYRot(heading);
-            boat.placeParts();
-            for (double f = -7.0; f <= 7.0; f += 0.5) {
-                for (double s = -2.3; s <= 2.3; s += 0.46) {
-                    boolean wheelhouse = f > -2.7 && f < 1.2 && Math.abs(s) < 1.8;
-                    double top = wheelhouse ? 4.45 : f < -4.4 ? 2.35 : 2.2;
-                    helper.assertTrue(standsOn(boat, f, s, top), "no deck under (" + f + ", " + s + ") heading " + heading);
-                }
-            }
-            helper.assertFalse(standsOn(boat, 0.0, ShinseiMaruEntity.BEAM + 0.9, 2.2), "deck reaching out past her side, heading " + heading);
-        }
-        remove(boat);
-        helper.succeed();
-    }
+    // (her decks at any heading: ShinseiMaruGameTests#herDecksHoldAndHerSidePassagesHaveRoomAtAnyHeading)
 
     /**
      * Turning, she takes whoever stands on her round with her: a pig on her foredeck is still on her foredeck after she
@@ -1952,7 +1931,7 @@ public final class ModGameTests {
         Pig[] pig = {null};
         float[] heading = {0.0F};
         helper.runAtTickTime(40, () -> {
-            Vec3 at = boat.at(new Vec3(0.0, ShinseiMaruEntity.DECK + 0.05, 4.5));
+            Vec3 at = boat.at(new Vec3(0.0, ShinseiMaruEntity.FOREDECK + 0.05, 4.5));
             pig[0] = EntityType.PIG.create(helper.getLevel());
             pig[0].moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
             pig[0].setNoAi(true);
@@ -1967,26 +1946,13 @@ public final class ModGameTests {
             double side = -rel.x * forward.z + rel.z * forward.x;
             double ahead = rel.x * forward.x + rel.z * forward.z;
             helper.assertTrue(turned > 30.0F, "she should have turned, turned " + turned);
-            helper.assertTrue(Math.abs(side) < 1.0 && Math.abs(ahead - 4.5) < 1.0 && rel.y > ShinseiMaruEntity.DECK - 0.3,
+            helper.assertTrue(Math.abs(side) < 1.0 && Math.abs(ahead - 4.5) < 1.0 && rel.y > ShinseiMaruEntity.FOREDECK - 0.3,
                     String.format("the pig should still be on her foredeck after she turned %.0f degrees: %.2f to starboard, %.2f forward, %.2f up",
                             turned, side, ahead, rel.y));
             remove(pig[0], boat);
             release.run();
             helper.succeed();
         });
-    }
-
-    /** Whether a player's feet (0.6 wide) at (forward, to starboard) on her, at {@code top} above her keel, rest on a deck tile. */
-    private static boolean standsOn(ShinseiMaruEntity boat, double forward, double side, double top) {
-        Vec3 at = boat.at(new Vec3(side, top, forward));
-        AABB feet = new AABB(at.x - 0.3, at.y - 0.05, at.z - 0.3, at.x + 0.3, at.y + 0.05, at.z + 0.3);
-        for (ShinseiMaruPart part : boat.getParts()) {
-            AABB deck = part.getBoundingBox();
-            if (deck.intersects(feet) && Math.abs(deck.maxY - at.y) < 0.2) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** The helmsman's key drops a naval mine from her hold over the stern. */
@@ -2315,7 +2281,7 @@ public final class ModGameTests {
         helper.succeedWhen(() -> {
             double length = parts[0].position().distanceTo(stern.position());
             helper.assertTrue(length > 10.0, "her decks should run her whole length, bow to stern " + length);
-            helper.assertTrue(stern.getBoundingBox().maxY - boat.getY() > 2.0, "her stern platform should stand above the water");
+            helper.assertTrue(stern.getBoundingBox().maxY - boat.getY() > ShinseiMaruEntity.DRAFT + 0.2, "her low stern should stand above the water");
             gunner.stopRiding();
             helmsman.stopRiding();
             remove(boat);

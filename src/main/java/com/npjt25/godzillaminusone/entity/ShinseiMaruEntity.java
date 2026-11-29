@@ -8,6 +8,7 @@ import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -56,31 +57,36 @@ import java.util.List;
 
 /**
  * The Shinsei Maru: the small, run-down wooden minesweeper (a converted fishing boat) from the film, built to clear
- * the sea of the war's magnetic mines (model: tools/make_props.py).
+ * the sea of the war's magnetic mines (model: tools/make_props.py): 15.4 blocks long and 3.2 across, a high raked bow,
+ * an open foredeck, a narrow wheelhouse and cabin with side passages either side of it and a railed roof platform, a
+ * thin mast, a low aft working area with the machine gun on a raised platform, and a low open stern.
  *
  * <ul>
- *   <li>Two places to man: right-click her stern (the gun platform, or her from astern) to take the machine gun;
- *       anywhere else to take the wheel up on the wheelhouse roof (W/S throttle, A/D steer; she makes
- *       {@link #MAX_SPEED} blocks a tick flat out, as fast as Godzilla swims) and drop the naval mines.</li>
- *   <li>The Type 93 13 mm machine gun at the stern points aft and swings {@link #GUN_ARC} degrees either way: its
- *       gunner (or the helmsman, when there's no gunner) aims it by looking and fires one round per click
+ *   <li>Two places to man: right-click her after part (the gun platform and the stern, or her from astern) to take
+ *       the machine gun; anywhere else to take the wheel, inside the wheelhouse behind its forward windows (W/S
+ *       throttle, A/D steer; flat out she makes {@link #MAX_SPEED} blocks a tick, as fast as Godzilla swims after
+ *       her) and drop the naval mines.</li>
+ *   <li>The Type 93 13 mm machine gun points aft and swings {@link #GUN_ARC} degrees either way: its gunner aims it by
+ *       looking (going round its pedestal behind it as it turns) and fires by holding right-click
  *       (client.ShinseiMaruControls). A round sets off a naval mine it hits.</li>
  *   <li>Sneak and right-click to open her mine hold ({@link #MINE_SLOTS} slots, naval mines only; right-clicking her
  *       with a naval mine in hand loads it too). The helmsman drops one over the stern with the "Vehicle Action" key
  *       (R): it floats there, and goes off when Godzilla comes near.</li>
- *   <li>Her decks are solid ({@link ShinseiMaruPart}s tiling her whole length and beam: the forecastle, the main deck
- *       and the side decks, the wheelhouse and its roof, and the stern platform), and whoever stands on them is
- *       carried along as she moves and turns. Her own box covers all of her (Minecraft only looks at a multipart
- *       entity's parts where its own box is), so she does her own collisions with blocks, along her hull; anything
- *       she moves into (or that finds itself inside her) is pushed out, onto her deck if it's nearly up there.</li>
- *   <li>Boarding ladders on both sides, just aft of the wheelhouse, and one up the back of the wheelhouse to its roof
- *       (the helm): walk (or swim) into one to climb it, sneak to hold on.</li>
- *   <li>Her crew stand at their stations: the helmsman at the wheel, the gunner on the stern platform behind the gun.</li>
+ *   <li>Her decks are solid ({@link ShinseiMaruPart}s tiling her whole length and beam at each deck's height: the
+ *       foredeck, the side passages, the wheelhouse and cabin up to its roof, the aft working deck, the gun platform,
+ *       the low stern), and whoever stands on them is carried along as she moves and turns. Her own box covers all of
+ *       her (Minecraft only looks at a multipart entity's parts where its own box is), so she does her own collisions
+ *       with blocks, along her hull; anything she moves into (or that finds itself inside her) is pushed out, onto her
+ *       deck if it's nearly up there.</li>
+ *   <li>Boarding ladders on both sides, just aft of the cabin, and one up the back of the cabin to its roof: walk (or
+ *       swim) into one to climb it, sneak to hold on.</li>
+ *   <li>Her crew stand at their stations: the helmsman at the wheel, the gunner behind the gun. Getting off, the
+ *       helmsman steps out of the wheelhouse door onto her starboard side deck; the gunner stays where he stood.</li>
  *   <li>Afloat she sits steady at the surface: no bobbing of her own. (Physics Mod moves every entity it draws on its
  *       own waves, client side: its EntityOcean, mixed into all entities, applied as they're drawn. So where its ocean
  *       runs she's carried on them as a vanilla boat is, on screen, and nothing here fights it; her decks stay level.)</li>
  *   <li>Under way her motor runs (client.ShinseiMaruSounds): quiet, a little louder and higher as she picks up
- *       speed, fading out as she stops.</li>
+ *       speed, fading out as she stops; her exhaust smokes, and she throws up a bow wave and a wake.</li>
  *   <li>Hit her like a boat to knock her back into her item (with her mines); explosions and Godzilla wreck her.</li>
  * </ul>
  */
@@ -93,24 +99,53 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     /** The most she turns in a tick (degrees: flat out, the wheel hard over); more is her being put somewhere else. */
     private static final float MAX_TURN = 10.0F;
     /** Her keel sits this far below the waterline. */
-    public static final double DRAFT = 0.9;
+    public static final double DRAFT = 0.7;
 
-    // Where things are on her (blocks: to starboard, up, forward), as tools/make_props.py builds her.
-    public static final Vec3 HELM = new Vec3(0.0, 4.45, -0.12);
-    public static final Vec3 GUNNER = new Vec3(0.0, 2.35, -5.27);
-    private static final Vec3 GUN_PIVOT = new Vec3(0.0, 3.54, -6.25);
-    private static final double BARREL = 2.1;
-    private static final double STERN = -8.8;
-    /** Half her beam, her bow and her transom (blocks from her middle), her deck's height above her keel. */
-    public static final double BEAM = 2.8;
-    public static final double BOW = 8.6;
+    // Where things are on her (blocks: to starboard, up, forward of her middle), as tools/make_props.py builds her
+    // (it measures from her bow: forward of her middle is 7.7 less that).
+    /** The helmsman stands at the wheel, inside the wheelhouse, close behind its forward windows. */
+    public static final Vec3 HELM = new Vec3(0.0, 1.15, 3.2);
+    /** Where the gun turns and tilts (on its barrel's axis), and pivot to muzzle. */
+    public static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.85, -4.05);
+    public static final double BARREL = 1.56;
+    /**
+     * Where the gunner stands with the gun pointing dead astern: on its platform, behind it, at its grips. As it turns
+     * he goes round its pedestal with it, always behind it ({@link #gunnerStation}).
+     */
+    public static final Vec3 GUNNER = new Vec3(0.0, 1.5, -3.25);
+    /** Where a dropped mine goes in: this far forward of her middle (astern of her transom). */
+    public static final double STERN = -8.6;
+    /** Half her beam where she's widest, her bow and her transom (blocks from her middle). */
+    public static final double BEAM = 1.6;
+    public static final double BOW = 7.7;
     public static final double TRANSOM = -7.7;
-    public static final double DECK = 2.2;
+    /** Her decks' heights above her keel: the main deck (her side passages), the open foredeck, the aft working deck, the gun platform, the low stern, the wheelhouse roof. */
+    public static final double DECK = 1.15;
+    public static final double FOREDECK = 1.3;
+    public static final double AFT_DECK = 1.1;
+    public static final double GUN_DECK = 1.5;
+    public static final double STERN_DECK = 0.95;
+    public static final double ROOF = 3.15;
+    /** The wheelhouse and cabin: its fore and aft ends (forward of her middle). */
+    public static final double WHEELHOUSE_FORE = 3.9;
+    public static final double WHEELHOUSE_AFT = -1.1;
+    /**
+     * Half the cabin's width as it's solid: narrower than it's drawn (1.125), leaving her side passages room enough for
+     * whoever walks them (they brush its sides).
+     */
+    public static final double CABIN_HALF = 0.7;
+    /** Her gun platform, fore and aft (forward of her middle), and half its width. */
+    public static final double PLATFORM_FORE = -2.7;
+    public static final double PLATFORM_AFT = -4.9;
+    public static final double PLATFORM_HALF = 1.0;
     /** The boarding ladders, port and starboard: how far forward of her middle. */
-    public static final double LADDER = -3.6;
-    /** The ladder up the back of the wheelhouse to its roof: how far to starboard (it's to starboard of the door). */
-    public static final double ROOF_LADDER = 1.2;
-    public static final double WHEELHOUSE_AFT = -2.94;
+    public static final double LADDER = -1.75;
+    /** The ladder up the back of the cabin to its roof: how far to starboard (it's port of the middle). */
+    public static final double ROOF_LADDER = -0.45;
+    /** Where the helmsman gets off: out of the wheelhouse door, onto her starboard side deck. */
+    public static final Vec3 DOOR = new Vec3(1.35, 1.15, -0.25);
+    /** The mouth of her exhaust pipe, beside the back of the cabin: where its smoke comes from. */
+    public static final Vec3 EXHAUST = new Vec3(0.75, 4.5, -1.45);
 
     /** How far the gun swings either side of dead astern, and up and down (degrees). */
     public static final float GUN_ARC = 135.0F;
@@ -136,8 +171,8 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Vector3f> DATA_MOTION = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.VECTOR3);
     /** Whether her engine is running: the helm (or the autopilot) asking for way, ahead or astern. */
     private static final EntityDataAccessor<Boolean> DATA_ENGINE = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.BOOLEAN);
-    /** A click this far astern of her middle (or from there) takes the gun. */
-    private static final double GUN_STATION = -4.6;
+    /** A click this far astern of her middle (or from there: the gun platform and the stern) takes the gun. */
+    public static final double GUN_STATION = -2.6;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     /** Her hull and decks, bow to stern (to starboard, forward of her middle, width, deck height above the keel). */
@@ -167,19 +202,39 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private float lastTickYaw;
 
     /**
-     * Her decks as tiles, bow to stern: the forecastle, the main deck, the wheelhouse (up to its roof) and the stern
-     * platform. Each is a square box (Minecraft's boxes never turn), small enough, and overlapping its neighbours enough,
-     * that whichever way she heads the decks have no gap anyone could fall through, and stick out past her sides by
-     * little.
+     * Her decks as tiles, bow to stern: the foredeck (narrowing into her bow), the side passages beside the cabin, the
+     * wheelhouse and cabin (up to its roof), the aft working deck, the gun platform and the low stern. Each is a square
+     * box (Minecraft's boxes never turn), small enough, and overlapping its neighbours enough, that whichever way she
+     * heads the decks have no gap anyone could fall through, and stick out past her sides by little. (The last of them
+     * is right astern: a click there takes the gun.)
      */
     private ShinseiMaruPart[] makeParts() {
         List<ShinseiMaruPart> list = new ArrayList<>();
-        tiles(list, 8.1, 8.6, 0.8, 2.7, 1.0);                       // her stem
-        tiles(list, 7.4, 8.1, 1.6, 2.95, 1.1);                      // the forecastle
-        tiles(list, -4.2, 7.4, 2.65, DECK, 1.4);                    // the main deck, the side decks beside the wheelhouse
-        tiles(list, WHEELHOUSE_AFT, 1.47, 2.05, HELM.y, 1.1);       // the wheelhouse, up to its roof (the helm)
-        tiles(list, -7.5, -4.2, 2.5, GUNNER.y, 1.2);                // the stern platform (the gun)
+        tiles(list, 5.9, 7.0, 0.55, FOREDECK, 0.8);                                  // her foredeck, into her bow
+        tiles(list, WHEELHOUSE_FORE, 5.9, 1.15, FOREDECK, 1.0);                      // the foredeck
+        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, 1.5, DECK, 1.0);                // her side passages
+        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, CABIN_HALF, ROOF, 0.6);         // the wheelhouse and cabin
+        tiles(list, PLATFORM_FORE, WHEELHOUSE_AFT, 1.5, AFT_DECK, 1.0);              // the aft working deck
+        tiles(list, PLATFORM_AFT, PLATFORM_FORE, 1.5, AFT_DECK, 1.0);                // (beside the gun platform)
+        tiles(list, PLATFORM_AFT, PLATFORM_FORE, PLATFORM_HALF, GUN_DECK, 0.75);     // the gun platform
+        tiles(list, TRANSOM, PLATFORM_AFT, 1.3, STERN_DECK, 1.0);                    // her low stern
         return list.toArray(new ShinseiMaruPart[0]);
+    }
+
+    /**
+     * Her half-width at the top of her hull, {@code forward} of her middle (tools/make_props.py's half_beam): a narrow
+     * pointed nose, rounded shoulders, most of her width through her middle, drawn in a little to her square stern.
+     */
+    public static double halfBeam(double forward) {
+        double d = BOW - forward;   // (from her bow)
+        if (d < 1.8) {
+            return 0.06 + 1.04 * Math.max(0.0, d) / 1.8;
+        } else if (d < 4.8) {
+            return 1.1 + 0.48 * (d - 1.8) / 3.0;
+        } else if (d < 11.0) {
+            return BEAM;
+        }
+        return BEAM - 0.32 * Math.min(1.0, (d - 11.0) / 4.4);
     }
 
     /** Covers forward {@code aft} to {@code fore}, {@code half} each side, up to {@code top}, in tiles of about {@code size}. */
@@ -376,16 +431,42 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             return;
         }
         // they stand at their stations (shouldRiderSit): feet on the deck
-        Vec3 seat = at(passenger == gunStation() ? GUNNER : HELM);
+        Vec3 seat = at(passenger == gunStation() ? gunnerStation(aimYaw(passenger)) : HELM);
         move.accept(passenger, seat.x, seat.y, seat.z);
         // the crew turn with her
         passenger.setYRot(passenger.getYRot() + this.deltaRotation);
         passenger.setYHeadRot(passenger.getYHeadRot() + this.deltaRotation);
     }
 
+    /**
+     * Where the gunner stands with the gun turned {@code gunYaw} degrees from dead astern: behind it, at its grips, on
+     * the far side of its pedestal from where it points (on her, as {@link #at} takes it).
+     */
+    public static Vec3 gunnerStation(float gunYaw) {
+        double reach = GUN_PIVOT.z - GUNNER.z;   // (negative: he's forward of the pivot with it pointing astern)
+        double a = gunYaw * Mth.DEG_TO_RAD;
+        // (the gun points (to starboard, forward) = (-sin a, -cos a): he's the other way from its pivot)
+        return new Vec3(GUN_PIVOT.x - reach * Math.sin(a), GUNNER.y, GUN_PIVOT.z - reach * Math.cos(a));
+    }
+
     @Override
     public double getPassengersRidingOffset() {
-        return HELM.y;
+        return DECK;
+    }
+
+    /**
+     * Getting off: the helmsman steps out of the wheelhouse door onto her starboard side deck ({@link #DOOR}); the
+     * gunner stays where he stood, behind the gun. (Asked once they're off her: which station they had, by where they
+     * stand.)
+     */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        if (forwardOf(passenger.position()) < GUN_STATION) {
+            Vec3 at = at(new Vec3(sideOf(passenger.position()), GUN_DECK, forwardOf(passenger.position())));
+            return new Vec3(at.x, at.y + 0.01, at.z);
+        }
+        Vec3 door = at(DOOR);
+        return new Vec3(door.x, door.y + 0.01, door.z);
     }
 
     /** Her helmsman stands at the wheel and her gunner behind the gun (Forge: drawn standing, not sitting). */
@@ -448,9 +529,15 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     }
 
     /** How far forward of her middle a point is (negative: astern). */
-    private double forwardOf(Vec3 point) {
+    public double forwardOf(Vec3 point) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
         return (point.x - getX()) * forward.x + (point.z - getZ()) * forward.z;
+    }
+
+    /** How far to starboard of her centreline a point is (negative: to port). */
+    public double sideOf(Vec3 point) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
+        return -(point.x - getX()) * forward.z + (point.z - getZ()) * forward.x;
     }
 
     private void openHold(ServerPlayer player) {
@@ -465,12 +552,21 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
 
     // ------------------------------------------------------------------ weapons
 
+    /** How far round from dead astern the gun turns for {@code shooter} looking where they are, as far as it goes. */
+    private float aimYaw(Entity shooter) {
+        return Mth.clamp(Mth.wrapDegrees(shooter.getYRot() - (getYRot() + 180.0F)), -GUN_ARC, GUN_ARC);
+    }
+
     /** Points the gun where {@code shooter} is looking, as far as it goes. */
     private void aimGun(Entity shooter) {
-        float yaw = Mth.clamp(Mth.wrapDegrees(shooter.getYRot() - (getYRot() + 180.0F)), -GUN_ARC, GUN_ARC);
-        float pitch = Mth.clamp(shooter.getXRot(), -GUN_UP, GUN_DOWN);
-        this.entityData.set(DATA_GUN_YAW, yaw);
-        this.entityData.set(DATA_GUN_PITCH, pitch);
+        this.entityData.set(DATA_GUN_YAW, aimYaw(shooter));
+        this.entityData.set(DATA_GUN_PITCH, Mth.clamp(shooter.getXRot(), -GUN_UP, GUN_DOWN));
+    }
+
+    /** For the game tests: points the gun (degrees from dead astern, its tilt: negative up), as a gunner would. */
+    public void pointGun(float yaw, float pitch) {
+        this.entityData.set(DATA_GUN_YAW, Mth.clamp(yaw, -GUN_ARC, GUN_ARC));
+        this.entityData.set(DATA_GUN_PITCH, Mth.clamp(pitch, -GUN_UP, GUN_DOWN));
     }
 
     /** A click on the gun: one 13 mm round, if it's ready. */
@@ -522,6 +618,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             if (mine == null) {
                 return false;
             }
+            // (astern of her transom, on her centreline as she lies now: turning, the same, behind her stern)
             Vec3 stern = at(new Vec3(0.0, 0.0, STERN));
             // afloat, it goes in just under the surface; aground, onto the ground (put in the ground, it would be
             // crushed, and set off right behind her)
@@ -579,7 +676,9 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         }
         this.lastTickPos = position();
         this.lastTickYaw = getYRot();
-        if (!level().isClientSide) {
+        if (level().isClientSide) {
+            smokeAndWake();
+        } else {
             this.entityData.set(DATA_YAW, getYRot());
             this.entityData.set(DATA_TURN, turned);
             this.entityData.set(DATA_MOTION, new Vector3f((float) moved.x, (float) moved.y, (float) moved.z));
@@ -704,9 +803,10 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         double f = dx * forward.x + dz * forward.z;
         double s = -dx * forward.z + dz * forward.x;
         double y = living.getY() - getY();
-        boolean side = Math.abs(f - LADDER) <= 0.6 && Math.abs(s) >= BEAM - 0.4 && Math.abs(s) <= BEAM + 1.0 && y >= -1.5 && y <= DECK + 0.5;
-        boolean roof = Math.abs(s - ROOF_LADDER) <= 0.55 && f <= WHEELHOUSE_AFT + 0.1 && f >= WHEELHOUSE_AFT - 0.9
-                && y >= DECK - 0.3 && y <= HELM.y + 0.5;
+        double beam = halfBeam(LADDER);
+        boolean side = Math.abs(f - LADDER) <= 0.6 && Math.abs(s) >= beam - 0.4 && Math.abs(s) <= beam + 1.0 && y >= -1.5 && y <= DECK + 0.5;
+        boolean roof = Math.abs(s - ROOF_LADDER) <= 0.45 && f <= WHEELHOUSE_AFT + 0.1 && f >= WHEELHOUSE_AFT - 0.9
+                && y >= AFT_DECK - 0.3 && y <= ROOF + 0.5;
         if (!side && !roof) {
             return;
         }
@@ -743,16 +843,24 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         setPos(to.x, to.y, to.z);
     }
 
-    /** Whether her hull, set down at (x, y, z) heading {@code yaw}, would be in a solid block anywhere along it. */
+    /**
+     * Whether her hull, set down at (x, y, z) heading {@code yaw}, would be in a solid block anywhere along it (her
+     * sides and keel, below the water and above it; her cabin, up to its roof).
+     */
     private boolean hullBlocked(double x, double y, double z, float yaw) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
         for (double f = TRANSOM; f <= BOW + 0.01; f += 1.0) {
-            double half = f > 6.2 ? BEAM - (f - 6.2) / (BOW - 6.2) * 2.0 : f < -7.3 ? 2.6 : BEAM;
+            double half = halfBeam(f);
             for (double s : new double[] {-half, 0.0, half}) {
-                double px = x + forward.x * f - forward.z * s;
-                double pz = z + forward.z * f + forward.x * s;
-                for (double dy : new double[] {DRAFT - 0.4, DRAFT + 0.6, DECK}) {
-                    if (solid(px, y + dy, pz)) {
+                for (double dy : new double[] {DRAFT - 0.4, DRAFT + 0.4, DECK + 0.3}) {
+                    if (solid(x + forward.x * f - forward.z * s, y + dy, z + forward.z * f + forward.x * s)) {
+                        return true;
+                    }
+                }
+            }
+            if (f >= WHEELHOUSE_AFT && f <= WHEELHOUSE_FORE) {
+                for (double s : new double[] {-CABIN_HALF, CABIN_HALF}) {
+                    if (solid(x + forward.x * f - forward.z * s, y + ROOF - 0.2, z + forward.z * f + forward.x * s)) {
                         return true;
                     }
                 }
@@ -769,6 +877,48 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         }
         var shape = state.getCollisionShape(level(), pos);
         return !shape.isEmpty() && shape.max(net.minecraft.core.Direction.Axis.Y) > 0.25;  // (lily pads and carpets don't count)
+    }
+
+    /**
+     * Client side: smoke from her exhaust pipe (a wisp now and then idling, more under way, thicker as she labours up to
+     * speed), and under way her bow wave either side and the wash astern of her, as fast as she goes.
+     */
+    private void smokeAndWake() {
+        Vec3 stack = at(EXHAUST);
+        boolean running = isEngineRunning();
+        if (running ? this.random.nextInt(3) != 0 : this.tickCount % 12 == 0 && getControllingPassenger() != null) {
+            boolean thick = running && this.random.nextInt(5) == 0;
+            level().addParticle(thick ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE,
+                    stack.x + (this.random.nextDouble() - 0.5) * 0.15, stack.y, stack.z + (this.random.nextDouble() - 0.5) * 0.15,
+                    0.0, running ? 0.09 : 0.04, 0.0);
+        }
+        double moved = Math.sqrt(Mth.square(getX() - this.xo) + Mth.square(getZ() - this.zo));
+        if (moved < 0.06 || !isAfloat()) {
+            return;
+        }
+        double fraction = Math.min(1.0, moved / MAX_SPEED);
+        double water = waterSurface();
+        Vec3 starboard = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
+        for (int side : new int[] {-1, 1}) {
+            if (this.random.nextFloat() < 0.8F * fraction) {
+                double f = 5.6 + this.random.nextDouble() * 0.8;
+                Vec3 bow = at(new Vec3(side * (halfBeam(f) + 0.05), 0.0, f));
+                Vec3 away = starboard.scale(side * (0.08 + 0.1 * fraction));
+                level().addParticle(ParticleTypes.SPLASH, bow.x, water + 0.05, bow.z, away.x, 0.12 * fraction, away.z);
+            }
+            if (this.random.nextFloat() < 0.6F * fraction) {
+                double f = TRANSOM + 1.0 + this.random.nextDouble() * 10.0;
+                Vec3 along = at(new Vec3(side * (halfBeam(f) + 0.15), 0.0, f));
+                level().addParticle(ParticleTypes.FISHING, along.x, water + 0.02, along.z, 0.0, 0.0, 0.0);
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            if (this.random.nextFloat() < fraction) {
+                Vec3 wash = at(new Vec3((this.random.nextDouble() - 0.5) * 2.2, 0.0, TRANSOM - 0.4 - this.random.nextDouble() * 1.5));
+                level().addParticle(this.random.nextBoolean() ? ParticleTypes.FISHING : ParticleTypes.SPLASH, wash.x, water + 0.05, wash.z,
+                        0.0, 0.05, 0.0);
+            }
+        }
     }
 
     /** The helmsman's throttle (W ahead, S astern; the autopilot's with nobody at the wheel), as on the server. */

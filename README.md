@@ -28,10 +28,11 @@ three-quarters, walking, roaring, and burnt to a crisp by a nuclear bomb. Same g
 
 ![The Shinsei Maru](docs/shinsei_maru_preview.png)
 
-*The Shinsei Maru, run down and weather-beaten: rust weeping down her hull, paint flaking, a rust-red waterline,
-tyres for fenders, the wheel up on the wheelhouse roof, nets, floats and cages on the foredeck, boarding ladders
-port and starboard, a rack of recovered naval mines astern and the Type 93 machine gun on the stern platform.
-Offline renders.*
+*The Shinsei Maru, after the film: broadside at the waterline from starboard (her bow to the right) and from port
+(her bow to the left), from her starboard quarter and from overhead. A dark, weather-beaten wooden hull with a high
+raked bow, a rust-red drum on her open foredeck, a narrow wheelhouse with a railed roof platform, a thin mast and a
+separate sooty exhaust pipe, the Type 93 machine gun on a raised platform aft, the naval mines she carries low on her
+stern, and a curved lifting arm on her quarter. Offline renders (`tools/preview_boat.py`).*
 
 ![Searchlight and nuclear bomb](docs/props_preview.png)
 
@@ -567,35 +568,49 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
 
 ### Shinsei Maru
 
-- The film's small, run-down, weather-beaten minesweeper, **16.3 blocks long and 5.6 wide**: rust streaks, flaking
-  paint, patched planks, tyres for fenders, nets and floats heaped on the foredeck. Crafted from a boat with five dark oak
-  planks under it and an iron ingot on top (iron ingot in the top middle / planks, boat, planks / three planks).
-  Use it on water to put her in, facing the way you look.
-- **You can walk on all her decks** without falling through: the forecastle, the main deck and the side decks round
-  the wheelhouse, the wheelhouse roof (the helm) and the stern platform. They're tiled with small solid sections that
-  overlap, so there's deck under you whichever way she's heading and while she turns (checked at 16 headings by the
-  game tests). Standing on her, you're carried along as she moves and turns; if she moves into you, you're pushed out
-  (onto her deck if you're nearly up there).
-- **Boarding ladders** on both sides, just aft of the wheelhouse, and one up the back of the wheelhouse to its roof
-  and the wheel: walk or swim into one to climb it (sneak to hold on).
-- **Two seats.** Right-click her **stern** (the gun platform) to take the **gunner's seat** at the **Type 93 13 mm
-  machine gun**; right-click her **anywhere else** to take the **wheel**, up on the wheelhouse roof, and the mines.
-  Only the gunner works the gun. **The crew stand**: the gunner on the stern platform behind the gun, the helmsman at
-  the wheel. At the wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's
-  **as fast as Godzilla swims** after something (8.26 blocks a second, measured on him by a game test).
-- **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking, and it's **automatic**:
-  hold right-click and it keeps firing (five rounds a second). A round **sets off a naval mine** it hits.
+- The film's small wooden minesweeper (a converted fishing boat), **15.4 blocks long and 3.2 wide**, remodelled after
+  the film: a high, raked bow over an open foredeck with a **rust-red drum** on it; a narrow, boxy **wheelhouse and
+  cabin** with a side passage either side, a row of windows forward under a shallow roof overhang, the roof a railed
+  **observation platform** with a lamp; a single thin **mast** with a crosspiece and stays, and a separate, sooty
+  **exhaust pipe**; behind the cabin a low, open working area with the **machine gun on a raised platform**, the
+  stern lower still and open to the water, a **curved lifting arm** on her port quarter and the **naval mines** she
+  carries low on her starboard quarter. Her hull is dark, weathered planking that sweeps up to the bow, flaring out
+  above the water and tucked in below it, a darker damp band at the waterline, her name faded on her bow.
+  Crafted from a boat with five dark oak planks under it and an iron ingot on top (iron ingot in the top middle /
+  planks, boat, planks / three planks). Use it on water to put her in, facing the way you look. Boats already in a
+  world keep their mines, and simply take the new shape.
+- **You can walk on all her decks** without falling through, each at its own height: the foredeck, the side
+  passages beside the cabin (room for a player to walk them), the cabin roof, the aft working deck, the gun platform
+  and the low stern. They're tiled with small solid sections that overlap, so there's deck under you whichever way
+  she's heading and while she turns (checked at 16 headings by the game tests). Standing on her, you're carried along
+  as she moves and turns; if she moves into you, you're pushed out (onto her deck if you're nearly up there).
+- **Boarding ladders** on both sides, just aft of the cabin, and one up the back of the cabin to its roof (port of
+  the middle): walk or swim into one to climb it (sneak to hold on).
+- **Two stations.** Right-click her **after part** (the gun platform or the stern) to take the **Type 93 13 mm
+  machine gun**; right-click her **anywhere else** to take the **wheel**, inside the wheelhouse close behind its
+  forward windows, and the mines. Only the gunner works the gun. **The crew stand**: the helmsman at the wheel,
+  looking out over the bow and the drum through the middle window (no mullion in the middle of the view), the gunner
+  behind the gun on its platform, at its grips, **going round its pedestal with it** as it turns. Getting off, the
+  helmsman steps out of the wheelhouse door onto the starboard side deck; the gunner stays where he stood. At the
+  wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's **exactly as fast
+  as Godzilla swims after her** (8.26 blocks a second): with him right behind her in open water, the gap between them
+  holds for twenty seconds flat out (a game test, and the in-game chase check).
+- **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking (the rounds come from its
+  muzzle wherever it points, across her own decks too), and it's **automatic**: hold right-click and it keeps firing
+  (five rounds a second), the helmsman steering at full speed meanwhile. A round **sets off a naval mine** it hits.
 - **Naval mines**: sneak and right-click her to open her **hold** (9 slots, naval mines only), or right-click her
-  with a naval mine in hand to load it. Up to three show in the rack on deck. The helmsman presses **R** ("Vehicle
-  Action" in Controls) to **drop one over the stern**: it floats there, and goes off when Godzilla comes near
-  (his radiation sets it off), like the film's mine dragged into his mouth.
+  with a naval mine in hand to load it. Up to three show on her stern deck. The helmsman presses **R** ("Vehicle
+  Action" in Controls) to **drop one over the stern**, one a press, with the gun manned or not: it goes into the
+  water just behind her stern (turning too), floats there, and goes off when Godzilla comes near (his radiation
+  sets it off), like the film's mine dragged into his mouth.
 - **She sits steady on the water**: no bobbing of her own, with or without Physics Mod. Physics Mod moves entities on
   its waves itself, as it draws them (see **Physics Mod** below): she's drawn like any other entity, so wherever its
   ocean is running it should carry her as it does a vanilla boat; her decks (what you stand on) stay level, as a
   vanilla boat's do. That last part hasn't been seen working: in CI's game its ocean never came up (see below).
 - **Her motor**: under way you hear her old diesel chug, quietly, a little louder and higher as she picks up speed;
   it fades in as she gets going and out as she stops, one seamless loop per boat (a sound made for this mod by
-  `tools/make_sounds.py`, not a recording).
+  `tools/make_sounds.py`, not a recording). Her exhaust pipe smokes (a wisp now and then idling, more under way), and
+  under way she throws up a bow wave and leaves a wake.
 - Hit her like a boat to knock her back into her item, mines and all (one hit in creative). Explosions and
   Godzilla smash her to matchwood, throwing the crew in the water.
 
@@ -942,8 +957,11 @@ roar heard from either side of 200 blocks, the searchlight over water and ice (F
 searchlight at night in first and third person (the middle of the view measured lamp on against lamp off, looking up
 into the empty sky; zombies in the beam, beside it and behind the wall it lands on, then the beam turned away and the
 lamp switched off: the light each is drawn in read back from the renderer), walking
-the Shinsei Maru's decks and climbing her ladders while she turns, her motor, the Shinden's camera, engine and Free
-Look, and Godzilla getting over his breath. Each check is logged as `GMO-CHECK PASS`/`FAIL` (the job fails on any
+the Shinsei Maru's decks and climbing her ladders while she turns, her motor, broadside at the waterline from either
+side, the view from her wheel (through the middle window) and from her gun, mines dropped turning either way (one a
+press, each just behind her stern), the gun firing as she turns, and the chase itself (Godzilla Minus One swimming after
+her in a deep channel, the gap between them measured over twenty seconds flat out, seen from her gun and at the
+waterline), the Shinden's camera, engine and Free Look, and Godzilla getting over his breath. Each check is logged as `GMO-CHECK PASS`/`FAIL` (the job fails on any
 `FAIL`), and the screenshots are uploaded as the `screenshots` artifact (and printed into the log as base64 JPEG
 lines, `GMO-IMG`). The harness does nothing unless the game is started with `-Dgodzillaminusone.shots=true`.
 
@@ -983,6 +1001,7 @@ python3 tools/godzilla_mouth_glow.py    # the glow inside his mouth for the post
 python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-raid siren, single gunshots (Shinden, Shinsei Maru)
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
+python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)
 python3 tools/make_icons.py             # item icons of the new items
 ```

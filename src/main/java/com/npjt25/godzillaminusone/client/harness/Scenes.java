@@ -15,6 +15,7 @@ import com.npjt25.godzillaminusone.entity.Radiation;
 import com.npjt25.godzillaminusone.entity.SearchlightEntity;
 import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
+import com.npjt25.godzillaminusone.entity.NavalMineEntity;
 import com.npjt25.godzillaminusone.entity.ShinseiMaruPart;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModEffects;
@@ -97,6 +98,7 @@ final class Scenes {
         searchlight();
         searchlightOperator();
         boat();
+        boatChase();
         shinden();
         godzilla();
         swimmingRearUp();
@@ -774,7 +776,7 @@ final class Scenes {
         zeroChargeShot("first_blast_cloud", GodzillaEntity.CHARGE_BLAST_TICK + 34, cloudCam, true);
         zeroChargeShot("glow_dimmed", GodzillaEntity.CHARGE_BLAST_TICK + 40, platesCam, false);
         zeroChargeShot("plates_relit", second - 6, platesCam, false);
-        zeroChargeShot("all_fins_lit", second - 3, backCam, false);
+        zeroChargeShot("all_fins_lit", second - 3, platesCam, false); // (from behind, rearing up, his arms fill the view)
         zeroChargeShot("second_laser", second + 8, beamCam, false);
         check("minus zero: his sounds: charged again, then his second beam firing", () -> {
             List<ShotsHarness.Heard> again = heard(chargeAt[0], "godzilla_minus_zero.charged_2nd_time");
@@ -1797,6 +1799,9 @@ final class Scenes {
                 : String.format("only got %.2f above her keel, needed %.2f", highest[0], need));
     }
 
+    /** The pool's surface (its water's top block is -56). */
+    private static final double BOAT_POOL_SURFACE = -56.0 + 8.0 / 9.0;
+
     private static void boat() {
         camera("boat: pool", new Vec3(-50.0, -48.0, -30.0), new Vec3(-70.0, -55.0, 0.0), 70);
         waitTicks(80);
@@ -1818,43 +1823,71 @@ final class Scenes {
         if (ModList.get().isLoaded("physicsmod")) {
             physicsModWaves();
         }
-        camera("boat: from her starboard quarter", new Vec3(-82.0, -50.0, -14.0), new Vec3(-70.0, -55.0, 0.5), 60);
-        waitTicks(60);
+        // broadside at the waterline, as the film's stills have her: from her starboard side (her bow to the right),
+        // and from her port side (her bow to the left); then from her quarters and astern
+        viewOnBoat("boat: broadside from starboard, at the waterline", new Vec3(21.0, 1.35, 0.4), new Vec3(0.0, 1.75, 0.4));
+        shot("boat_broadside_starboard");
+        viewOnBoat("boat: broadside from port, at the waterline", new Vec3(-21.0, 1.35, 0.4), new Vec3(0.0, 1.75, 0.4));
+        shot("boat_broadside_port");
+        viewOnBoat("boat: from her starboard quarter", new Vec3(11.0, 5.5, -13.0), new Vec3(0.0, 1.8, -0.5));
         shot("boat_starboard_quarter");
-        camera("boat: from her port bow", new Vec3(-56.0, -49.0, 14.0), new Vec3(-70.0, -55.0, -0.5), 60);
-        waitTicks(40);
+        viewOnBoat("boat: from her port bow", new Vec3(-10.0, 5.0, 13.0), new Vec3(0.0, 1.8, 0.5));
         shot("boat_port_bow");
-        camera("boat: the back of her wheelhouse", new Vec3(-70.0, -50.5, -9.5), new Vec3(-70.0, -53.5, -3.0), 60);
-        waitTicks(40);
-        shot("boat_wheelhouse_back");
+        viewOnBoat("boat: from overhead", new Vec3(0.3, 22.0, 0.0), new Vec3(0.0, 1.0, 0.0));
+        shot("boat_overhead");
+        viewOnBoat("boat: the back of her cabin and her stern", new Vec3(2.5, 4.5, -13.5), new Vec3(0.0, 2.0, -2.0));
+        shot("boat_astern");
+        once("boat: camera back to the game", () -> view(null, null));
 
         // walking her decks while she sails and turns
-        onBoat("boat: onto her foredeck", 0.0, ShinseiMaruEntity.DECK + 0.1, 4.5, 0.0F);
+        onBoat("boat: onto her foredeck", 0.0, ShinseiMaruEntity.FOREDECK + 0.1, 4.6, 0.0F);
         once("boat: third person", () -> mc().options.setCameraType(CameraType.THIRD_PERSON_BACK));
         waitTicks(40);
         int[] motorSince = {0};
         once("boat: mark", () -> motorSince[0] = now());
         server("boat: ahead, turning to port", level -> serverBoat(level).autopilot(1.0F, 0.6F));
-        stayOnDeck("boat: on her foredeck while she moves and turns", 120, ShinseiMaruEntity.DECK);
+        stayOnDeck("boat: on her foredeck while she moves and turns", 120, ShinseiMaruEntity.FOREDECK);
         check("boat: her motor runs while she's under way", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             return boat != null && ShinseiMaruSounds.isPlayingFor(boat) ? null : "no motor sound playing";
         });
-        viewOnBoat("boat: the player on her foredeck, from abeam", new Vec3(9.0, 7.0, 2.0), new Vec3(0.0, 3.0, 4.0), 1);
+        viewOnBoat("boat: the player on her foredeck, from abeam", new Vec3(9.0, 5.0, 3.0), new Vec3(0.0, 2.2, 4.0), 1);
         shot("boat_on_deck_under_way");
         once("boat: camera back to the player", () -> view(null, null));
-        stayOnDeck("boat: still on her foredeck", 120, ShinseiMaruEntity.DECK);
+        stayOnDeck("boat: still on her foredeck", 120, ShinseiMaruEntity.FOREDECK);
         check("boat: one motor loop, not a new sound every tick", () -> {
             int n = heard(motorSince[0], "shinsei_maru.motor").size();
             return n == 1 ? null : "the motor sound started " + n + " times";
         });
-        onBoat("boat: onto her wheelhouse roof", 0.4, ShinseiMaruEntity.HELM.y + 0.1, -0.8, 0.0F);
+        check("boat: smoke from her exhaust pipe, under way", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            return boat != null && boat.isEngineRunning() ? null : "her engine isn't running";
+        });
+        onBoat("boat: onto her cabin roof", 0.3, ShinseiMaruEntity.ROOF + 0.1, 1.0, 0.0F);
         waitTicks(30);
         server("boat: ahead, turning to starboard", level -> serverBoat(level).autopilot(1.0F, -0.6F));
-        stayOnDeck("boat: on her wheelhouse roof while she moves and turns", 200, ShinseiMaruEntity.HELM.y);
-        viewOnBoat("boat: the player on her roof, from abeam", new Vec3(-10.0, 9.0, -2.0), new Vec3(0.0, 5.0, -0.5), 1);
+        stayOnDeck("boat: on her cabin roof while she moves and turns", 200, ShinseiMaruEntity.ROOF);
+        viewOnBoat("boat: the player on her roof, from abeam", new Vec3(-10.0, 7.0, -1.0), new Vec3(0.0, 3.6, 1.0), 1);
         shot("boat_on_roof_under_way");
         once("boat: camera back to the player, again", () -> view(null, null));
+        // along her side passage, beside the cabin, as she goes (her starboard side: the cabin's door)
+        onBoat("boat: in her starboard side passage", 1.35, ShinseiMaruEntity.DECK + 0.1, 3.3, 180.0F);
+        once("boat: walk aft along it", () -> mc().options.keyUp.setDown(true));
+        double[] passage = {Double.MAX_VALUE, -Double.MAX_VALUE};
+        during("boat: walking aft along her side passage, beside the cabin", 40, () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            LocalPlayer player = mc().player;
+            if (boat == null || player == null) {
+                return "no boat";
+            }
+            Vec3 l = local(boat, player.position());
+            passage[0] = Math.min(passage[0], l.z);
+            passage[1] = Math.max(passage[1], l.z);
+            return player.isInWater() ? "in the water" : l.y < ShinseiMaruEntity.DECK - 0.35 ? String.format("fell to %.2f", l.y) : null;
+        }, () -> String.format("from %.2f forward to %.2f", passage[1], passage[0]));
+        once("boat: stop walking aft", () -> mc().options.keyUp.setDown(false));
+        check("boat: got along the side passage, past the cabin", () -> passage[0] < ShinseiMaruEntity.WHEELHOUSE_AFT + 0.6 ? null
+                : String.format("only got to %.2f forward of her middle (the cabin's back at %.2f)", passage[0], ShinseiMaruEntity.WHEELHOUSE_AFT));
         server("boat: stop", level -> serverBoat(level).autopilot(0.0F, 0.0F));
         waitTicks(120);
         check("boat: her motor dies away when she stops", () -> {
@@ -1862,8 +1895,8 @@ final class Scenes {
             return boat != null && !ShinseiMaruSounds.isPlayingFor(boat) ? null : "still playing";
         });
 
-        // her ladders: up the side from the water, and up the back of the wheelhouse to the roof (her back in the middle
-        // of the pool, heading south, so nothing's in the way)
+        // her ladders: up the side from the water, and up the back of the cabin to the roof (her back in the middle of
+        // the pool, heading south, so nothing's in the way)
         server("boat: back to the middle of the pool", level -> {
             ShinseiMaruEntity boat = serverBoat(level);
             boat.autopilot(0.0F, 0.0F);
@@ -1872,27 +1905,27 @@ final class Scenes {
         waitTicks(40);
         for (int side : new int[] {1, -1}) {
             String which = side > 0 ? "starboard" : "port";
-            onBoat("boat: in the water by her " + which + " ladder", side * (ShinseiMaruEntity.BEAM + 0.75), 0.5,
+            onBoat("boat: in the water by her " + which + " ladder", side * (ShinseiMaruEntity.halfBeam(ShinseiMaruEntity.LADDER) + 0.75), 0.3,
                     ShinseiMaruEntity.LADDER, side > 0 ? -90.0F : 90.0F); // (facing the hull: starboard is her heading + 90)
             waitTicks(20);
-            climb("boat: up her " + which + " ladder", 100, ShinseiMaruEntity.DECK);
+            climb("boat: up her " + which + " ladder", 100, ShinseiMaruEntity.AFT_DECK);
         }
-        // the roof ladder is drawn to starboard of the door (seen from astern, on the right); the wall to port of the
-        // door has no ladder, and can't be climbed
-        onBoat("boat: on deck behind the wheelhouse, at the roof ladder", ShinseiMaruEntity.ROOF_LADDER, ShinseiMaruEntity.DECK + 0.1,
+        // the roof ladder is up the back of the cabin, port of its middle (seen from astern, on the left); to starboard
+        // of the middle there's none, and the wall can't be climbed
+        onBoat("boat: on deck behind the cabin, at the roof ladder", ShinseiMaruEntity.ROOF_LADDER, ShinseiMaruEntity.AFT_DECK + 0.1,
                 ShinseiMaruEntity.WHEELHOUSE_AFT - 0.75, 0.0F);
         waitTicks(20);
         once("boat: third person, from behind", () -> mc().options.setCameraType(CameraType.THIRD_PERSON_BACK));
         waitTicks(10);
         shot("boat_at_roof_ladder");
-        climb("boat: up the roof ladder", 100, ShinseiMaruEntity.HELM.y);
+        climb("boat: up the roof ladder", 100, ShinseiMaruEntity.ROOF);
         shot("boat_up_the_roof_ladder");
-        onBoat("boat: on deck behind the wheelhouse, to port of the door", -ShinseiMaruEntity.ROOF_LADDER, ShinseiMaruEntity.DECK + 0.1,
+        onBoat("boat: on deck behind the cabin, starboard of its middle", 0.25, ShinseiMaruEntity.AFT_DECK + 0.1,
                 ShinseiMaruEntity.WHEELHOUSE_AFT - 0.75, 0.0F);
         waitTicks(20);
         double[] highestThere = {-Double.MAX_VALUE};
         once("boat: walk into the wall", () -> mc().options.keyUp.setDown(true));
-        during("boat: no ladder to port of the door", 60, () -> {
+        during("boat: no ladder starboard of the middle", 60, () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             if (boat != null && mc().player != null) {
                 highestThere[0] = Math.max(highestThere[0], local(boat, mc().player.position()).y);
@@ -1900,62 +1933,54 @@ final class Scenes {
             return null;
         }, () -> String.format("highest: %.2f above her keel", highestThere[0]));
         once("boat: stop walking", () -> mc().options.keyUp.setDown(false));
-        check("boat: can't climb the wall to port of the door", () -> highestThere[0] < ShinseiMaruEntity.HELM.y - 0.5 ? null
+        check("boat: can't climb the wall starboard of the middle", () -> highestThere[0] < ShinseiMaruEntity.ROOF - 0.5 ? null
                 : String.format("got %.2f above her keel", highestThere[0]));
 
-        // her crew stand at their stations
-        server("boat: take the gun", level -> {
-            ShinseiMaruEntity boat = serverBoat(level);
-            ServerPlayer player = serverPlayer(level);
-            player.stopRiding();
-            ShinseiMaruPart[] parts = boat.getParts();
-            parts[parts.length - 1].interact(player, InteractionHand.MAIN_HAND); // (her stern)
-        });
-        waitTicks(30);
-        check("boat: at the gun, standing on the stern platform", () -> {
-            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
-            LocalPlayer player = mc().player;
-            if (boat == null || player == null || player.getVehicle() != boat || boat.getGunner() != player) {
-                return "not at the gun";
-            }
-            double feet = player.getY() - boat.getY();
-            return !boat.shouldRiderSit() && Math.abs(feet - ShinseiMaruEntity.GUNNER.y) < 0.2 ? null
-                    : String.format("feet %.2f above her keel (platform at %.2f), sitting %b", feet, ShinseiMaruEntity.GUNNER.y,
-                    boat.shouldRiderSit());
-        });
-        once("boat: the gunner looks astern", () -> {
-            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
-            if (boat != null && mc().player != null) {
-                mc().player.setYRot(boat.getYRot() + 180.0F);
-                mc().player.setXRot(-5.0F);
-            }
-        });
-        waitTicks(10);
-        viewOnBoat("boat: the gunner from her starboard quarter", new Vec3(6.0, 6.0, -12.0), new Vec3(0.0, 3.4, -5.3));
-        shot("boat_gunner_standing");
-        viewOnBoat("boat: the gunner from abeam", new Vec3(-7.0, 4.0, -5.0), new Vec3(0.0, 3.2, -5.3));
-        shot("boat_gunner_standing_abeam");
-        once("boat: camera back", () -> view(null, null));
+        // at the wheel: inside the wheelhouse, looking out over her bow through its middle window
         server("boat: take the wheel", level -> {
             ShinseiMaruEntity boat = serverBoat(level);
             ServerPlayer player = serverPlayer(level);
             player.stopRiding();
+            player.setGameMode(GameType.CREATIVE);
             boat.interact(player, InteractionHand.MAIN_HAND);
         });
         waitTicks(30);
-        check("boat: at the wheel, standing on the roof", () -> {
+        check("boat: at the wheel, standing in the wheelhouse", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             LocalPlayer player = mc().player;
             if (boat == null || player == null || boat.getControllingPassenger() != player) {
                 return "not at the wheel";
             }
-            double feet = player.getY() - boat.getY();
-            return Math.abs(feet - ShinseiMaruEntity.HELM.y) < 0.2 ? null
-                    : String.format("feet %.2f above her keel (roof at %.2f)", feet, ShinseiMaruEntity.HELM.y);
+            Vec3 feet = local(boat, player.position());
+            return Math.abs(feet.y - ShinseiMaruEntity.HELM.y) < 0.2 && Math.abs(feet.z - ShinseiMaruEntity.HELM.z) < 0.2 ? null
+                    : String.format("feet at (%.2f, %.2f, %.2f) in her frame, the helm at %s", feet.x, feet.y, feet.z, ShinseiMaruEntity.HELM);
         });
-        viewOnBoat("boat: the helmsman from her starboard bow", new Vec3(7.0, 8.0, 8.0), new Vec3(0.0, 5.4, -0.1));
-        shot("boat_helmsman_standing");
-        once("boat: camera back", () -> view(null, null));
+        once("boat: the helmsman looks ahead, first person", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            mc().options.fov().set(70);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot());
+                mc().player.setXRot(6.0F);
+            }
+        });
+        waitTicks(10);
+        check("boat: the helmsman looks out through the middle forward window", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            LocalPlayer player = mc().player;
+            if (boat == null || player == null) {
+                return "no boat";
+            }
+            Vec3 eye = local(boat, player.getEyePosition());
+            // where the middle of his view meets the windows (their inner face): within the middle window, clear of
+            // the mullions (0.34 either side of her centreline) and between its sill and its head
+            double ahead = ShinseiMaruEntity.WHEELHOUSE_FORE - 0.09 - eye.z;
+            double y = eye.y - Math.tan(player.getXRot() * Mth.DEG_TO_RAD) * ahead;
+            return ahead > 0.3 && Math.abs(eye.x) < 0.3 && y > 2.2 && y < 2.9 ? null
+                    : String.format("eye (%.2f, %.2f, %.2f) in her frame: meets the windows %.2f up", eye.x, eye.y, eye.z, y);
+        });
+        shot("boat_helm_view");
+        // she answers the helm; a mine dropped turning to port, then another turning to starboard (one press each)
         Vec3[] start = {null};
         once("boat: throttle", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
@@ -1972,13 +1997,323 @@ final class Scenes {
             return moved > 3.0 && ShinseiMaruSounds.isPlayingFor(boat) ? null
                     : String.format("moved %.1f blocks, motor %b", moved, ShinseiMaruSounds.isPlayingFor(boat));
         });
+        server("boat: two mines in her hold", level -> serverBoat(level).getMines().setItem(0,
+                new ItemStack(com.npjt25.godzillaminusone.registry.ModItems.NAVAL_MINE_SPAWN_EGG.get(), 3)));
+        mineWhileTurning("port", mc().options.keyLeft, null);
+        shot("boat_mine_dropped_turning");
+        mineWhileTurning("starboard", mc().options.keyRight, null);
         once("boat: throttle off", () -> mc().options.keyUp.setDown(false));
+        viewOnBoat("boat: the helmsman, from her starboard bow", new Vec3(7.0, 5.0, 9.0), new Vec3(0.0, 2.3, 3.0));
+        shot("boat_helmsman_standing");
+        once("boat: camera back", () -> view(null, null));
+
+        // her gunner: behind the gun on its platform, going round it as it turns; firing while she turns (the autopilot
+        // at her wheel)
+        server("boat: take the gun", level -> {
+            ShinseiMaruEntity boat = serverBoat(level);
+            ServerPlayer player = serverPlayer(level);
+            player.stopRiding();
+            ShinseiMaruPart[] parts = boat.getParts();
+            parts[parts.length - 1].interact(player, InteractionHand.MAIN_HAND); // (her stern)
+        });
+        waitTicks(30);
+        check("boat: at the gun, standing on its platform", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            LocalPlayer player = mc().player;
+            if (boat == null || player == null || player.getVehicle() != boat || boat.getGunner() != player) {
+                return "not at the gun";
+            }
+            double feet = player.getY() - boat.getY();
+            return !boat.shouldRiderSit() && Math.abs(feet - ShinseiMaruEntity.GUN_DECK) < 0.2 ? null
+                    : String.format("feet %.2f above her keel (platform at %.2f), sitting %b", feet, ShinseiMaruEntity.GUN_DECK,
+                    boat.shouldRiderSit());
+        });
+        once("boat: the gunner looks astern", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 180.0F);
+                mc().player.setXRot(4.0F);
+            }
+        });
+        waitTicks(10);
+        shot("boat_gunner_view");
+        viewOnBoat("boat: the gunner from her starboard quarter", new Vec3(5.0, 4.5, -11.0), new Vec3(0.0, 2.6, -3.8));
+        shot("boat_gunner_standing");
+        once("boat: the gunner swings the gun to port", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 180.0F + 100.0F);
+            }
+        });
+        waitTicks(10);
+        viewOnBoat("boat: the gunner, the gun swung round, from abeam", new Vec3(8.0, 4.0, -4.0), new Vec3(0.0, 2.6, -4.0));
+        shot("boat_gunner_gun_swung");
+        check("boat: the gunner stands behind the gun, swung round", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            LocalPlayer player = mc().player;
+            if (boat == null || player == null) {
+                return "no boat";
+            }
+            Vec3 pivot = boat.at(ShinseiMaruEntity.GUN_PIVOT);
+            Vec3 off = player.position().subtract(pivot);
+            Vec3 dir = boat.gunDirection().multiply(1.0, 0.0, 1.0).normalize();
+            double behind = -(off.x * dir.x + off.z * dir.z);
+            return behind > 0.6 && behind < 1.0 ? null : String.format("%.2f behind the gun's pivot", behind);
+        });
+        once("boat: camera back to the gunner", () -> {
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 180.0F + 20.0F);
+                mc().player.setXRot(2.0F);
+            }
+        });
+        server("boat: the autopilot steers, ahead, turning to port", level -> serverBoat(level).autopilot(1.0F, 0.7F));
+        waitTicks(60);
+        int[] gunSince = {0};
+        once("boat: the gunner holds the trigger", () -> {
+            gunSince[0] = now();
+            mc().options.keyUse.setDown(true);
+        });
+        waitTicks(40);
+        once("boat: the gunner lets go", () -> mc().options.keyUse.setDown(false));
+        check("boat: the gun fires while she turns", () -> {
+            int rounds = heard(gunSince[0], "shinsei_maru.gun").size();
+            return rounds >= 4 ? null : "only " + rounds + " rounds heard";
+        });
+        mineWhileTurning("port, with a gunner aboard", null, level -> serverBoat(level).dropMine(null));
+        server("boat: stop", level -> serverBoat(level).autopilot(0.0F, 0.0F));
         server("boat: ashore", level -> {
             ServerPlayer player = serverPlayer(level);
             player.stopRiding();
             player.setGameMode(GameType.SPECTATOR);
         });
         once("boat: first person", () -> mc().options.setCameraType(CameraType.FIRST_PERSON));
+        commands("kill @e[type=godzillaminusone:naval_mine]");
+    }
+
+    // ------------------------------------------------------------------ the chase
+
+    /** The chase's channel: 23 wide, 20 deep (water to -41), 385 long (z -19 to 365), walled, far from everything. */
+    private static final double CHASE_SURFACE = -41.0 + 8.0 / 9.0;
+    private static final AABB CHASE = new AABB(1995, -70, -30, 2030, 20, 370);
+
+    @Nullable
+    private static ShinseiMaruEntity chaseBoat(ServerLevel level) {
+        List<ShinseiMaruEntity> boats = level.getEntitiesOfClass(ShinseiMaruEntity.class, CHASE);
+        return boats.isEmpty() ? null : boats.get(0);
+    }
+
+    @Nullable
+    private static GodzillaEntity chaseGodzilla(ServerLevel level) {
+        List<GodzillaEntity> found = level.getEntitiesOfClass(GodzillaEntity.class, CHASE, e -> !(e instanceof GodzillaMinusZeroEntity));
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    /**
+     * The chase, in deep open water: Godzilla Minus One swimming after her, right behind her, her flat out ahead of him
+     * (the autopilot at her wheel), the player at her gun. Once both are up to speed she runs straight for twenty
+     * seconds, and the gap between them has to stay as it was; seen from the gun (him behind her), at the waterline, from
+     * astern and abeam. Then she weaves, and the gunner fires at him as she turns.
+     */
+    private static void boatChase() {
+        camera("chase: the channel", new Vec3(2012.5, -22.0, -45.0), new Vec3(2012.5, -40.0, 30.0), 70);
+        commands("forceload add 2000 -20 2024 365", "time set 6000", "weather clear");
+        waitTicks(80);
+        commands("fill 2000 -61 -20 2024 -61 365 minecraft:stone_bricks",
+                "fill 2000 -60 -20 2000 -40 365 minecraft:stone_bricks",
+                "fill 2024 -60 -20 2024 -40 365 minecraft:stone_bricks",
+                "fill 2001 -60 -20 2023 -40 -20 minecraft:stone_bricks",
+                "fill 2001 -60 365 2023 -40 365 minecraft:stone_bricks",
+                "fill 2001 -60 -19 2023 -41 44 minecraft:water",
+                "fill 2001 -60 45 2023 -41 108 minecraft:water",
+                "fill 2001 -60 109 2023 -41 172 minecraft:water",
+                "fill 2001 -60 173 2023 -41 236 minecraft:water",
+                "fill 2001 -60 237 2023 -41 300 minecraft:water",
+                "fill 2001 -60 301 2023 -41 364 minecraft:water");
+        waitTicks(20);
+        server("chase: the Shinsei Maru, the player at her gun", level -> {
+            ShinseiMaruEntity boat = ModEntities.SHINSEI_MARU.get().create(level);
+            boat.moveTo(2012.5, CHASE_SURFACE - ShinseiMaruEntity.DRAFT, 34.5, 0.0F, 0.0F);
+            level.addFreshEntity(boat);
+            boat.placeParts();
+            ServerPlayer player = serverPlayer(level);
+            player.stopRiding();
+            player.setGameMode(GameType.CREATIVE);
+            Vec3 at = boat.at(new Vec3(0.0, ShinseiMaruEntity.GUN_DECK, -4.5));
+            player.teleportTo(level, at.x, at.y, at.z, 180.0F, 0.0F);
+            ShinseiMaruPart[] parts = boat.getParts();
+            parts[parts.length - 1].interact(player, InteractionHand.MAIN_HAND);
+        });
+        waitTicks(20);
+        check("chase: the player at her gun", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            return boat != null && mc().player != null && boat.getGunner() == mc().player ? null : "not at the gun";
+        });
+        server("chase: Godzilla behind her", level -> {
+            GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+            g.moveTo(2012.5, CHASE_SURFACE - GodzillaEntity.SWIM_SINK, 6.5, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            g.skipIntro();
+            g.setBreathCooldown(100000);
+            level.addFreshEntity(g);
+        });
+        untilServer("chase: he swims", level -> {
+            GodzillaEntity g = chaseGodzilla(level);
+            return g != null && g.isSwimmingAtSurface();
+        }, 200);
+        server("chase: flat out", level -> chaseBoat(level).autopilot(1.0F, 0.0F));
+        waitTicks(120);
+        // both up to speed: twenty seconds straight, the gap measured on the server at either end
+        double[] gap = {0.0, 0.0};
+        long[] t0 = {0L};
+        checkServer("chase: he's after her, both up to speed", level -> {
+            ShinseiMaruEntity boat = chaseBoat(level);
+            GodzillaEntity g = chaseGodzilla(level);
+            if (boat == null || g == null) {
+                return "boat " + boat + ", Godzilla " + g;
+            }
+            t0[0] = level.getGameTime();
+            gap[0] = boat.getZ() - g.getZ();
+            gap[1] = boat.getZ();
+            return g.getHuntedBoat() == boat && g.isSwimmingAtSurface() ? null
+                    : String.format("hunting her %b, swimming %b", g.getHuntedBoat() == boat, g.isSwimmingAtSurface());
+        });
+        waitTicks(40);
+        once("chase: the gunner looks aft, at him", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            mc().options.fov().set(70);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 180.0F);
+                mc().player.setXRot(3.0F);
+            }
+        });
+        waitTicks(10);
+        shot("boat_chase_gunner_view");
+        viewOnBoat("chase: at the waterline, ahead of her to port", new Vec3(-8.0, 1.2, 11.0), new Vec3(0.0, 2.6, -14.0), 1);
+        shot("boat_chase_waterline");
+        viewOnBoat("chase: abeam, at the waterline", new Vec3(11.0, 1.3, -6.0), new Vec3(0.0, 2.2, -12.0), 1);
+        shot("boat_chase_abeam");
+        viewOnBoat("chase: from high astern, over him", new Vec3(3.0, 24.0, -62.0), new Vec3(0.0, 2.0, 0.0), 1);
+        shot("boat_chase_from_astern");
+        once("chase: back to the gunner", () -> {
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+        });
+        waitTicks(340);
+        checkServer("chase: flat out for twenty seconds, the gap to him holds", level -> {
+            ShinseiMaruEntity boat = chaseBoat(level);
+            GodzillaEntity g = chaseGodzilla(level);
+            if (boat == null || g == null) {
+                return "boat " + boat + ", Godzilla " + g;
+            }
+            long t = level.getGameTime() - t0[0];
+            double now = boat.getZ() - g.getZ();
+            double speed = (boat.getZ() - gap[1]) / t;
+            log(String.format("chase: over %d ticks the gap went from %.2f to %.2f blocks; she made %.4f blocks a tick (top %.4f), "
+                    + "him %.2f aside", t, gap[0], now, speed, ShinseiMaruEntity.MAX_SPEED, g.getX() - boat.getX()));
+            if (t < 400) {
+                return "only " + t + " ticks";
+            }
+            return Math.abs(now - gap[0]) < 1.5 && Math.abs(speed - ShinseiMaruEntity.MAX_SPEED) < 0.003 ? null
+                    : String.format("the gap went from %.2f to %.2f over %d ticks; she made %.4f a tick", gap[0], now, t, speed);
+        });
+        // she weaves; the gunner fires at him as she turns
+        int[] since = {0};
+        float[] heading = {0.0F, 0.0F};
+        once("chase: the gunner aims at him, and fires", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat != null && mc().player != null) {
+                heading[0] = boat.getYRot();
+                mc().player.setYRot(boat.getYRot() + 180.0F);
+                mc().player.setXRot(4.0F);
+            }
+            since[0] = now();
+            mc().options.keyUse.setDown(true);
+        });
+        server("chase: weaving, to port", level -> chaseBoat(level).autopilot(1.0F, 0.35F));
+        waitTicks(12);
+        once("chase: turned", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            heading[1] = boat != null ? Math.abs(Mth.wrapDegrees(boat.getYRot() - heading[0])) : 0.0F;
+        });
+        shot("boat_chase_gunner_firing");
+        server("chase: weaving, to starboard", level -> chaseBoat(level).autopilot(1.0F, -0.35F));
+        waitTicks(22);
+        server("chase: straight again", level -> chaseBoat(level).autopilot(1.0F, 0.0F));
+        waitTicks(6);
+        once("chase: the gunner lets go", () -> mc().options.keyUse.setDown(false));
+        check("chase: the gunner fires at him while she turns", () -> {
+            int rounds = heard(since[0], "shinsei_maru.gun").size();
+            return rounds >= 4 && heading[1] > 2.0F ? null : String.format("%d rounds heard, she turned %.1f degrees", rounds, heading[1]);
+        });
+        server("chase: over", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.stopRiding();
+            player.setGameMode(GameType.SPECTATOR);
+            for (Entity e : level.getEntitiesOfClass(Entity.class, CHASE, e -> e instanceof GodzillaEntity || e instanceof ShinseiMaruEntity
+                    || e instanceof NavalMineEntity)) {
+                e.discard();
+            }
+        });
+        commands("forceload remove 2000 -20 2024 365");
+        once("chase: first person", () -> {
+            view(null, null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+        });
+    }
+
+    /**
+     * Under way, the wheel hard over ({@code wheel}: the helmsman's key; null, the autopilot's already turning), one
+     * mine dropped (the helmsman's "Vehicle Action" key, pressed once; or {@code drop}, on the server): it has to go
+     * in just behind her stern, as she then lies, and be the only one.
+     */
+    private static void mineWhileTurning(String which, @Nullable net.minecraft.client.KeyMapping wheel,
+                                         @Nullable java.util.function.Consumer<ServerLevel> drop) {
+        int[] before = {0, 0};
+        if (wheel != null) {
+            once("boat: wheel hard over to " + which, () -> wheel.setDown(true));
+        }
+        waitTicks(25);
+        server("boat: count the mines, turning to " + which, level -> {
+            before[0] = level.getEntitiesOfClass(NavalMineEntity.class, new AABB(-140, -70, -60, 0, -40, 60)).size();
+            before[1] = serverBoat(level).getMinesAboard();
+        });
+        if (drop != null) {
+            server("boat: a mine dropped, turning to " + which, drop);
+        } else {
+            once("boat: press the Vehicle Action key once, turning to " + which, () -> {
+                net.minecraft.client.KeyMapping key = com.npjt25.godzillaminusone.client.ShinseiMaruControls.VEHICLE_ACTION;
+                net.minecraft.client.KeyMapping.click(key.getKey());
+            });
+        }
+        waitTicks(4);
+        checkServer("boat: one mine in the water behind her stern, turning to " + which, level -> {
+            ShinseiMaruEntity boat = serverBoat(level);
+            List<NavalMineEntity> mines = level.getEntitiesOfClass(NavalMineEntity.class, new AABB(-140, -70, -60, 0, -40, 60));
+            if (mines.size() != before[0] + 1 || boat.getMinesAboard() != before[1] - 1) {
+                return String.format("%d mines in the water (were %d), %d aboard (were %d)", mines.size(), before[0], boat.getMinesAboard(), before[1]);
+            }
+            NavalMineEntity newest = mines.get(0);
+            for (NavalMineEntity m : mines) {
+                if (m.tickCount < newest.tickCount) {
+                    newest = m;
+                }
+            }
+            double astern = boat.forwardOf(newest.position());
+            double side = boat.sideOf(newest.position());
+            return astern < ShinseiMaruEntity.TRANSOM - 0.3 && Math.abs(side) < 2.5 && newest.getY() < BOAT_POOL_SURFACE ? null
+                    : String.format("the mine is %.2f forward of her middle (her transom at %.1f), %.2f to starboard, %.2f below the surface",
+                    astern, ShinseiMaruEntity.TRANSOM, side, BOAT_POOL_SURFACE - newest.getY());
+        });
+        if (wheel != null) {
+            once("boat: wheel amidships", () -> wheel.setDown(false));
+        }
     }
 
     /**

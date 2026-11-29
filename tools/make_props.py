@@ -3,12 +3,12 @@
   * the searchlight: a WWII-style drum searchlight on a yoke, on a turntable with a seat for its operator;
     bone "turret" turns with the operator, bone "lamp" tilts up and down (client/render/SearchlightRenderer),
   * the nuclear bomb: a stubby, finned bomb in olive drab, built nose-down (it falls nose first),
-  * the Shinsei Maru: the film's small, run-down, weather-beaten minesweeper (a converted fishing boat), built at
-    half size (the renderer doubles it): a dark hull weeping rust, paint flaking off it, a rust-red waterline, tyres
-    for fenders, a weathered wheelhouse with the wheel up on its roof, a mast and its stays, cages, nets and floats
-    on the foredeck, boarding ladders port and starboard, a davit and a rack of recovered naval mines astern, and the
-    Type 93 13 mm machine gun on a platform at the stern pointing aft (bones "gun" turns, "gun_barrel" tilts;
-    "mine1".."mine3" show the mines aboard; client/render/ShinseiMaruRenderer).
+  * the Shinsei Maru: the film's small wooden minesweeper (a converted fishing boat), built at half size (the
+    renderer doubles it): a dark weathered hull with a high raked bow, a rust-red drum on her open foredeck, a narrow
+    boxy wheelhouse (the helm inside, behind its forward windows) under a railed roof platform, a thin mast and a
+    separate sooty exhaust pipe, a low aft working area with the machine gun on a raised platform pointing aft (bones
+    "gun" turns, "gun_barrel" tilts), a curved lifting arm on her port quarter and the naval mines she carries low on
+    her starboard quarter ("mine1".."mine3" show the mines aboard; client/render/ShinseiMaruRenderer).
 
     python3 tools/make_props.py
 """
@@ -161,7 +161,8 @@ def write(name, bones, size, palette, glow_kinds=None, seed=1, texels=TEXELS, pl
             entry["parent"] = b["parent"]
         cubes = []
         for c in b["cubes"]:
-            cube = {"origin": [round(q, 3) for q in c["origin"]], "size": [round(q, 3) for q in c["size"]], "uv": c["uv"]}
+            cube = {"origin": [round(q, 3) for q in c["origin"]], "size": [round(q, 3) for q in c["size"]],
+                    "uv": face_uvs(c) if styles is not None else c["uv"]}
             for k in ("rotation", "pivot"):
                 if k in c:
                     cube[k] = [round(q, 3) for q in c[k]]
@@ -208,6 +209,17 @@ def smooth_noise(h, w, cell, rng, octaves=2):
         total += amp
         amp *= 0.5
     return out / total
+
+
+def face_uvs(c):
+    """A cube's UV as each face's own rectangle on its box net, as pack() laid it out and paint_boat() painted it (the
+    box's sizes rounded up). (Box UV would do the same for whole-pixel sizes, but rounds a fractional size down: a
+    thin rail, a plank set at an angle, would take its colour from a corner of its net left unpainted, and vanish.)"""
+    u, v = c["uv"]
+    w, h, d = (max(1, math.ceil(q)) for q in c["size"])
+    rect = {"up": (u + d, v, w, d), "down": (u + d + w, v + d, w, -d), "east": (u, v + d, d, h),
+            "north": (u + d, v + d, w, h), "west": (u + d + w, v + d, d, h), "south": (u + 2 * d + w, v + d, w, h)}
+    return {name: {"uv": [x, y], "uv_size": [fw, fh]} for name, (x, y, fw, fh) in rect.items()}
 
 
 def faces(sx, sy, sz):
@@ -400,6 +412,8 @@ def paint_boat(bones, size, palette, seed, texels, styles):
                     face = tyre_pattern(face, t, rng)
                 elif how == "window":
                     face = window_pattern(face, t, rng) if name == "side" else face * 0.8
+                if name == "top" and style.get("top_light"):
+                    face = face * style["top_light"]
                 y0, x0 = v * t + fy, u * t + fx
                 img[y0:y0 + fh, x0:x0 + fw, :3] = np.clip(face, 0, 255)
                 img[y0:y0 + fh, x0:x0 + fw, 3] = 255
@@ -459,17 +473,10 @@ def nuclear_bomb():
 
 
 # ---------------------------------------------------------------- the Shinsei Maru
-# Designed in blocks at full size (x to port as the game draws it: GeckoLib mirrors x, so the roof ladder at x -1.2 is
-# to starboard; y up, z aft: the bow is at -z), built at half size (8 model pixels
-# to a block; the renderer draws it twice as big). ShinseiMaruEntity uses the same numbers for its seats, gun, stern,
-# ladders and decks.
-HALF = 8.0
-BEAM = 2.8                       # half her beam
-BOW, TRANSOM = -8.6, 7.7         # her ends (16.3 blocks long)
-GUN_PIVOT = (0.0, 3.35, 6.25)    # where the machine gun turns
-DRIVER_SEAT = (0.0, 4.45, 0.12)  # on the wheelhouse roof, behind the wheel
-GUNNER_SEAT = (0.0, 2.35, 5.27)  # on the stern platform, behind the gun, facing aft
-LADDER_Z = 3.6                   # the boarding ladders, port and starboard, just aft of the wheelhouse
+# Designed in blocks at full size (x to port as the game draws it: GeckoLib mirrors x; y up, z aft: the bow is at -z),
+# built at half size (8 model pixels to a block; the renderer draws it twice as big). ShinseiMaruEntity uses the same
+# numbers for her helm, gun, stern, ladders and decks.
+HALF = 8.0                       # (built at half size: the renderer draws her twice over)
 
 
 def hb(x0, y0, z0, x1, y1, z1, kind, rot=None, pivot=None):
@@ -480,7 +487,7 @@ def hb(x0, y0, z0, x1, y1, z1, kind, rot=None, pivot=None):
 
 
 def line(a, b, thick, kind):
-    """A rope or wire from a to b (full-size blocks) in a fore-and-aft plane (x the same at both ends)."""
+    """A rope or wire from a to b (full-size blocks, the model's axes) in a fore-and-aft plane (x the same at both ends)."""
     (x, y0, z0), (_, y1, z1) = a, b
     length = math.hypot(y1 - y0, z1 - z0)
     angle = math.degrees(math.atan2(z1 - z0, y1 - y0))      # from straight up, towards +z
@@ -499,199 +506,422 @@ def athwart(a, b, thick, kind):
               rot=(0, 0, angle), pivot=(cx, cy, z))
 
 
+# ---------------------------------------------------------------- the Shinsei Maru, after the film
+# Measured as she was described from the film: d from the tip of her bow towards her stern, s to starboard, y up from
+# her keel (blocks, as players see her). The model's axes: her bow towards -z, her port side +x.
+LENGTH = 15.4
+MID = LENGTH / 2                 # her middle: where she stands (ShinseiMaruEntity's position)
+WATER = 0.7                      # the waterline above her keel (ShinseiMaruEntity.DRAFT)
+FORE_DECK = 1.3                  # her open foredeck
+MAIN_DECK = 1.15                 # beside and in her wheelhouse (ShinseiMaruEntity.DECK)
+AFT_DECK = 1.1                   # her aft working area
+GUN_DECK = 1.5                   # the raised platform the gun stands on
+STERN_DECK = 0.95                # her low stern, open to the water
+CABIN_FORE, CABIN_AFT = 3.8, 8.8   # the wheelhouse and cabin
+CABIN_HALF = 1.125
+CABIN_TOP = 3.0                  # under the roof
+ROOF = 3.15                      # the roof's top: its observation platform
+PLATFORM = (10.4, 12.6)          # the raised gun platform, fore and aft
+GUN_D, GUN_Y = 11.75, 2.85       # where the gun turns, on its barrel's axis (ShinseiMaruEntity.GUN_PIVOT)
+BARREL = 1.56                    # pivot to muzzle
+HELM_D = 4.5                     # where the helmsman stands, close behind the forward windows (ShinseiMaruEntity.HELM)
+GUNNER_D = 10.95                 # where the gunner stands, behind the gun (ShinseiMaruEntity.GUNNER)
+MAST_D, MAST_TOP = 8.0, 6.4
+EXHAUST = (9.15, 0.75, 4.45)     # the exhaust pipe's mouth (d, s, y): ShinseiMaruEntity.EXHAUST
+ARM_D, ARM_S = 14.65, -1.0       # the stern's lifting arm (on her port quarter)
+MINES_AT = ((13.1, 0.78), (13.95, 0.78), (14.8, 0.78))   # the mines she carries, low on her stern deck to starboard
+LADDER_D = 9.45                  # the boarding ladders, port and starboard (ShinseiMaruEntity.LADDER)
+ROOF_LADDER_S = -0.45            # the ladder up the back of the cabin, port of its middle (ShinseiMaruEntity.ROOF_LADDER)
+
+
+def sheer(d):
+    """The top of her hull: high at the bow, sweeping down to amidships, almost level aft to her stern."""
+    return float(np.interp(d, [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.4],
+                           [2.0, 1.88, 1.79, 1.68, 1.62, 1.58, 1.53, 1.5, 1.47, 1.45]))
+
+
+def half_beam(d):
+    """Her half-width at the top of her hull: a narrow pointed nose, rounded shoulders by the front of her cabin, most
+    of her width through her working middle, drawn in a little to a short, broad, square stern (3.2 at her widest)."""
+    return float(np.interp(d, [0.0, 0.3, 0.7, 1.2, 1.8, 2.5, 3.2, 3.9, 4.8, 5.8, 11.0, 12.0, 13.0, 14.0, 15.0, 15.4],
+                           [0.06, 0.3, 0.58, 0.86, 1.1, 1.3, 1.44, 1.53, 1.58, 1.6, 1.6, 1.57, 1.5, 1.41, 1.32, 1.28]))
+
+
+# her stem, raked: its top projects well ahead of where it meets the water (d at each height)
+STEM = [(0.0, 2.0), (0.17, 1.68), (0.37, 1.34), (0.57, 1.0), (0.78, 0.7), (1.05, 0.38), (1.45, 0.14), (2.0, 0.03), (2.6, 0.0)]
+
+
+def keel(d):
+    """The bottom of her hull: up her stem at the bow, flat amidships, rising a little under her stern."""
+    if d < STEM[-1][0]:
+        return float(np.interp(d, [p[0] for p in STEM], [p[1] for p in STEM]))
+    return float(np.interp(d, [13.6, 15.4], [0.0, 0.28]))
+
+
+def flare(u):
+    """Her section: the half-width at a fraction u of the way up her side, keel (0) to rim (1), as a share of her
+    half-beam: tucked in towards her keel, flaring out a little above the water."""
+    return 1.0 - 0.8 * (1.0 - u) ** 2.4
+
+
+def width_at(d, y):
+    """Her half-width at height y, slice d (outside her planking)."""
+    b, t = keel(d), sheer(d)
+    u = min(1.0, max(0.0, (y - b) / max(1e-6, t - b)))
+    return half_beam(d) * flare(u)
+
+
+def deck_at(d):
+    """Her deck's height at d (None: none there, her stem)."""
+    if d < 0.7:
+        return None
+    if d < CABIN_FORE:
+        return FORE_DECK
+    if d < CABIN_AFT:
+        return MAIN_DECK
+    if d < 12.6:
+        return AFT_DECK
+    return STERN_DECK
+
+
+def G(d, s, y):
+    """The model's point (blocks) for (d, s, y): her bow at -z, port at +x."""
+    return (-s, y, d - MID)
+
+
+def H(d0, d1, s0, s1, y0, y1, kind, rot=None, pivot=None):
+    """A box over d0..d1 (from her bow), s0..s1 (to starboard), y0..y1 (up from her keel); pivot as (d, s, y)."""
+    return hb(-s0, y0, d0 - MID, -s1, y1, d1 - MID, kind, rot=rot, pivot=G(*pivot) if pivot else None)
+
+
+def strake(d0, d1, side, a, b, kind, thick=0.09):
+    """One plank of her side over d0..d1: from (half-width, height) a up to b, on her port (+1) or starboard (-1)
+    side: tilted out as her side flares, in as it tucks under."""
+    (wa, ya), (wb, yb) = a, b
+    length = math.hypot(wb - wa, yb - ya)
+    theta = math.degrees(math.atan2(wb - wa, yb - ya))
+    x, y, z = side * (wa + wb) / 2, (ya + yb) / 2, (d0 + d1) / 2 - MID
+    return hb(x - thick / 2, y - length / 2 - 0.015, d0 - MID - 0.01, x + thick / 2, y + length / 2 + 0.015, d1 - MID + 0.01,
+              kind, rot=(0, 0, side * theta), pivot=(x, y, z))
+
+
+def glyphs():
+    """The strokes of her name, 新生丸, in a cell 1 wide by 1 high each (x along her from bow to stern, y up)."""
+    shin = [(0.1, 0.85, 0.4, 0.9), (0.24, 0.6, 0.28, 0.95), (0.05, 0.55, 0.45, 0.6), (0.24, 0.05, 0.28, 0.55),
+            (0.05, 0.35, 0.45, 0.4), (0.55, 0.65, 0.95, 0.7), (0.6, 0.05, 0.65, 0.95), (0.82, 0.05, 0.87, 0.65),
+            (0.55, 0.9, 0.9, 0.95)]
+    sei = [(0.1, 0.65, 0.9, 0.7), (0.15, 0.38, 0.85, 0.43), (0.05, 0.05, 0.95, 0.1), (0.47, 0.05, 0.53, 0.95),
+           (0.2, 0.7, 0.26, 0.9)]
+    maru = [(0.05, 0.7, 0.8, 0.75), (0.75, 0.15, 0.8, 0.75), (0.4, 0.1, 0.45, 0.95), (0.75, 0.15, 0.95, 0.2),
+            (0.55, 0.35, 0.6, 0.5)]
+    return [shin, sei, maru]
+
+
 def shinsei_maru():
-    """16.3 blocks long, 5.6 across; the wheelhouse roof is 4.45 blocks above the keel, the mast 11. Run down and
-    weather-beaten: rust weeping from every fitting, paint flaking off her topsides and wheelhouse, a rust-red
-    waterline, old tyres for fenders, patched planking, nets and floats heaped on the foredeck."""
+    """The Shinsei Maru, after the film: a small wooden minesweeper (a converted fishing boat), 15.4 blocks long and
+    3.2 across. A high, raked, pointed bow over an open foredeck with a rust-red winch drum; a narrow boxy wheelhouse
+    and cabin, side passages either side of it, a row of windows forward under a shallow roof overhang, the roof a
+    railed observation platform with a lamp; a single thin mast with a crosspiece and rigging, a separate sooty exhaust
+    pipe; behind the cabin a low, open aft working area, a raised platform with the slim pedestal-mounted machine gun
+    (bones "gun" turns, "gun_barrel" tilts), the stern lower still and open to the water, a curved lifting arm on her
+    port quarter, the naval mines she carries low on her starboard quarter (bones "mine1".."mine3"). Her hull: dark,
+    weather-beaten timber in planks that sweep up to the bow, flaring out above the water and tucking in below it, a
+    darker damp band at the waterline, her name faded near the bow."""
     rng = np.random.default_rng(23)
     boat = {"pivot": [0, 0, 0], "cubes": []}
     c = boat["cubes"]
-    B = BEAM
-    # the hull: a rounded bottom in steps, the bow narrowing and rising, a flat transom
-    c += [hb(-1.6, 0.0, -6.6, 1.6, 0.6, 6.6, "bottom"), hb(-2.3, 0.5, -7.2, 2.3, 1.2, 7.3, "bottom"),
-          hb(-B, 1.1, -6.2, B, 2.1, 7.3, "hull"), hb(-2.3, 0.7, -7.4, 2.3, 2.35, -6.2, "hull"),
-          hb(-1.6, 1.0, -8.1, 1.6, 2.5, -7.4, "hull"), hb(-0.8, 1.4, -8.6, 0.8, 2.7, -8.1, "hull"),
-          hb(-2.6, 1.0, 7.3, 2.6, 2.2, 7.7, "hull")]
-    for side in (-1, 1):
-        c.append(hb(side * B, 1.02, -6.2, side * (B + 0.02), 1.22, 7.3, "boottop"))                # the waterline
-        c.append(hb(side * B, 1.92, -6.2, side * (B + 0.09), 2.06, 7.3, "rail"))                   # rubbing strake
-        c.append(hb(side * 2.3, 2.1, -7.4, side * 2.38, 2.3, -6.2, "rail"))
-        # rust weeping down her topsides from the scuppers and fittings, and paint flaking off
-        for z in np.linspace(-5.8, 6.9, 24) + rng.uniform(-0.25, 0.25, 24):
-            w, l = rng.uniform(0.08, 0.2), rng.uniform(0.35, 0.95)
-            c.append(hb(side * B, 2.08 - l, z - w / 2, side * (B + 0.025), 2.08, z + w / 2, "streak"))
-        for _ in range(14):
-            z, y = rng.uniform(-5.8, 6.8), rng.uniform(1.3, 1.85)
-            c.append(hb(side * B, y - rng.uniform(0.12, 0.25), z - rng.uniform(0.25, 0.7),
-                        side * (B + 0.015), y, z + rng.uniform(0.25, 0.7), "flake"))
-        for z in (-4.6, -0.5, 5.2):                                                                   # patched planks
-            c.append(hb(side * B, 1.35, z - 0.45, side * (B + 0.03), 1.65, z + 0.45, "patch"))
-        # old tyres hung over the side as fenders
-        for z in (-4.0, -1.7, 0.6, 2.4, 5.6):
-            c += octagon(side * (B + 0.16) * HALF, 1.55 * HALF, z * HALF, 0.62 * HALF, 0.22 * HALF, "tyre", axis="x")
-            c.append(hb(side * (B + 0.12), 1.85, z - 0.03, side * (B + 0.18), 2.6, z + 0.03, "rope"))
-        # the hawse pipe, weeping rust
-        c.append(hb(side * 1.0 - 0.15, 2.05, -8.0, side * 1.0 + 0.15, 2.35, -7.7, "metal"))
-        c.append(hb(side * 1.0 - 0.06, 1.35, -7.98, side * 1.0 + 0.06, 2.05, -7.9, "streak"))
-    # deck and bulwarks (open just aft of the wheelhouse, where the ladders come up)
-    c.append(hb(-2.65, 2.1, -7.4, 2.65, 2.2, 7.3, "deck"))
-    for _ in range(26):                                                                              # stains
-        x, z = rng.uniform(-2.2, 2.2), rng.uniform(-7.0, 6.8)
-        r = rng.uniform(0.2, 0.55)
-        c.append(hb(x - r, 2.2, z - r, x + r, 2.205, z + r, "stain"))
-    for side in (-1, 1):
-        c.append(hb(side * 2.66, 2.2, -6.2, side * 2.78, 2.65, LADDER_Z - 0.55, "hull"))
-        c.append(hb(side * 2.62, 2.65, -6.2, side * 2.82, 2.72, LADDER_Z - 0.55, "rail"))           # the cap rail
-        c.append(hb(side * 2.0, 2.3, -7.4, side * 2.3, 2.85, -6.2, "hull"))
-        for z in np.arange(-5.6, LADDER_Z - 0.6, 1.3):                                               # scuppers
-            c.append(hb(side * 2.78, 2.2, z, side * 2.785, 2.3, z + 0.3, "dark"))
-        # the boarding ladder: rails and rungs down the hull side into the water
-        lx = side * (B + 0.1)
-        for dz in (-0.3, 0.3):
-            c.append(hb(lx - 0.04, 0.5, LADDER_Z + dz - 0.04, lx + 0.04, 2.95, LADDER_Z + dz + 0.04, "metal"))
-        for y in np.arange(0.7, 2.8, 0.35):
-            c.append(hb(lx - 0.03, y, LADDER_Z - 0.3, lx + 0.03, y + 0.06, LADDER_Z + 0.3, "metal"))
-        c.append(hb(side * 2.62, 2.2, LADDER_Z + 0.55, side * 2.72, 3.1, LADDER_Z + 0.62, "rail"))   # stanchion aft of it
-    c.append(hb(-1.6, 2.5, -8.1, 1.6, 2.95, -7.4, "hull"))
-    # the wheelhouse: weathered planking, its windows (one boarded up, one smashed), grime under them, the roof
-    c.append(hb(-1.9, 2.2, -1.47, 1.9, 4.3, 2.94, "cabin"))
-    for x in (-1.1, 0.0, 1.1):
-        c.append(hb(x - 0.36, 3.3, -1.53, x + 0.36, 3.95, -1.47, "window" if x != 1.1 else "broken"))
-        c.append(hb(x - 0.4, 3.25, -1.55, x + 0.4, 3.3, -1.47, "rail"))                               # sills
-        c.append(hb(x - 0.25, 2.6, -1.49, x + 0.25, 3.25, -1.47, "grime"))
-    for side in (-1, 1):
-        for z in (0.1, 1.7):
-            c.append(hb(side * 1.9, 3.3, z - 0.4, side * 1.96, 3.95, z + 0.4, "window"))
-            c.append(hb(side * 1.9, 2.7, z - 0.18, side * 1.93, 3.3, z + 0.18, "grime"))
-        c.append(hb(side * 1.9, 2.4, -0.9, side * 1.92, 2.9, -0.3, "flake"))
-    for dx in (-0.25, 0.25):                                                                          # ladder to the roof
-        c.append(hb(-1.2 + dx - 0.04, 2.2, 2.98, -1.2 + dx + 0.04, 4.9, 3.06, "metal"))
-    for y in np.arange(2.5, 4.5, 0.35):
-        c.append(hb(-1.45, y, 3.0, -0.95, y + 0.06, 3.06, "metal"))
-    c.append(hb(-0.4, 2.2, 2.94, 0.4, 3.9, 3.0, "wood"))                                              # the door
-    c.append(hb(0.25, 2.95, 3.0, 0.32, 3.05, 3.05, "metal"))
-    for dx, dy, sx, sy in ((0, 0.42, 0.9, 0.16), (0, -0.42, 0.9, 0.16), (0.42, 0, 0.16, 0.9), (-0.42, 0, 0.16, 0.9)):
-        c.append(hb(1.2 + dx - sx / 2, 3.3 + dy - sy / 2, 2.94, 1.2 + dx + sx / 2, 3.3 + dy + sy / 2, 3.04, "buoy"))  # life ring
-    c.append(hb(-2.05, 4.3, -1.65, 2.05, 4.45, 3.1, "roof"))
-    c.append(hb(-2.05, 4.1, -1.66, 2.05, 4.3, -1.6, "streak"))
-    for side in (-1, 1):                                                                              # rust off the roof
-        for z in rng.uniform(-1.3, 2.7, 5):
-            l = rng.uniform(0.3, 0.9)
-            c.append(hb(side * 1.9, 4.3 - l, z - 0.05, side * 1.915, 4.3, z + 0.05, "streak"))
-    # the flying bridge: rails round the roof, the wheel on its stand, a binnacle, the horn
-    for side in (-1, 1):
-        c.append(hb(side * 1.97, 4.45, -1.6, side * 2.03, 5.2, 3.05, "rail"))
-        c.append(hb(side * 1.97, 5.15, -1.6, side * 2.03, 5.25, 3.05, "rail"))
-    c.append(hb(-2.03, 4.45, -1.66, 2.03, 5.25, -1.6, "rail"))
-    c.append(hb(-0.12, 4.45, -0.95, 0.12, 5.05, -0.75, "wood"))
-    c += octagon(0.0, 5.2 * HALF, -1.04 * HALF, 0.95 * HALF, 0.06 * HALF, "wood")                 # the wheel
-    c.append(hb(-0.85, 4.45, -1.1, -0.55, 4.95, -0.8, "brass"))
-    c.append(hb(0.6, 4.45, -1.3, 0.75, 4.75, -1.15, "metal"))
-    c.append(hb(0.55, 4.75, -1.4, 0.8, 4.9, -1.05, "brass"))
-    # the funnel, sooty and rusted through at the top
-    c.append(hb(1.15, 4.45, 2.3, 1.65, 6.3, 2.8, "metal"))
-    c.append(hb(1.1, 6.3, 2.25, 1.7, 6.45, 2.85, "rust"))
-    c.append(hb(1.12, 5.6, 2.28, 1.68, 6.3, 2.82, "soot"))
-    # the mast, its yard and lamp, stays to the bow and the funnel, the aerial
-    mz = -3.0
-    c.append(hb(-0.12, 2.2, mz - 0.12, 0.12, 11.0, mz + 0.12, "wood"))
-    c.append(hb(-1.4, 9.2, mz - 0.06, 1.4, 9.32, mz + 0.06, "wood"))
-    c.append(hb(-0.2, 11.0, mz - 0.2, 0.2, 11.3, mz + 0.2, "lamp"))
-    c.append(hb(-0.32, 11.3, mz - 0.32, 0.32, 11.36, mz + 0.32, "metal"))
-    c.append(line((0.0, 10.8, mz), (0.0, 2.95, -8.3), 0.05, "rope"))
-    c.append(line((0.0, 10.6, mz), (0.0, 6.4, 2.55), 0.04, "rope"))
-    for side in (-1, 1):                                                                              # the shrouds
-        c.append(athwart((side * 0.1, 10.4, mz), (side * 2.66, 2.72, mz), 0.04, "rope"))
-        c.append(athwart((side * 1.35, 9.2, mz), (side * 2.66, 2.72, mz), 0.035, "rope"))
-        c.append(hb(side * 2.6, 2.6, mz - 0.08, side * 2.72, 2.78, mz + 0.08, "metal"))               # chainplates
-    # a net drying from the port yardarm, a float or two caught in it
-    c.append(hb(-1.3, 7.3, mz - 0.03, -0.75, 9.15, mz + 0.03, "net"))
-    c.append(hb(-1.2, 7.25, mz - 0.1, -1.0, 7.45, mz + 0.1, "buoy"))
-    # a net hung over the starboard bulwark to dry, floats along its head rope
-    c.append(hb(2.78, 1.35, -6.0, 2.84, 2.66, -4.5, "net"))
-    c.append(hb(2.66, 2.6, -6.05, 2.86, 2.7, -4.45, "rope"))
-    for z in (-5.8, -5.25, -4.7):
-        c.append(hb(2.84, 2.35, z - 0.12, 2.98, 2.55, z + 0.12, "buoy"))
-    # the foredeck: cages, nets heaped up, floats, a coil of rope, the anchor, bollards, the winch, a ventilator
-    for x, y, z in ((-1.2, 2.2, -5.1), (1.0, 2.2, -4.9), (-0.1, 3.0, -5.0), (1.1, 2.2, -3.8), (-1.0, 2.2, -3.9)):
-        c.append(hb(x - 0.45, y, z - 0.45, x + 0.45, y + 0.8, z + 0.45, "crate"))
-    for x, z, sx, sy, sz in ((1.6, -6.4, 1.0, 0.5, 1.3), (1.9, -5.7, 0.7, 0.35, 0.9), (1.3, -6.9, 0.8, 0.3, 0.6)):
-        c.append(hb(x - sx / 2, 2.2, z - sz / 2, x + sx / 2, 2.2 + sy, z + sz / 2, "net"))
-    for x, z in ((-1.7, -6.3), (-2.0, -5.6), (1.9, -2.6)):
-        c += octagon(x * HALF, 2.45 * HALF, z * HALF, 0.5 * HALF, 0.5 * HALF, "buoy", axis="y")
-    c += octagon(-0.3 * HALF, 2.32 * HALF, -6.9 * HALF, 0.8 * HALF, 0.24 * HALF, "rope", axis="y")
-    c.append(hb(0.5, 2.2, -7.9, 0.62, 2.3, -6.9, "metal"))                                            # anchor: shank
-    c.append(hb(0.2, 2.2, -7.95, 0.92, 2.3, -7.83, "metal"))                                          # ...and flukes
-    c.append(hb(0.5, 2.2, -7.0, 0.62, 2.45, -6.88, "rust"))
-    for x, z in ((-1.4, -7.0), (1.4, -7.0), (-2.1, 6.4), (2.1, 6.4)):
-        c.append(hb(x - 0.12, 2.2, z - 0.12, x + 0.12, 2.6, z + 0.12, "metal"))
-        c.append(hb(x - 0.18, 2.55, z - 0.18, x + 0.18, 2.62, z + 0.18, "rust"))
-    c.append(hb(-0.9, 2.2, -2.5, 0.9, 2.8, -1.9, "metal"))                                            # the winch
-    c += octagon(0.0, 2.6 * HALF, -2.2 * HALF, 0.5 * HALF, 2.0 * HALF, "rust", axis="x")
-    c.append(hb(-1.6, 2.2, -1.9, -1.35, 3.0, -1.65, "metal"))                                         # ventilator
-    c.append(hb(-1.65, 3.0, -2.0, -1.3, 3.3, -1.65, "rust"))
-    # the stern platform and its rails
-    c.append(hb(-2.5, 2.2, 4.2, 2.5, 2.35, 7.5, "deck"))
-    for side in (-1, 1):
-        c += [hb(side * 2.45, 2.35, z - 0.05, side * 2.53, 3.1, z + 0.05, "rail") for z in (4.3, 5.9, 7.45)]
-        c.append(hb(side * 2.45, 3.0, 4.25, side * 2.53, 3.1, 7.5, "rail"))
-    c.append(hb(-2.53, 3.0, 7.45, 2.53, 3.1, 7.55, "rail"))
-    # the davit: a bent pipe over the port quarter, with a block hanging from it
-    c.append(hb(-2.3, 2.35, 6.65, -2.14, 4.9, 6.81, "metal"))
-    c.append(hb(-2.3, 4.8, 6.65, -2.14, 4.96, 7.8, "metal"))
-    c.append(hb(-2.3, 4.3, 7.7, -2.14, 4.96, 7.86, "metal"))
-    c.append(hb(-2.26, 3.5, 7.73, -2.18, 4.3, 7.81, "rope"))
-    c.append(hb(-2.32, 3.3, 7.67, -2.12, 3.5, 7.87, "metal"))
-    # the machine gun's pedestal and the gunner's seat; oil drums by the rack
-    gx, gy, gz = GUN_PIVOT
-    c.append(hb(gx - 0.15, 2.35, gz - 0.15, gx + 0.15, gy - 0.05, gz + 0.15, "metal"))
-    c.append(hb(-0.35, 2.35, 4.98, 0.35, 2.55, 5.5, "wood"))
-    for x in (-2.0, 2.0):
-        c += octagon(x * HALF, 2.65 * HALF, 4.65 * HALF, 0.55 * HALF, 0.85 * HALF, "drum", axis="y")
+    # ---- her hull, slice by slice: planks flaring and tucking round each section, the keel under, the rim on top
+    cuts = list(np.round(np.arange(0.0, 4.0, 0.2), 3)) + list(np.arange(4.0, 12.0, 0.5)) + list(np.round(np.arange(12.0, 15.4, 0.34), 3)) + [LENGTH]
+    us = [0.0, 0.22, 0.45, 0.72, 1.0]
+    for d0, d1 in zip(cuts[:-1], cuts[1:]):
+        dm = (d0 + d1) / 2
+        b, t, w = keel(dm), sheer(dm), half_beam(dm)
+        if w < 0.12 or t - b < 0.1:
+            continue
+        pts = [(w * flare(u), b + u * (t - b)) for u in us]
+        for side in (1, -1):
+            for i in range(4):
+                (wa, ya), (wb, yb) = pts[i], pts[i + 1]
+                kind = "hull_low" if yb <= WATER - 0.04 else "hull_wet" if ya < WATER + 0.08 else "hull"
+                c.append(strake(d0, d1, side, pts[i], pts[i + 1], kind))
+            # the rim: a narrow, worn edge along the top of her side
+            c.append(H(d0 - 0.01, d1 + 0.01, side * (w - 0.1), side * (w + 0.04), t - 0.01, t + 0.08, "rim"))
+        c.append(H(d0 - 0.01, d1 + 0.01, -(w * flare(0.0) + 0.05), w * flare(0.0) + 0.05, b - 0.06, b + 0.08, "keel"))
+        # her deck, trimmed to her sides
+        dy = deck_at(dm)
+        if dy is not None and dy > b + 0.05:
+            half = width_at(dm, dy) - 0.06
+            if half > 0.08:
+                c.append(H(d0 - 0.005, d1 + 0.005, -half, half, dy - 0.1, dy, "deck"))
+    # her stem: a stout post up her raked bow, from her keel to the tip, capped where the planks close on it
+    for (da, ya), (db, yb) in zip(STEM[:-1], STEM[1:]):
+        length = math.hypot(db - da, yb - ya)
+        angle = math.degrees(math.atan2(ya - yb, db - da))      # (rising towards the bow, at -z)
+        dmid, ymid = (da + db) / 2, (ya + yb) / 2
+        c.append(H(dmid - length / 2 - 0.02, dmid + length / 2 + 0.02, -0.08, 0.08, ymid - 0.08, ymid + 0.08, "hull",
+                   rot=(-angle, 0, 0), pivot=(dmid, 0.0, ymid)))
+    c.append(H(-0.02, 0.22, -0.1, 0.1, 1.94, 2.06, "rim"))
+    # her transom: square across her stern, planked
+    tb, tt, tw = keel(LENGTH), sheer(LENGTH), half_beam(LENGTH)
+    for i in range(4):
+        ya, yb = tb + us[i] * (tt - tb), tb + us[i + 1] * (tt - tb)
+        wmid = tw * flare((us[i] + us[i + 1]) / 2)
+        kind = "hull_low" if yb <= WATER - 0.04 else "hull_wet" if ya < WATER + 0.08 else "hull"
+        c.append(H(LENGTH - 0.06, LENGTH + 0.04, -wmid, wmid, ya - 0.01, yb + 0.01, kind))
+    c.append(H(LENGTH - 0.1, LENGTH + 0.06, -(tw + 0.02), tw + 0.02, tt - 0.01, tt + 0.08, "rim"))
+    # her name, faded, low on her bow either side (新生丸, reading aft from the bow)
+    for side in (1, -1):
+        for k, strokes in enumerate(glyphs()):
+            d_cell, y_cell, size = 1.55 + k * 0.36, 1.42, 0.3
+            for (x0, y0, x1, y1) in strokes:
+                da, db = d_cell + x0 * size, d_cell + x1 * size
+                ya, yb = y_cell + y0 * size, y_cell + y1 * size
+                dm, ym = (da + db) / 2, (ya + yb) / 2
+                wv = width_at(dm, ym) + 0.055
+                wu = width_at(dm, ym + 0.1) - width_at(dm, ym - 0.1)
+                theta = math.degrees(math.atan2(wu, 0.2))
+                x = side * wv
+                c.append(hb(x - 0.01, ya, da - MID, x + 0.01, yb, db - MID, "name", rot=(0, 0, side * theta), pivot=(x, ym, dm - MID)))
+    # hawse pipes either side of the bow, rust weeping from them
+    for side in (1, -1):
+        wv = width_at(1.05, 1.62)
+        c.append(H(0.95, 1.18, side * (wv - 0.02), side * (wv + 0.07), 1.55, 1.72, "metal"))
+        c.append(H(1.03, 1.1, side * (wv + 0.02), side * (wv + 0.045), 1.05, 1.55, "streak"))
+    # ---- the open foredeck: the rust-red drum on her centreline (its axle across her), a coil of rope, low fittings
+    dd, dy = 2.25, FORE_DECK
+    c.append(H(dd - 0.2, dd + 0.2, -0.25, 0.25, dy, dy + 0.12, "metal"))                                     # squat base
+    c.append(H(dd - 0.12, dd + 0.12, -0.33, 0.33, dy + 0.1, dy + 0.3, "metal"))
+    for sgn in (1, -1):                                                                                  # end plates
+        c += [box(-sgn * 0.36 * HALF, (dy + 0.395) * HALF, (dd - MID) * HALF, 0.07 * HALF, a * HALF, bb * HALF, "drum")
+              for a, bb in ((0.55, 0.33), (0.33, 0.55), (0.48, 0.48))]
+        c.append(H(dd - 0.05, dd + 0.05, sgn * 0.39, sgn * 0.46, dy + 0.35, dy + 0.44, "metal"))            # axle ends
+    c += [box(0.0, (dy + 0.395) * HALF, (dd - MID) * HALF, 0.64 * HALF, a * HALF, bb * HALF, "drum_core")
+          for a, bb in ((0.3, 0.18), (0.18, 0.3), (0.26, 0.26))]
+    c.append(H(dd - 0.06, dd + 0.06, -0.33, 0.33, dy + 0.5, dy + 0.53, "rope"))                              # a turn of wire
+    c += octagon(0.55 * HALF, (dy + 0.04) * HALF, (3.05 - MID) * HALF, 0.48 * HALF, 0.08 * HALF, "rope", axis="y")
+    c.append(H(2.88, 3.22, -0.67, -0.43, dy + 0.081, dy + 0.085, "dark"))                                      # its middle
+    for ds, sgn in ((1.45, 1), (1.45, -1)):                                                              # bollards
+        c.append(H(ds - 0.08, ds + 0.08, sgn * 0.27, sgn * 0.43, dy, dy + 0.22, "metal"))
+        c.append(H(ds - 0.11, ds + 0.11, sgn * 0.24, sgn * 0.46, dy + 0.19, dy + 0.24, "metal"))
+    c.append(H(3.35, 3.62, 0.62, 0.9, dy, dy + 0.12, "dark"))                                                  # a hatch cleat
+    # ---- the wheelhouse and cabin: aged gray-brown boards, set in from her sides (a passage either side)
+    cf, ca, ch = CABIN_FORE, CABIN_AFT, CABIN_HALF
+    md, top = MAIN_DECK, CABIN_TOP
+    wl, wh = 2.15, 2.95                   # the window band (the helmsman's eyes at 2.77, near its top)
+    # its front: three windows over the bow, mullions between, a sill and a head
+    wins = [(-0.98, -0.46), (-0.34, 0.34), (0.46, 0.98)]
+    c.append(H(cf, cf + 0.09, -ch, ch, md, wl, "cabin"))
+    c.append(H(cf, cf + 0.09, -ch, ch, wh, top, "cabin"))
+    for a, b2 in [(-ch, wins[0][0])] + [(wins[i][1], wins[i + 1][0]) for i in range(2)] + [(wins[2][1], ch)]:
+        c.append(H(cf - 0.04, cf + 0.09, a, b2, wl, wh, "frame"))                                            # mullions
+    c.append(H(cf - 0.08, cf + 0.06, -ch - 0.02, ch + 0.02, wl - 0.06, wl, "frame"))                       # sill
+    c.append(H(cf - 0.05, cf + 0.06, -ch, ch, wh - 0.03, wh + 0.03, "frame"))                              # head
+    # its sides: a lower panel, two windows each, a door (starboard) and a dark panel (port), boards varied
+    for sgn in (1, -1):
+        s0, s1 = sgn * (ch - 0.09), sgn * ch
+        side_wins = [(5.0, 5.55), (6.35, 6.9)]
+        c.append(H(cf, ca, s0, s1, md, wl, "cabin" if sgn > 0 else "cabin2"))
+        c.append(H(cf, ca, s0, s1, wh, top, "cabin"))
+        edges = [cf] + [x for wpair in side_wins for x in wpair] + [ca]
+        for i in range(0, len(edges), 2):
+            c.append(H(edges[i], edges[i + 1], s0, s1, wl, wh, "cabin2" if i == 2 else "cabin"))
+        for a, b2 in side_wins:
+            c.append(H(a - 0.05, b2 + 0.05, s1 - sgn * 0.02, s1 + sgn * 0.05, wl - 0.06, wl, "frame"))
+            c.append(H(a - 0.05, a, s1 - sgn * 0.02, s1 + sgn * 0.04, wl, wh, "frame"))
+            c.append(H(b2, b2 + 0.05, s1 - sgn * 0.02, s1 + sgn * 0.04, wl, wh, "frame"))
+        if sgn > 0:
+            c.append(H(7.55, 8.35, s1 - 0.02, s1 + 0.005, md + 0.05, wh - 0.02, "door"))                    # door, recessed
+            c.append(H(7.5, 7.56, s1, s1 + 0.04, md, wh, "frame"))
+            c.append(H(8.34, 8.4, s1, s1 + 0.04, md, wh, "frame"))
+            c.append(H(7.5, 8.4, s1, s1 + 0.04, wh - 0.02, wh + 0.04, "frame"))
+            c.append(H(8.18, 8.24, s1 + 0.03, s1 + 0.07, 1.95, 2.02, "metal"))                              # handle
+        else:
+            c.append(H(7.4, 8.3, s1 - 0.005, s1 - 0.03, md + 0.2, 2.05, "dark"))                            # a dark panel
+            c.append(H(5.7, 6.2, s1 - 0.005, s1 - 0.04, 1.45, 1.75, "metal"))                               # a vent grille
+        # corner posts: proud of the boards, where they cast shadows
+        for dpost in (cf - 0.02, ca - 0.08):
+            c.append(H(dpost, dpost + 0.1, sgn * (ch - 0.06), sgn * (ch + 0.05), md, top, "frame"))
+        # grime under the windows; streaks under the roof's edge
+        for a, b2 in side_wins:
+            c.append(H(a + 0.1, b2 - 0.1, s1, s1 + sgn * 0.012, 1.6, wl - 0.06, "grime"))
+        for dz in rng.uniform(cf + 0.3, ca - 0.3, 4):
+            c.append(H(dz - 0.03, dz + 0.03, s1, s1 + sgn * 0.012, top - rng.uniform(0.3, 0.6), top - 0.05, "streak"))
+    # its back: boards, a small window, pipe ends, the ladder up to the roof (port of the middle: the exhaust is to
+    # starboard)
+    c.append(H(ca - 0.09, ca, -ch, ch, md, top, "cabin"))
+    c.append(H(ca, ca + 0.04, 0.05, 0.42, 2.3, 2.7, "dark"))
+    for sp, yp in ((-0.88, 1.55), (0.2, 1.9)):
+        c += octagon(-sp * HALF, yp * HALF, (ca + 0.08 - MID) * HALF, 0.1 * HALF, 0.16 * HALF, "metal")
+    for dx in (-0.2, 0.2):
+        c.append(H(ca + 0.02, ca + 0.08, ROOF_LADDER_S + dx - 0.03, ROOF_LADDER_S + dx + 0.03, md, ROOF + 0.55, "rail"))
+    for y in np.arange(md + 0.3, ROOF, 0.32):
+        c.append(H(ca + 0.03, ca + 0.08, ROOF_LADDER_S - 0.2, ROOF_LADDER_S + 0.2, y, y + 0.05, "rail"))
+    # inside: a dark lining (darker than the boards outside, seen through the windows), the wheel, a console
+    li = 0.03
+    c.append(H(cf + 0.09, cf + 0.09 + li, -ch + 0.09, ch - 0.09, md, wl, "interior"))
+    c.append(H(cf + 0.09, cf + 0.09 + li, -ch + 0.09, ch - 0.09, wh, top, "interior"))
+    for (a, b2) in [(-ch + 0.09, wins[0][0]), (wins[0][1], wins[1][0]), (wins[1][1], wins[2][0]), (wins[2][1], ch - 0.09)]:
+        c.append(H(cf + 0.09, cf + 0.09 + li, a, b2, wl, wh, "interior"))
+    for sgn in (1, -1):
+        s0 = sgn * (ch - 0.09 - li)
+        s1 = sgn * (ch - 0.09)
+        c.append(H(cf + 0.09, ca - 0.09, s0, s1, md, wl, "interior"))
+        c.append(H(cf + 0.09, ca - 0.09, s0, s1, wh, top, "interior"))
+        for a, b2 in ((cf + 0.09, 5.0), (5.55, 6.35), (6.9, ca - 0.09)):
+            c.append(H(a, b2, s0, s1, wl, wh, "interior"))
+    c.append(H(ca - 0.09 - li, ca - 0.09, -ch + 0.09, ch - 0.09, md, top, "interior"))
+    c.append(H(cf + 0.12, ca - 0.12, -ch + 0.1, ch - 0.1, top - 0.03, top, "interior"))                     # ceiling
+    c.append(H(cf + 0.1, cf + 0.32, -0.9, 0.9, md, 2.0, "wood"))                                            # console
+    c.append(H(cf + 0.08, cf + 0.34, -0.92, 0.92, 1.98, 2.03, "frame"))
+    c.append(H(4.12, 4.2, -0.05, 0.05, 1.9, 2.18, "metal"))                                                 # wheel post
+    c += octagon(0.0, 2.2 * HALF, (4.22 - MID) * HALF, 0.42 * HALF, 0.05 * HALF, "wood")                     # the wheel
+    for k in range(4):
+        ang = k * 45.0
+        c.append(H(4.2, 4.25, -0.02, 0.02, 2.0, 2.4, "wood", rot=(0, 0, ang), pivot=(4.22, 0.0, 2.2)))
+    # the roof: a flat platform, boards underfoot, a shallow overhang (the wood under it darker), rails round it
+    c.append(H(cf - 0.12, ca + 0.08, -(ch + 0.12), ch + 0.12, top, ROOF, "roof"))
+    c.append(H(cf - 0.12, ca + 0.08, -(ch + 0.12), ch + 0.12, top - 0.04, top, "roof_under"))
+    for sgn in (1, -1):
+        c.append(H(cf, ca, sgn * ch, sgn * (ch + 0.02), top - 0.22, top - 0.04, "roof_under"))
+    c.append(H(cf - 0.02, cf, -ch, ch, top - 0.22, top - 0.04, "roof_under"))
+    rail_top, rail_mid = ROOF + 0.9, ROOF + 0.45
+    re = ch + 0.08
+    posts = [(cf - 0.06, s_) for s_ in (-re, -0.4, 0.4, re)] + [(d_, s_) for d_ in (4.9, 6.1, 7.3, ca + 0.02) for s_ in (-re, re)]
+    for d_, s_ in posts:
+        c.append(H(d_ - 0.03, d_ + 0.03, s_ - 0.03, s_ + 0.03, ROOF, rail_top, "rail"))
+    for y0, th in ((rail_top - 0.05, 0.05), (rail_mid, 0.035)):
+        c.append(H(cf - 0.09, cf - 0.03, -re, re, y0, y0 + th, "rail_top" if th > 0.04 else "rail"))
+        for s_ in (-re, re):
+            c.append(H(cf - 0.09, ca + 0.05, s_ - 0.03, s_ + 0.03, y0, y0 + th, "rail_top" if th > 0.04 else "rail"))
+    # its lamp: a round casing on a short bracket by the forward rail (port), a dull glass face; and the slim fitting
+    # projecting from the forward end of the platform
+    ls, ld = -0.72, 4.12
+    c.append(H(ld - 0.03, ld + 0.03, ls - 0.03, ls + 0.03, ROOF, ROOF + 0.42, "metal"))
+    c += octagon(-ls * HALF, (ROOF + 0.55) * HALF, (ld - MID) * HALF, 0.3 * HALF, 0.26 * HALF, "lamp")
+    c.append(H(ld - 0.15, ld - 0.13, ls - 0.11, ls + 0.11, ROOF + 0.44, ROOF + 0.66, "glass"))
+    c.append(H(ld - 0.02, ld + 0.02, ls + 0.02, ls + 0.04, ROOF + 0.1, ROOF - 0.15, "streak"))
+    c.append(H(3.25, 3.8, -0.025, 0.025, ROOF + 0.25, ROOF + 0.3, "rail", rot=(-28, 0, 0), pivot=(3.52, 0.0, ROOF + 0.27)))
+    c.append(H(3.7, 3.78, -0.04, 0.04, ROOF - 0.05, ROOF + 0.3, "rail"))
+    # ---- the mast: a single tall, thin pole near the back of the cabin, a crosspiece high up, restrained rigging
+    c.append(H(MAST_D - 0.06, MAST_D + 0.06, -0.06, 0.06, ROOF, MAST_TOP, "mast"))
+    c.append(H(MAST_D - 0.09, MAST_D + 0.09, -0.09, 0.09, ROOF, ROOF + 0.25, "metal"))
+    c.append(H(MAST_D - 0.035, MAST_D + 0.035, -0.62, 0.62, 5.8, 5.86, "mast"))
+    c.append(H(MAST_D - 0.08, MAST_D + 0.08, -0.08, 0.08, MAST_TOP, MAST_TOP + 0.08, "metal"))
+    gx, gy, gz = G(MAST_D, 0.0, MAST_TOP - 0.1)
+    c.append(line((0.0, MAST_TOP - 0.1, MAST_D - MID), (0.0, 1.98, 0.12 - MID), 0.03, "rope"))                  # forestay
+    c.append(line((0.0, MAST_TOP - 0.2, MAST_D - MID), (0.0, GUN_DECK + 0.1, PLATFORM[0] - 0.1 - MID), 0.025, "rope"))
+    for sgn in (1, -1):
+        c.append(athwart((sgn * 0.6, 5.82, MAST_D - MID), (sgn * (half_beam(MAST_D) - 0.08), sheer(MAST_D), MAST_D - MID), 0.025, "rope"))
+        c.append(H(MAST_D - 0.06, MAST_D + 0.06, sgn * (half_beam(MAST_D) - 0.14), sgn * (half_beam(MAST_D) - 0.02),
+                   sheer(MAST_D) - 0.05, sheer(MAST_D) + 0.08, "metal"))
+    # ---- the exhaust: its own short upright pipe, a wide weathered base, a narrower pipe sooty at the top
+    ed, es, ey = EXHAUST
+    c.append(H(ed - 0.2, ed + 0.2, es - 0.2, es + 0.2, AFT_DECK, 2.55, "pipe"))
+    c.append(H(ed - 0.23, ed + 0.23, es - 0.23, es + 0.23, 2.45, 2.6, "metal"))
+    c.append(H(ed - 0.11, ed + 0.11, es - 0.11, es + 0.11, 2.6, ey - 0.42, "pipe"))
+    c.append(H(ed - 0.12, ed + 0.12, es - 0.12, es + 0.12, ey - 0.42, ey, "soot"))
+    c.append(H(ed - 0.02, ed + 0.02, es - 0.13, es - 0.11, 1.9, 2.45, "streak"))
+    # vents, a low box and pipe ends round the cabin's aft edge
+    c.append(H(9.05, 9.25, -1.05, -0.85, AFT_DECK, 1.75, "metal"))
+    c += octagon(0.95 * HALF, 1.85 * HALF, (9.15 - MID) * HALF, 0.32 * HALF, 0.2 * HALF, "rust", axis="y")
+    c.append(H(9.45, 9.95, 0.05, 0.55, AFT_DECK, 1.45, "box"))
+    c.append(H(9.45, 9.95, 0.03, 0.57, 1.45, 1.49, "metal"))
+    # ---- the aft working area: the raised gun platform (a step up to it), the gun's pedestal
+    p0, p1 = PLATFORM
+    c.append(H(p0, p1, -1.0, 1.0, AFT_DECK - 0.05, GUN_DECK, "deck"))
+    c.append(H(p0 - 0.28, p0, -0.45, 0.45, AFT_DECK - 0.05, AFT_DECK + 0.2, "deck"))
+    for sgn in (1, -1):
+        c.append(H(p0, p1, sgn * 0.96, sgn * 1.02, AFT_DECK, GUN_DECK - 0.02, "frame"))
+    c.append(H(p1 - 0.04, p1 + 0.02, -1.0, 1.0, STERN_DECK, GUN_DECK - 0.02, "frame"))
+    c.append(H(GUN_D - 0.2, GUN_D + 0.2, -0.2, 0.2, GUN_DECK, GUN_DECK + 0.12, "metal"))                    # pedestal foot
+    c.append(H(GUN_D - 0.08, GUN_D + 0.08, -0.08, 0.08, GUN_DECK + 0.1, GUN_Y - 0.22, "gun"))               # column
+    c.append(H(GUN_D + 0.16, GUN_D + 0.2, -0.03, 0.03, GUN_DECK - 0.35, GUN_DECK + 0.02, "streak"))
+    # ---- the stern: lower still, open to the water; the lifting arm on her port quarter (an upright curving over aft
+    # with a hook hanging from it), rope and gear by it; the mines she carries low to starboard
+    ad, as_ = ARM_D, ARM_S
+    c.append(H(ad - 0.06, ad + 0.06, as_ - 0.06, as_ + 0.06, STERN_DECK, 3.0, "arm"))
+    arc = [(ad, 3.0), (ad + 0.1, 3.3), (ad + 0.3, 3.52), (ad + 0.58, 3.6), (ad + 0.86, 3.5), (ad + 0.98, 3.32)]
+    for (da, ya), (db, yb) in zip(arc[:-1], arc[1:]):
+        length = math.hypot(db - da, yb - ya)
+        ang = math.degrees(math.atan2(yb - ya, db - da))
+        dm2, ym2 = (da + db) / 2, (ya + yb) / 2
+        c.append(H(dm2 - length / 2 - 0.03, dm2 + length / 2 + 0.03, as_ - 0.055, as_ + 0.055, ym2 - 0.055, ym2 + 0.055, "arm",
+                   rot=(ang, 0, 0), pivot=(dm2, as_, ym2)))
+    hd = ad + 0.98
+    c.append(H(hd - 0.015, hd + 0.015, as_ - 0.015, as_ + 0.015, 2.85, 3.3, "rope"))
+    c.append(H(hd - 0.06, hd + 0.06, as_ - 0.04, as_ + 0.04, 2.7, 2.86, "metal"))
+    c.append(H(hd - 0.02, hd + 0.09, as_ - 0.025, as_ + 0.025, 2.62, 2.7, "metal"))
+    c.append(H(ad - 0.03, ad + 0.03, as_ - 0.06, as_ - 0.08, STERN_DECK + 0.2, 2.2, "streak"))
+    c += octagon(-(as_ + 0.25) * HALF, (STERN_DECK + 0.05) * HALF, (13.6 - MID) * HALF, 0.55 * HALF, 0.1 * HALF, "rope", axis="y")
+    c.append(H(13.42, 13.78, as_ + 0.07, as_ + 0.43, STERN_DECK + 0.101, STERN_DECK + 0.105, "dark"))
+    c.append(H(14.95, 15.15, as_ + 0.05, as_ + 0.25, STERN_DECK, STERN_DECK + 0.25, "metal"))             # a bollard
+    c.append(H(13.0, 15.1, 0.42, 0.48, STERN_DECK, STERN_DECK + 0.12, "frame"))                            # the mines' rack
+    c.append(H(13.0, 15.1, 1.08, 1.14, STERN_DECK, STERN_DECK + 0.12, "frame"))
+    # boarding ladders either side, just aft of the cabin, down her side into the water
+    for sgn in (1, -1):
+        wl2 = width_at(LADDER_D, 1.0) + 0.06
+        for dz in (-0.25, 0.25):
+            c.append(H(LADDER_D + dz - 0.03, LADDER_D + dz + 0.03, sgn * wl2, sgn * (wl2 + 0.06), 0.25, sheer(LADDER_D) + 0.35, "rail"))
+        for y in np.arange(0.4, sheer(LADDER_D), 0.3):
+            c.append(H(LADDER_D - 0.25, LADDER_D + 0.25, sgn * wl2, sgn * (wl2 + 0.05), y, y + 0.05, "rail"))
     bones = {"boat": boat}
-    # three recovered naval mines in a rack aft of the wheelhouse (shown as many as are aboard, up to three)
-    for i, x in enumerate((-1.05, 0.0, 1.05)):
-        mz = 3.7
-        mine = {"parent": "boat", "pivot": [x * HALF, 2.65 * HALF, mz * HALF], "cubes": []}
-        mine["cubes"] += octagon(x * HALF, 2.65 * HALF, mz * HALF, 0.85 * HALF, 0.85 * HALF, "mine")
-        for dx, dy, dz, sx, sy, sz in ((0, 0.5, 0, 0.1, 0.2, 0.1), (0.46, 0, 0, 0.2, 0.1, 0.1), (-0.46, 0, 0, 0.2, 0.1, 0.1),
-                                       (0, 0, 0.46, 0.1, 0.1, 0.2), (0, 0, -0.46, 0.1, 0.1, 0.2)):
-            mine["cubes"].append(box((x + dx) * HALF, (2.65 + dy) * HALF, (mz + dz) * HALF, sx * HALF, sy * HALF, sz * HALF, "rust"))
+    # the naval mines she carries (as many shown as are aboard, up to three)
+    for i, (md_, ms) in enumerate(MINES_AT):
+        y = STERN_DECK + 0.4
+        x, z = -ms * HALF, (md_ - MID) * HALF
+        mine = {"parent": "boat", "pivot": [x, y * HALF, z], "cubes": []}
+        dm = 0.72 * HALF                                                                               # round
+        for a, bb, cc in ((1.0, 0.62, 0.62), (0.62, 1.0, 0.62), (0.62, 0.62, 1.0), (0.86, 0.86, 0.86)):
+            mine["cubes"].append(box(x, y * HALF, z, a * dm, bb * dm, cc * dm, "mine"))
+        for dx, dy2, dz, sx, sy, sz in ((0, 0.42, 0, 0.09, 0.16, 0.09), (0.25, 0.3, 0, 0.14, 0.09, 0.09), (-0.25, 0.3, 0, 0.14, 0.09, 0.09),
+                                        (0, 0.3, 0.25, 0.09, 0.09, 0.14), (0, 0.3, -0.25, 0.09, 0.09, 0.14)):
+            mine["cubes"].append(box(x + dx * HALF, (y + dy2) * HALF, z + dz * HALF, sx * HALF, sy * HALF, sz * HALF, "rust"))
         bones["mine%d" % (i + 1)] = mine
-    # the Type 93 13 mm machine gun: turns on its pedestal, the barrel tilts; it points aft
-    gun = {"parent": "boat", "pivot": [gx * HALF, gy * HALF, gz * HALF], "cubes": []}
-    gun["cubes"].append(hb(gx - 0.22, gy - 0.1, gz - 0.2, gx + 0.22, gy + 0.05, gz + 0.2, "metal"))    # the cradle
-    barrel = {"parent": "gun", "pivot": [gx * HALF, gy * HALF, gz * HALF], "cubes": []}
+    # the machine gun: slim and exposed on its pedestal, turning (gun) and tilting (gun_barrel); it points aft
+    px, py, pz = G(GUN_D, 0.0, GUN_Y)
+    gun = {"parent": "boat", "pivot": [px * HALF, py * HALF, pz * HALF], "cubes": []}
+    gun["cubes"].append(H(GUN_D - 0.15, GUN_D + 0.15, -0.12, 0.12, GUN_Y - 0.24, GUN_Y - 0.12, "metal"))  # cradle
+    for sgn in (1, -1):                                                                                  # its cheeks
+        gun["cubes"].append(H(GUN_D - 0.08, GUN_D + 0.08, sgn * 0.1, sgn * 0.14, GUN_Y - 0.2, GUN_Y + 0.05, "metal"))
+    barrel = {"parent": "gun", "pivot": [px * HALF, py * HALF, pz * HALF], "cubes": []}
     b = barrel["cubes"]
-    b.append(hb(gx - 0.17, gy + 0.02, gz - 0.55, gx + 0.17, gy + 0.36, gz + 0.45, "gun"))              # receiver
-    b += octagon(gx * HALF, (gy + 0.19) * HALF, (gz + 0.95) * HALF, 0.28 * HALF, 1.0 * HALF, "gun")    # cooling jacket
-    b += octagon(gx * HALF, (gy + 0.19) * HALF, (gz + 1.75) * HALF, 0.13 * HALF, 0.6 * HALF, "gun")    # barrel
-    b.append(hb(gx - 0.1, gy + 0.09, gz + 2.0, gx + 0.1, gy + 0.29, gz + 2.1, "gun"))                  # muzzle
-    b.append(hb(gx - 0.2, gy + 0.36, gz - 0.25, gx + 0.2, gy + 0.62, gz + 0.1, "drab"))                # magazine
-    b.append(hb(gx - 0.05, gy - 0.12, gz - 0.85, gx + 0.05, gy + 0.2, gz - 0.55, "metal"))             # spade grips
-    b.append(hb(gx - 0.22, gy - 0.12, gz - 0.9, gx + 0.22, gy - 0.02, gz - 0.8, "metal"))
+    b.append(H(GUN_D - 0.32, GUN_D + 0.3, -0.09, 0.09, GUN_Y - 0.1, GUN_Y + 0.1, "gun"))                 # receiver
+    b += octagon(0.0, GUN_Y * HALF, (GUN_D + 0.66 - MID) * HALF, 0.16 * HALF, 0.72 * HALF, "gun")            # jacket
+    b += octagon(0.0, GUN_Y * HALF, (GUN_D + 1.27 - MID) * HALF, 0.075 * HALF, 0.52 * HALF, "gun")           # barrel
+    b.append(H(GUN_D + BARREL - 0.06, GUN_D + BARREL, -0.055, 0.055, GUN_Y - 0.055, GUN_Y + 0.055, "gun"))  # muzzle
+    b.append(H(GUN_D - 0.14, GUN_D + 0.1, -0.15, -0.09, GUN_Y - 0.02, GUN_Y + 0.17, "drab"))             # magazine (beside)
+    b.append(H(GUN_D - 0.5, GUN_D - 0.32, -0.03, 0.03, GUN_Y - 0.2, GUN_Y + 0.04, "metal"))              # grips
+    b.append(H(GUN_D - 0.56, GUN_D - 0.48, -0.17, 0.17, GUN_Y - 0.22, GUN_Y - 0.14, "metal"))
+    b.append(H(GUN_D + 0.12, GUN_D + 0.16, -0.015, 0.015, GUN_Y + 0.1, GUN_Y + 0.17, "metal"))           # sights
+    b.append(H(GUN_D - 0.26, GUN_D - 0.22, -0.015, 0.015, GUN_Y + 0.1, GUN_Y + 0.15, "metal"))
     bones["gun"] = gun
     bones["gun_barrel"] = barrel
-    palette = {"bottom": (96, 44, 34), "hull": (52, 46, 42), "boottop": (122, 52, 34), "rail": (88, 66, 48),
-               "deck": (104, 88, 66), "stain": (70, 58, 44), "cabin": (112, 108, 96), "window": (26, 34, 40),
-               "broken": (12, 14, 16), "grime": (74, 66, 54), "roof": (66, 62, 58), "wood": (88, 66, 44),
-               "crate": (128, 102, 70), "rope": (146, 128, 92), "metal": (60, 60, 58), "rust": (116, 62, 34),
-               "streak": (110, 56, 30), "flake": (128, 66, 46), "patch": (72, 56, 40), "tyre": (26, 26, 26),
-               "net": (66, 74, 52), "buoy": (196, 92, 48), "brass": (150, 122, 62), "soot": (24, 22, 20),
-               "dark": (16, 14, 12), "drum": (74, 70, 46), "lamp": (214, 204, 168), "mine": (46, 48, 46),
-               "gun": (40, 42, 40), "drab": (78, 84, 56)}
+    palette = {"hull": (50, 39, 30), "hull_wet": (34, 28, 22), "hull_low": (40, 33, 27), "rim": (104, 90, 70), "keel": (36, 30, 24),
+               "deck": (154, 132, 100), "cabin": (128, 118, 102), "cabin2": (114, 106, 94), "frame": (88, 76, 62),
+               "interior": (34, 30, 26), "door": (62, 52, 42), "roof": (116, 106, 90), "roof_under": (56, 50, 42),
+               "rail": (46, 46, 47), "rail_top": (66, 64, 62), "mast": (100, 88, 70), "metal": (54, 54, 52), "soot": (24, 22, 20),
+               "pipe": (82, 74, 64), "rust": (116, 62, 34), "streak": (104, 56, 32), "drum": (146, 62, 44),
+               "drum_core": (74, 48, 34), "rope": (146, 128, 92), "lamp": (42, 42, 42), "glass": (78, 88, 90),
+               "name": (150, 142, 124), "mine": (46, 48, 46), "gun": (40, 42, 40), "drab": (78, 84, 56), "wood": (88, 66, 44),
+               "box": (98, 82, 62), "dark": (22, 20, 18), "grime": (70, 62, 50), "arm": (58, 56, 52)}
     # painted face by face (paint_boat), two texels to each of the model's pixels (a 2048 sheet for its 1024 UV space)
     styles = {
-        "hull": {"how": "painted", "weather": 1.0}, "bottom": {"how": "painted", "weather": 0.9, "algae": 0.9},
-        "boottop": {"how": "painted", "weather": 0.7, "algae": 0.5}, "roof": {"how": "painted", "weather": 1.0, "primer": False},
-        "rail": {"how": "painted", "weather": 0.75}, "metal": {"how": "painted", "weather": 1.0, "primer": False},
-        "drum": {"how": "painted", "weather": 1.0}, "gun": {"how": "painted", "weather": 0.3, "primer": False},
-        "mine": {"how": "painted", "weather": 0.8, "primer": False}, "buoy": {"how": "painted", "weather": 0.5, "primer": False},
-        "drab": {"how": "painted", "weather": 0.4, "primer": False}, "brass": {"how": "painted", "weather": 0.3, "primer": False},
-        "cabin": {"how": "planks", "rows": False, "weather": 1.0, "grime": 0.35}, "deck": {"how": "planks", "rows": True, "top_rows": False, "stain": 0.8},
-        "wood": {"how": "planks", "rows": False, "weather": 0.3}, "crate": {"how": "planks", "rows": True, "top_rows": True, "weather": 0.3},
-        "patch": {"how": "planks", "rows": True},
-        "rope": {"how": "rope"}, "net": {"how": "net"}, "tyre": {"how": "tyre"}, "window": {"how": "window"}, "broken": {"how": "window"},
+        "hull": {"how": "planks", "rows": True, "weather": 0.35}, "hull_wet": {"how": "planks", "rows": True, "weather": 0.25},
+        "hull_low": {"how": "planks", "rows": True, "weather": 0.2}, "keel": {"how": "planks", "rows": True},
+        "rim": {"how": "planks", "rows": True, "top_light": 1.25},
+        "deck": {"how": "planks", "rows": True, "top_rows": False, "stain": 0.6, "top_light": 1.05},
+        "cabin": {"how": "planks", "rows": False, "weather": 0.5, "grime": 0.35},
+        "cabin2": {"how": "planks", "rows": True, "weather": 0.45, "grime": 0.3},
+        "frame": {"how": "planks", "rows": False, "weather": 0.25}, "door": {"how": "planks", "rows": False, "weather": 0.3},
+        "roof": {"how": "planks", "rows": True, "top_rows": True, "stain": 0.4}, "box": {"how": "planks", "rows": True, "top_rows": True},
+        "mast": {"how": "planks", "rows": False}, "wood": {"how": "planks", "rows": False},
+        "rail": {"how": "painted", "weather": 0.5, "primer": False, "top_light": 1.3},
+        "rail_top": {"how": "painted", "weather": 0.4, "primer": False, "top_light": 1.45},
+        "metal": {"how": "painted", "weather": 0.9, "primer": False}, "arm": {"how": "painted", "weather": 0.8, "primer": False},
+        "pipe": {"how": "painted", "weather": 1.0, "primer": False}, "drum": {"how": "painted", "weather": 0.8, "primer": False},
+        "gun": {"how": "painted", "weather": 0.3, "primer": False}, "mine": {"how": "painted", "weather": 0.8, "primer": False},
+        "drab": {"how": "painted", "weather": 0.4, "primer": False}, "lamp": {"how": "painted", "weather": 0.5, "primer": False},
+        "rope": {"how": "rope"}, "glass": {"how": "window"},
     }
     write("shinsei_maru", bones, 1024, palette, seed=7, texels=2, bounds=20, styles=styles)
 
