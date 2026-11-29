@@ -96,6 +96,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     /** How much of his upper jaw is drawn this frame (1: whole; GodzillaEntity#upperJaw). */
     private float upperJaw = 1.0F;
     private final Map<GeoCube, Boolean> upperJawCubes = new java.util.IdentityHashMap<>();
+    /** This frame: his mouth's locator, from where he's drawn (blocks), or null. */
+    @org.jetbrains.annotations.Nullable
+    private org.joml.Vector3d mouthLocal;
     /** The TAIL_TIP pass's size (across, up, along his tail), as many times the plate's own. */
     private float[] tipHalo = {1.0F, 1.0F, 1.0F};
     private float chargeSeconds;
@@ -118,16 +121,31 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
         this.upperJaw = entity.upperJaw(partialTick);
-        java.util.Optional<GeoBone> mouth = getGeoModel().getBone(MOUTH_BONE);
-        mouth.ifPresent(bone -> bone.setTrackingMatrices(true));
+        getGeoModel().getBone(MOUTH_BONE).ifPresent(bone -> bone.setTrackingMatrices(true));
+        this.mouthLocal = null;
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         this.upperJaw = 1.0F;
-        // where his mouth was just drawn (relative to where he's drawn, as GeckoLib tracks it), for a mine held in it
-        mouth.ifPresent(bone -> {
-            org.joml.Vector3d local = bone.getLocalPosition();
+        // where his mouth was just drawn (relative to where he's drawn), for a mine held in it
+        org.joml.Vector3d local = this.mouthLocal;
+        if (local != null) {
             entity.setDrawnMouth(new net.minecraft.world.phys.Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()) + local.x,
                     Mth.lerp(partialTick, entity.yo, entity.getY()) + local.y, Mth.lerp(partialTick, entity.zo, entity.getZ()) + local.z));
-        });
+        }
+    }
+
+    /**
+     * Where his mouth's locator is, from the model's own pass (not a glow layer's, which GeckoLib draws inside the
+     * model's scaling, so its tracked places come out at the model's own size, not his).
+     */
+    @Override
+    public void renderRecursively(PoseStack poseStack, GodzillaEntity animatable, GeoBone bone, RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
+                red, green, blue, alpha);
+        if (!isReRender && MOUTH_BONE.equals(bone.getName()) && bone.isTrackingMatrices()) {
+            this.mouthLocal = new org.joml.Vector3d(bone.getLocalPosition());
+        }
     }
 
     /** A bone's cubes; the head's without its upper jaw while that's blown off (or growing back from where it broke). */

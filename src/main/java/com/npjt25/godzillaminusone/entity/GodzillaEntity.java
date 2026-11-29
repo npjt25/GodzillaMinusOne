@@ -3254,9 +3254,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("roar", ROAR)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
-        // (last: over the others' neck, head and jaw while he has a mine in his mouth)
+        // (last: over the others' neck, head and jaw while he has a mine in his mouth, and, swimming, while his upper jaw
+        // is blown off and grows back: his head up out of the water, the wound in the air)
         controllers.add(new AnimationController<>(this, "mouth", 3,
-                state -> holdsMine() ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
+                state -> holdsMine() || getJawTicks() > 0 && isSwimmingAtSurface() && !isReared()
+                        ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
     }
 
     private PlayState mainAnimation(AnimationState<GodzillaEntity> state) {
