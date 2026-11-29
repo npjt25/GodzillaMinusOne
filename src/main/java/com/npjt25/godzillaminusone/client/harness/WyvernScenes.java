@@ -110,6 +110,9 @@ final class WyvernScenes {
 
     // ------------------------------------------------------------------ its meteor
     private static void meteor() {
+        // (seeing far for it: at this harness's usual 8 chunks the fog closes in at 128 blocks, and the meteor comes from
+        // 180 blocks off)
+        once("wyvern: seeing 16 chunks for its meteor", () -> Minecraft.getInstance().options.renderDistance().set(16));
         camera("wyvern: the sky its meteor comes from", AT.add(60.0, 15.0, 90.0), AT.add(0.0, 70.0, -50.0), 85);
         waitTicks(40);
         int[] since = {0};
@@ -125,20 +128,40 @@ final class WyvernScenes {
             GhidorahEntity g = client();
             return g != null && g.inEntrance();
         }, 100);
-        // (on its way down, the camera taking it in as it comes)
         checkServer("wyvern: the world's first, in its meteor (server)", level -> {
             GhidorahEntity g = onServer(level);
             GhidorahEncounter e = GhidorahEncounter.get(level.getServer());
             return g != null && g.phase() == GhidorahEntity.Phase.ENTRANCE && g.getUUID().equals(e.meteorBoss()) ? null
                     : "phase " + (g == null ? "none" : g.phase());
         });
-        waitTicks(50);
+        waitTicks(20);
+        check("wyvern: its meteor in view as it comes down", () -> {
+            GhidorahEntity g = client();
+            if (g == null) {
+                return "gone";
+            }
+            int age = g.phaseAge(0.0F);
+            double k = Math.pow(Math.max(0, age - 4) / (double) GhidorahEntity.ENTRANCE_IMPACT, 1.6);   // (the clip's, 4 ticks behind)
+            Vec3 m = GhidorahEntity.METEOR_FROM.scale(1.0 - k).add(0.0, GhidorahEntity.METEOR_SUNK * k + 30.0, 0.0);
+            Vec3 at = g.position().add(g.local(new Vec3(m.x, m.y, -m.z).scale(GhidorahEntity.UNIT)));
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            Vec3 look = new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector());
+            double away = at.distanceTo(eye);
+            double off = Math.toDegrees(Math.acos(Math.min(1.0, at.subtract(eye).normalize().dot(look))));
+            float fog = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16.0F;
+            log(String.format("wyvern: its meteor %d ticks down: %.0f blocks up, %.0f from the camera, %.0f degrees off its view; fog at %.0f",
+                    age, at.y - g.getY(), away, off, fog));
+            return away < fog * 0.95 && off < 40.0 ? null : "out of sight: " + Math.round(away) + " blocks away, " + Math.round(off) + " degrees off";
+        });
+        shot("ghidorah_meteor_falling_high");
+        waitTicks(25);
         shot("ghidorah_meteor_descent");
         until("wyvern: its meteor strikes", () -> {
             GhidorahEntity g = client();
             return g != null && g.phaseAge(0.0F) >= GhidorahEntity.ENTRANCE_IMPACT + 4;
         }, 120);
         shot("ghidorah_meteor_impact");
+        once("wyvern: seeing 8 chunks again", () -> Minecraft.getInstance().options.renderDistance().set(8));
         checkServer("wyvern: held where it struck, unhurt", level -> {
             GhidorahEntity g = onServer(level);
             if (g == null) {

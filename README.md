@@ -230,9 +230,10 @@ the blue one a player.*
   side rows** either side of it on his back (a V from his hips up to his neck, seen from above) stay down and dark.
   His beam fires and, 2 seconds later, the first nuclear explosion goes up where it lands. His beam stays on (his
   first breath lasts longer than Minus One's) while the blue glow on his middle row **dims out over 2 seconds**; then
-  **the two side rows light up** in a sharper, brighter blue and **punch up**, a pair at a time from his hips up to
-  his neck, over the next second (the middle row stays down); then they **punch back down** and he **fires a second
-  blast**: the
+  **the two side rows light up** and **punch up**, a pair at a time from his hips up to his neck, over the next
+  second, and **every other fin lights up again with them** (the middle row too, staying down), all in a sharper,
+  brighter blue, so that for his second blast every dorsal fin he has is lit; then the side rows **punch back down**
+  and he **fires a second blast**: the
   beam grows about a third wider and twice as bright, hits a wider band round it, twice as often, and 2 seconds after
   it lands **a second nuclear explosion** goes up. **His own sounds**: as his plates finish lighting up again, he
   **charges again** (finishing as he fires), and his **second beam fires** with its own sound. Each explosion is **twice the size of Minus One's**: twice every

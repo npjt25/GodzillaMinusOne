@@ -1255,7 +1255,9 @@ ENTRANCE_LEN = 14.0
 DESCENT_END = 4.0           # the meteor strikes (GhidorahEntity.ENTRANCE_IMPACT)
 IMPACT_END = 6.0            # it starts to break out (ENTRANCE_BREAKOUT)
 BREAKOUT_END = 11.0         # it's free (ENTRANCE_REVEAL)
-FALL_FROM = np.array([0.0, 520.0, 340.0])     # where the meteor comes from (units, from where it strikes)
+# where the meteor comes from (units, from where it strikes: 150 blocks up and 100 behind, within sight in the game's
+# fog at the usual view distances all the way down)
+FALL_FROM = np.array([0.0, 320.0, 214.0])
 SUNK = -12.0                # how deep it's embedded
 
 

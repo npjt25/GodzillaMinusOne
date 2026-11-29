@@ -318,8 +318,11 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             float sharp = this.godzilla.sharpGlow(this.godzilla.chargeSeconds) * (this.godzilla.coolingFade >= 0.0F ? this.godzilla.coolingFade : 1.0F);
             if (sharp > 0.01F) {
-                // Minus Zero's second row as it lights, a sharper blue: a second layer over it, cold and bright
+                // Minus Zero's fins as they all light up for his second blast (his side rows and his middle row, lit
+                // again), a sharper blue: a second layer over them, cold and bright
                 this.godzilla.renderPass(Pass.SIDES, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.plateGlow()), partialTick,
+                        0.35F * sharp, 0.75F * sharp, 1.0F * sharp);
+                this.godzilla.renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.plateGlow()), partialTick,
                         0.35F * sharp, 0.75F * sharp, 1.0F * sharp);
             }
             float mouth = this.godzilla.mouthGlow();

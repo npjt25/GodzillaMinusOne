@@ -114,7 +114,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final Vec3 STOMP_FOOT = new Vec3(-5.84, 1.44, -9.82);
     public static final double STOMP_RADIUS = 16.0;
     /** The meteor's fall (model units from where it strikes: from behind it and high up), and how deep it's sunk. */
-    public static final Vec3 METEOR_FROM = new Vec3(0.0, 520.0, 340.0);
+    public static final Vec3 METEOR_FROM = new Vec3(0.0, 320.0, 214.0);
     public static final double METEOR_SUNK = -12.0;
 
     // ------------------------------------------------------------------ its timings (ticks: its clips')

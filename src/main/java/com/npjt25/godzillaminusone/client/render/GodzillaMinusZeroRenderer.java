@@ -78,15 +78,20 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
 
     /**
      * His middle row's glow (his first charge's), once he's fired: on through his first beam, until its explosion, then
-     * dimming out over 2 s, and dark from then on: his second charge is the rows either side of it (sidePlateTimes).
+     * dimming out over 2 s; then lighting up again with the rows either side of it as they punch up (sidePlateTimes),
+     * so that for his second blast every fin on his back and tail is lit, and on through his second beam.
      */
     @Override
     protected float firedGlow(float seconds) {
         if (seconds < FIRST_BLAST) {
             return 1.0F;
         }
-        float x = Mth.clamp((seconds - FIRST_BLAST) / (DIMMED - FIRST_BLAST), 0.0F, 1.0F);
-        return 1.0F - x * x * (3.0F - 2.0F * x);
+        if (seconds < DIMMED) {
+            float x = Mth.clamp((seconds - FIRST_BLAST) / (DIMMED - FIRST_BLAST), 0.0F, 1.0F);
+            return 1.0F - x * x * (3.0F - 2.0F * x);
+        }
+        float x = Mth.clamp((seconds - DIMMED) / RELIT, 0.0F, 1.0F);
+        return x * x * (3.0F - 2.0F * x);
     }
 
     /**
@@ -97,6 +102,8 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
      */
     private static final String[][] SIDE_ORDER = {{"T8", "T9"}, {"T5", "T6"}, {"T2", "T3"}, {"T10", "T11"}};
     private static final float SIDE_STEP = 0.3F;
+    /** How long his middle row takes to light up again for his second blast: as long as his side rows take, all told. */
+    private static final float RELIT = 0.05F + (SIDE_ORDER.length - 1) * SIDE_STEP + 0.4F;
     private static final Map<String, Float> SIDE_TIMES = sideTimes();
 
     private static Map<String, Float> sideTimes() {
@@ -114,7 +121,7 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         return SIDE_TIMES;
     }
 
-    /** As his second row lights up, a sharper blue over it, full by his second beam and on through it. */
+    /** As his fins all light up again for his second blast, a sharper blue over them, full by his second beam and on through it. */
     @Override
     protected float sharpGlow(float seconds) {
         float x = Mth.clamp((seconds - DIMMED) / (SURGE - DIMMED), 0.0F, 1.0F);

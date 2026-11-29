@@ -742,7 +742,7 @@ final class Scenes {
 
         // his whole breath (each shot logged with how far into his charge he was: the client's and the server's): his
         // charge and his beam; his first blast (in the air, 420 blocks off, where his beam ends: twice Minus One's
-        // cloud); his middle row of plates' glow dimmed, then the two rows either side of it on his back lit and punched up; his second laser, and the second
+        // cloud); his middle row of plates' glow dimmed, then the two rows either side of it on his back punched up and every fin lit; his second laser, and the second
         // blast; then the burns it leaves on his mouth, throat and chest. (Godzillas aren't hurt by the blasts.)
         int[] chargeAt = {0};
         once("minus zero: mark his charge", () -> chargeAt[0] = now());
@@ -774,7 +774,7 @@ final class Scenes {
         zeroChargeShot("first_blast_cloud", GodzillaEntity.CHARGE_BLAST_TICK + 34, cloudCam, true);
         zeroChargeShot("glow_dimmed", GodzillaEntity.CHARGE_BLAST_TICK + 40, platesCam, false);
         zeroChargeShot("plates_relit", second - 6, platesCam, false);
-        zeroChargeShot("side_rows_lit", second - 3, backCam, false);
+        zeroChargeShot("all_fins_lit", second - 3, backCam, false);
         zeroChargeShot("second_laser", second + 8, beamCam, false);
         check("minus zero: his sounds: charged again, then his second beam firing", () -> {
             List<ShotsHarness.Heard> again = heard(chargeAt[0], "godzilla_minus_zero.charged_2nd_time");
