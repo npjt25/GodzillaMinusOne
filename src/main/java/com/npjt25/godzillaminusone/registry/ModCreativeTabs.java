@@ -24,6 +24,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SHINDEN_SPAWN_EGG.get());
                 output.accept(ModItems.NAVAL_MINE_SPAWN_EGG.get());
                 output.accept(ModItems.SHINSEI_MARU.get());
+                output.accept(ModItems.TANK_SPAWN_EGG.get());
                 output.accept(ModItems.REMOTE_DETONATOR.get());
                 output.accept(ModItems.SEARCHLIGHT.get());
                 output.accept(ModItems.NUCLEAR_BOMB.get());

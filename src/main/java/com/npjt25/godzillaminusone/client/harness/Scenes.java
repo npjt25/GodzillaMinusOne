@@ -110,6 +110,7 @@ final class Scenes {
         kingGhidorahGround();
         minusZeroHeldUp();
         ghidorahStatues();
+        TankScenes.script();
         WyvernScenes.script();
         ShapeScenes.script(); // (with Walkers installed: CI's client-shapes job)
     }

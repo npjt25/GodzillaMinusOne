@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  A",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "minecraft:tnt"
+    },
+    "D": {
+      "item": "minecraft:chain"
+    }
+  },
+  "result": {
+    "item": "godzillaminusone:tank_spawn_egg"
+  }
+}

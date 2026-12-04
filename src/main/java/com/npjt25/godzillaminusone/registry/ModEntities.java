@@ -14,6 +14,8 @@ import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
 import com.npjt25.godzillaminusone.entity.SearchlightEntity;
 import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
+import com.npjt25.godzillaminusone.entity.TankEntity;
+import com.npjt25.godzillaminusone.entity.TankShellEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -134,6 +136,23 @@ public final class ModEntities {
                     .clientTrackingRange(8)
                     .updateInterval(20)
                     .build(GodzillaMinusOne.id("lightning_rod_spear").toString()));
+
+    /** The tank (T-90A): its hitbox round the hull (its gun reaches well beyond, forwards). */
+    public static final RegistryObject<EntityType<TankEntity>> TANK = ENTITIES.register("tank",
+            () -> EntityType.Builder.of(TankEntity::new, MobCategory.MISC)
+                    .sized(3.8F, 2.8F)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(GodzillaMinusOne.id("tank").toString()));
+
+    public static final RegistryObject<EntityType<TankShellEntity>> TANK_SHELL = ENTITIES.register("tank_shell",
+            () -> EntityType.Builder.<TankShellEntity>of(TankShellEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(5)
+                    .build(GodzillaMinusOne.id("tank_shell").toString()));
 
     private static RegistryObject<EntityType<GodzillaStatueEntity>> statue(String name, GodzillaStatueEntity.Stance stance) {
         return statue(name, stance, 10.0F, 40.0F);

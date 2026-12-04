@@ -32,11 +32,12 @@
   "config.godzillaminusone.minutes": "%s min",
   "config.godzillaminusone.seconds": "%s s",
   "config.godzillaminusone.minutes_seconds": "%s min %s s",
-
   "entity.godzillaminusone.godzilla": "Godzilla",
   "entity.godzillaminusone.godzilla_minus_zero": "Godzilla Minus Zero",
   "entity.godzillaminusone.king_ghidorah": "King Ghidorah",
   "entity.godzillaminusone.shinden": "Kyushu J7W1 Shinden",
+  "entity.godzillaminusone.tank": "T-90A Tank",
+  "entity.godzillaminusone.tank_shell": "Tank Shell",
   "entity.godzillaminusone.naval_mine": "Naval Mine",
   "entity.godzillaminusone.odo_island_monster": "Odo Island Monster",
   "entity.godzillaminusone.searchlight": "Searchlight",
@@ -56,11 +57,11 @@
   "boss.godzillaminusone.godzilla": "GODZILLA",
   "boss.godzillaminusone.godzilla_minus_zero": "GODZILLA MINUS ZERO",
   "boss.godzillaminusone.king_ghidorah": "KING GHIDORAH",
-
   "item.godzillaminusone.godzilla_spawn_egg": "Spawn GODZILLA",
   "item.godzillaminusone.godzilla_minus_zero_spawn_egg": "Spawn Godzilla Minus Zero",
   "item.godzillaminusone.king_ghidorah_spawn_egg": "Spawn King Ghidorah",
   "item.godzillaminusone.shinden_spawn_egg": "Kyushu J7W1 Shinden",
+  "item.godzillaminusone.tank_spawn_egg": "T-90A Tank",
   "item.godzillaminusone.naval_mine_spawn_egg": "Spawn Naval Mine",
   "item.godzillaminusone.odo_island_monster_spawn_egg": "Spawn Odo Island Monster",
   "item.godzillaminusone.searchlight": "Searchlight",
@@ -78,10 +79,8 @@
   "item.godzillaminusone.hazmat_trousers": "Hazmat Trousers",
   "item.godzillaminusone.hazmat_boots": "Hazmat Boots",
   "item.godzillaminusone.hazmat.desc": "Wear all four pieces and Godzilla's radiation can't touch you.",
-
   "message.godzillaminusone.black_rain": "Black Rain?",
   "message.godzillaminusone.nuke_incoming": "☢ Nuclear bomb incoming! Detonation in %s s",
-
   "death.attack.godzillaminusone.naval_mine": "%1$s was caught in a naval mine blast",
   "death.attack.godzillaminusone.naval_mine.player": "%1$s was caught in a naval mine blast set off by %2$s",
   "death.attack.godzillaminusone.nuclear_bomb": "%1$s was vaporised by a nuclear bomb",
@@ -94,9 +93,7 @@
   "death.attack.godzillaminusone.stomp.player": "%1$s was crushed under %2$s's feet",
   "death.attack.godzillaminusone.torrid": "%1$s was shot down by %2$s",
   "death.attack.godzillaminusone.torrid.player": "%1$s was shot down by %2$s",
-
   "effect.godzillaminusone.radiation": "Radiation",
-
   "subtitles.godzillaminusone.godzilla.ambient": "Godzilla growls",
   "subtitles.godzillaminusone.godzilla.roar": "Godzilla roars",
   "subtitles.godzillaminusone.godzilla.roar2": "Godzilla roars",
@@ -183,9 +180,10 @@
   "subtitles.godzillaminusone.shinsei_maru.gun": "Machine gun fires",
   "death.attack.godzillaminusone.machine_gun": "%1$s was gunned down",
   "death.attack.godzillaminusone.machine_gun.player": "%1$s was gunned down by %2$s",
+  "death.attack.godzillaminusone.tank_shell": "%1$s was shelled by a tank",
+  "death.attack.godzillaminusone.tank_shell.player": "%1$s was shelled by %2$s",
   "death.attack.godzillaminusone.kaiju": "%1$s was brought down by %2$s",
   "death.attack.godzillaminusone.kaiju.player": "%1$s was brought down by %2$s",
-
   "config.godzillaminusone.ghidorah_corpse": "Ghidorah's Corpse Lies: %s",
   "config.godzillaminusone.ghidorah_corpse.tooltip": "How long King Ghidorah's corpse lies where he fell before he gets up again or disintegrates. (For worlds played on this computer; a server has its own setting.)",
   "config.godzillaminusone.ghidorah_gets_up": "Then Ghidorah",
@@ -212,7 +210,6 @@
   "message.godzillaminusone.ghidorah_recharging": "King Ghidorah's beams are recharging: %s s",
   "message.godzillaminusone.ghidorah_nothing_to_lift": "Nothing to lift: look at what your beams are to seize",
   "commands.godzillaminusone.godzilla.not_ghidorah": "You're not playing as King Ghidorah (take his shape with Walkers or ReMorphed)",
-
   "entity.godzillaminusone.ghidorah": "Ghidorah",
   "entity.godzillaminusone.ghidorah.resurrection_pending": "Ghidorah's corpse waits: its resurrection is set to \"%s\", which isn't an entity in this game (config: ghidorahResurrectsAs).",
   "entity.godzillaminusone.lightning_rod_spear": "Lightning Rod Spear",
@@ -227,5 +224,6 @@
   "config.godzillaminusone.minus_one_downed.minus_zero": "Minus Zero",
   "config.godzillaminusone.minus_one_downed.gets_up": "Gets Up",
   "config.godzillaminusone.minus_one_downed.dies": "Dies",
-  "config.godzillaminusone.minus_one_downed.tooltip": "What becomes of Godzilla Minus One when his health runs out, once he's lain there (Lies Downed): Minus Zero, and Godzilla Minus Zero (twice his height) rises in his place; Gets Up, and he stands back up as Minus One, at full health, every time; Dies, and he stays dead. (Brought down by King Ghidorah, he gets up the first time and dies the second, whatever this says.) (For worlds played on this computer; a server has its own setting.)"
+  "config.godzillaminusone.minus_one_downed.tooltip": "What becomes of Godzilla Minus One when his health runs out, once he's lain there (Lies Downed): Minus Zero, and Godzilla Minus Zero (twice his height) rises in his place; Gets Up, and he stands back up as Minus One, at full health, every time; Dies, and he stays dead. (Brought down by King Ghidorah, he gets up the first time and dies the second, whatever this says.) (For worlds played on this computer; a server has its own setting.)",
+  "message.godzillaminusone.tank.controls": "W/S drive, A/D turn, look to aim, right-click to fire, sneak to get out"
 }

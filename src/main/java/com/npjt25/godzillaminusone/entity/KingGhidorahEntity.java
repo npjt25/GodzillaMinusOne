@@ -1795,6 +1795,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.invulnerableTime = 0;
             return super.hurt(Rivals.damage(this, source), rival);
         }
+        if (source.is(ModDamageTypes.TANK_SHELL)) {
+            this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
+            return super.hurt(source, amount);
+        }
         if (!source.is(ModDamageTypes.NAVAL_MINE) && Config.GODZILLA_ONLY_HURT_BY_EXPLOSIVES.get()) {
             return false;
         }
@@ -2283,7 +2287,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return false;       // (down, collapsing or lying dead: nothing more to fight)
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
-                || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity;
+                || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity || entity instanceof TankEntity;
     }
 
     static class Prey extends NearestAttackableTargetGoal<LivingEntity> {

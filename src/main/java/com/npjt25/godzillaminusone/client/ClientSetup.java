@@ -54,6 +54,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.SEARCHLIGHT.get(), SearchlightRenderer::new);
         event.registerEntityRenderer(ModEntities.NUCLEAR_BOMB.get(), NuclearBombRenderer::new);
         event.registerEntityRenderer(ModEntities.SHINSEI_MARU.get(), ShinseiMaruRenderer::new);
+        event.registerEntityRenderer(ModEntities.TANK.get(), com.npjt25.godzillaminusone.client.render.TankRenderer::new);
+        event.registerEntityRenderer(ModEntities.TANK_SHELL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_CHARGING_ROAR.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_TAIL_WHIP.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_SKY_ROAR.get(), GodzillaStatueRenderer::new);

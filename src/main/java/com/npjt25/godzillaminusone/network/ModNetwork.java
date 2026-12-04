@@ -48,6 +48,8 @@ public final class ModNetwork {
                 .consumerMainThread(GhidorahMoveRequestPacket::handle).add();
         CHANNEL.messageBuilder(GhidorahMovePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(GhidorahMovePacket::encode).decoder(GhidorahMovePacket::decode).consumerMainThread(GhidorahMovePacket::handle).add();
+        CHANNEL.messageBuilder(TankFirePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TankFirePacket::encode).decoder(TankFirePacket::decode).consumerMainThread(TankFirePacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {

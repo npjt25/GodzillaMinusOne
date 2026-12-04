@@ -59,6 +59,10 @@ public final class ModItems {
     public static final RegistryObject<Item> KING_GHIDORAH_SPAWN_EGG = ITEMS.register("king_ghidorah_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.KING_GHIDORAH, 0xC19637, 0x5A2326, new Item.Properties().rarity(Rarity.EPIC)));
 
+    /** The tank's: a vanilla-style egg in its greyish white with gunmetal spots (also its item: see TankEntity). */
+    public static final RegistryObject<Item> TANK_SPAWN_EGG = ITEMS.register("tank_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.TANK, 0xC6C8C5, 0x3B3D42, new Item.Properties().rarity(Rarity.RARE)));
+
     private ModItems() {
     }
 }

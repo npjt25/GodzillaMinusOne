@@ -1219,10 +1219,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         ModNetwork.shake(level, foot, 100.0, 0.3F, 1.2F);
         float damage = Config.STEP_DAMAGE.get().floatValue();
         int radius = Config.STEP_RADIUS.get();
-        if (damage > 0 && radius > 0) {
+        if (radius > 0) {
             DamageSource source = ModDamageTypes.source(level, ModDamageTypes.STOMP, this);
             for (LivingEntity entity : nearby(radius)) {
-                if (!(entity instanceof GodzillaEntity) && !Blasts.isPilot(entity) && entity.getY() < getY() + 8.0) {
+                if (entity instanceof TankEntity tank && entity.getY() < getY() + 8.0) {
+                    tank.wreck(source);     // (in his stomping radius: wrecked, whatever stepDamage is)
+                } else if (damage > 0 && !(entity instanceof GodzillaEntity) && !Blasts.isPilot(entity) && entity.getY() < getY() + 8.0) {
                     entity.hurt(source, damage);
                 }
             }
@@ -2553,6 +2555,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.invulnerableTime = 0;
             return super.hurt(Rivals.damage(this, source), rival);
         }
+        if (source.is(ModDamageTypes.TANK_SHELL)) {
+            this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
+            return super.hurt(source, amount);
+        }
         if (!source.is(ModDamageTypes.NAVAL_MINE) && Config.GODZILLA_ONLY_HURT_BY_EXPLOSIVES.get()) {
             return false;
         }
@@ -2802,7 +2808,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return false;
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
-                || entity instanceof Enemy || entity instanceof IronGolem;
+                || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof TankEntity;
     }
 
     /** Living entities whose hitbox is within {@code radius} blocks of his hitbox. */

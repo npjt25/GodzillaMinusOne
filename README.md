@@ -82,6 +82,7 @@ the blue one a player.*
 | *(new, the mod's own model)* | **King Ghidorah** (`godzillaminusone:king_ghidorah`), as tall as Godzilla Minus Zero, with his spawn egg |
 | *(new, from the film)* | **Shinsei Maru**, the minesweeper: a boat with a stern machine gun and a hold of naval mines |
 | *(new)* | **Searchlight**, a mountable WWII searchlight |
+| *(new, MCSP's T-90A, repainted)* | **Tank** (`godzillaminusone:tank`), greyish white: drive it, or leave it to fight the monsters on its own |
 | *(new)* | **Nuclear Bomb**, called in from the sky |
 | *(new)* | **Godzilla statues** in five poses, `/summon` only; **King Ghidorah statues**: his airborne attack, and the grapple with Minus Zero (Minus Zero's pose, King Ghidorah's, and both together) |
 | *(new, the mod's own model)* | **Ghidorah** (`godzillaminusone:ghidorah`), a one-headed wyvern boss that arrives in a meteor, and the **Lightning Rod Spear** that finishes it |
@@ -631,6 +632,38 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
 - Hit her like a boat to knock her back into her item, mines and all (one hit in creative). Explosions and
   Godzilla smash her to matchwood, throwing the crew in the water.
 
+### Tank
+
+![The tank](docs/tank_preview.png)
+
+- A **T-90A** main battle tank in **greyish white**, at its real size (about 7 blocks long without the gun, 3.6
+  wide): MCSP's model (see **Credits**), its olive paint repainted by `tools/make_tank.py`. Its turret turns, its gun
+  tilts and kicks back when it fires, its wheels turn and its **tracks run round them** as it drives (each side as far
+  as it goes: turning on the spot, one forwards and the other back). Get one from its egg (`T-90A Tank`, in the
+  mod's tab; crafted from an iron ingot in the top right / iron block, TNT, iron block / three chains) or
+  `/summon godzillaminusone:tank`.
+- **A vehicle to drive**: right-click it to climb into the commander's hatch (sneak to get out). **W/S** drive it
+  forwards and back, **A/D** turn it on its tracks, the **turret and the gun follow where you look** (the gun from 9
+  degrees down to 35 up), and **right-click fires** the main gun: a shell every 2 seconds (hold it to keep firing).
+  You see it from behind (third person, pulled back to frame it), back to first person when you get out.
+- **A mob of its own**, with nobody in it: it hunts **Godzilla Minus One, Godzilla Minus Zero, King Ghidorah and
+  Ghidorah** within 128 blocks. Further off than **50 blocks** it drives in on them (round what's in the way where it
+  can), stopping at about 45; from **40 to 50 blocks** it holds its ground and fires (a shell every 3 seconds, the
+  gun aimed as high up the monster as it goes); and when one comes closer than **15 blocks** it **backs away,
+  firing still**, until it's 20 off. (Distances are to the near side of the monster: they're as big as they are.)
+- **It guards people and villagers**: with no monster about, it fires on hostile mobs within 32 blocks (neutral ones
+  once they're angry) and on anything going for a player, a villager or an iron golem. It **never turns on a player
+  or a villager**, whatever they do to it; its shells go through people, villagers, iron golems and pets as if they
+  weren't there (a player's shells hit anyone but the tank).
+- **Its shells** fly straight and fast (5 blocks a tick) and burst on what they hit, breaking nothing: one takes
+  **1/500 of a monster's health** (through its armour; Ghidorah, once down to half, shrugs them off as it does every
+  shot); anything else takes 30, and hostile mobs close by some of the blast.
+- **The monsters wreck it at once**: any blow of theirs (or of a player playing one), being in Godzilla's stomping
+  radius as he walks, or one of them walking into it blows it up on the spot, and it's lost. The monsters go for
+  tanks as they do iron golems (and for one that shells them). **For a player it takes a few blows**: 40 health, no
+  armour (six from a diamond sword, five from netherite; one in creative). Broken up by a player, it drops its egg
+  back, as a boat does itself. Fire, lava, falls, drowning and Godzilla's radiation don't hurt it.
+
 ### Nuclear Bomb
 
 - Crafted from netherite ingots in the corners, TNT on the sides and a nether star in the middle.
@@ -1055,6 +1088,7 @@ python3 tools/make_props.py             # the searchlight, nuclear bomb and Shin
 python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)
 python3 tools/make_icons.py             # item icons of the new items
+python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank, from MCSP's T-90A (its jar's assets/mcsp/...)
 ```
 
 ```
@@ -1107,5 +1141,11 @@ cracking earth and wing rush of his entrance are synthesized by `tools/make_soun
 Ghidorah the wyvern's model, texture and animations are the mod's own too, generated by `tools/make_wyvern.py` after a
 reference picture supplied by the mod's owner (nothing of it is copied). Its sounds are King Ghidorah's (the pack above)
 and the game's own thunder and stone. The Lightning Rod Spear's model and texture are the mod's own.
+
+The tank's model and texture are the T-90A from **MCSP: Military Vehicle**
+(https://www.curseforge.com/minecraft/mc-mods/mcsp-military-vehicle) by **v2rayz, Tornqvista and MrMulle**, MIT
+licence (as its `mods.toml` declares it): the model as it is (`geo/entity/tank.geo.json`), the texture with its olive
+paint repainted greyish white (`textures/entity/tank.png`, by `tools/make_tank.py`). None of MCSP's code is used: the
+tank's behaviour, driving and rendering are the mod's own. The licence's terms are in `LICENSES/MCSP-MIT.txt`.
 
 Godzilla and King Ghidorah are trademarks of Toho Co., Ltd.

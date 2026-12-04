@@ -23,6 +23,9 @@ public final class ModDamageTypes {
     /** The Lightning Rod Spear's own hit (Ghidorah's execution: not an arrow's, which it shrugs off). */
     public static final ResourceKey<DamageType> LIGHTNING_ROD_SPEAR = key("lightning_rod_spear");
 
+    /** A tank's shell (entity.TankShellEntity): through armour, so it takes just what it says off a monster. */
+    public static final ResourceKey<DamageType> TANK_SHELL = key("tank_shell");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, GodzillaMinusOne.id(name));
     }
