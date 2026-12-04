@@ -2,7 +2,11 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.TankEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
@@ -79,6 +83,22 @@ public class TankRenderer extends GeoEntityRenderer<TankEntity> {
     @Override
     protected float getDeathMaxRotation(TankEntity tank) {
         return 0.0F;    // (wrecked, it doesn't keel over like a mob)
+    }
+
+    /** Red as it's hurt; a wreck not (it's charred instead: see render). */
+    @Override
+    public int getPackedOverlay(TankEntity tank, float u, float partialTick) {
+        boolean red = tank.hurtTime > 0 && !tank.isDeadOrDying();
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(red));
+    }
+
+    /** A wreck is drawn dark, burnt out. */
+    @Override
+    public void render(TankEntity tank, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        if (tank.isDeadOrDying()) {
+            light = LightTexture.pack(Math.min(2, LightTexture.block(light)), Math.min(3, LightTexture.sky(light)));
+        }
+        super.render(tank, yaw, partialTick, poseStack, buffers, light);
     }
 
     /**

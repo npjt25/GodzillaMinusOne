@@ -188,6 +188,15 @@ final class TankScenes {
             return Math.abs(off) < 2.0F && Math.abs(up - 10.0F) < 2.0F ? null : String.format(Locale.ROOT, "turret %.1f off, gun %.1f", off, up);
         });
         shot("tank_driving");
+        once("tank: the driver looks ahead and a little down (the camera over the turret, the gun in sight)", () -> {
+            TankEntity tank = find(TankEntity.class);
+            LocalPlayer player = mc().player;
+            if (tank != null && player != null) {
+                player.setYRot(tank.getYRot() + 25.0F);
+                player.setXRot(4.0F);
+            }
+        });
+        waitTicks(20);
         once("tank: right-click", () -> mc().options.keyUse.setDown(true));
         until("tank: a shell out of the gun (this client)", () -> find(TankShellEntity.class) != null, 40);
         shot("tank_firing");

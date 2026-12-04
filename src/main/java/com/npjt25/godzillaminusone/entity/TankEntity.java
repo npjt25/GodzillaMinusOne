@@ -123,7 +123,7 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
     public static final Vec3 GUN_PIVOT = new Vec3(0.0, 30.05, -17.5);
     public static final double GUN_LENGTH = 91.5;
     /** The commander's hatch (on the turret, to the right of the gun), where its driver sits. */
-    private static final Vec3 HATCH = new Vec3(-10.5, 41.0, 6.0);
+    private static final Vec3 HATCH = new Vec3(-10.5, 32.0, 6.0);   // (sat low: head and shoulders out of it)
     private static final double UNIT = 1.0 / 16.0;
 
     private static final EntityDataAccessor<Float> DATA_TURRET_YAW = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.FLOAT);
