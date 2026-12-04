@@ -114,7 +114,7 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
     public static final float GUN_UP = 35.0F;
     public static final float GUN_DOWN = -9.0F;
     /** It fires once the gun is this close to on target (degrees). */
-    private static final float ON_TARGET = 1.5F;
+    private static final float ON_TARGET = 0.4F;
 
     // Where things are on the model (MCSP's T-90A: 16 units to a block, x to its left, y up, z to the back).
     /** The turret turns about this point. */
@@ -316,8 +316,11 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
 
     /** Server side: one of the monsters has walked into it, or stands on it. */
     private void crushedByMonsters() {
-        List<LivingEntity> on = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.5),
-                e -> isMonster(e) && e.isAlive() && !((LivingEntity) e).isDeadOrDying());
+        // (looked for well round it: the game finds entities by where they stand, and a monster's middle can be well
+        // off from the side of it that's up against the tank)
+        AABB touching = getBoundingBox().inflate(0.5);
+        List<LivingEntity> on = level().getEntitiesOfClass(LivingEntity.class, touching.inflate(TankShellEntity.MONSTER_REACH, 16.0, TankShellEntity.MONSTER_REACH),
+                e -> isMonster(e) && e.isAlive() && !e.isDeadOrDying() && e.getBoundingBox().intersects(touching));
         if (!on.isEmpty()) {
             wreck(ModDamageTypes.source(level(), ModDamageTypes.STOMP, on.get(0)));
         }

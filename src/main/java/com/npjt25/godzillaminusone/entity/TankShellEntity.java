@@ -18,6 +18,8 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -25,6 +27,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * A tank's shell (TankEntity.fire): flies straight and fast from the gun and bursts on whatever it hits. One of the
@@ -71,7 +75,7 @@ public class TankShellEntity extends Projectile {
     public void tick() {
         super.tick();
         Vec3 v = getDeltaMovement();
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        HitResult hit = hitAlong(position(), position().add(v));
         if (hit.getType() != HitResult.Type.MISS && !ForgeEventFactory.onProjectileImpact(this, hit)) {
             onHit(hit);
             if (isRemoved()) {
@@ -93,6 +97,38 @@ public class TankShellEntity extends Projectile {
             discard();
         }
     }
+
+    /**
+     * What it hits going from {@code from} to {@code to}: the first entity whose hitbox it goes into, before any block.
+     * (The game finds entities by where they stand, give or take a few blocks; the monsters stand tens of blocks from
+     * where a shell meets their hitbox (high up them, or a long way out from their middle), so they're looked for much
+     * further round than that, then tested against their hitboxes.)
+     */
+    private HitResult hitAlong(Vec3 from, Vec3 to) {
+        HitResult block = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 end = block.getType() != HitResult.Type.MISS ? block.getLocation() : to;
+        AABB search = new AABB(from, end).inflate(MONSTER_REACH, MONSTER_HEIGHT, MONSTER_REACH);
+        Entity best = null;
+        Vec3 bestAt = null;
+        double bestD = Double.MAX_VALUE;
+        for (Entity e : level().getEntities(this, search, this::canHitEntity)) {
+            AABB box = e.getBoundingBox().inflate(0.3);
+            Optional<Vec3> at = box.contains(from) ? Optional.of(from) : box.clip(from, end);
+            if (at.isPresent()) {
+                double d = from.distanceToSqr(at.get());
+                if (d < bestD) {
+                    bestD = d;
+                    best = e;
+                    bestAt = at.get();
+                }
+            }
+        }
+        return best != null ? new EntityHitResult(best, bestAt) : block;
+    }
+
+    /** How far round (blocks) and how far down (from where it is) to look for what it might hit. */
+    static final double MONSTER_REACH = 16.0;
+    static final double MONSTER_HEIGHT = 72.0;
 
     @Override
     protected boolean canHitEntity(Entity entity) {
@@ -147,7 +183,7 @@ public class TankShellEntity extends Projectile {
         level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 8, 0.4, 0.4, 0.4, 0.06);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 3.0F, 1.0F + this.random.nextFloat() * 0.2F);
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, this, getOwner());
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(SPLASH_RADIUS),
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(SPLASH_RADIUS),
                 e -> e != hit && e.isAlive() && e instanceof Enemy && !TankEntity.isMonster(e))) {
             double d = e.getBoundingBox().getCenter().distanceTo(at);
             if (d <= SPLASH_RADIUS + e.getBbWidth() / 2.0) {

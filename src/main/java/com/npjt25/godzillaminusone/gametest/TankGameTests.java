@@ -193,6 +193,11 @@ public class TankGameTests {
             last[0] = g[0].getHealth();
         }, () -> {
             float health = g[0].getHealth();
+            if (helper.getTick() % 40 == 0) {
+                GodzillaMinusOne.LOGGER.info("tank range: tick {}: target {}, reload {}, turret {}, gun {}, {} blocks off, shells {}",
+                        helper.getTick(), tank[0].getTarget(), tank[0].getReload(), tank[0].getTurretYaw(1.0F), tank[0].getGunPitch(1.0F),
+                        tank[0].distanceAcross(g[0]), level.getEntitiesOfClass(TankShellEntity.class, tank[0].getBoundingBox().inflate(120.0)).size());
+            }
             if (health >= last[0] - 1.0e-3F) {
                 return;
             }
