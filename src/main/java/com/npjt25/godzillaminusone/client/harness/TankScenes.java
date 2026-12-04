@@ -236,6 +236,7 @@ final class TankScenes {
         });
         camera("tank: behind it and to the side, Godzilla ahead", FIELD.add(-16.0, 7.0, -10.0), FIELD.add(0.0, 12.0, 30.0), 70);
         float[] health = new float[2];
+        int[] shots = new int[1];
         untilServer("tank: it shells Godzilla", level -> {
             GodzillaEntity g = godzillaOn(level);
             if (g == null) {
@@ -276,20 +277,29 @@ final class TankScenes {
             if (g != null && tank != null) {
                 g.teleportTo(tank.getX(), tank.getY(), tank.getZ() + 10.0 + g.getBbWidth() / 2.0);
                 health[1] = g.getHealth();
+                shots[0] = tank.shotsFired();
+                tank.reloadNow();       // (loaded as he comes: a shell's three seconds wouldn't fit in its backing off)
             }
         });
         camera("tank: from the side, backing off", FIELD.add(-22.0, 9.0, 4.0), FIELD.add(0.0, 8.0, 6.0), 70);
-        waitTicks(50);
+        waitTicks(30);
         shot("tank_backing_off");
+        checkServer("tank: it fires on him while it backs off", level -> {
+            TankEntity tank = tankOn(level, FIELD);
+            int fired = tank == null ? 0 : tank.shotsFired() - shots[0];
+            double off = tank == null || godzillaOn(level) == null ? -1.0 : tank.distanceAcross(godzillaOn(level));
+            log(String.format(Locale.ROOT, "tank: %d shells fired backing off; %.1f blocks off now", fired, off));
+            return fired >= 1 && off < 19.5 ? null : "fired " + fired + ", " + off + " blocks off";
+        });
         untilServer("tank: it backs off to 20 blocks", level -> {
             GodzillaEntity g = godzillaOn(level);
             TankEntity tank = tankOn(level, FIELD);
             return g != null && tank != null && tank.distanceAcross(g) >= 19.5;
         }, 400);
-        checkServer("tank: it kept firing, backing off", level -> {
+        untilServer("tank: and its shells land on him, close in", level -> {
             GodzillaEntity g = godzillaOn(level);
-            return g != null && g.getHealth() < health[1] - 0.1F ? null : "no shell hit him while it backed off";
-        });
+            return g != null && g.getHealth() < health[1] - 0.1F;
+        }, 200);
 
         server("tank: Godzilla let go, after it", level -> {
             GodzillaEntity g = godzillaOn(level);

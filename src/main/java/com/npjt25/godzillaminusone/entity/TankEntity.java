@@ -580,6 +580,11 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
         return true;
     }
 
+    /** How many shells it has fired. */
+    public int shotsFired() {
+        return this.entityData.get(DATA_SHOTS);
+    }
+
     /** Ticks till it can fire again. */
     public int getReload() {
         return this.reload;

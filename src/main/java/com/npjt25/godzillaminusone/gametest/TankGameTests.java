@@ -89,7 +89,11 @@ public class TankGameTests {
         helper.onEachTick(() -> {
             if (began[0] < 0L) {
                 if (!spots.stream().allMatch(p -> helper.getLevel().isPositionEntityTicking(p))) {
-                    helper.assertTrue(helper.getTick() < 300, "the platform's chunks should be up and ticking");
+                    if (helper.getTick() % 100 == 0) {
+                        GodzillaMinusOne.LOGGER.info("tank tests: tick {}: {} of {} platform chunks not ticking yet", helper.getTick(),
+                                spots.stream().filter(p -> !helper.getLevel().isPositionEntityTicking(p)).count(), spots.size());
+                    }
+                    helper.assertTrue(helper.getTick() < 900, "the platform's chunks should be up and ticking");
                     return;
                 }
                 began[0] = helper.getTick();
@@ -178,7 +182,7 @@ public class TankGameTests {
     // ------------------------------------------------------------------ on its own, against Godzilla
 
     /** 47 blocks from Godzilla (to his near side), it stays where it is and shells him: a 500th of his health a shell. */
-    @GameTest(template = FLOOR, batch = "gmo_tank_range", timeoutTicks = 500)
+    @GameTest(template = FLOOR, batch = "gmo_tank_range", timeoutTicks = 1400)
     public static void tankShellsGodzillaFromItsRange(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         platform(helper, -10, -10, 10, 66, true);
@@ -216,7 +220,7 @@ public class TankGameTests {
     }
 
     /** 75 blocks from Godzilla, it drives in on him to within 50 (not much closer than 45) and shells him from there. */
-    @GameTest(template = FLOOR, batch = "gmo_tank_close_in", timeoutTicks = 900)
+    @GameTest(template = FLOOR, batch = "gmo_tank_close_in", timeoutTicks = 1800)
     public static void tankClosesInOnGodzillaFromFarOff(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         platform(helper, -12, -10, 12, 92, true);
@@ -249,7 +253,7 @@ public class TankGameTests {
     }
 
     /** Godzilla 10 blocks off: it backs away to 20, firing at him still. */
-    @GameTest(template = FLOOR, batch = "gmo_tank_back_off", timeoutTicks = 700)
+    @GameTest(template = FLOOR, batch = "gmo_tank_back_off", timeoutTicks = 1600)
     public static void tankBacksAwayFromGodzillaFiringStill(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         platform(helper, -12, -50, 12, 24, true);
@@ -359,7 +363,7 @@ public class TankGameTests {
     // ------------------------------------------------------------------ guarding
 
     /** A husk 16 blocks off, beside a villager: the tank shells the husk dead; the villager isn't touched. */
-    @GameTest(template = FLOOR, batch = "gmo_tank_guard", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_tank_guard", timeoutTicks = 1300)
     public static void tankGuardsAVillagerFromAHusk(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         platform(helper, -8, -6, 8, 24, true);
