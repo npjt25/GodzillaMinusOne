@@ -89,7 +89,7 @@ import java.util.UUID;
  *   (if it's up), it's pinned to the ground struggling for 800 ticks from when it hits it (hits meanwhile don't start
  *   them again), then gets up healed to at least 55%, and takes off. Half its health stops a blow again only once it's
  *   above half again.</li>
- *   <li><b>Its end</b>: below half, the Lightning Rod Spear (LightningRodSpearEntity) executes it. However it dies, it
+ *   <li><b>Its end</b>: brought down (half its health or below), the Lightning Rod Spear (LightningRodSpearEntity) executes it. However it dies, it
  *   collapses where it is and its corpse lies there, held, while lightning strikes it 5 to 10 times (how many, and
  *   when, chosen as it dies: the first moments after, the last a minute after), thunder and a flash over its wings and
  *   neck each time; at the last, the corpse is gone and King Ghidorah stands there (the config's ghidorahResurrectsAs:
@@ -1179,17 +1179,20 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** Below half its health (strictly): the Lightning Rod Spear can finish it. */
-    public boolean belowHalf() {
-        return isAlive() && !isDeadOrDying() && getHealth() < getMaxHealth() * 0.5F;
+    /**
+     * Brought down: at half its health or below (the blow that brings it down stops at exactly half, and it's held there
+     * as it struggles). The Lightning Rod Spear can finish it then.
+     */
+    public boolean atOrBelowHalf() {
+        return isAlive() && !isDeadOrDying() && getHealth() <= getMaxHealth() * 0.5F;
     }
 
     /**
-     * The Lightning Rod Spear has struck it: if it's (still) below half, it's executed, and its ritual begins. True if
-     * it was.
+     * The Lightning Rod Spear has struck it: if it's (still) at half its health or below, it's executed, and its ritual
+     * begins. True if it was.
      */
     public boolean spearHit(Entity spear, @Nullable Entity thrower) {
-        if (!(level() instanceof ServerLevel level) || !belowHalf() || this.phase == Phase.ENTRANCE) {
+        if (!(level() instanceof ServerLevel level) || !atOrBelowHalf() || this.phase == Phase.ENTRANCE) {
             return false;
         }
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.LIGHTNING_ROD_SPEAR, spear, thrower);

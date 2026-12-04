@@ -749,9 +749,13 @@ Flying, its wings span about 108 blocks.
   start them again), then gets up healed to at least 55% and takes off. Half its health stops a blow again only once
   it's above half again.
 - **The Lightning Rod Spear** (crafted from a lightning rod and two sticks, diagonally): a copper lightning rod on a dark
-  shaft, thrown like a trident. It only leaves your hand aimed at a Ghidorah that's below half its health; otherwise
-  "The creature must be below half health." It's checked again as it strikes; a miss (or a strike that didn't take)
-  lies where it fell to be picked up again.
+  shaft, **thrown like a trident, at anything** (hold use to draw it back, let go to throw). **Wherever it lands**
+  (the ground, a wall, a creature: it wounds a creature as a trident would), **lightning strikes it there**: a real bolt
+  (it hurts and sets fire as any does; as a lightning rod, the spear itself takes no harm from it or from fire). Then
+  **it drops, to be picked up again**: off the creature it hit, or down out of a wall or ceiling it stuck in, to the
+  ground below; in the ground it stays where it stuck. Walk over it to have it back (it never despawns). **Thrown at
+  Ghidorah once it's brought down** (the blow that brings it down stops at exactly half its health, and it's held there
+  as it struggles; any time it's at half or below), **it executes it**; at Ghidorah above half it glances off.
 - **Its end.** The spear executes it (or anything else that kills it): it collapses where it is, and its corpse lies
   there, held, while lightning strikes it 5 to 10 times (how many and when chosen as it dies: the first in a moment
   or two, the last a minute after), with thunder and a flash over its wings and neck each time. At the last strike the

@@ -121,6 +121,7 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<LightningRodSpearEntity>> LIGHTNING_ROD_SPEAR = ENTITIES.register("lightning_rod_spear",
             () -> EntityType.Builder.<LightningRodSpearEntity>of(LightningRodSpearEntity::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F)
+                    .fireImmune()
                     .clientTrackingRange(8)
                     .updateInterval(20)
                     .build(GodzillaMinusOne.id("lightning_rod_spear").toString()));

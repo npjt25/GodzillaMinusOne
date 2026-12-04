@@ -6,7 +6,6 @@ import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.LightningRodSpearEntity;
-import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -339,9 +338,9 @@ final class WyvernScenes {
             GhidorahEntity g = onServer(level);
             Arrow arrow = EntityType.ARROW.create(level);
             boolean hurt = g != null && g.hurt(level.damageSources().arrow(arrow, null), 5.0F);
-            String refusal = g == null ? "none" : LightningRodSpearItem.refusal(g);
-            log("wyvern: before: an arrow hurts it " + hurt + "; the spear: " + refusal);
-            return hurt && "item.godzillaminusone.lightning_rod_spear.not_below_half".equals(refusal) ? null : "arrow hurt " + hurt + ", spear " + refusal;
+            boolean spearable = g != null && g.atOrBelowHalf();
+            log("wyvern: before: an arrow hurts it " + hurt + "; the spear could finish it: " + spearable);
+            return hurt && !spearable ? null : "arrow hurt " + hurt + ", spearable " + spearable;
         });
         server("wyvern: a blow past half its health", level -> {
             GhidorahEntity g = onServer(level);
@@ -378,34 +377,120 @@ final class WyvernScenes {
     }
 
     // ------------------------------------------------------------------ the spear, its ritual, King Ghidorah
-    private static void execution() {
-        server("wyvern: a blow takes it below half", level -> {
-            GhidorahEntity g = onServer(level);
-            if (g != null) {
-                g.invulnerableTime = 0;
-                g.hurt(level.damageSources().generic(), 60.0F);
+    /** The thrown spear, if there's one about. */
+    @Nullable
+    private static LightningRodSpearEntity spear(ServerLevel level) {
+        List<LightningRodSpearEntity> all = level.getEntitiesOfClass(LightningRodSpearEntity.class, new AABB(AT, AT).inflate(200.0));
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** Where the player stands to throw the spear: on the ground ahead of it and off to one side. */
+    private static Vec3 throwingSpot(@Nullable GhidorahEntity g) {
+        Vec3 at = g == null ? AT.add(-16.0, 0.0, 36.0) : g.position().add(g.local(new Vec3(-16.0, 0.0, 36.0)));
+        return new Vec3(at.x, AT.y, at.z);
+    }
+
+    /** The player (on this client) turns to look at {@code target}, seen through their own eyes. */
+    private static void aimAt(String label, java.util.function.Supplier<Vec3> target) {
+        once(label, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            Vec3 to = target.get();
+            if (mc.player != null && to != null) {
+                float[] aim = ShotsHarness.look(mc.player.getEyePosition(), to);
+                mc.player.setYRot(aim[0]);
+                mc.player.setXRot(aim[1]);
             }
+            view(null, null);
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
         });
-        checkServer("wyvern: below half, the spear can be thrown", level -> {
+    }
+
+    /** The player draws the spear back (the use key held) and lets go: thrown, as a player throws it. */
+    private static void throwSpear(String label) {
+        once(label + ": drawn back", () -> Minecraft.getInstance().options.keyUse.setDown(true));
+        waitTicks(15);
+        once(label + ": let go", () -> Minecraft.getInstance().options.keyUse.setDown(false));
+    }
+
+    private static void execution() {
+        checkServer("wyvern: brought down, at exactly half its health: the spear can finish it", level -> {
             GhidorahEntity g = onServer(level);
-            return g != null && LightningRodSpearItem.refusal(g) == null ? null : "refused: " + (g == null ? "gone" : LightningRodSpearItem.refusal(g));
+            log("wyvern: brought down: health " + (g == null ? -1 : g.getHealth()) + " of " + (g == null ? -1 : g.getMaxHealth()));
+            return g != null && g.getHealth() == g.getMaxHealth() * 0.5F && g.atOrBelowHalf() ? null : "not at exactly half, or can't be speared";
         });
-        camera("wyvern: the spear", AT.add(45.0, 18.0, 70.0), AT.add(0.0, 14.0, 10.0), 80);
-        waitTicks(20);
-        server("wyvern: the Lightning Rod Spear thrown", level -> {
-            GhidorahEntity g = onServer(level);
-            if (g == null) {
+        // the player on foot off to its side, the Lightning Rod Spear in hand
+        server("wyvern: the player on foot, the spear in hand", level -> {
+            Vec3 at = throwingSpot(onServer(level));
+            net.minecraft.server.level.ServerPlayer player = serverPlayer(level);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.teleportTo(level, at.x, at.y, at.z, 0.0F, 0.0F);
+            player.getInventory().clearContent();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get()));
+        });
+        waitTicks(5);
+        // thrown at nothing at all: the open ground ahead, away from it
+        aimAt("wyvern: the player aims at the open ground", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            GhidorahEntity g = client();
+            if (mc.player == null) {
+                return null;
+            }
+            Vec3 away = g == null ? new Vec3(0.0, 0.0, 1.0) : mc.player.position().subtract(g.position()).multiply(1.0, 0.0, 1.0).normalize();
+            return mc.player.position().add(away.scale(12.0));
+        });
+        waitTicks(3);
+        throwSpear("wyvern: the spear thrown at the ground");
+        untilServer("wyvern: lightning strikes the spear where it lands", level -> {
+            LightningRodSpearEntity spear = spear(level);
+            return spear != null && spear.lightningAt() != null;
+        }, 60);
+        shot("spear_lightning_strike");
+        checkServer("wyvern: out of the player's hand (nothing refused), lightning down on it where it landed", level -> {
+            net.minecraft.server.level.ServerPlayer player = serverPlayer(level);
+            LightningRodSpearEntity spear = spear(level);
+            log("wyvern: the spear thrown at the ground: in hand now " + player.getMainHandItem() + "; lightning at "
+                    + (spear == null ? null : spear.lightningAt()) + ", the player at " + player.position());
+            return player.getMainHandItem().isEmpty() && spear != null && spear.lightningAt() != null
+                    && spear.lightningAt().distanceTo(player.position()) > 5.0 ? null : "not thrown, or no lightning";
+        });
+        untilServer("wyvern: the spear lying on the ground", level -> {
+            LightningRodSpearEntity spear = spear(level);
+            return spear != null && spear.isLanded();
+        }, 60);
+        waitTicks(10);
+        shot("spear_lying_there");
+        server("wyvern: the player walks over to it (the fire the lightning lit put out)", level -> {
+            LightningRodSpearEntity spear = spear(level);
+            if (spear == null) {
                 return;
             }
-            Vec3 from = g.position().add(g.local(new Vec3(-20.0, 40.0, 50.0)));
-            LightningRodSpearEntity spear = new LightningRodSpearEntity(level, serverPlayer(level),
-                    new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get()));
-            spear.moveTo(from.x, from.y, from.z);
-            Vec3 to = g.position().add(0.0, 10.0, 0.0);
-            Vec3 d = to.subtract(from).normalize();
-            spear.shoot(d.x, d.y, d.z, LightningRodSpearItem.THROW_SPEED, 0.0F);
-            level.addFreshEntity(spear);
+            for (BlockPos p : BlockPos.betweenClosed(spear.blockPosition().offset(-3, -1, -3), spear.blockPosition().offset(3, 3, 3))) {
+                if (level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            net.minecraft.server.level.ServerPlayer player = serverPlayer(level);
+            player.clearFire();
+            player.teleportTo(level, spear.getX(), AT.y, spear.getZ(), player.getYRot(), 0.0F);
         });
+        untilServer("wyvern: picked up again: the spear back in the player's inventory", level -> spear(level) == null
+                && serverPlayer(level).getInventory().contains(new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get())), 40);
+        // and at Ghidorah, brought down
+        server("wyvern: back to the throwing spot, the spear in hand", level -> {
+            Vec3 at = throwingSpot(onServer(level));
+            net.minecraft.server.level.ServerPlayer player = serverPlayer(level);
+            player.teleportTo(level, at.x, at.y, at.z, 0.0F, 0.0F);
+            player.getInventory().clearContent();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get()));
+        });
+        waitTicks(5);
+        aimAt("wyvern: the player aims at it", () -> {
+            GhidorahEntity g = client();
+            return g == null ? null : g.position().add(0.0, 14.0, 0.0);
+        });
+        waitTicks(3);
+        throwSpear("wyvern: the spear thrown at it");
         waitTicks(4);
         shot("ghidorah_spear_in_flight");
         until("wyvern: executed (on this client)", () -> {

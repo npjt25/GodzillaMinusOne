@@ -6,7 +6,7 @@ import com.npjt25.godzillaminusone.entity.GhidorahEncounter;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.LightningRodSpearEntity;
-import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
+import com.npjt25.godzillaminusone.registry.ModItems;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -114,7 +116,8 @@ public class GhidorahGameTests {
     /**
      * The blow that takes it to half its health stops at exactly half; from then on arrows and guns (the game's
      * projectiles, this mod's Torrid, other mods' bullets) can't hurt it, though blows still can; it's pinned
-     * struggling, and a hit then doesn't start its 800 ticks again. The spear won't be thrown at it at exactly half.
+     * struggling, and a hit then doesn't start its 800 ticks again. The spear can finish it from then on (at exactly
+     * half, as well as below).
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_half", timeoutTicks = 200)
     public static void ghidorahsHalfHealthStopsTheBlowAndShotsStopHurting(GameTestHelper helper) {
@@ -131,8 +134,7 @@ public class GhidorahGameTests {
             helper.assertTrue(g.getHealth() == max * 0.5F, "the blow across half its health should stop at exactly half, not " + g.getHealth());
             helper.assertTrue(g.isImmuneToShots(), "it should be immune to arrows and guns from then on");
             helper.assertTrue(g.phase() == GhidorahEntity.Phase.STRUGGLE, "brought down on the ground, it should be struggling, not " + g.phase());
-            helper.assertTrue("item.godzillaminusone.lightning_rod_spear.not_below_half".equals(LightningRodSpearItem.refusal(g)),
-                    "the spear shouldn't be thrown at it at exactly half");
+            helper.assertTrue(g.atOrBelowHalf(), "brought down, at exactly half, the spear should be able to finish it");
             float half = g.getHealth();
             helper.assertTrue(!g.hurt(level.damageSources().arrow(arrow, null), 10.0F) && g.getHealth() == half, "an arrow shouldn't hurt it now");
             helper.assertTrue(!g.hurt(ModDamageTypes.source(level, ModDamageTypes.TORRID, null), 10.0F) && g.getHealth() == half,
@@ -149,7 +151,7 @@ public class GhidorahGameTests {
                 g.invulnerableTime = 0;
                 g.hurt(blow(level), 10.0F);
                 helper.assertTrue(g.getHealth() < half, "a blow should still hurt it, health " + g.getHealth());
-                helper.assertTrue(LightningRodSpearItem.refusal(g) == null, "below half, the spear can be thrown at it");
+                helper.assertTrue(g.atOrBelowHalf(), "below half, the spear should still be able to finish it");
                 helper.runAfterDelay(3, () -> {
                     helper.assertTrue(g.phase() == GhidorahEntity.Phase.STRUGGLE && g.struggleLeft() < left - 5,
                             "a hit while it struggles shouldn't start its struggle again (" + g.struggleLeft() + " of " + left + " left)");
@@ -211,27 +213,29 @@ public class GhidorahGameTests {
     }
 
     /**
-     * The Lightning Rod Spear: at Ghidorah at full health it glances off (nothing happens, it lies there to be picked
-     * up); below half, it executes it: dead, held, its ritual's 5 to 10 strikes chosen, the first soon, the last a
-     * minute after.
+     * The Lightning Rod Spear: at Ghidorah at full health it glances off (lightning strikes it where it hit, and it lies
+     * there to be picked up); brought down (the blow stopped at exactly half its health), it executes it: dead, held,
+     * its ritual's 5 to 10 strikes chosen, the first soon, the last a minute after.
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_spear", timeoutTicks = 200)
-    public static void lightningRodSpearExecutesGhidorahBelowHalf(GameTestHelper helper) {
+    public static void lightningRodSpearExecutesGhidorahBroughtDown(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
         LightningRodSpearEntity[] spears = new LightningRodSpearEntity[2];
         helper.runAfterDelay(2, () -> spears[0] = throwAt(level, g));
         helper.runAfterDelay(40, () -> {
-            helper.assertTrue(g.isAlive() && g.getHealth() == g.getMaxHealth(), "at full health, the spear should do nothing to it");
-            helper.assertTrue(spears[0].isAlive() && !spears[0].hasExecuted(), "the spear should lie there, to be picked up again");
-            g.hurt(blow(level), g.getMaxHealth());
+            helper.assertTrue(g.isAlive() && g.getHealth() > g.getMaxHealth() * 0.5F && !spears[0].hasExecuted(),
+                    "above half, the spear shouldn't execute it");
+            helper.assertTrue(spears[0].lightningAt() != null, "lightning should have struck the spear where it hit");
+            helper.assertTrue(spears[0].isAlive(), "the spear should lie there, to be picked up again");
             g.invulnerableTime = 0;
-            g.hurt(blow(level), 50.0F);
+            g.hurt(blow(level), g.getMaxHealth());
+            helper.assertTrue(g.getHealth() == g.getMaxHealth() * 0.5F, "brought down, it should be at exactly half, " + g.getHealth());
             spears[1] = throwAt(level, g);
         });
         helper.runAfterDelay(120, () -> {
-            helper.assertTrue(spears[1].hasExecuted(), "below half, the spear should execute it");
+            helper.assertTrue(spears[1].hasExecuted(), "brought down (at exactly half), the spear should execute it");
             helper.assertTrue(g.isDeadOrDying() && g.phase() == GhidorahEntity.Phase.DEAD, "it should be dead, its corpse lying there");
             helper.assertTrue(!g.isRemoved(), "its corpse should stay for its ritual");
             int[] t = g.ritualStrikes();
@@ -243,6 +247,100 @@ public class GhidorahGameTests {
             }
             helper.assertTrue(g.strikesDone() >= 1, "the first strike should have come by now (" + g.ritualTicks() + " ticks in)");
             done(helper, at, 1, g, spears[0], spears[1]);
+        });
+    }
+
+    /**
+     * The Lightning Rod Spear thrown freely (as a player throws it: drawn back and let go, aimed at nothing in particular),
+     * three times: into the ground, into a wall, at a cow. Each time it's thrown (out of the thrower's hand, nothing
+     * refused), lightning strikes it where it lands, and it ends up lying on the ground: in the ground where it stuck;
+     * out of the wall, dropped to the floor below; off the cow (hurt), on the ground. Its thrower walks over it and has
+     * it back.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_spear_anywhere", timeoutTicks = 300)
+    public static void lightningRodSpearThrownAnywhereStrikesAndDrops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
+        force(helper, Vec3.atCenterOf(base), 4, true);
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, -1, 48))) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        // a wall straight ahead of the middle thrower
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-3, 0, 14), base.offset(3, 6, 14))) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        net.minecraft.world.entity.animal.Cow cow = EntityType.COW.create(level);
+        cow.moveTo(base.getX() + 8.5, base.getY(), base.getZ() + 8.5, 0.0F, 0.0F);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        net.minecraft.world.entity.player.Player[] throwers = new net.minecraft.world.entity.player.Player[3];
+        LightningRodSpearEntity[] spears = new LightningRodSpearEntity[3];
+        boolean[] boltSeen = new boolean[3];
+        Vec3[] from = {Vec3.atBottomCenterOf(base.offset(-8, 0, 0)), Vec3.atBottomCenterOf(base.offset(0, 0, 2)),
+                Vec3.atBottomCenterOf(base.offset(8, 0, 2))};
+        helper.onEachTick(() -> {
+            // (once the ground round them is up and running: a spear in a chunk that isn't ticking yet would hang there)
+            if (spears[0] != null || !List.of(base.offset(-12, 0, -4), base.offset(12, 0, -4), base.offset(-12, 0, 20), base.offset(12, 0, 20))
+                    .stream().allMatch(level::isPositionEntityTicking)) {
+                return;
+            }
+            for (int i = 0; i < 3; i++) {
+                net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+                Vec3 eye = from[i].add(0.0, player.getEyeHeight(), 0.0);
+                // into the ground a few blocks ahead; level at the wall; at the cow's middle
+                Vec3 aim = i == 0 ? from[i].add(0.0, 0.0, 4.0) : i == 1 ? eye.add(0.0, 0.0, 10.0) : cow.getBoundingBox().getCenter();
+                Vec3 d = aim.subtract(eye);
+                float yaw = (float) (Math.atan2(-d.x, d.z) * 180.0 / Math.PI);
+                float pitch = (float) (-Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * 180.0 / Math.PI);
+                player.moveTo(from[i].x, from[i].y, from[i].z, yaw, pitch);
+                ItemStack stack = new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get());
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                stack.releaseUsing(level, player, stack.getUseDuration() - 20);
+                helper.assertTrue(player.getMainHandItem().isEmpty(), "thrown " + i + ": it should have left the thrower's hand");
+                List<LightningRodSpearEntity> thrown = level.getEntitiesOfClass(LightningRodSpearEntity.class,
+                        new AABB(eye, eye).inflate(3.0), e -> e.getOwner() == player);
+                helper.assertTrue(thrown.size() == 1, "thrown " + i + ": one spear should be flying, found " + thrown.size());
+                throwers[i] = player;
+                spears[i] = thrown.get(0);
+            }
+        });
+        helper.onEachTick(() -> {
+            for (int i = 0; i < 3; i++) {
+                LightningRodSpearEntity spear = spears[i];
+                if (spear != null && spear.lightningAt() != null && !boltSeen[i]) {
+                    Vec3 struck = spear.lightningAt();
+                    boltSeen[i] = !level.getEntitiesOfClass(net.minecraft.world.entity.LightningBolt.class,
+                            new AABB(struck, struck).inflate(1.0)).isEmpty();
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            String[] what = {"into the ground", "into the wall", "at the cow"};
+            for (int i = 0; i < 3; i++) {
+                LightningRodSpearEntity spear = spears[i];
+                helper.assertTrue(spear != null && spear.lightningAt() != null, what[i] + ": lightning should strike it where it lands");
+                helper.assertTrue(boltSeen[i], what[i] + ": a bolt should have come down on it");
+                helper.assertTrue(spear.isAlive() && spear.isLanded() && spear.getY() < base.getY() + 0.6,
+                        what[i] + ": it should lie on the ground, at " + spear.position().subtract(Vec3.atLowerCornerOf(base)) + ", landed " + spear.isLanded());
+            }
+            helper.assertTrue(spears[0].lightningAt().distanceTo(spears[0].position()) < 0.5, "into the ground: it should stay where it stuck");
+            Vec3 wall = spears[1].lightningAt().subtract(Vec3.atLowerCornerOf(base));
+            helper.assertTrue(wall.z > 13.0 && wall.y > 0.8, "into the wall: it should have stuck in it, up off the floor, at " + wall);
+            helper.assertTrue(spears[1].getY() < spears[1].lightningAt().y - 0.5, "into the wall: it should have dropped to the floor");
+            helper.assertTrue(!cow.isAlive() || cow.getHealth() < cow.getMaxHealth(), "at the cow: it should have hurt it");
+            spears[0].playerTouch(throwers[0]);
+            helper.assertTrue(throwers[0].getInventory().contains(new ItemStack(ModItems.LIGHTNING_ROD_SPEAR.get())) && spears[0].isRemoved(),
+                    "its thrower should have it back");
+            for (Entity e : spears) {
+                e.discard();
+            }
+            cow.discard();
+            for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, 7, 48))) {
+                if (!level.getBlockState(p).isAir()) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);   // (and any fire the lightning lit)
+                }
+            }
+            force(helper, Vec3.atCenterOf(base), 4, false);
         });
     }
 
