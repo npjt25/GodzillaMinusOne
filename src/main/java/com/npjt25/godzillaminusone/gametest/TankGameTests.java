@@ -312,6 +312,14 @@ public class TankGameTests {
             helper.assertTrue(tank.isDeadOrDying() && tank.wasWrecked(), "a monster's blow (" + blow.getMsgId() + ") should wreck it at once");
             hit.add(tank);
         }
+        // (his radiation, round him and as he charges his breath, is his but no blow: it doesn't touch a tank)
+        TankEntity nearHim = tankAt(level, at, 0.0F);
+        nearHim.setNoAi(true);
+        helper.assertFalse(nearHim.hurt(ModDamageTypes.source(level, ModDamageTypes.RADIATION, godzilla), 5.0F),
+                "Godzilla's radiation shouldn't touch a tank");
+        helper.assertTrue(nearHim.isAlive() && !nearHim.wasWrecked() && nearHim.getHealth() == nearHim.getMaxHealth(),
+                "a tank in Godzilla's radiation should be unharmed");
+        nearHim.discard();
         TankEntity walkedInto = tankAt(level, at, 0.0F);
         walkedInto.setNoAi(true);
         GodzillaEntity standing = stillGodzilla(level, ModEntities.GODZILLA.get(), at.add(3.0, 0.0, 0.0), 0.0F);

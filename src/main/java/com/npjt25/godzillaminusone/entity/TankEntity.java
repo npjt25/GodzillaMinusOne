@@ -741,6 +741,9 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
         if (level().isClientSide || isRemoved() || isDeadOrDying()) {
             return false;
         }
+        if (source.is(ModDamageTypes.RADIATION)) {
+            return false;   // (Godzilla's radiation, round him and as he charges his breath: not a blow, and it's a tank)
+        }
         if (isMonsterBlow(source)) {
             wreck(source);
             return true;
@@ -748,7 +751,7 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
         if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CACTUS)
                 || source.is(DamageTypes.SWEET_BERRY_BUSH) || source.is(DamageTypes.STARVE) || source.is(DamageTypes.MAGIC)
-                || source.is(DamageTypes.WITHER) || source.is(ModDamageTypes.RADIATION)) {
+                || source.is(DamageTypes.WITHER)) {
             return false;
         }
         Entity by = source.getEntity();
