@@ -700,6 +700,7 @@ Posed the same way (`/summon` only; they turn to face you; creative-hit or `/kil
 | **Grapple roar, Godzilla Minus Zero on his own**: his pose from the grapple below: turned a little aside, one arm raised, roaring up at the sky, his tail swept round | `/summon godzillaminusone:minus_zero_pose_grapple_roar` |
 | **Grapple, King Ghidorah on his own**: his pose from the grapple below, his wings spread high and wide, his three heads each **firing its gravity beam** the way it faces | `/summon godzillaminusone:king_ghidorah_pose_grapple` |
 | **Grapple, the two together**: Godzilla Minus Zero and King Ghidorah wrestling, King Ghidorah set in place behind Minus Zero and wrapped round him, his necks and tails coiled about him, his three beams blazing. One command makes both; removing Minus Zero removes King Ghidorah too | `/summon godzillaminusone:minus_zero_pose_grapple` |
+| **Grapple 2, the two together without beams**: the same pose, both of them, but King Ghidorah's beams not firing (his half on its own: `godzillaminusone:king_ghidorah_pose_grapple2`) | `/summon godzillaminusone:minus_zero_pose_grapple2` |
 
 The grapple's pose is the mod owner's, made in Blockbench (below) from a first version built to a description of the
 1991 poster's composition.

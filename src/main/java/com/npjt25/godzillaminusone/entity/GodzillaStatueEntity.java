@@ -61,7 +61,12 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
          */
         GRAPPLE("pose_grapple", Glow.NONE),
         /** Godzilla Minus Zero on his own, in his pose from the grapple with King Ghidorah (GRAPPLE's). */
-        GRAPPLE_ROAR("pose_grapple", Glow.NONE);
+        GRAPPLE_ROAR("pose_grapple", Glow.NONE),
+        /**
+         * The grapple again (GRAPPLE's pose, both of them), with King Ghidorah's beams not firing: his half of it is
+         * KingGhidorahStatueEntity.Stance.GRAPPLE2.
+         */
+        GRAPPLE2("pose_grapple", Glow.NONE);
 
         public final String id;
         public final Glow glow;
@@ -127,9 +132,11 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
                 this.yRotO = yaw;
             }
         }
-        if (this.stance == Stance.GRAPPLE && this.partner == null && !level().isClientSide) {
-            // his half of the grapple's King Ghidorah, set in place behind him
-            KingGhidorahStatueEntity ghidorah = com.npjt25.godzillaminusone.registry.ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get().create(level());
+        if ((this.stance == Stance.GRAPPLE || this.stance == Stance.GRAPPLE2) && this.partner == null && !level().isClientSide) {
+            // his half of the grapple's King Ghidorah, set in place behind him (firing his beams, or not)
+            KingGhidorahStatueEntity ghidorah = (this.stance == Stance.GRAPPLE2
+                    ? com.npjt25.godzillaminusone.registry.ModEntities.KING_GHIDORAH_POSE_GRAPPLE2
+                    : com.npjt25.godzillaminusone.registry.ModEntities.KING_GHIDORAH_POSE_GRAPPLE).get().create(level());
             if (ghidorah != null) {
                 net.minecraft.world.phys.Vec3 at = grappleGhidorahAt(position(), getYRot());
                 float yaw = getYRot() + GRAPPLE_GHIDORAH_YAW;

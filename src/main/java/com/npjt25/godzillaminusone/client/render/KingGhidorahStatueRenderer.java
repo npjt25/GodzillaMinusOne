@@ -19,17 +19,12 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 /**
  * A posed King Ghidorah statue: his model at his size, in its stance, and his gravity beams out ahead of the heads that
  * fire them (drawn as his own are: KingGhidorahRenderer.drawBeam), the way each head faces: in his airborne attack, his
- * right head's (on your left as he faces you); in the grapple, all three heads'.
+ * right head's (on your left as he faces you); in the grapple, all three heads'; in the grapple without beams, none.
  */
 public class KingGhidorahStatueRenderer extends GeoEntityRenderer<KingGhidorahStatueEntity> {
-    /** How far the beams reach (blocks): the airborne attack's, and the grapple's (across the fight, no further). */
-    private static final double AIR_ATTACK_REACH = 110.0;
-    private static final double GRAPPLE_REACH = 60.0;
-    private static final String[] AIR_ATTACK_HEADS = {"r"};
-    private static final String[] GRAPPLE_HEADS = {"r", "l", "c"};
-
+    /** The heads firing in his stance (KingGhidorahStatueEntity.Stance.beamHeads: none in the grapple without beams). */
     private static String[] firing(KingGhidorahStatueEntity entity) {
-        return entity.getStance() == KingGhidorahStatueEntity.Stance.GRAPPLE ? GRAPPLE_HEADS : AIR_ATTACK_HEADS;
+        return entity.getStance().beamHeads.toArray(new String[0]);
     }
 
     public KingGhidorahStatueRenderer(EntityRendererProvider.Context context) {
@@ -59,7 +54,7 @@ public class KingGhidorahStatueRenderer extends GeoEntityRenderer<KingGhidorahSt
                             VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay,
                             float red, float green, float blue, float alpha) {
         super.renderFinal(poseStack, entity, model, bufferSource, buffer, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
-        double reach = entity.getStance() == KingGhidorahStatueEntity.Stance.GRAPPLE ? GRAPPLE_REACH : AIR_ATTACK_REACH;
+        double reach = entity.getStance().beamReach;
         String[] heads = firing(entity);
         for (int i = 0; i < heads.length; i++) {
             GeoBone head = model.getBone("head_" + heads[i]).orElse(null);

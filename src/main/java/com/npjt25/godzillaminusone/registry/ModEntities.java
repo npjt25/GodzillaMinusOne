@@ -106,11 +106,17 @@ public final class ModEntities {
     /** Godzilla Minus Zero on his own, in his pose from the grapple. */
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> MINUS_ZERO_POSE_GRAPPLE_ROAR =
             statue("minus_zero_pose_grapple_roar", GodzillaStatueEntity.Stance.GRAPPLE_ROAR, 20.0F, 80.0F);
+    /** The grapple again, King Ghidorah's beams not firing: Minus Zero's statue, which sets King Ghidorah's behind it. */
+    public static final RegistryObject<EntityType<GodzillaStatueEntity>> MINUS_ZERO_POSE_GRAPPLE2 =
+            statue("minus_zero_pose_grapple2", GodzillaStatueEntity.Stance.GRAPPLE2, 20.0F, 80.0F);
     public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_AIR_ATTACK =
             ghidorahStatue("king_ghidorah_pose_air_attack", KingGhidorahStatueEntity.Stance.AIR_ATTACK);
     /** King Ghidorah in his pose from the grapple, his three beams firing: on his own, or Minus Zero's statue's half of it. */
     public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_GRAPPLE =
             ghidorahStatue("king_ghidorah_pose_grapple", KingGhidorahStatueEntity.Stance.GRAPPLE);
+    /** King Ghidorah in his pose from the grapple, his beams not firing: on his own, or Minus Zero's grapple2's half. */
+    public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_GRAPPLE2 =
+            ghidorahStatue("king_ghidorah_pose_grapple2", KingGhidorahStatueEntity.Stance.GRAPPLE2);
 
     /** Ghidorah, the one-headed wyvern boss: its hitbox round its body (its neck, wings and tail reach well beyond). */
     public static final RegistryObject<EntityType<GhidorahEntity>> GHIDORAH = ENTITIES.register("ghidorah",

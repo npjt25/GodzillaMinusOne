@@ -1679,6 +1679,26 @@ final class Scenes {
         commands("kill @e[type=godzillaminusone:minus_zero_pose_grapple]");
         untilServer("statues: King Ghidorah goes with Minus Zero", level ->
                 level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty(), 120);
+        // the grapple again, without King Ghidorah's beams
+        camera("statues: grapple2, from low down in front", new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 10.0, GRAPPLE_AT.z + 96.0),
+                new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 50.0, GRAPPLE_AT.z), 72);
+        waitTicks(20);
+        commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:minus_zero_pose_grapple2 %.1f %.1f %.1f",
+                GRAPPLE_AT.x, GRAPPLE_AT.y, GRAPPLE_AT.z));
+        until("statues: grapple2, Minus Zero and King Ghidorah (no beams) both here (on this client)", () -> {
+            com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity g = find(com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.class);
+            com.npjt25.godzillaminusone.entity.GodzillaStatueEntity z = find(com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.class);
+            return g != null && z != null && g.getStance() == com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.Stance.GRAPPLE2
+                    && z.getStance() == com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.Stance.GRAPPLE2;
+        }, 100);
+        waitTicks(20);
+        shot("statue_grapple2");
+        checkServer("statues: grapple2's King Ghidorah is the one without beams", level ->
+                level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE2.get(), e -> true).size() == 1
+                        && level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty() ? null : "not just the one without beams");
+        commands("kill @e[type=godzillaminusone:minus_zero_pose_grapple2]");
+        untilServer("statues: grapple2's King Ghidorah goes with Minus Zero", level ->
+                level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE2.get(), e -> true).isEmpty(), 120);
         once("statues: the camera back", () -> view(null, null));
         waitTicks(5);
     }

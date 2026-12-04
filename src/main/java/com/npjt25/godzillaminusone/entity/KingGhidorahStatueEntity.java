@@ -32,18 +32,27 @@ import java.util.UUID;
  *   heads each firing its gravity beam the way it faces (the renderer draws them). On his own (/summon
  *   king_ghidorah_pose_grapple), or set in place behind the grapple's Minus Zero statue
  *   (GodzillaStatueEntity.Stance.GRAPPLE), wrapped round him, and gone with him.</li>
+ *   <li>{@link Stance#GRAPPLE2}: the same, his beams not firing (king_ghidorah_pose_grapple2; the half of
+ *   GodzillaStatueEntity.Stance.GRAPPLE2's).</li>
  * </ul>
  */
 public class KingGhidorahStatueEntity extends Entity implements GeoEntity {
     public enum Stance {
-        AIR_ATTACK("pose_air_attack"),
-        GRAPPLE("pose_grapple");
+        AIR_ATTACK("pose_air_attack", 110.0, "r"),
+        GRAPPLE("pose_grapple", 60.0, "r", "l", "c"),
+        /** The grapple's pose with no beams: his jaws open, but nothing fired. */
+        GRAPPLE2("pose_grapple", 0.0);
 
         public final String id;
+        /** The heads (r, l, c) firing a gravity beam, and how far the beams reach (blocks). */
+        public final java.util.List<String> beamHeads;
+        public final double beamReach;
         final RawAnimation animation;
 
-        Stance(String id) {
+        Stance(String id, double beamReach, String... beamHeads) {
             this.id = id;
+            this.beamHeads = java.util.List.of(beamHeads);
+            this.beamReach = beamReach;
             this.animation = RawAnimation.begin().thenLoop("animation.king_ghidorah." + id);
         }
     }

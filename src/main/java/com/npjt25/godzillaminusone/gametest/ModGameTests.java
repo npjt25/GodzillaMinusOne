@@ -1142,6 +1142,55 @@ public final class ModGameTests {
     }
 
     /**
+     * The grapple without beams (minus_zero_pose_grapple2): the same pose as the grapple's (both of them), and Minus
+     * Zero sets King Ghidorah's half of it in place just as the grapple's, only that half fires no beam; removing Minus
+     * Zero removes him too.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_grapple2", timeoutTicks = 400)
+    public static void theGrappleWithoutBeams(GameTestHelper helper) {
+        helper.assertTrue(KingGhidorahStatueEntity.Stance.GRAPPLE2.beamHeads.isEmpty()
+                && KingGhidorahStatueEntity.Stance.GRAPPLE.beamHeads.size() == 3, "the grapple's King Ghidorah should fire three beams, grapple2's none");
+        helper.assertTrue(KingGhidorahStatueEntity.Stance.GRAPPLE2.id.equals(KingGhidorahStatueEntity.Stance.GRAPPLE.id)
+                && GodzillaStatueEntity.Stance.GRAPPLE2.id.equals(GodzillaStatueEntity.Stance.GRAPPLE.id), "grapple2 should be the grapple's pose");
+        ServerLevel level = helper.getLevel();
+        int y = floorY(helper) + 1;
+        GodzillaStatueEntity zero = ModEntities.MINUS_ZERO_POSE_GRAPPLE2.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, y, 4.5));
+        zero.moveTo(at.x, at.y, at.z, 90.0F, 0.0F);
+        Vec3 expected = GodzillaStatueEntity.grappleGhidorahAt(at, 90.0F);
+        level.setChunkForced(Mth.floor(expected.x) >> 4, Mth.floor(expected.z) >> 4, true);
+        level.addFreshEntity(zero);
+        UUID[] partner = {null};
+        long[] gone = {-1L};
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (partner[0] == null) {
+                if (zero.getPartner() == null || !(level.getEntity(zero.getPartner()) instanceof KingGhidorahStatueEntity ghidorah)) {
+                    return;
+                }
+                partner[0] = zero.getPartner();
+                helper.assertTrue(ghidorah.getType() == ModEntities.KING_GHIDORAH_POSE_GRAPPLE2.get()
+                        && ghidorah.getStance() == KingGhidorahStatueEntity.Stance.GRAPPLE2, "his King Ghidorah should be the one without beams");
+                Vec3 want = GodzillaStatueEntity.grappleGhidorahAt(zero.position(), zero.getYRot());
+                helper.assertTrue(ghidorah.position().distanceTo(want) < 0.01
+                                && Math.abs(Mth.wrapDegrees(ghidorah.getYRot() - zero.getYRot() - GodzillaStatueEntity.GRAPPLE_GHIDORAH_YAW)) < 0.01,
+                        "King Ghidorah should stand where the grapple's does: " + want + ", not " + ghidorah.position());
+                helper.assertTrue(level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty(),
+                        "no King Ghidorah with beams should come with grapple2");
+                zero.discard();
+                gone[0] = t;
+                return;
+            }
+            if (level.getEntity(partner[0]) == null) {
+                level.setChunkForced(Mth.floor(expected.x) >> 4, Mth.floor(expected.z) >> 4, false);
+                helper.succeed();
+            } else {
+                helper.assertTrue(t - gone[0] < 100, "with Minus Zero gone, grapple2's King Ghidorah should go too");
+            }
+        });
+    }
+
+    /**
      * The King Ghidorah statues: his airborne attack holds still (as Godzilla's), and the grapple's Minus Zero sets
      * King Ghidorah's half of it in place behind him (where his pose is worked out for: tools/grapple_pose.py's place
      * and turn), takes him with him when he's removed; Minus Zero's statue on his own (the grapple roar) sets nobody,
