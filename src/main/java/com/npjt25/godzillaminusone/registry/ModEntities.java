@@ -100,12 +100,15 @@ public final class ModEntities {
             statue("godzilla_pose_tail_hook", GodzillaStatueEntity.Stance.TAIL_HOOK);
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> GODZILLA_POSE_HUNCHED_SNARL =
             statue("godzilla_pose_hunched_snarl", GodzillaStatueEntity.Stance.HUNCHED_SNARL);
-    /** Godzilla Minus Zero and King Ghidorah in a coiled grapple: Minus Zero's statue, which sets King Ghidorah's beside it. */
+    /** Godzilla Minus Zero and King Ghidorah wrestling: Minus Zero's statue, which sets King Ghidorah's behind it. */
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> MINUS_ZERO_POSE_GRAPPLE =
             statue("minus_zero_pose_grapple", GodzillaStatueEntity.Stance.GRAPPLE, 20.0F, 80.0F);
+    /** Godzilla Minus Zero on his own, in his pose from the grapple. */
+    public static final RegistryObject<EntityType<GodzillaStatueEntity>> MINUS_ZERO_POSE_GRAPPLE_ROAR =
+            statue("minus_zero_pose_grapple_roar", GodzillaStatueEntity.Stance.GRAPPLE_ROAR, 20.0F, 80.0F);
     public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_AIR_ATTACK =
             ghidorahStatue("king_ghidorah_pose_air_attack", KingGhidorahStatueEntity.Stance.AIR_ATTACK);
-    /** (King Ghidorah's half of the grapple: Minus Zero's statue puts it in place; on its own, he's posed as in it.) */
+    /** King Ghidorah in his pose from the grapple, his three beams firing: on his own, or Minus Zero's statue's half of it. */
     public static final RegistryObject<EntityType<KingGhidorahStatueEntity>> KING_GHIDORAH_POSE_GRAPPLE =
             ghidorahStatue("king_ghidorah_pose_grapple", KingGhidorahStatueEntity.Stance.GRAPPLE);
 

@@ -83,7 +83,7 @@ the blue one a player.*
 | *(new, from the film)* | **Shinsei Maru**, the minesweeper: a boat with a stern machine gun and a hold of naval mines |
 | *(new)* | **Searchlight**, a mountable WWII searchlight |
 | *(new)* | **Nuclear Bomb**, called in from the sky |
-| *(new)* | **Godzilla statues** in five poses, `/summon` only; **King Ghidorah statues**: his airborne attack, and a coiled grapple with Minus Zero |
+| *(new)* | **Godzilla statues** in five poses, `/summon` only; **King Ghidorah statues**: his airborne attack, and the grapple with Minus Zero (Minus Zero's pose, King Ghidorah's, and both together) |
 | *(new, the mod's own model)* | **Ghidorah** (`godzillaminusone:ghidorah`), a one-headed wyvern boss that arrives in a meteor, and the **Lightning Rod Spear** that finishes it |
 
 ### Godzilla
@@ -697,9 +697,15 @@ Posed the same way (`/summon` only; they turn to face you; creative-hit or `/kil
 | Pose | Command |
 | --- | --- |
 | **Airborne attack**: hovering, his chest pitched forward and his wings raised high in a broad V; his three necks each their own way: the middle one rearing up and curling over and down, his right (on your left) stretched low and out, **firing a gravity beam**, his left (on your right) in a high arch with its head hooked down; every mouth open; his legs bent and spread, talons hanging; both tails trailing below in sweeping curves. He hovers on his own, his tails' tips clear of the ground: summon him where you stand | `/summon godzillaminusone:king_ghidorah_pose_air_attack` |
-| **Coiled grapple, Godzilla Minus Zero and King Ghidorah**: Minus Zero upright in the middle, square on to you, leaning a little back, head up and jaws wide, roaring, his bent arms braced against King Ghidorah's necks. King Ghidorah is pressed against Minus Zero's lower left side (on your right), from behind him, his three necks wound round Minus Zero's body: two heads either side of his shoulders, the third across his belly, facing left. His wings rise behind them both in a towering U (out from his shoulders, then steeply up, the joints a little bent, the tips curving in), their membranes spread open behind, framing the two of them without hiding a face; his tails curled round their legs. One command makes both (King Ghidorah set in place beside Minus Zero, turned as he is); removing Minus Zero removes King Ghidorah too. Best seen from a little low down in front | `/summon godzillaminusone:minus_zero_pose_grapple` |
+| **Grapple roar, Godzilla Minus Zero on his own**: upright, his legs braced wide and his broad chest square on to you; his neck stretched up, chin tipped back and snout turned a little to your left, jaws wide in a roar (from low down you see up under his upper jaw). His arms are bent at different heights, as if wrestling against coils: on your left his forearm angles upward, its claw raised by his shoulder; on your right his elbow sticks out and his forearm folds in across his belly | `/summon godzillaminusone:minus_zero_pose_grapple_roar` |
+| **Grapple, King Ghidorah on his own**: his body low, his wings spread high and wide (their trailing edges sweeping down his sides), his right leg braced out to your left, his tails coiled forward, one sweeping low round your left and up across; his three heads in a broad upside-down triangle, each attacking from its own side and **firing its gravity beam**: the upper left (his right neck arching up, then bending in) snout turned right, jaw dropped, its beam nearly level to the right; the upper right (his left neck in a high loop on your right) reaching in, snout tilted down and left, its beam diagonally down to the left, crossing the first; the lower one (his middle neck sweeping in from your right) almost in profile, jaws to the left, its beam straight to the left, below the other two | `/summon godzillaminusone:king_ghidorah_pose_grapple` |
+| **Grapple, the two together**: the two poses above in one: Minus Zero in the middle, King Ghidorah set in place behind him and wrapped round him from both sides, so that Minus Zero's roaring head rises above all three of King Ghidorah's; his raised claw behind King Ghidorah's leftmost head, his folded forearm over the neck just behind the lowest; two necks up either side of his shoulders, their heads' beams crossing over his chest, the third across his belly, its head turned sharply left; King Ghidorah's wings spread behind them both, framing them; his coils across Minus Zero's waist and round his legs. From low down in front, Minus Zero seems to force himself upward while King Ghidorah wraps round him. One command makes both; removing Minus Zero removes King Ghidorah too | `/summon godzillaminusone:minus_zero_pose_grapple` |
 
-(King Ghidorah's half of the grapple can be summoned on its own too: `godzillaminusone:king_ghidorah_pose_grapple`.)
+![The three grapple statues](docs/grapple_poses_preview.png)
+
+*The grapple's three statues from low down in front (tools/preview_grapple.py): Minus Zero's grapple roar, King
+Ghidorah's grapple pose with his three beams, and the two together.*
+
 As in the reference pictures, King Ghidorah's necks are the model's own length: they wind round as far as they reach.
 
 To face a statue a given way, give it a rotation, e.g. `/summon godzillaminusone:godzilla_pose_sky_roar ~ ~ ~ {Rotation:[180f,0f]}`.
@@ -1041,7 +1047,7 @@ the game uses the sprites made from them, `textures/effect/nuclear_cloud.png`.)
 
 Previews without starting the game: `tools/render_preview.py` renders a cube model with its texture (and any
 animation frame, optionally on a one-block grid with a player for scale, from a perspective camera with glowing
-parts); `tools/preview_poses.py` renders the statues as you see them in game; `tools/preview_blast.py` renders the
+parts); `tools/preview_poses.py` renders the statues as you see them in game (`tools/preview_grapple.py` the grapple's three); `tools/preview_blast.py` renders the
 atomic blast (`tools/nuclear_cloud_model.py`, the same cloud as the game's `NuclearCloud` and `BlastTimeline`) at
 given times and viewpoints.
 

@@ -54,12 +54,19 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
          */
         HUNCHED_SNARL("pose_hunched_snarl", Glow.NONE),
         /**
-         * Godzilla Minus Zero (his model) in the coiled grapple with King Ghidorah (tools/grapple_pose.py): upright,
-         * square on, leaning a little back, head up and jaws wide, roaring, his bent arms braced against King
-         * Ghidorah's necks. He sets King Ghidorah's half of it (KingGhidorahStatueEntity.Stance.GRAPPLE) in place beside
-         * him, and takes it with him when he goes. Best seen from a little low down in front.
+         * Godzilla Minus Zero (his model) and King Ghidorah wrestling (tools/grapple_pose.py): Minus Zero in his pose
+         * (GRAPPLE_ROAR's), and King Ghidorah's half of it (KingGhidorahStatueEntity.Stance.GRAPPLE) set in place behind
+         * him, wrapped round him from both sides, his wings spread behind them both, his three heads' beams crossing
+         * over Minus Zero's chest. He takes King Ghidorah with him when he goes. Best seen from low down in front.
          */
-        GRAPPLE("pose_grapple", Glow.NONE);
+        GRAPPLE("pose_grapple", Glow.NONE),
+        /**
+         * Godzilla Minus Zero on his own, in his pose from the grapple with King Ghidorah (tools/grapple_pose.py): legs
+         * braced wide, chest square on, his neck stretched up, chin tipped back and snout turned a little to your left,
+         * jaws wide in a roar; his arms bent at different heights, wrestling: on your left his forearm angled up, on
+         * your right his elbow out and his forearm folded in across his belly. Best seen from low down in front.
+         */
+        GRAPPLE_ROAR("pose_grapple", Glow.NONE);
 
         public final String id;
         public final Glow glow;
@@ -77,10 +84,10 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
      * how he's turned from him (degrees): tools/grapple_pose.py's GHIDORAH_AT and GHIDORAH_YAW, which his pose is
      * worked out for.
      */
-    public static final double GRAPPLE_GHIDORAH_LEFT = 19.0;
+    public static final double GRAPPLE_GHIDORAH_LEFT = -3.0;
     public static final double GRAPPLE_GHIDORAH_UP = 0.0;
-    public static final double GRAPPLE_GHIDORAH_AHEAD = -20.0;
-    public static final float GRAPPLE_GHIDORAH_YAW = 25.0F;
+    public static final double GRAPPLE_GHIDORAH_AHEAD = -14.0;
+    public static final float GRAPPLE_GHIDORAH_YAW = -12.0F;
 
     /** Where the grapple's King Ghidorah stands, for a Minus Zero at {@code at} facing {@code yaw}. */
     public static net.minecraft.world.phys.Vec3 grappleGhidorahAt(net.minecraft.world.phys.Vec3 at, float yaw) {
@@ -126,7 +133,7 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
             }
         }
         if (this.stance == Stance.GRAPPLE && this.partner == null && !level().isClientSide) {
-            // his half of the grapple's King Ghidorah, set in place beside him
+            // his half of the grapple's King Ghidorah, set in place behind him
             KingGhidorahStatueEntity ghidorah = com.npjt25.godzillaminusone.registry.ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get().create(level());
             if (ghidorah != null) {
                 net.minecraft.world.phys.Vec3 at = grappleGhidorahAt(position(), getYRot());

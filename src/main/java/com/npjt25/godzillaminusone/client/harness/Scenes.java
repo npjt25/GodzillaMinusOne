@@ -205,16 +205,19 @@ final class Scenes {
                     button.onClick(button.getX() + 2, button.getY() + 2);
                 }
             });
-            waitTicks(2);
-            check("config: Minus One Downed: " + step[0], () -> {
+            // (a click a second: each save is read back from the file by Forge's watcher a moment after it's written)
+            waitTicks(20);
+            String[] seen = {null};
+            until("config: Minus One Downed: " + step[0], () -> {
                 net.minecraft.client.gui.components.AbstractWidget button = configWidget("Minus One Downed: ");
                 String label = button == null ? null : button.getMessage().getString();
                 boolean evolves = Config.EVOLVES_INTO_MINUS_ZERO.get();
                 boolean regenerates = Config.GODZILLA_REGENERATES.get();
+                seen[0] = String.format("shows %s; evolvesIntoMinusZero %b, regenerates %b", label, evolves, regenerates);
                 return ("Minus One Downed: " + step[0]).equals(label) && evolves == Boolean.parseBoolean(step[1])
-                        && (step[0].equals("Minus Zero") || regenerates == Boolean.parseBoolean(step[2])) ? null
-                        : String.format("shows %s; evolvesIntoMinusZero %b, regenerates %b", label, evolves, regenerates);
-            });
+                        && (step[0].equals("Minus Zero") || regenerates == Boolean.parseBoolean(step[2]));
+            }, 60);
+            once("config: Minus One Downed: " + step[0] + ", as saved", () -> log("config: " + seen[0]));
             if (step[0].equals("Gets Up")) {
                 shot("config_screen_minus_one_gets_up");
             }
@@ -1612,8 +1615,9 @@ final class Scenes {
 
     /**
      * The King Ghidorah statues, summoned as a player would (/summon, turning to face you): his airborne attack, his beam
-     * blazing from his low head; and the coiled grapple, Minus Zero setting King Ghidorah beside him; each shot from a
-     * little low down in front.
+     * blazing from his low head; then the grapple's three: Minus Zero's grapple roar on his own, King Ghidorah's grapple
+     * pose on his own (his three beams crossing), and the two together, Minus Zero setting King Ghidorah behind him;
+     * each shot from low down in front.
      */
     private static void ghidorahStatues() {
         commands("time set 6000", "weather clear");
@@ -1630,15 +1634,41 @@ final class Scenes {
         shot("statue_king_ghidorah_air_attack");
         commands("kill @e[type=godzillaminusone:king_ghidorah_pose_air_attack]");
 
-        camera("statues: the coiled grapple", new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 18.0, GRAPPLE_AT.z + 84.0),
-                new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 58.0, GRAPPLE_AT.z), 82);
+        // the grapple's three statues, each seen as they're meant to be: from low down in front
+        camera("statues: the grapple, from low down in front", new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 10.0, GRAPPLE_AT.z + 96.0),
+                new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 50.0, GRAPPLE_AT.z), 72);
         waitTicks(30);
+        commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:minus_zero_pose_grapple_roar %.1f %.1f %.1f",
+                GRAPPLE_AT.x, GRAPPLE_AT.y, GRAPPLE_AT.z));
+        until("statues: Minus Zero's grapple roar here (on this client)", () -> {
+            com.npjt25.godzillaminusone.entity.GodzillaStatueEntity z = find(com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.class);
+            return z != null && z.getStance() == com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.Stance.GRAPPLE_ROAR;
+        }, 100);
+        waitTicks(30);
+        shot("statue_grapple_roar");
+        checkServer("statues: Minus Zero's grapple roar on his own, no King Ghidorah set beside him", level ->
+                level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty() ? null : "a King Ghidorah came with him");
+        commands("kill @e[type=godzillaminusone:minus_zero_pose_grapple_roar]");
+        waitTicks(10);
+        commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:king_ghidorah_pose_grapple %.1f %.1f %.1f",
+                GRAPPLE_AT.x, GRAPPLE_AT.y, GRAPPLE_AT.z));
+        until("statues: King Ghidorah's grapple pose here (on this client)", () -> {
+            com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity g = find(com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.class);
+            return g != null && g.getStance() == com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.Stance.GRAPPLE;
+        }, 100);
+        waitTicks(60);
+        shot("statue_king_ghidorah_grapple");
+        checkServer("statues: King Ghidorah's grapple pose on his own stays", level ->
+                level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).size() == 1 ? null : "not just the one");
+        commands("kill @e[type=godzillaminusone:king_ghidorah_pose_grapple]");
+        waitTicks(10);
         commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:minus_zero_pose_grapple %.1f %.1f %.1f",
                 GRAPPLE_AT.x, GRAPPLE_AT.y, GRAPPLE_AT.z));
         until("statues: the grapple, Minus Zero and King Ghidorah both here (on this client)", () -> {
             com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity g = find(com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.class);
             com.npjt25.godzillaminusone.entity.GodzillaStatueEntity z = find(com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.class);
-            return g != null && z != null && g.getStance() == com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.Stance.GRAPPLE;
+            return g != null && z != null && g.getStance() == com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity.Stance.GRAPPLE
+                    && z.getStance() == com.npjt25.godzillaminusone.entity.GodzillaStatueEntity.Stance.GRAPPLE;
         }, 100);
         waitTicks(20);
         shot("statue_grapple");

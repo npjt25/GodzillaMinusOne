@@ -61,6 +61,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_TAIL_HOOK.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_POSE_HUNCHED_SNARL.get(), GodzillaStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.MINUS_ZERO_POSE_GRAPPLE.get(), GodzillaStatueRenderer::minusZero);
+        event.registerEntityRenderer(ModEntities.MINUS_ZERO_POSE_GRAPPLE_ROAR.get(), GodzillaStatueRenderer::minusZero);
         event.registerEntityRenderer(ModEntities.KING_GHIDORAH_POSE_AIR_ATTACK.get(), KingGhidorahStatueRenderer::new);
         event.registerEntityRenderer(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), KingGhidorahStatueRenderer::new);
     }

@@ -1596,25 +1596,26 @@ def statue_air_attack(t):
 
 
 def statue_grapple(t):
-    """The coiled grapple with Godzilla Minus Zero (tools/grapple_pose.py, entity.GrappleStatue): behind him and low at
-    his left side, leaning in on him; his wings raised behind them both in a towering U (out from his shoulders, then
-    swept steeply up, joints a little bent, the tips curving in); jaws open. His necks and tails are laid round Minus
-    Zero afterwards (POST: grapple_pose.solve_ghidorah)."""
+    """The grapple with Godzilla Minus Zero (tools/grapple_pose.py; entity.KingGhidorahStatueEntity.Stance.GRAPPLE):
+    behind him, his wings spread high and wide behind them both (raised in a U, leaned out, their trailing edges
+    sweeping down his sides), his right leg braced out to that side; jaws open. His necks, heads and tails are laid
+    round Minus Zero afterwards (POST: grapple_pose.solve_ghidorah)."""
     p = Pose()
     p.rot('root', 8)
     wing_pose(p, SPREAD)
-    p.sym('wing_shoulder', 0, -4, -6)
+    p.sym('wing_shoulder', 0, -4, -30)
     p.sym('wing_upper', 0, 0, -14)
     p.sym('wing_fore', 0, 0, 80)
     p.sym('wing_hand', 0, 0, 34)
-    for i, a in enumerate((16, 8, 0)):
+    for i, a in enumerate((24, 12, 0)):
         p.sym('wing_finger%d' % (i + 1), 0, 0, a)
-    # (his right wing swept further round, out beyond Minus Zero's other side: he stands off to Minus Zero's left, and
-    # turned, so that the two wings frame them both)
-    p.rot('wing_shoulder_r', 0, -40, 0)
     p.sym('leg_thigh', -10, 0, 6)
     p.sym('leg_shin', 18)
     p.sym('leg_foot', -8)
+    # (his right leg, on your left, braced out ahead of him to that side: his body low there)
+    p.rot('leg_thigh_r', -24, 0, 18)
+    p.rot('leg_shin_r', 14)
+    p.rot('leg_foot_r', 4, 0, -18)
     for h in HEADS:
         head_look(p, h, 0, 0, 0, jaw=36 if h != 'c' else 40)
     return p

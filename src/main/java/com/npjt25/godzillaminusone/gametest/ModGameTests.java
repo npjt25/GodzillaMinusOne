@@ -1142,12 +1142,12 @@ public final class ModGameTests {
     }
 
     /**
-     * The King Ghidorah statues: his airborne attack holds still (as Godzilla's), and the coiled grapple's Minus Zero
-     * sets King Ghidorah's half of it in place beside him (where his pose is worked out for: behind him to his left,
-     * turned as tools/grapple_pose.py has him), takes him with him when he's removed; their poses are in their
-     * animations.
+     * The King Ghidorah statues: his airborne attack holds still (as Godzilla's), and the grapple's Minus Zero sets
+     * King Ghidorah's half of it in place behind him (where his pose is worked out for: tools/grapple_pose.py's place
+     * and turn), takes him with him when he's removed; Minus Zero's statue on his own (the grapple roar) sets nobody,
+     * and King Ghidorah's grapple statue on his own stays; their poses are in their animations.
      */
-    @GameTest(template = FLOOR, batch = "gmo_ghidorah_statues", timeoutTicks = 200)
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_statues", timeoutTicks = 400)
     public static void kingGhidorahStatuesAndTheGrapple(GameTestHelper helper) {
         com.google.gson.JsonObject ghidorahAnims = resourceJson("/assets/godzillaminusone/animations/entity/king_ghidorah.animation.json")
                 .getAsJsonObject("animations");
@@ -1161,6 +1161,15 @@ public final class ModGameTests {
         KingGhidorahStatueEntity air = helper.spawn(ModEntities.KING_GHIDORAH_POSE_AIR_ATTACK.get(), new Vec3(4.5, y + 30, 4.5));
         helper.assertFalse(air.hurt(level.damageSources().generic(), 1000.0F), "a statue can't be hurt");
         Vec3 airAt = air.position();
+        // the two on their own: Minus Zero in his grapple roar, King Ghidorah in his grapple pose
+        // (their chunks kept loaded and ticking: Minus Zero would set his King Ghidorah on his first tick, if he did)
+        List<ChunkPos> aloneChunks = List.of(new ChunkPos(BlockPos.containing(helper.absoluteVec(new Vec3(4.5, y, -40.5)))),
+                new ChunkPos(BlockPos.containing(helper.absoluteVec(new Vec3(4.5, y, 50.5)))));
+        aloneChunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        GodzillaStatueEntity alone = helper.spawn(ModEntities.MINUS_ZERO_POSE_GRAPPLE_ROAR.get(), new Vec3(4.5, y, -40.5));
+        KingGhidorahStatueEntity ghidorahAlone = helper.spawn(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), new Vec3(4.5, y, 50.5));
+        helper.assertTrue(alone.getStance() == GodzillaStatueEntity.Stance.GRAPPLE_ROAR
+                && alone.getStance().id.equals(GodzillaStatueEntity.Stance.GRAPPLE.id), "the grapple roar should be Minus Zero's grapple pose");
         GodzillaStatueEntity zero = ModEntities.MINUS_ZERO_POSE_GRAPPLE.get().create(level);
         Vec3 at = helper.absoluteVec(new Vec3(4.5, y, 4.5));
         zero.moveTo(at.x, at.y, at.z, 90.0F, 0.0F);
@@ -1173,7 +1182,8 @@ public final class ModGameTests {
         helper.onEachTick(() -> {
             long t = helper.getTick();
             if (partner[0] == null) {
-                if (zero.getPartner() == null || !(level.getEntity(zero.getPartner()) instanceof KingGhidorahStatueEntity ghidorah)) {
+                if (zero.getPartner() == null || !(level.getEntity(zero.getPartner()) instanceof KingGhidorahStatueEntity ghidorah)
+                        || alone.tickCount < 5) {
                     return; // (set in place on Minus Zero's first tick; found once its chunk is up and running)
                 }
                 partner[0] = zero.getPartner();
@@ -1185,12 +1195,19 @@ public final class ModGameTests {
                                 + ghidorah.position() + ", " + ghidorah.getYRot());
                 Vec3 ahead = new Vec3(-Math.sin(Math.toRadians(zero.getYRot())), 0.0, Math.cos(Math.toRadians(zero.getYRot())));
                 helper.assertTrue(ghidorah.position().subtract(zero.position()).dot(ahead) < -10.0, "King Ghidorah should be behind Minus Zero");
+                helper.assertTrue(alone.getPartner() == null && level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(),
+                                e -> e != ghidorah && e != ghidorahAlone).isEmpty(),
+                        "Minus Zero's statue on his own (the grapple roar) should set no King Ghidorah");
                 zero.discard();
                 air.discard();
+                alone.discard();
                 gone[0] = t;
                 return;
             }
             if (level.getEntity(partner[0]) == null) {
+                helper.assertTrue(ghidorahAlone.isAlive(), "King Ghidorah's grapple statue on his own should stay");
+                ghidorahAlone.discard();
+                aloneChunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
                 level.setChunkForced(net.minecraft.util.Mth.floor(expected.x) >> 4, net.minecraft.util.Mth.floor(expected.z) >> 4, false);
                 helper.succeed();
             } else {

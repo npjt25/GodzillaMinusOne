@@ -114,7 +114,7 @@ public class LightningRodSpearEntity extends AbstractArrow {
         // it drops away from what it struck, to be picked up again; lightning strikes it there
         setDeltaMovement(getDeltaMovement().multiply(-0.01, -0.1, -0.01));
         playSound(sound, 1.0F, 1.0F);
-        callLightning();
+        callLightning(result.getLocation());
     }
 
     @Override
@@ -124,15 +124,18 @@ public class LightningRodSpearEntity extends AbstractArrow {
             this.dropIn = DROP_TICKS;   // (in a wall or a ceiling: it drops once the lightning has struck it)
             this.stuckIn = result.getDirection();
         }
-        callLightning();
+        callLightning(result.getLocation());
     }
 
-    /** Lightning strikes it where it is: once, where it first lands (the bolt is its thrower's doing). */
-    private void callLightning() {
+    /**
+     * Lightning strikes it where it lands ({@code at}: where it meets what it hit; it's moved there by the end of the
+     * tick): once, where it first lands (the bolt is its thrower's doing).
+     */
+    private void callLightning(Vec3 at) {
         if (this.lightningAt != null || !(level() instanceof ServerLevel level)) {
             return;
         }
-        this.lightningAt = position();
+        this.lightningAt = at;
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) {
             return;
