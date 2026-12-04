@@ -706,6 +706,13 @@ Posed the same way (`/summon` only; they turn to face you; creative-hit or `/kil
 *The grapple's three statues from low down in front (tools/preview_grapple.py): Minus Zero's grapple roar, King
 Ghidorah's grapple pose with his three beams, and the two together.*
 
+**The grapple in Blockbench:** `docs/blockbench/` has the two together as one model, posed
+(`tools/make_grapple_blockbench.py` makes it): open `godzilla_vs_king_ghidorah.geo.json` (File, Open Model), drag
+`godzilla_vs_king_ghidorah.png` onto it, and in the Animate tab import `godzilla_vs_king_ghidorah.animation.json` and
+pick its `grapple` animation. King Ghidorah's cubes are scaled to Minus Zero's units (the game draws them at different
+scales) and stand where the statue sets him, under a bone of his own (`king_ghidorah`; his bones are named `kg_...`);
+the two textures share one sheet. It's for Blockbench only: the mod draws each from its own files.
+
 As in the reference pictures, King Ghidorah's necks are the model's own length: they wind round as far as they reach.
 
 To face a statue a given way, give it a rotation, e.g. `/summon godzillaminusone:godzilla_pose_sky_roar ~ ~ ~ {Rotation:[180f,0f]}`.
