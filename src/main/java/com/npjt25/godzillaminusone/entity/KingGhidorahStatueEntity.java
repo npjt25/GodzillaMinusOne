@@ -28,10 +28,8 @@ import java.util.UUID;
  * <ul>
  *   <li>{@link Stance#AIR_ATTACK}: hovering in an aggressive aerial attack (tools/make_ghidorah.py's statue_air_attack),
  *   his right head (on your left) firing a gravity beam (client.render.KingGhidorahStatueRenderer draws it).</li>
- *   <li>{@link Stance#GRAPPLE}: his pose from the grapple with Godzilla Minus Zero (tools/grapple_pose.py): his body
- *   low, his wings spread high and wide, his tails coiled forward, his three heads in a broad upside-down triangle,
- *   each firing its gravity beam (the renderer draws them): the upper left level to the right, the upper right
- *   diagonally down to the left across it, the lower one straight to the left. On his own (/summon
+ *   <li>{@link Stance#GRAPPLE}: his pose from the grapple with Godzilla Minus Zero (tools/grapple_pose.py), his three
+ *   heads each firing its gravity beam the way it faces (the renderer draws them). On his own (/summon
  *   king_ghidorah_pose_grapple), or set in place behind the grapple's Minus Zero statue
  *   (GodzillaStatueEntity.Stance.GRAPPLE), wrapped round him, and gone with him.</li>
  * </ul>

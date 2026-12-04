@@ -30,7 +30,9 @@ Zero's, in blocks, x to his left (your right), y up, z towards you (the way he f
 it, turned GHIDORAH_YAW degrees (Minecraft's yaw: positive turns him to his right, your left; entity.GodzillaStatueEntity
 places him so). tools/preview_grapple.py pictures all three.
 """
+import json
 import math
+import os
 
 # blocks per model unit: Minus Zero (GodzillaRenderer.SCALE * GodzillaMinusZeroEntity.SCALE / 16) and King Ghidorah
 # (KingGhidorahEntity.UNIT: as tall as Minus Zero)
@@ -67,6 +69,27 @@ ZERO_ARMS = {
     'l': ((21.0, 54.0, 14.0), (11.0, 51.0, 19.5)),
 }
 ARM_BONES = {'r': ('Right_arm', 'bone', 'bone2'), 'l': ('Left_arm', 'bone4', 'bone5')}
+
+
+# The pose as last worked on in Blockbench (tools/import_grapple_blockbench.py brings it over from the combined model,
+# docs/blockbench): when it's there, it's the grapple's pose for both of them, and the poses worked out below are not.
+BLOCKBENCH_POSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grapple_pose_blockbench.json')
+
+
+def blockbench_pose():
+    """{'zero': {bone: {channel: [x, y, z]}}, 'king_ghidorah': {...}} from Blockbench, or None."""
+    if not os.path.exists(BLOCKBENCH_POSE):
+        return None
+    with open(BLOCKBENCH_POSE) as f:
+        return json.load(f)
+
+
+def zero_channels():
+    """Minus Zero's pose: {bone: {channel: [x, y, z]}} (rotations in degrees; positions, as Blockbench's, in his units)."""
+    bb = blockbench_pose()
+    if bb is not None:
+        return {bone: {c: list(v) for c, v in channels.items()} for bone, channels in bb['zero'].items()}
+    return {bone: {'rotation': rot} for bone, rot in zero_pose().items()}
 
 
 def zero_world():
@@ -207,6 +230,13 @@ def _solve(bones, pose, chain, nxt, targets, rp, np, iters=12):
             step = np.clip(np.linalg.lstsq(J, -f0, rcond=None)[0], -25.0, 25.0)
             rot[0] += float(step[0])
             rot[1] += float(step[1])
+
+
+def ghidorah_channels():
+    """King Ghidorah's pose from Blockbench ({bone: {channel: [x, y, z]}}), or None: then it's worked out (statue_grapple
+    in tools/make_ghidorah.py, and solve_ghidorah)."""
+    bb = blockbench_pose()
+    return None if bb is None else {bone: {c: list(v) for c, v in channels.items()} for bone, channels in bb['king_ghidorah'].items()}
 
 
 def solve_ghidorah(bones, pose):

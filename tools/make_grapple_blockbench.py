@@ -137,8 +137,10 @@ def animation():
     for name, channels in zero.items():
         bones[name] = {c: first(v) for c, v in channels.items()}
     kg = load('anim', 'king_ghidorah')['animations']['animation.king_ghidorah.pose_grapple']['bones']
+    k = gp.GHIDORAH_UNIT / gp.ZERO_UNIT
     for name, channels in kg.items():
-        bones[PREFIX + name] = {c: first(v) for c, v in channels.items()}
+        # (his bones moved in his own units: here, scaled to Minus Zero's, as his cubes are)
+        bones[PREFIX + name] = {c: [round(x * k, 4) for x in first(v)] if c == 'position' else first(v) for c, v in channels.items()}
     return {'format_version': '1.8.0', 'animations': {ANIMATION: {'loop': True, 'animation_length': 1.0, 'bones': bones}}}
 
 

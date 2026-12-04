@@ -697,9 +697,12 @@ Posed the same way (`/summon` only; they turn to face you; creative-hit or `/kil
 | Pose | Command |
 | --- | --- |
 | **Airborne attack**: hovering, his chest pitched forward and his wings raised high in a broad V; his three necks each their own way: the middle one rearing up and curling over and down, his right (on your left) stretched low and out, **firing a gravity beam**, his left (on your right) in a high arch with its head hooked down; every mouth open; his legs bent and spread, talons hanging; both tails trailing below in sweeping curves. He hovers on his own, his tails' tips clear of the ground: summon him where you stand | `/summon godzillaminusone:king_ghidorah_pose_air_attack` |
-| **Grapple roar, Godzilla Minus Zero on his own**: upright, his legs braced wide and his broad chest square on to you; his neck stretched up, chin tipped back and snout turned a little to your left, jaws wide in a roar (from low down you see up under his upper jaw). His arms are bent at different heights, as if wrestling against coils: on your left his forearm angles upward, its claw raised by his shoulder; on your right his elbow sticks out and his forearm folds in across his belly | `/summon godzillaminusone:minus_zero_pose_grapple_roar` |
-| **Grapple, King Ghidorah on his own**: his body low, his wings spread high and wide (their trailing edges sweeping down his sides), his right leg braced out to your left, his tails coiled forward, one sweeping low round your left and up across; his three heads in a broad upside-down triangle, each attacking from its own side and **firing its gravity beam**: the upper left (his right neck arching up, then bending in) snout turned right, jaw dropped, its beam nearly level to the right; the upper right (his left neck in a high loop on your right) reaching in, snout tilted down and left, its beam diagonally down to the left, crossing the first; the lower one (his middle neck sweeping in from your right) almost in profile, jaws to the left, its beam straight to the left, below the other two | `/summon godzillaminusone:king_ghidorah_pose_grapple` |
-| **Grapple, the two together**: the two poses above in one: Minus Zero in the middle, King Ghidorah set in place behind him and wrapped round him from both sides, so that Minus Zero's roaring head rises above all three of King Ghidorah's; his raised claw behind King Ghidorah's leftmost head, his folded forearm over the neck just behind the lowest; two necks up either side of his shoulders, their heads' beams crossing over his chest, the third across his belly, its head turned sharply left; King Ghidorah's wings spread behind them both, framing them; his coils across Minus Zero's waist and round his legs. From low down in front, Minus Zero seems to force himself upward while King Ghidorah wraps round him. One command makes both; removing Minus Zero removes King Ghidorah too | `/summon godzillaminusone:minus_zero_pose_grapple` |
+| **Grapple roar, Godzilla Minus Zero on his own**: his pose from the grapple below: turned a little aside, one arm raised, roaring up at the sky, his tail swept round | `/summon godzillaminusone:minus_zero_pose_grapple_roar` |
+| **Grapple, King Ghidorah on his own**: his pose from the grapple below, his wings spread high and wide, his three heads each **firing its gravity beam** the way it faces | `/summon godzillaminusone:king_ghidorah_pose_grapple` |
+| **Grapple, the two together**: Godzilla Minus Zero and King Ghidorah wrestling, King Ghidorah set in place behind Minus Zero and wrapped round him, his necks and tails coiled about him, his three beams blazing. One command makes both; removing Minus Zero removes King Ghidorah too | `/summon godzillaminusone:minus_zero_pose_grapple` |
+
+The grapple's pose is the mod owner's, made in Blockbench (below) from a first version built to a description of the
+1991 poster's composition.
 
 ![The three grapple statues](docs/grapple_poses_preview.png)
 
@@ -712,6 +715,14 @@ Ghidorah's grapple pose with his three beams, and the two together.*
 pick its `grapple` animation. King Ghidorah's cubes are scaled to Minus Zero's units (the game draws them at different
 scales) and stand where the statue sets him, under a bone of his own (`king_ghidorah`; his bones are named `kg_...`);
 the two textures share one sheet. It's for Blockbench only: the mod draws each from its own files.
+
+**Bringing a reworked pose back into the game:** save the project from Blockbench (File, Save Project As, a
+`.bbmodel`), then `python3 tools/import_grapple_blockbench.py the.bbmodel` writes its pose to
+`tools/grapple_pose_blockbench.json` (Blockbench's keyframes turned back the files' way round: rotation x and y and
+position x negated; King Ghidorah's positions back in his own units), and `tools/make_minus_zero_animations.py` and
+`tools/make_ghidorah.py` (its `pose_grapple`) take both halves from there: every bone's rotation, position and scale,
+King Ghidorah's wing membranes refitted to his wings. Only the pose comes over (not cubes, texture, or where King
+Ghidorah stands); his beams go the way his heads face.
 
 As in the reference pictures, King Ghidorah's necks are the model's own length: they wind round as far as they reach.
 

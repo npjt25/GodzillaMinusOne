@@ -286,11 +286,12 @@ def lifted():
 
 
 def pose_grapple():
-    """His half of the coiled grapple statue with King Ghidorah (entity.GodzillaStatueEntity.Stance.GRAPPLE): his pose
-    from tools/grapple_pose.py, which King Ghidorah's necks and tails are wound round."""
+    """His pose in the grapple statues with King Ghidorah (entity.GodzillaStatueEntity.Stance.GRAPPLE and GRAPPLE_ROAR):
+    from tools/grapple_pose.py (as last worked on in Blockbench, if it has been)."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import grapple_pose
-    bones = {name: {'rotation': [round(v, 3) for v in rot]} for name, rot in grapple_pose.zero_pose().items()}
+    bones = {name: {c: [round(v, 3) for v in values] for c, values in channels.items()}
+             for name, channels in grapple_pose.zero_channels().items()}
     return {'loop': True, 'animation_length': 1.0, 'bones': bones}
 
 

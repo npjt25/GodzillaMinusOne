@@ -1599,7 +1599,16 @@ def statue_grapple(t):
     """The grapple with Godzilla Minus Zero (tools/grapple_pose.py; entity.KingGhidorahStatueEntity.Stance.GRAPPLE):
     behind him, his wings spread high and wide behind them both (raised in a U, leaned out, their trailing edges
     sweeping down his sides), his right leg braced out to that side; jaws open. His necks, heads and tails are laid
-    round Minus Zero afterwards (POST: grapple_pose.solve_ghidorah)."""
+    round Minus Zero afterwards (POST: grapple_pose.solve_ghidorah). Or, once it's been worked on in Blockbench
+    (tools/import_grapple_blockbench.py), the pose from there, whole (his membranes still fitted to his wings: bake)."""
+    import grapple_pose
+    from_blockbench = grapple_pose.ghidorah_channels()
+    if from_blockbench is not None:
+        p = Pose()
+        for bone, channels in from_blockbench.items():
+            for channel, v in channels.items():
+                p.add(bone, channel, v)
+        return p
     p = Pose()
     p.rot('root', 8)
     wing_pose(p, SPREAD)
@@ -1623,7 +1632,8 @@ def statue_grapple(t):
 
 def post_grapple(bones, pose, t, memory):
     import grapple_pose
-    grapple_pose.solve_ghidorah(bones, pose)
+    if grapple_pose.ghidorah_channels() is None:
+        grapple_pose.solve_ghidorah(bones, pose)
 
 CLIPS = {
     'idle': (idle, IDLE_LEN, True),

@@ -19,7 +19,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 /**
  * A posed King Ghidorah statue: his model at his size, in its stance, and his gravity beams out ahead of the heads that
  * fire them (drawn as his own are: KingGhidorahRenderer.drawBeam), the way each head faces: in his airborne attack, his
- * right head's (on your left as he faces you); in the grapple, all three heads' (crossing over Minus Zero's chest).
+ * right head's (on your left as he faces you); in the grapple, all three heads'.
  */
 public class KingGhidorahStatueRenderer extends GeoEntityRenderer<KingGhidorahStatueEntity> {
     /** How far the beams reach (blocks): the airborne attack's, and the grapple's (across the fight, no further). */

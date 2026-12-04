@@ -54,18 +54,13 @@ public class GodzillaStatueEntity extends Entity implements GeoEntity {
          */
         HUNCHED_SNARL("pose_hunched_snarl", Glow.NONE),
         /**
-         * Godzilla Minus Zero (his model) and King Ghidorah wrestling (tools/grapple_pose.py): Minus Zero in his pose
-         * (GRAPPLE_ROAR's), and King Ghidorah's half of it (KingGhidorahStatueEntity.Stance.GRAPPLE) set in place behind
-         * him, wrapped round him from both sides, his wings spread behind them both, his three heads' beams crossing
-         * over Minus Zero's chest. He takes King Ghidorah with him when he goes. Best seen from low down in front.
+         * Godzilla Minus Zero (his model) and King Ghidorah wrestling (tools/grapple_pose.py; the pose as the mod's owner
+         * made it in Blockbench, tools/grapple_pose_blockbench.json): Minus Zero in his pose (GRAPPLE_ROAR's), and King
+         * Ghidorah's half of it (KingGhidorahStatueEntity.Stance.GRAPPLE) set in place behind him, wrapped round him, his
+         * three heads' beams blazing. He takes King Ghidorah with him when he goes.
          */
         GRAPPLE("pose_grapple", Glow.NONE),
-        /**
-         * Godzilla Minus Zero on his own, in his pose from the grapple with King Ghidorah (tools/grapple_pose.py): legs
-         * braced wide, chest square on, his neck stretched up, chin tipped back and snout turned a little to your left,
-         * jaws wide in a roar; his arms bent at different heights, wrestling: on your left his forearm angled up, on
-         * your right his elbow out and his forearm folded in across his belly. Best seen from low down in front.
-         */
+        /** Godzilla Minus Zero on his own, in his pose from the grapple with King Ghidorah (GRAPPLE's). */
         GRAPPLE_ROAR("pose_grapple", Glow.NONE);
 
         public final String id;

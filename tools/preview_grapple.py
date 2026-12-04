@@ -153,7 +153,7 @@ def draw_beams(img, beams, cam, eye, focal):
 
 def zero_pose(live):
     if live:
-        return {k: {'rotation': v} for k, v in gp.zero_pose().items()}
+        return gp.zero_channels()
     return rp.animation_pose(ZERO_ANIM, 'animation.gojira.pose_grapple', 0.0)
 
 
