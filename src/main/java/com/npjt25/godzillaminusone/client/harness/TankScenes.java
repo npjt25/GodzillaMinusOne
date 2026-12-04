@@ -314,6 +314,7 @@ final class TankScenes {
         });
         camera("tank: Godzilla turns his breath on it", FIELD.add(-40.0, 16.0, -20.0), FIELD.add(0.0, 10.0, 20.0), 70);
         int[] waited = {0};
+        TankEntity[] watched = new TankEntity[1];
         untilServer("tank: a shell takes him to 3/4, and he answers the tanks with his breath", level -> {
             GodzillaEntity g = godzillaOn(level);
             TankEntity tank = tankOn(level, FIELD);
@@ -322,7 +323,11 @@ final class TankScenes {
                         g.getHealth(), g.getMaxHealth(), g.answeredTanks(), g.isCharging(), g.getTarget(),
                         tank == null ? -1 : tank.shotsFired(), tank == null ? -1 : tank.getReload()));
             }
-            return g != null && g.answeredTanks() && g.isCharging() && g.getTarget() instanceof TankEntity;
+            if (g != null && g.answeredTanks() && g.isCharging() && g.getTarget() instanceof TankEntity aimed) {
+                watched[0] = aimed;
+                return true;
+            }
+            return false;
         }, 200);
         server("tank: Godzilla's own again (his breath goes on)", level -> {
             GodzillaEntity g = godzillaOn(level);
@@ -330,26 +335,24 @@ final class TankScenes {
                 g.setNoAi(false);
             }
         });
-        untilServer("tank: his breath out", level -> {
+        int[] chargeAtWreck = {-1};
+        untilServer("tank: and it's wrecked", level -> {
             GodzillaEntity g = godzillaOn(level);
-            return g != null && g.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK + 4;
-        }, 400);
-        shot("tank_godzilla_breathes_at_it");
-        String[] by = new String[1];
-        untilServer("tank: his breath wrecks it", level -> {
-            List<TankEntity> all = level.getEntitiesOfClass(TankEntity.class, new AABB(FIELD, FIELD).inflate(120.0, 40.0, 120.0));
-            for (TankEntity t : all) {
-                if (t.wasWrecked()) {
-                    by[0] = t.wreckedBy();
-                    return true;
-                }
+            TankEntity tank = watched[0];
+            if (tank != null && tank.wasWrecked()) {
+                chargeAtWreck[0] = g == null ? -1 : g.getChargeTicks();
+                return true;
             }
-            return all.isEmpty();
-        }, 400);
+            return tank == null || tank.isRemoved();
+        }, 500);
         check("tank: it was his atomic breath that wrecked it", () -> {
-            log("tank: wrecked by " + by[0]);
-            return by[0] != null && by[0].contains("atomic_breath") ? null : "wrecked by " + by[0];
+            TankEntity tank = watched[0];
+            String by = tank == null ? null : tank.wreckedBy();
+            log("tank: wrecked by " + by + ", " + chargeAtWreck[0] + " ticks into his charge (his beam's out at "
+                    + GodzillaEntity.BEAM_START_TICK + ")");
+            return by != null && by.contains("atomic_breath") ? null : "wrecked by " + by;
         });
+        shot("tank_godzilla_breathes_at_it");
         waitTicks(6);
         shot("tank_wrecked");
         server("tank: Godzilla gone", level -> {
