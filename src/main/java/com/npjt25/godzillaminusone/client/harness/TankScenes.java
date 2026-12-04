@@ -303,15 +303,25 @@ final class TankScenes {
         }, 200);
 
         // brought down to just over 3/4 of his health: the next shell to hit him brings his breath on the tanks
-        server("tank: Godzilla at just over 3/4 of his health", level -> {
+        server("tank: Godzilla at just over 3/4 of his health, after the tank (as a shelled Godzilla is)", level -> {
             GodzillaEntity g = godzillaOn(level);
-            if (g != null) {
+            TankEntity tank = tankOn(level, FIELD);
+            if (g != null && tank != null) {
+                // (with nothing to go after, a calm Godzilla heals, a little at a time: shelled, he's after the tank)
+                g.setTarget(tank);
                 g.setHealth(g.getMaxHealth() * GodzillaEntity.TANKS_ANSWERED_AT + 1.0F);
             }
         });
         camera("tank: Godzilla turns his breath on it", FIELD.add(-40.0, 16.0, -20.0), FIELD.add(0.0, 10.0, 20.0), 70);
+        int[] waited = {0};
         untilServer("tank: a shell takes him to 3/4, and he answers the tanks with his breath", level -> {
             GodzillaEntity g = godzillaOn(level);
+            TankEntity tank = tankOn(level, FIELD);
+            if (g != null && waited[0]++ % 40 == 0) {
+                log(String.format(Locale.ROOT, "tank: Godzilla at %.1f of %.1f, answered %s, charging %s, after %s; the tank: shells %d, reload %d",
+                        g.getHealth(), g.getMaxHealth(), g.answeredTanks(), g.isCharging(), g.getTarget(),
+                        tank == null ? -1 : tank.shotsFired(), tank == null ? -1 : tank.getReload()));
+            }
             return g != null && g.answeredTanks() && g.isCharging() && g.getTarget() instanceof TankEntity;
         }, 200);
         server("tank: Godzilla's own again (his breath goes on)", level -> {
