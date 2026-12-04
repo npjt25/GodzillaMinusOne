@@ -9,10 +9,12 @@ import com.npjt25.godzillaminusone.entity.TankShellEntity;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
+import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.RegistryObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -291,7 +294,7 @@ public class TankGameTests {
      * One of the monsters' blows wrecks it at once, whatever the blow: Godzilla's, King Ghidorah's stomp, Ghidorah's
      * bite; and so does one of them walking into it. Gone (and nothing dropped) a second later.
      */
-    @GameTest(template = FLOOR, batch = "gmo_tank_wrecked", timeoutTicks = 80)
+    @GameTest(template = FLOOR, batch = "gmo_tank_wrecked", timeoutTicks = 140)
     public static void monstersWreckATankAtOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         int floor = floorY(helper);
@@ -316,9 +319,9 @@ public class TankGameTests {
             helper.assertTrue(walkedInto.isDeadOrDying() && walkedInto.wasWrecked(), "Godzilla standing on it should wreck it");
             standing.discard();
         });
-        helper.runAfterDelay(40, () -> {
+        helper.runAfterDelay(TankEntity.WRECK_TICKS + 20, () -> {
             for (TankEntity tank : hit) {
-                helper.assertTrue(tank.isRemoved(), "a wreck should be gone a second later");
+                helper.assertTrue(tank.isRemoved(), "a wreck should be gone once it has smouldered a while");
             }
             List<ItemEntity> eggs = level.getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(8.0),
                     e -> e.getItem().is(ModItems.TANK_SPAWN_EGG.get()));
@@ -358,6 +361,70 @@ public class TankGameTests {
             tank.discard();
             helper.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------ Godzilla answers
+
+    /**
+     * Tanks bring Godzilla Minus One down to 3/4 of his health: he turns on them and charges his atomic breath, at the
+     * tank nearest the middle of those stationed round the one that fired; once (a second shell changes nothing).
+     * Minus Zero doesn't.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_tank_answered", timeoutTicks = 60)
+    public static void godzillaAnswersTheTanksWithHisBreathAtThreeQuarters(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int floor = floorY(helper);
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, floor + 1, 4)));
+        level.setChunkForced(BlockPos.containing(at).getX() >> 4, BlockPos.containing(at).getZ() >> 4, true);
+        // three tanks in a row, 10 blocks off: the one that fires on him at one end
+        TankEntity fired = tankAt(level, at.add(-3.0, 0.0, -10.0), 0.0F);
+        TankEntity middle = tankAt(level, at.add(0.5, 0.0, -10.0), 0.0F);
+        TankEntity other = tankAt(level, at.add(4.0, 0.0, -10.0), 0.0F);
+        for (TankEntity t : List.of(fired, middle, other)) {
+            t.setNoAi(true);
+        }
+        TankShellEntity shell = new TankShellEntity(level, fired, null, at, Vec3.ZERO);
+        DamageSource source = ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, shell, fired);
+
+        GodzillaEntity minusOne = stillGodzilla(level, ModEntities.GODZILLA.get(), at, 180.0F);
+        float share = TankShellEntity.damageTo(minusOne);
+        minusOne.setHealth(minusOne.getMaxHealth() * GodzillaEntity.TANKS_ANSWERED_AT + 1.5F * share);
+        minusOne.hurt(source, share);
+        helper.assertTrue(!minusOne.answeredTanks() && !minusOne.isCharging(), "above 3/4 of his health he shouldn't answer yet");
+        minusOne.hurt(source, share);
+        helper.assertTrue(minusOne.getHealth() <= minusOne.getMaxHealth() * GodzillaEntity.TANKS_ANSWERED_AT, "two shells should take him to 3/4");
+        helper.assertTrue(minusOne.answeredTanks() && minusOne.isCharging() && minusOne.getChargeTicks() == 0,
+                "at 3/4 of his health he should start charging his breath");
+        helper.assertTrue(minusOne.getTarget() == middle, "his breath should be for where the tanks are (the middle one): " + minusOne.getTarget());
+        minusOne.hurt(source, share);
+        helper.assertTrue(minusOne.getChargeTicks() == 0, "another shell shouldn't start it over");
+        minusOne.discard();
+
+        GodzillaEntity minusZero = stillGodzilla(level, ModEntities.GODZILLA_MINUS_ZERO.get(), at, 180.0F);
+        minusZero.setHealth(minusZero.getMaxHealth() * GodzillaEntity.TANKS_ANSWERED_AT + 0.5F * share);
+        minusZero.hurt(source, share);
+        helper.assertTrue(!minusZero.answeredTanks() && !minusZero.isCharging(), "Minus Zero shouldn't (only Minus One answers the tanks so)");
+        gone(minusZero, fired, middle, other);
+        level.setChunkForced(BlockPos.containing(at).getX() >> 4, BlockPos.containing(at).getZ() >> 4, false);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ Ghidorah's sounds
+
+    /** Ghidorah's sets of sounds (its steps, idle sounds, flight idle roars, struggle) are taken in turn, each in order. */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_sounds", timeoutTicks = 20)
+    public static void ghidorahTakesItsSoundsInTurn(GameTestHelper helper) {
+        for (List<RegistryObject<SoundEvent>> set : List.of(ModSounds.GHIDORAH_STEP, ModSounds.GHIDORAH_IDLE,
+                ModSounds.GHIDORAH_FLIGHT_IDLE, ModSounds.GHIDORAH_STRUGGLE)) {
+            for (int turn = 0; turn < set.size() * 2 + 1; turn++) {
+                SoundEvent sound = GhidorahEntity.inTurn(set, turn);
+                helper.assertTrue(sound == set.get(turn % set.size()).get(), "turn " + turn + " should be the next of the set: " + sound.getLocation());
+                helper.assertTrue(turn == 0 || sound != GhidorahEntity.inTurn(set, turn - 1), "never the same one twice running");
+            }
+        }
+        helper.assertTrue(ModSounds.GHIDORAH_STEP.size() == 4 && ModSounds.GHIDORAH_IDLE.size() == 2
+                && ModSounds.GHIDORAH_FLIGHT_IDLE.size() == 2 && ModSounds.GHIDORAH_STRUGGLE.size() == 2, "the pack's sets: 4 steps, 2 of each other");
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------ guarding

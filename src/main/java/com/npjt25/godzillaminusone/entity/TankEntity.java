@@ -1,8 +1,11 @@
 package com.npjt25.godzillaminusone.entity;
 
+import com.npjt25.godzillaminusone.network.FxPacket;
+import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
+import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -149,6 +152,8 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
     private Vec3 backFrom;
     private int repath;
     private boolean wrecked;
+    @Nullable
+    private String wreckedBy;
 
     // (client) tracks and wheels: how far each side has run (model units), for the renderer
     private double runLeft;
@@ -576,7 +581,7 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
             Vec3 puff = dir.scale(0.05 + this.random.nextDouble() * 0.25);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, flash.x, flash.y, flash.z, 0, puff.x, puff.y + 0.02, puff.z, 1.0);
         }
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 4.0F, 0.55F + this.random.nextFloat() * 0.1F);
+        level.playSound(null, from.x, from.y, from.z, ModSounds.TANK_FIRE.get(), SoundSource.NEUTRAL, 8.0F, 0.95F + this.random.nextFloat() * 0.1F);
         return true;
     }
 
@@ -763,9 +768,16 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
             return;
         }
         this.wrecked = true;
+        this.wreckedBy = source.getMsgId();
         this.invulnerableTime = 0;
         setHealth(0.0F);
         die(source);
+    }
+
+    /** What wrecked it (the damage's message id: "godzillaminusone.atomic_breath", say), or null. */
+    @Nullable
+    public String wreckedBy() {
+        return this.wreckedBy;
     }
 
     /** Whether it was wrecked by a monster (rather than broken up by someone). */
@@ -785,11 +797,11 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
         if (!level().isClientSide && !isRemoved() && !this.dead) {
             ejectPassengers();
             if (level() instanceof ServerLevel level) {
+                // blown up: an explosion (a ball of fire, then little puffs of smoke), and a bang
                 Vec3 c = getBoundingBox().getCenter();
+                ModNetwork.sendNear(level, c, 256.0, new FxPacket(FxPacket.Type.TANK_BLAST, c, WRECK_BLAST, 0.0F));
                 level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 30, 1.5, 0.8, 1.5, 0.05);
-                level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 30, 1.5, 0.6, 1.5, 0.05);
-                level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 5.0F, 0.7F);
+                level.playSound(null, c.x, c.y, c.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 6.0F, 0.7F);
             }
         }
         super.die(source);
@@ -805,16 +817,25 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
         }
     }
 
+    /** How big it blows up (Fx.tankBlast), and how long its burnt-out wreck stands smoking before it's gone (ticks). */
+    public static final float WRECK_BLAST = 2.6F;
+    public static final int WRECK_TICKS = 60;
+
     @Override
     protected void tickDeath() {
         this.deathTime++;
         if (level().isClientSide) {
+            // the wreck smoulders: smoke from it, now and then a lick of flame
             Vec3 c = getBoundingBox().getCenter();
-            for (int i = 0; i < 3; i++) {
-                level().addParticle(ParticleTypes.LARGE_SMOKE, c.x + (this.random.nextDouble() - 0.5) * 3.0, c.y,
-                        c.z + (this.random.nextDouble() - 0.5) * 3.0, 0.0, 0.08, 0.0);
+            if (this.deathTime % 2 == 0) {
+                level().addParticle(ParticleTypes.SMOKE, c.x + (this.random.nextDouble() - 0.5) * 3.0, c.y + 0.4,
+                        c.z + (this.random.nextDouble() - 0.5) * 3.0, 0.0, 0.05, 0.0);
             }
-        } else if (this.deathTime >= 20) {
+            if (this.random.nextInt(6) == 0) {
+                level().addParticle(ParticleTypes.FLAME, c.x + (this.random.nextDouble() - 0.5) * 2.5, c.y,
+                        c.z + (this.random.nextDouble() - 0.5) * 2.5, 0.0, 0.02, 0.0);
+            }
+        } else if (this.deathTime >= WRECK_TICKS) {
             remove(RemovalReason.KILLED);
         }
     }

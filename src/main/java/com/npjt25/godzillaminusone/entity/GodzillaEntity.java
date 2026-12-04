@@ -325,6 +325,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** His last stand (mines brought him down to a quarter of his health): under way, and had this life. */
     private boolean lastStand;
     private boolean lastStandUsed;
+    /** Whether he's answered the tanks with his breath this life (they brought him down to 3/4 of his health). */
+    private boolean answeredTanks;
     /** Where his breath goes with nobody to aim it at (his last stand at the boat, say): null, straight ahead. */
     @Nullable
     private Vec3 breathAt;
@@ -735,6 +737,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             case EMERGING -> {
                 setHealth(getMaxHealth());
                 this.lastStandUsed = false;
+                this.answeredTanks = false;
                 this.bossEvent.setVisible(true);
             }
             case RISING -> {
@@ -876,6 +879,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         tickFaceStrikes(level);
 
+        if (this.answeredTanks && getHealth() >= getMaxHealth()) {
+            this.answeredTanks = false; // (healed whole again: the tanks can bring it on him again)
+        }
         if (this.lastStandUsed && !this.lastStand && getHealth() >= getMaxHealth() * 0.5F) {
             this.lastStandUsed = false; // (healed to half his health: another last stand's his, if mines bring him low again)
         }
@@ -2483,6 +2489,50 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         rearUp();
     }
 
+    /** Tanks bring him down to this share of his health (3/4), and he answers them with his breath. */
+    public static final float TANKS_ANSWERED_AT = 0.75F;
+    /** The tanks "stationed" round the one that fired: those this close to it (blocks). */
+    private static final double TANK_POSITION = 24.0;
+
+    /** Whether the tanks' shells bring his breath on them (Godzilla Minus One: not Minus Zero), and he hasn't yet. */
+    protected boolean answersTanks() {
+        return !(this instanceof GodzillaMinusZeroEntity) && !this.answeredTanks;
+    }
+
+    /**
+     * The tanks have brought him down to 3/4 of his health ({@link #TANKS_ANSWERED_AT}): he turns on them and fires his
+     * atomic breath where they're stationed (at the tank nearest the middle of those round the one that fired; the
+     * breath's blast wrecks every one of them it reaches), whatever he was doing and however soon after his last.
+     */
+    private void answerTanks(DamageSource source) {
+        Entity by = source.getEntity();
+        TankEntity fired = by instanceof TankEntity tank ? tank : by != null && by.getVehicle() instanceof TankEntity tank ? tank : null;
+        if (fired == null || !fired.isAlive()) {
+            return;
+        }
+        List<TankEntity> stationed = level().getEntitiesOfClass(TankEntity.class, fired.getBoundingBox().inflate(TANK_POSITION), TankEntity::isAlive);
+        Vec3 middle = Vec3.ZERO;
+        for (TankEntity tank : stationed) {
+            middle = middle.add(tank.position());
+        }
+        middle = middle.scale(1.0 / stationed.size());
+        Vec3 m = middle;
+        TankEntity aim = stationed.stream().min(java.util.Comparator.comparingDouble(t -> t.position().distanceToSqr(m))).orElse(fired);
+        this.answeredTanks = true;
+        this.stunTicks = 0;
+        this.pendingHitTicks = -1;
+        this.pendingAttack = null;
+        setTarget(aim);
+        this.breathAt = middle.add(0.0, 1.5, 0.0);
+        getNavigation().stop();
+        beginCharge();
+    }
+
+    /** Whether he's answered the tanks with his breath this life (game tests, harness). */
+    public boolean answeredTanks() {
+        return this.answeredTanks;
+    }
+
     /** Whether his last stand is under way (game tests, harness). */
     public boolean inLastStand() {
         return this.lastStand;
@@ -2557,7 +2607,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (source.is(ModDamageTypes.TANK_SHELL)) {
             this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
-            return super.hurt(source, amount);
+            boolean hit = super.hurt(source, amount);
+            if (hit && answersTanks() && isActive() && !isCharging() && getHealth() <= getMaxHealth() * TANKS_ANSWERED_AT) {
+                answerTanks(source);
+            }
+            return hit;
         }
         if (!source.is(ModDamageTypes.NAVAL_MINE) && Config.GODZILLA_ONLY_HURT_BY_EXPLOSIVES.get()) {
             return false;
@@ -3218,6 +3272,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tag.putInt("GhidorahDowns", this.ghidorahDowns);
         tag.putBoolean("BreathedAtGhidorah", this.breathedAtGhidorah);
         tag.putBoolean("LastStandUsed", this.lastStandUsed);
+        tag.putBoolean("AnsweredTanks", this.answeredTanks);
         if (this.foe != null) {
             tag.putUUID("Foe", this.foe);
         }
@@ -3250,6 +3305,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.ghidorahDowns = tag.getInt("GhidorahDowns");
         this.breathedAtGhidorah = tag.getBoolean("BreathedAtGhidorah");
         this.lastStandUsed = tag.getBoolean("LastStandUsed");
+        this.answeredTanks = tag.getBoolean("AnsweredTanks");
         // Godzillas saved by an older version of the mod walked faster.
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {

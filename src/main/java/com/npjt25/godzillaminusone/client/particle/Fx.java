@@ -266,6 +266,42 @@ public final class Fx {
 
     // ------------------------------------------------------------------ explosions
 
+    /**
+     * A tank's shell bursting on what it hits ({@code size} 1; a monster: a bit more), or a tank blowing up (about 2.5):
+     * a flash, a ball of fire going to smoke and embers flung out; then, for a few seconds, little puffs of grey smoke
+     * drifting up from where it was.
+     */
+    public static void tankBlast(Vec3 pos, float size) {
+        for (int i = 0; i < 2; i++) {
+            of(ModParticles.GLOW).at(pos).life(6).size(3.5F * size, 6.0F * size).additive()
+                    .colors(0.0F, 0xFFFFFFFF, 0.3F, 0xFFFFC060, 1.0F, 0x00FF6000).spawn();
+        }
+        for (int i = 0; i < (int) (16 * size); i++) {
+            Vec3 dir = new Vec3(rand(-1, 1), rand(-0.6, 1), rand(-1, 1)).normalize();
+            Vec3 start = pos.add(dir.scale(rand(0, 0.7 * size)));
+            Vec3 v = dir.scale(rand(0.06, 0.16) * size);
+            of(ModParticles.SMOKE).at(start).velocity(v.x, v.y, v.z).life(10 + RANDOM.nextInt(10)).size(1.1F * size, 1.8F * size)
+                    .friction(0.85F).spin((float) rand(-0.3, 0.3))
+                    .colors(0.0F, 0xFFFFE9A0, 0.2F, 0xFFFF9A1F, 0.45F, 0xFFB33A12, 0.7F, 0xDD4A4440, 1.0F, 0x00333333)
+                    .fullBright().spawn();
+        }
+        for (int i = 0; i < (int) (10 * size); i++) {
+            Vec3 dir = new Vec3(rand(-1, 1), rand(0, 1), rand(-1, 1)).normalize();
+            Vec3 v = dir.scale(rand(0.2, 0.45) * Math.sqrt(size));
+            of(ModParticles.GLOW).at(pos).velocity(v.x, v.y, v.z).life(12 + RANDOM.nextInt(10)).size(0.18F, 0.08F).additive()
+                    .gravity(0.03F).colors(0.0F, 0xFFFFE6A0, 1.0F, 0x00FF5500).spawn();
+        }
+        // the mini smoke: little grey puffs drifting up from it for a few seconds
+        ClientFx.addEmitter((int) (40 + 30 * size), tick -> {
+            if (tick % 3 == 0) {
+                of(ModParticles.SMOKE).at(pos.add(rand(-0.5, 0.5) * size, rand(0.0, 0.6) * size, rand(-0.5, 0.5) * size))
+                        .velocity(rand(-0.015, 0.015), rand(0.03, 0.07), rand(-0.015, 0.015)).life(30 + RANDOM.nextInt(20))
+                        .size(0.4F * size, 1.3F * size).friction(0.97F).spin((float) rand(-0.1, 0.1))
+                        .colors(0.0F, 0xAA5E5E5E, 0.6F, 0x664A4A4A, 1.0F, 0x00404040).spawn();
+            }
+        });
+    }
+
     /** animation.gojira.mine: goji:mind_explosion fireball + goji:mine_shockwave ring. */
     public static void mineBlast(Vec3 pos) {
         for (int i = 0; i < 100; i++) {

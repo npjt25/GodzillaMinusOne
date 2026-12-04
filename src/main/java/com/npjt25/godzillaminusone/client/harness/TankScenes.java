@@ -200,6 +200,7 @@ final class TankScenes {
         once("tank: right-click", () -> mc().options.keyUse.setDown(true));
         until("tank: a shell out of the gun (this client)", () -> find(TankShellEntity.class) != null, 40);
         shot("tank_firing");
+        check("tank: its gun heard (the tank firing sound)", () -> ShotsHarness.heard(0, "tank.fire").isEmpty() ? "not heard" : null);
         once("tank: right-click let go", () -> mc().options.keyUse.setDown(false));
         checkServer("tank: one shell, and it's reloading", level -> {
             TankEntity tank = tankOn(level, AT);
@@ -301,16 +302,45 @@ final class TankScenes {
             return g != null && g.getHealth() < health[1] - 0.1F;
         }, 200);
 
-        server("tank: Godzilla let go, after it", level -> {
+        // brought down to just over 3/4 of his health: the next shell to hit him brings his breath on the tanks
+        server("tank: Godzilla at just over 3/4 of his health", level -> {
             GodzillaEntity g = godzillaOn(level);
-            TankEntity tank = tankOn(level, FIELD);
-            if (g != null && tank != null) {
-                g.setNoAi(false);
-                g.setTarget(tank);
+            if (g != null) {
+                g.setHealth(g.getMaxHealth() * GodzillaEntity.TANKS_ANSWERED_AT + 1.0F);
             }
         });
-        camera("tank: Godzilla comes for it", FIELD.add(-40.0, 16.0, -20.0), FIELD.add(0.0, 10.0, 20.0), 70);
-        untilServer("tank: Godzilla wrecks it", level -> tankOn(level, FIELD) == null || tankOn(level, FIELD).isDeadOrDying(), 900);
+        camera("tank: Godzilla turns his breath on it", FIELD.add(-40.0, 16.0, -20.0), FIELD.add(0.0, 10.0, 20.0), 70);
+        untilServer("tank: a shell takes him to 3/4, and he answers the tanks with his breath", level -> {
+            GodzillaEntity g = godzillaOn(level);
+            return g != null && g.answeredTanks() && g.isCharging() && g.getTarget() instanceof TankEntity;
+        }, 200);
+        server("tank: Godzilla's own again (his breath goes on)", level -> {
+            GodzillaEntity g = godzillaOn(level);
+            if (g != null) {
+                g.setNoAi(false);
+            }
+        });
+        untilServer("tank: his breath out", level -> {
+            GodzillaEntity g = godzillaOn(level);
+            return g != null && g.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK + 4;
+        }, 400);
+        shot("tank_godzilla_breathes_at_it");
+        String[] by = new String[1];
+        untilServer("tank: his breath wrecks it", level -> {
+            List<TankEntity> all = level.getEntitiesOfClass(TankEntity.class, new AABB(FIELD, FIELD).inflate(120.0, 40.0, 120.0));
+            for (TankEntity t : all) {
+                if (t.wasWrecked()) {
+                    by[0] = t.wreckedBy();
+                    return true;
+                }
+            }
+            return all.isEmpty();
+        }, 400);
+        check("tank: it was his atomic breath that wrecked it", () -> {
+            log("tank: wrecked by " + by[0]);
+            return by[0] != null && by[0].contains("atomic_breath") ? null : "wrecked by " + by[0];
+        });
+        waitTicks(6);
         shot("tank_wrecked");
         server("tank: Godzilla gone", level -> {
             GodzillaEntity g = godzillaOn(level);

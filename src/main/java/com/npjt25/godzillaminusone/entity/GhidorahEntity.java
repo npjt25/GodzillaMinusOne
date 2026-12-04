@@ -53,6 +53,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -225,6 +226,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private int roarCooldown = 200;
     private int passCooldown = PASS_COOLDOWN_MIN;
     private int stayTicks;
+    /** Where it's got to in each set of its sounds (each taken in turn: inTurn), and in its walk (for its steps). */
+    private int idleTurns;
+    private int flightIdleTurns;
+    private int struggleTurns;
+    private int stepTurns;
+    private int walkClock;
     private int stayFor = 400;
     private boolean passing;
     @Nullable
@@ -455,7 +462,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return false;
         }
         setAction(ACTION_LIGHTNING);
-        sound(ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), mouth(), 12.0F, 1.3F);
+        sound(ModSounds.GHIDORAH_LIGHTNING_FIRE.get(), mouth(), 15.0F, 1.0F);
         return true;
     }
 
@@ -643,7 +650,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
         }
         if (t == 236) {
-            sound(ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), at, 30.0F, 1.0F);
+            sound(ModSounds.GHIDORAH_ENTRANCE_ROAR.get(), at, 30.0F, 1.0F);
         }
         if (t >= ENTRANCE_TICKS) {
             this.anchor = null;
@@ -682,7 +689,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.biteCooldown <= 0 && d > 22.0 && d < 44.0 && off < 25.0F) {
             this.biteCooldown = BITE_COOLDOWN;
             startBite();
-            sound(ModSounds.KING_GHIDORAH_IDLE.get(), mouth(), 12.0F, 1.2F);
             return;
         }
         if (this.stompCooldown <= 0 && d < 22.0) {
@@ -711,8 +717,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (d > 34.0 && off < 50.0F) {
             Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(WALK_SPEED);
             setDeltaMovement(fwd.x, v.y, fwd.z);
+            walkStep();
         } else {
             setDeltaMovement(0.0, v.y, 0.0);
+            this.walkClock = 0;
         }
     }
 
@@ -720,14 +728,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         int t = this.phaseTicks;
         double f = speedFactor();
         if (t == 6) {
-            sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), position(), 20.0F, 0.8F);
+            sound(ModSounds.GHIDORAH_ROAR_TAKE_OFF.get(), mouth(), 25.0F, 1.0F);
+            sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), position(), 20.0F, 0.8F);    // (the rush of its wings: the mod's own)
         }
         if (t < TAKEOFF_LIFT) {
             setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
             return;
         }
         if (t == TAKEOFF_LIFT) {
-            sound(ModSounds.KING_GHIDORAH_FLYING.get(), position(), 20.0F, 0.9F);
             this.noPhysics = true;
             setNoGravity(true);
         }
@@ -845,7 +853,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         setPhase(Phase.STRUGGLE);         // (its 800 ticks from now: from when it hit the ground)
         setDeltaMovement(Vec3.ZERO);
         sound(SoundEvents.GENERIC_EXPLODE, position(), 25.0F, 0.5F);
-        sound(ModSounds.KING_GHIDORAH_HURT.get(), position(), 25.0F, 0.8F);
+        sound(struggleSound(), position(), 25.0F, 1.0F);
         ModNetwork.shake(level, position(), 160.0, 2.0F, 1.2F);
         dust(level, position(), 26.0, 120);
     }
@@ -854,7 +862,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 v = getDeltaMovement();
         setDeltaMovement(0.0, v.y, 0.0);
         if (this.phaseTicks % 60 == 20) {
-            sound(ModSounds.KING_GHIDORAH_HURT.get(), mouth(), 14.0F, 0.7F + this.random.nextFloat() * 0.2F);
+            sound(struggleSound(), mouth(), 14.0F, 1.0F);
         }
         if (this.phaseTicks >= STRUGGLE_TICKS) {
             setPhase(Phase.RECOVER);
@@ -870,7 +878,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 v = getDeltaMovement();
         setDeltaMovement(0.0, v.y, 0.0);
         if (this.phaseTicks == 30) {
-            sound(ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), mouth(), 25.0F, 1.0F);
+            sound(ModSounds.GHIDORAH_ROAR.get(), mouth(), 25.0F, 1.0F);
         }
         if (this.phaseTicks >= RECOVER_TICKS) {
             setPhase(Phase.TAKEOFF);
@@ -907,7 +915,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
             case ACTION_ROAR -> {
                 if (t == 14) {
-                    sound(ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), mouth(), 30.0F, 0.95F);
+                    sound(ModSounds.GHIDORAH_ROAR.get(), mouth(), 30.0F, 1.0F);
                 }
                 if (t >= ROAR_TICKS) {
                     setAction(ACTION_NONE);
@@ -958,7 +966,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Its bite: as its jaws close, what's where they close (ahead of it; never round its tail). */
     private void bite(ServerLevel level) {
         Vec3 jaw = position().add(local(JAW_BITE));
-        sound(ModSounds.KING_GHIDORAH_BITE.get(), jaw, 20.0F, 0.8F);
+        sound(ModSounds.GHIDORAH_BITE.get(), jaw, 20.0F, 1.0F);
         for (LivingEntity e : biteVictims(level)) {
             e.hurt(damageSources().mobAttack(this), BITE_DAMAGE);
             Vec3 away = e.position().subtract(position()).multiply(1.0, 0.0, 1.0).normalize();
@@ -1170,7 +1178,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
-        sound(ModSounds.KING_GHIDORAH_HURT.get(), mouth(), 30.0F, 0.6F);
+        sound(struggleSound(), mouth(), 30.0F, 1.0F);
         boolean up = isAirborne() || getY() - groundAt(position()) > 3.0;
         if (up) {
             // forced down out of the sky, struggling all the way
@@ -1221,7 +1229,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         setTarget(null);
         scheduleRitual();
         holdChunk(level, true);
-        sound(ModSounds.KING_GHIDORAH_DEATH.get(), position(), 30.0F, 0.8F);
+        sound(struggleSound(), position(), 30.0F, 0.8F);    // (its last cry: the pack has no death of its own)
     }
 
     /** Its ritual's strikes: 5 to 10, the first in a moment or two, the last a minute after it dies (chosen once). */
@@ -1351,7 +1359,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.resurrected = true;
         encounter.recordRisen(getUUID(), raised.getUUID());
         level.addFreshEntity(raised);
-        sound(ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);
+        sound(ModSounds.GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);
         endRitual();
         discard();
     }
@@ -1433,19 +1441,52 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.bossEvent.removePlayer(player);
     }
 
+    /** Its idle sounds, in turn: in the air its flight idle roars, on the ground its idle growls (none while it's down). */
+    @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.KING_GHIDORAH_IDLE.get();
+        if (isDeadOrDying() || inEntrance() || this.phase == Phase.STRUGGLE || this.phase == Phase.DESCENT) {
+            return null;
+        }
+        return isAirborne() ? inTurn(ModSounds.GHIDORAH_FLIGHT_IDLE, this.flightIdleTurns++) : inTurn(ModSounds.GHIDORAH_IDLE, this.idleTurns++);
     }
 
+    /** Hurt, it cries out as it struggles (its pack's pained sounds, in turn). */
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.KING_GHIDORAH_HURT.get();
+        return struggleSound();
     }
 
+    @Nullable
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.KING_GHIDORAH_DEATH.get();
+        return null;    // (die() cries out itself)
+    }
+
+    /**
+     * One of a set of its sounds (its idle sounds, flight idle roars, steps, struggle), taken in turn: the first, the
+     * second, ..., the first again; never the same one twice running.
+     */
+    public static SoundEvent inTurn(List<RegistryObject<SoundEvent>> set, int turn) {
+        return set.get(Math.floorMod(turn, set.size())).get();
+    }
+
+    /**
+     * Walking, a step each time a foot comes down (animation.ghidorah.walk: 2.4 s a stride, its feet down at 0.6 s and
+     * 1.8 s), its four step sounds in turn.
+     */
+    private void walkStep() {
+        if (this.walkClock++ % WALK_STEP_TICKS == WALK_STEP_TICKS / 2) {
+            sound(inTurn(ModSounds.GHIDORAH_STEP, this.stepTurns++), position(), 12.0F, 1.0F);
+        }
+    }
+
+    /** Ticks between its steps, walking (half its 2.4 s stride). */
+    static final int WALK_STEP_TICKS = 24;
+
+    /** Its struggle sounds, the next in turn. */
+    private SoundEvent struggleSound() {
+        return inTurn(ModSounds.GHIDORAH_STRUGGLE, this.struggleTurns++);
     }
 
     @Override

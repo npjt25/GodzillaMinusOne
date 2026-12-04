@@ -7,6 +7,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class ModSounds {
@@ -76,6 +77,28 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_WING_SPREAD = register("king_ghidorah.wing_spread");
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_GUN = register("shinsei_maru.gun");
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_MOTOR = register("shinsei_maru.motor");
+
+    // Ghidorah's (the one-headed wyvern's) own sound pack: a set is taken in turn (GhidorahEntity.inTurn)
+    public static final RegistryObject<SoundEvent> GHIDORAH_BITE = register("ghidorah.bite");
+    public static final RegistryObject<SoundEvent> GHIDORAH_ENTRANCE_ROAR = register("ghidorah.entrance_roar");
+    public static final List<RegistryObject<SoundEvent>> GHIDORAH_FLIGHT_IDLE = set("ghidorah.flight_idle", 2);
+    public static final List<RegistryObject<SoundEvent>> GHIDORAH_IDLE = set("ghidorah.idle", 2);
+    public static final RegistryObject<SoundEvent> GHIDORAH_LIGHTNING_FIRE = register("ghidorah.lightning_fire");
+    public static final RegistryObject<SoundEvent> GHIDORAH_ROAR_TAKE_OFF = register("ghidorah.roar_take_off");
+    public static final RegistryObject<SoundEvent> GHIDORAH_ROAR = register("ghidorah.roar");
+    public static final List<RegistryObject<SoundEvent>> GHIDORAH_STEP = set("ghidorah.step", 4);
+    public static final List<RegistryObject<SoundEvent>> GHIDORAH_STRUGGLE = set("ghidorah.struggle", 2);
+    /** The tank's main gun. */
+    public static final RegistryObject<SoundEvent> TANK_FIRE = register("tank.fire");
+
+    /** A set of sounds, {@code name}_1 to {@code name}_{@code n}. */
+    private static List<RegistryObject<SoundEvent>> set(String name, int n) {
+        List<RegistryObject<SoundEvent>> sounds = new java.util.ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            sounds.add(register(name + "_" + i));
+        }
+        return List.copyOf(sounds);
+    }
 
     private static RegistryObject<SoundEvent> register(String name) {
         RegistryObject<SoundEvent> sound = SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(GodzillaMinusOne.id(name)));

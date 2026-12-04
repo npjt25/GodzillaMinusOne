@@ -196,7 +196,7 @@ final class WyvernScenes {
         }, 120);
         check("wyvern: its entrance's sounds heard", () -> {
             log("wyvern: sounds of its entrance: " + heardSince(since[0]));
-            return heard(since[0], "king_ghidorah.entrance_roar").isEmpty() ? "no roar" : heard(since[0], "king_ghidorah.earth_crack").isEmpty()
+            return heard(since[0], "ghidorah.entrance_roar").isEmpty() ? "no roar" : heard(since[0], "king_ghidorah.earth_crack").isEmpty()
                     ? "no crack" : null;
         });
         waitTicks(10);
@@ -209,6 +209,7 @@ final class WyvernScenes {
             GhidorahEntity g = onServer(level);
             return g != null && g.phase() == GhidorahEntity.Phase.AIR;
         }, 120);
+        check("wyvern: its take-off roar heard (its own pack's)", () -> heard(0, "ghidorah.roar_take_off").isEmpty() ? "not heard" : null);
         // (from inside its circle: wherever it is on it, it's in this client's tracking range, ~128 blocks)
         Vec3 eye = AT.add(0.0, 30.0, 40.0);
         camera("wyvern: circling", eye, AT.add(0.0, 60.0, -60.0), 90);
@@ -269,6 +270,7 @@ final class WyvernScenes {
             return g != null && g.isFiring() && g.actionAge() >= GhidorahEntity.LIGHTNING_FIRE_TICK + 6;
         }, 80);
         shot("ghidorah_lightning");
+        check("wyvern: its lightning cry heard (its own pack's)", () -> heard(0, "ghidorah.lightning_fire").isEmpty() ? "not heard" : null);
         check("wyvern: its lightning drawn from its mouth, where the server fires it from", () -> {
             GhidorahEntity g = client();
             if (g == null) {

@@ -225,5 +225,15 @@
   "config.godzillaminusone.minus_one_downed.gets_up": "Gets Up",
   "config.godzillaminusone.minus_one_downed.dies": "Dies",
   "config.godzillaminusone.minus_one_downed.tooltip": "What becomes of Godzilla Minus One when his health runs out, once he's lain there (Lies Downed): Minus Zero, and Godzilla Minus Zero (twice his height) rises in his place; Gets Up, and he stands back up as Minus One, at full health, every time; Dies, and he stays dead. (Brought down by King Ghidorah, he gets up the first time and dies the second, whatever this says.) (For worlds played on this computer; a server has its own setting.)",
-  "message.godzillaminusone.tank.controls": "W/S drive, A/D turn, look to aim, right-click to fire, sneak to get out"
+  "message.godzillaminusone.tank.controls": "W/S drive, A/D turn, look to aim, right-click to fire, sneak to get out",
+  "subtitles.godzillaminusone.ghidorah.bite": "Ghidorah bites",
+  "subtitles.godzillaminusone.ghidorah.entrance_roar": "Ghidorah roars",
+  "subtitles.godzillaminusone.ghidorah.flight_idle": "Ghidorah cries overhead",
+  "subtitles.godzillaminusone.ghidorah.idle": "Ghidorah growls",
+  "subtitles.godzillaminusone.ghidorah.lightning_fire": "Ghidorah calls down lightning",
+  "subtitles.godzillaminusone.ghidorah.roar_take_off": "Ghidorah roars, taking off",
+  "subtitles.godzillaminusone.ghidorah.roar": "Ghidorah roars",
+  "subtitles.godzillaminusone.ghidorah.step": "Ghidorah walks",
+  "subtitles.godzillaminusone.ghidorah.struggle": "Ghidorah struggles",
+  "subtitles.godzillaminusone.tank.fire": "Tank fires"
 }

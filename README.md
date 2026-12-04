@@ -644,7 +644,8 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   `/summon godzillaminusone:tank`.
 - **A vehicle to drive**: right-click it to climb into the commander's hatch (sneak to get out). **W/S** drive it
   forwards and back, **A/D** turn it on its tracks, the **turret and the gun follow where you look** (the gun from 9
-  degrees down to 35 up), and **right-click fires** the main gun: a shell every 2 seconds (hold it to keep firing).
+  degrees down to 35 up), and **right-click fires** the main gun: a shell every 2 seconds (hold it to keep firing),
+  with **its own gunshot** (the tank firing sound supplied by the mod's owner; a tank on its own fires with it too).
   You see it from behind (third person, pulled back to frame it), back to first person when you get out.
 - **A mob of its own**, with nobody in it: it hunts **Godzilla Minus One, Godzilla Minus Zero, King Ghidorah and
   Ghidorah** within 128 blocks. Further off than **50 blocks** it drives in on them (round what's in the way where it
@@ -655,14 +656,21 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   once they're angry) and on anything going for a player, a villager or an iron golem. It **never turns on a player
   or a villager**, whatever they do to it; its shells go through people, villagers, iron golems and pets as if they
   weren't there (a player's shells hit anyone but the tank).
-- **Its shells** fly straight and fast (5 blocks a tick) and burst on what they hit, breaking nothing: one takes
+- **Its shells** fly straight and fast (5 blocks a tick) and burst on what they hit (**an explosion**: a flash and a
+  ball of fire, embers, then **little puffs of smoke** drifting up from where it hit for a few seconds; bigger on one of
+  the monsters, to be seen against them), breaking nothing: one takes
   **1/500 of a monster's health** (through its armour; Ghidorah, once down to half, shrugs them off as it does every
   shot); anything else takes 30, and hostile mobs close by some of the blast.
 - **The monsters wreck it at once**: any blow of theirs (or of a player playing one), being in Godzilla's stomping
-  radius as he walks, or one of them walking into it blows it up on the spot, and it's lost. The monsters go for
+  radius as he walks, or one of them walking into it blows it up on the spot (**an explosion**, a big ball of fire,
+  then little puffs of smoke; its burnt-out wreck smoulders for 3 seconds and is gone), and it's lost. The monsters go for
   tanks as they do iron golems (and for one that shells them). **For a player it takes a few blows**: 40 health, no
   armour (six from a diamond sword, five from netherite; one in creative). Broken up by a player, it drops its egg
   back, as a boat does itself. Fire, lava, falls, drowning and Godzilla's radiation don't hurt it.
+- **Godzilla Minus One answers them.** Once tanks' shells have brought him down to **3/4 of his health**, he turns on
+  them and fires his **atomic breath where they're stationed** (at the tank nearest the middle of those round the one
+  that fired; his breath, and its blast, wreck every tank they reach), whatever he was doing and however soon after his
+  last breath. Once a life (again only once he's healed whole). Minus Zero doesn't do this.
 
 ### Nuclear Bomb
 
@@ -821,6 +829,12 @@ Flying, its wings span about 108 blocks.
   from it). What rises is `ghidorahResurrectsAs`; if that isn't an entity in the game, the corpse waits (the log and
   nearby players are told) and rises once it's set right. Its schedule, immunity, phase and timers are saved with it,
   and its chunk is kept loaded until it's done.
+- **Its sounds** are its own pack's (supplied by the mod's owner): its roar (and on getting up again after its
+  struggle), its entrance roar (breaking out of its meteor, and rising again), its take-off roar, its lightning cry,
+  its bite, and from a folder each: its **idle sounds** (on the ground), its **flight idle roars** (in the air), its
+  **four steps** (walking, a step each time a foot comes down) and its **struggle** cries (pinned at half its health,
+  brought down, hurt, and its last cry). Where there's a folder, it takes them **in turn**, one after another (1, 2, ...,
+  1 again), each time it does that thing: never the same one twice running.
 
 ### Playing as Godzilla (Walkers / ReMorphed)
 
@@ -1089,6 +1103,7 @@ python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)
 python3 tools/make_icons.py             # item icons of the new items
 python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank, from MCSP's T-90A (its jar's assets/mcsp/...)
+python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing_sound.ogg   # Ghidorah's sounds, the tank's gunshot
 ```
 
 ```
@@ -1139,8 +1154,12 @@ with distance in game) and evened out in loudness (the flying loop raised 8 dB),
 cracking earth and wing rush of his entrance are synthesized by `tools/make_sounds.py`.
 
 Ghidorah the wyvern's model, texture and animations are the mod's own too, generated by `tools/make_wyvern.py` after a
-reference picture supplied by the mod's owner (nothing of it is copied). Its sounds are King Ghidorah's (the pack above)
-and the game's own thunder and stone. The Lightning Rod Spear's model and texture are the mod's own.
+reference picture supplied by the mod's owner (nothing of it is copied). Its sounds are its own: the Ghidorah sound pack
+supplied by the mod's owner (its original source and licence weren't given with it), converted to mono (the two
+channels averaged, so they fade with distance) by `tools/import_sounds.py`, the first idle sound raised 9 dB to match the
+second, otherwise unchanged; with the game's own thunder and stone, and the rumble, cracking earth and wing rush
+synthesized for King Ghidorah's entrance. The tank's gunshot is the tank firing sound supplied by the mod's owner (its
+source and licence weren't given either), converted to mono the same way. The Lightning Rod Spear's model and texture are the mod's own.
 
 The tank's model and texture are the T-90A from **MCSP: Military Vehicle**
 (https://www.curseforge.com/minecraft/mc-mods/mcsp-military-vehicle) by **v2rayz, Tornqvista and MrMulle**, MIT

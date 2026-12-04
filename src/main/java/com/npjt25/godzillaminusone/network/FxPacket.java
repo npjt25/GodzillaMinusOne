@@ -23,7 +23,9 @@ public record FxPacket(Type type, Vec3 pos, float a, float b) {
         /** Stomp / tail impact ring and dust. a = size. */
         STOMP,
         /** One round from the Shinsei Maru's machine gun: pos = its muzzle, a = yaw, b = pitch. */
-        BOAT_GUN
+        BOAT_GUN,
+        /** A tank's shell bursting, or a tank blowing up: a ball of fire, then little puffs of smoke. a = size. */
+        TANK_BLAST
     }
 
     public FxPacket(Type type, Vec3 pos) {

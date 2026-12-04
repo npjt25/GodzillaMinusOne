@@ -458,5 +458,139 @@
     "name": "godzillaminusone:king_ghidorah_footstep_3"
    }
   ]
+ },
+ "ghidorah.bite": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.bite",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_bite"
+   }
+  ]
+ },
+ "ghidorah.entrance_roar": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.entrance_roar",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_entrance_roar",
+    "attenuation_distance": 400
+   }
+  ]
+ },
+ "ghidorah.flight_idle_1": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.flight_idle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_flight_idle_1",
+    "attenuation_distance": 240
+   }
+  ]
+ },
+ "ghidorah.flight_idle_2": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.flight_idle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_flight_idle_2",
+    "attenuation_distance": 240
+   }
+  ]
+ },
+ "ghidorah.idle_1": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.idle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_idle_1"
+   }
+  ]
+ },
+ "ghidorah.idle_2": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.idle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_idle_2"
+   }
+  ]
+ },
+ "ghidorah.lightning_fire": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.lightning_fire",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_lightning_fire",
+    "attenuation_distance": 240
+   }
+  ]
+ },
+ "ghidorah.roar_take_off": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.roar_take_off",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_roar_take_off",
+    "attenuation_distance": 400
+   }
+  ]
+ },
+ "ghidorah.roar": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.roar",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_roar",
+    "attenuation_distance": 400
+   }
+  ]
+ },
+ "ghidorah.step_1": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.step",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_step_1"
+   }
+  ]
+ },
+ "ghidorah.step_2": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.step",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_step_2"
+   }
+  ]
+ },
+ "ghidorah.step_3": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.step",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_step_3"
+   }
+  ]
+ },
+ "ghidorah.step_4": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.step",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_step_4"
+   }
+  ]
+ },
+ "ghidorah.struggle_1": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.struggle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_struggle_1"
+   }
+  ]
+ },
+ "ghidorah.struggle_2": {
+  "subtitle": "subtitles.godzillaminusone.ghidorah.struggle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:ghidorah_struggle_2"
+   }
+  ]
+ },
+ "tank.fire": {
+  "subtitle": "subtitles.godzillaminusone.tank.fire",
+  "sounds": [
+   {
+    "name": "godzillaminusone:tank_fire"
+   }
+  ]
  }
 }

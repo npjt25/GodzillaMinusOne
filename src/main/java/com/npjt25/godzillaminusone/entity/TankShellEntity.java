@@ -1,6 +1,8 @@
 package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
+import com.npjt25.godzillaminusone.network.FxPacket;
+import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -126,6 +128,10 @@ public class TankShellEntity extends Projectile {
         return best != null ? new EntityHitResult(best, bestAt) : block;
     }
 
+    /** How big its burst is (Fx.tankBlast): on one of the monsters, and on anything else. */
+    static final float HIT_MONSTER_BLAST = 1.6F;
+    static final float HIT_BLAST = 1.0F;
+
     /** How far round (blocks) and how far down (from where it is) to look for what it might hit. */
     static final double MONSTER_REACH = 16.0;
     static final double MONSTER_HEIGHT = 72.0;
@@ -176,11 +182,14 @@ public class TankShellEntity extends Projectile {
         }
     }
 
-    /** Where it bursts: flash, smoke and a bang; hostile mobs close by (but what it hit) take some of it. */
+    /**
+     * Where it bursts: an explosion (a ball of fire, then little puffs of smoke for a few seconds: bigger on one of the
+     * monsters, to be seen against them) and a bang; hostile mobs close by (but what it hit) take some of it.
+     */
     private void burst(ServerLevel level, Vec3 at, @Nullable Entity hit) {
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0.0);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 10, 0.6, 0.6, 0.6, 0.03);
-        level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 8, 0.4, 0.4, 0.4, 0.06);
+        float size = TankEntity.isMonster(hit) ? HIT_MONSTER_BLAST : HIT_BLAST;
+        ModNetwork.sendNear(level, at, 256.0, new FxPacket(FxPacket.Type.TANK_BLAST, at, size, 0.0F));
+        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 3.0F, 1.0F + this.random.nextFloat() * 0.2F);
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, this, getOwner());
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(SPLASH_RADIUS),
