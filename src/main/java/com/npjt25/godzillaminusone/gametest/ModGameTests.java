@@ -311,22 +311,40 @@ public final class ModGameTests {
      * itself: brought down, Minus One lies there and then stands back up as Minus One, at full health, and no Minus
      * Zero rises. (What becomes of him is settled as he collapses, so the config is put back as it was straight away.)
      */
-    @GameTest(template = FLOOR, batch = "gmo_downed_gets_up", timeoutTicks = 1600)
+    @GameTest(template = FLOOR, batch = "gmo_downed_gets_up", timeoutTicks = 2400)
     public static void minusOneSetToGetUpStandsBackUpAsMinusOne(GameTestHelper helper) {
         removeLeftoverGodzillas(helper);
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
         boolean[] blown = {false};
         GodzillaEntity.Defeat[] outcome = {null};
+        boolean[] was = new boolean[2];
+        long[] setAt = {-1L};
         helper.onEachTick(() -> {
             if (blown[0] || !findable(helper, godzilla)) {
                 return;
             }
-            blown[0] = true;
-            boolean evolves = Config.EVOLVES_INTO_MINUS_ZERO.get();
-            boolean regenerates = Config.GODZILLA_REGENERATES.get();
-            try {
+            // (Forge saves the config file as a value is set, and reads the file back on a thread of its own when it
+            // changes: a reload under way as it's set here, set off by any test setting any of the config, can put the
+            // old value back. So it's set, let settle half a second by the clock, and set again if it didn't hold)
+            if (setAt[0] < 0L) {
+                was[0] = Config.EVOLVES_INTO_MINUS_ZERO.get();
+                was[1] = Config.GODZILLA_REGENERATES.get();
+                godzilla.setNoAi(true);         // (where he is, for the mine, meanwhile)
+            }
+            if (setAt[0] < 0L || Config.EVOLVES_INTO_MINUS_ZERO.get() || !Config.GODZILLA_REGENERATES.get()) {
                 Config.EVOLVES_INTO_MINUS_ZERO.set(false);
                 Config.GODZILLA_REGENERATES.set(true);
+                setAt[0] = System.nanoTime();
+                return;
+            }
+            if (System.nanoTime() - setAt[0] < 500_000_000L) {
+                return;
+            }
+            blown[0] = true;
+            godzilla.setNoAi(false);
+            boolean evolves = was[0];
+            boolean regenerates = was[1];
+            try {
                 godzilla.setHealth(10.0F);
                 detonateMine(helper, 4, 14);
                 outcome[0] = godzilla.getDefeat();

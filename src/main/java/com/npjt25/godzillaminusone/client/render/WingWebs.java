@@ -31,6 +31,8 @@ public final class WingWebs {
             {"4", "wing_elbow", "wing_flank"},
             {"5", "wing_tip3", "wing_flank"}};
     private static final String[] SIDES = {"r", "l"};
+    /** A bone's matrix as it is before it's first drawn with its matrices kept. */
+    private static final Matrix4f UNDRAWN = new Matrix4f();
 
     private WingWebs() {
     }
@@ -65,10 +67,10 @@ public final class WingWebs {
     /**
      * For the in-game checks: how far (model units) any membrane, as last drawn, was from the points it's pinned to
      * (each point where its own bone had it, against where the membrane had it), by GeckoLib's own matrices
-     * (track first). 0: none torn free.
+     * (track first). 0: none torn free; -1: not drawn since its matrices were kept (they're still as they start out).
      */
     public static double wingGap(GeoModel<?> model) {
-        double worst = 0.0;
+        double worst = -1.0;
         for (String side : SIDES) {
             for (String[] panel : PANELS) {
                 GeoBone skin = model.getBone("wing_web" + panel[0] + "_skin_" + side).orElse(null);
@@ -77,7 +79,7 @@ public final class WingWebs {
                 }
                 for (int k = 1; k <= 2; k++) {
                     GeoBone point = model.getBone(panel[k] + "_" + side).orElse(null);
-                    if (point == null) {
+                    if (point == null || UNDRAWN.equals(point.getModelSpaceMatrix()) || UNDRAWN.equals(skin.getModelSpaceMatrix())) {
                         continue;
                     }
                     Vector4f where = drawn(point, point);

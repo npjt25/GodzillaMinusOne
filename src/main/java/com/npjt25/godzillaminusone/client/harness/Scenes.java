@@ -1806,6 +1806,12 @@ final class Scenes {
             return burns == 1.0F ? null : "burns at " + burns;
         });
         shot("minus_zero_full_power_burns");
+        checkServer("minus zero: 3 minutes before another Full Power breath", level -> {
+            List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
+            int wait = zs.isEmpty() ? -1 : zs.get(0).getFullPowerCooldown();
+            log("minus zero: Full Power again in " + wait + " ticks");
+            return wait > GodzillaEntity.FULL_POWER_COOLDOWN - 100 && !zs.get(0).fullPowerReady() ? null : "ready again in " + wait;
+        });
         camera("minus zero: his Full Power burns, his head", new Vec3(712.0, 26.0, 62.0), new Vec3(700.5, 18.0, 22.0), 60);
         // (his head up again: through his roar after the beam it's bowed, his fins all there is to see from here)
         untilServer("minus zero: his roar over, his burns still all there", level -> {
@@ -1814,12 +1820,6 @@ final class Scenes {
         }, 160);
         waitTicks(6);
         shot("minus_zero_full_power_burns_head");
-        checkServer("minus zero: 3 minutes before another Full Power breath", level -> {
-            List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
-            int wait = zs.isEmpty() ? -1 : zs.get(0).getFullPowerCooldown();
-            log("minus zero: Full Power again in " + wait + " ticks");
-            return wait > GodzillaEntity.FULL_POWER_COOLDOWN - 100 && !zs.get(0).fullPowerReady() ? null : "ready again in " + wait;
-        });
         until("minus zero: his burns healing, 6 s on", () -> {
             GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
             return z != null && z.getFullBurns(0.0F) < 0.97F;

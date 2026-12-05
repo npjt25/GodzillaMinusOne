@@ -38,6 +38,12 @@ final class WingChecks {
 
     /** For {@code ticks}, its membranes checked on its wings each tick (as last drawn); then that they never tore free. */
     static void hold(String name, Class<? extends Entity> type, int ticks) {
+        hold(name, type, ticks, () -> {
+        });
+    }
+
+    /** As {@link #hold(String, Class, int)}, with {@code eachTick} done each tick too (a camera kept on it). */
+    static void hold(String name, Class<? extends Entity> type, int ticks, Runnable eachTick) {
         double[] worst = {0.0};
         int[] seen = {0};
         once(name + ": its wing bones' matrices kept", () -> {
@@ -48,14 +54,16 @@ final class WingChecks {
         });
         waitTicks(3);
         during(name, ticks, () -> {
+            eachTick.run();
             GeoModel<?> model = model(type);
-            if (model != null) {
-                worst[0] = Math.max(worst[0], WingWebs.wingGap(model));
+            double gap = model == null ? -1.0 : WingWebs.wingGap(model);
+            if (gap >= 0.0) {
+                worst[0] = Math.max(worst[0], gap);
                 seen[0]++;
             }
             return null;
         }, () -> String.format("its membranes at most %.4f model units off the points they're pinned to, over %d ticks", worst[0], seen[0]));
-        check(name + ": never torn free of its wings", () -> seen[0] == 0 ? "not seen"
+        check(name + ": never torn free of its wings", () -> seen[0] == 0 ? "not drawn"
                 : worst[0] <= TORN ? null : String.format("a membrane %.2f model units off its wing", worst[0]));
     }
 }

@@ -232,7 +232,7 @@ final class WyvernScenes {
             return to.dot(look) > Math.cos(Math.toRadians(28.0));
         }, 400);
         shot("ghidorah_flying");
-        WingChecks.hold("wyvern: its wing membranes on its wings, flying", GhidorahEntity.class, 60);
+        WingChecks.hold("wyvern: its wing membranes on its wings, flying", GhidorahEntity.class, 60, () -> follow(new Vec3(70.0, -24.0, 6.0)));
         // its body as it flies, close by: from below it, off its left side, and from above and behind (its back whole
         // from its shoulders to its hips, its spines standing on it)
         alongside("wyvern: alongside it, below", new Vec3(70.0, -24.0, 6.0));
@@ -257,13 +257,17 @@ final class WyvernScenes {
     /** The camera kept by it as it flies, {@code from} (left, up, ahead of it: blocks) its middle, looking at that. */
     private static void alongside(String label, Vec3 from) {
         during(label, 30, () -> {
-            GhidorahEntity g = client();
-            if (g != null) {
-                Vec3 middle = g.position().add(0.0, 14.0, 0.0).add(g.getDeltaMovement().scale(2.0));
-                view(middle.add(g.local(from)), middle);
-            }
+            follow(from);
             return null;
         }, () -> "");
+    }
+
+    private static void follow(Vec3 from) {
+        GhidorahEntity g = client();
+        if (g != null) {
+            Vec3 middle = g.position().add(0.0, 14.0, 0.0).add(g.getDeltaMovement().scale(2.0));
+            view(middle.add(g.local(from)), middle);
+        }
     }
 
     // ------------------------------------------------------------------ its lightning
