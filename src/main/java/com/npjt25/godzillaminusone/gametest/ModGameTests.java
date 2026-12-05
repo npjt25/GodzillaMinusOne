@@ -2606,7 +2606,10 @@ public final class ModGameTests {
         });
     }
 
-    /** A bite from his middle head hurts what's in front of him, down on the ground below where its jaws snap shut. */
+    /**
+     * A bite from his middle head hurts what's in front of him, down on the ground below where its jaws snap shut; and
+     * only close by there (8 blocks): not what's 13 blocks off to the side of it.
+     */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_bite", timeoutTicks = 400)
     public static void kingGhidorahsBiteHurtsWhatsInFrontOfHim(GameTestHelper helper) {
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
@@ -2614,12 +2617,14 @@ public final class ModGameTests {
         // (in front of him as he faces: the test's structure may be turned in the world)
         Pig pig = cellPigAt(helper, ghidorah.locator(new Vec3(0.0, 0.0, 55.0)), release);
         float health = pig.getHealth();
+        Pig aside = cellPigAt(helper, ghidorah.locator(new Vec3(13.0, 0.0, 55.0)), release);
+        float asideHealth = aside.getHealth();
         long[] from = {-1};
         String[] atSnap = {"no tick at the snap"};
         helper.onEachTick(() -> {
             // (he bites once the pig, in its chunk only just loaded, can be found: until then nothing could bite it)
             if (from[0] < 0) {
-                if (!findable(helper, ghidorah, pig)) {
+                if (!findable(helper, ghidorah, pig, aside)) {
                     // (its chunk kept loaded meanwhile, whatever else has let go of it; and why it can't be found, now and then)
                     ServerLevel level = helper.getLevel();
                     ChunkPos chunk = pig.chunkPosition();
@@ -2645,7 +2650,9 @@ public final class ModGameTests {
             if (helper.getTick() == from[0] + KingGhidorahEntity.BITE_SNAP_AT + 4) {
                 GodzillaMinusOne.LOGGER.info("bite test: {}", atSnap[0]);
                 helper.assertTrue(!pig.isAlive() || pig.getHealth() < health, "the pig in front of him should have been bitten; " + atSnap[0]);
-                remove(ghidorah, pig);
+                helper.assertTrue(aside.isAlive() && aside.getHealth() == asideHealth,
+                        "the pig 13 blocks to the side of where his jaws close should be out of his bite's reach; " + atSnap[0]);
+                remove(ghidorah, pig, aside);
                 release.forEach(Runnable::run);
                 helper.succeed();
             }

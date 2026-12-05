@@ -456,6 +456,8 @@ public final class PlayerGhidorah {
         level.playSound(null, player.getX(), player.getY() + player.getBbHeight() * 0.8, player.getZ(),
                 ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), SoundSource.PLAYERS, 25.0F, 1.0F);
         PlayerGodzilla.roarShatters(player, KingGhidorahEntity.REAL_HEIGHT / GodzillaEntity.REAL_HEIGHT);
+        ModNetwork.shakeGrounded(level, player.position(), KingGhidorahEntity.ROAR_SHAKE_RADIUS, KingGhidorahEntity.ROAR_SHAKE,
+                KingGhidorahEntity.ROAR_SHAKE_SECONDS);
         for (LivingEntity entity : Blasts.livingNear(level, player.position(), 64.0, player)) {
             entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 1), player);
             entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1), player);

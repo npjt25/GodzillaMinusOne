@@ -30,9 +30,13 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
             return;
         }
         float seconds = entity.getChargeSeconds(animationState.getPartialTick());
-        float surge = Mth.clamp((seconds - GodzillaMinusZeroRenderer.SURGE_SECONDS) / 0.15F, 0.0F, 1.0F);
+        boolean full = entity.isFullPower();
+        // (his Full Power beam: half as wide again as his ordinary one, from the moment he fires)
+        float from = full ? GodzillaMinusZeroRenderer.FIRE_SECONDS : GodzillaMinusZeroRenderer.SURGE_SECONDS;
+        double width = full ? GodzillaEntity.FULL_POWER_WIDTH : GodzillaEntity.SURGE_WIDTH;
+        float surge = Mth.clamp((seconds - from) / 0.15F, 0.0F, 1.0F);
         if (surge > 0.0F) {
-            float wider = 1.0F + (float) (GodzillaEntity.SURGE_WIDTH - 1.0) * surge;
+            float wider = 1.0F + (float) (width - 1.0) * surge;
             getBone("B").ifPresent(beam -> {
                 beam.setScaleX(beam.getScaleX() * wider);
                 beam.setScaleY(beam.getScaleY() * wider);

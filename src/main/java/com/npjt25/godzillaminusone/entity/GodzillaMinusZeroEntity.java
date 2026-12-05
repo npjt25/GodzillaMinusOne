@@ -58,10 +58,19 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.gojira.charge_zero");
 
-    /** His charge with his second blast in it (tools/make_minus_zero_animations.py). */
+    /**
+     * His charge with his second blast in it (tools/make_minus_zero_animations.py); his Full Power breath, one beam, is
+     * Minus One's charge (its every plate lit: client.render.GodzillaMinusZeroRenderer).
+     */
     @Override
     protected RawAnimation chargeAnimation() {
-        return CHARGE;
+        return isFullPower() ? super.chargeAnimation() : CHARGE;
+    }
+
+    /** He has a Full Power Atomic Breath (GodzillaEntity#hasFullPower): every fin lit, a beam half as wide again, a blast 2.5 times his own. */
+    @Override
+    public boolean hasFullPower() {
+        return true;
     }
 
     private static final RawAnimation LIFTED = RawAnimation.begin().thenLoop("animation.gojira.lifted");

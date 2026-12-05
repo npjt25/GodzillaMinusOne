@@ -170,6 +170,11 @@ public final class ClientFx {
         rainRadius = 0.0F;
     }
 
+    /** Ticks of camera shake still to come on this client (0: the view's steady). */
+    public static int shakeTicksLeft() {
+        return shakeTotal > 0 ? shakeTicks : 0;
+    }
+
     @SubscribeEvent
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (shakeTicks <= 0 || shakeTotal <= 0) {

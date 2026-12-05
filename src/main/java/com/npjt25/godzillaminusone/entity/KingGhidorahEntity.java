@@ -206,7 +206,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final double BORE_RADIUS = 2.5;
     /** How high his lift hauls what it holds before it lets go. */
     public static final double LIFT_HEIGHT = 34.0;
-    static final double BITE_RADIUS = 18.0;
+    /** A bite lands within this far (blocks, across the ground) of the point below where its jaws close: close in. */
+    static final double BITE_RADIUS = 8.0;
     static final double STOMP_RADIUS = 16.0;
     static final double WHIP_INNER = 8.0;
     static final double WHIP_OUTER = 66.0;
@@ -500,6 +501,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Vec3 stump = stump(head);
                 level.sendParticles(ParticleTypes.GLOW, stump.x, stump.y, stump.z, 60, 2.0, 3.0, 2.0, 0.05);
                 sound(level, stump, ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 12.0F, 1.3F);
+                roarShake(level, 1.5F);     // (the head grown back roars)
             }
         }
     }
@@ -933,6 +935,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(),
                     SoundSource.HOSTILE, 25.0F, 1.0F);
             roarShatters(level);
+            roarShake(level, ROAR_SHAKE_SECONDS);
         }
         if (t >= ENTRANCE_TICKS) {
             endAction();
@@ -986,6 +989,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(),
                 SoundSource.HOSTILE, 25.0F, 1.0F);
         roarShatters(level);
+        roarShake(level, ROAR_SHAKE_SECONDS);
+    }
+
+    /** How far his roar shakes the ground (blocks), how hard, and how long. */
+    public static final double ROAR_SHAKE_RADIUS = 160.0;
+    public static final float ROAR_SHAKE = 1.2F;
+    public static final float ROAR_SHAKE_SECONDS = 3.0F;
+
+    /** His roar shakes the view of everyone on the ground near him (not anyone flying). */
+    void roarShake(ServerLevel level, float seconds) {
+        ModNetwork.shakeGrounded(level, position(), ROAR_SHAKE_RADIUS, ROAR_SHAKE, seconds);
     }
 
     /**

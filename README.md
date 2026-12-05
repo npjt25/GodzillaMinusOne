@@ -259,6 +259,17 @@ the blue one a player.*
   radius (kill, fallout, crater, scorch, ruins and flattening), and **a mushroom cloud twice as big** (twice as tall
   and wide). After the beam his **mouth, throat and chest** are left burnt raw (Minus One's: his mouth), healing as
   Minus One's burns do. Minus One's breath is unchanged.
+- **His Full Power Atomic Breath**: whenever it's his to use (at first, and then **3 minutes after his last**), his
+  breath is his Full Power one instead of the two lasers: **every dorsal fin he has lights up** as he charges (the middle
+  row, the rows either side of it and the plates flanking his tail's, all at once in Minus One's order, then a sharper,
+  colder blue over them all as he fires), and he fires **one beam half as wide again** as his ordinary first one (and
+  as bright as his two lasers together), hitting a band half as wide again; 2 seconds after it lands, its explosion is
+  **2.5 times the size of his ordinary one** (every radius, and the mushroom cloud). **When he first meets King
+  Ghidorah**, the breath after his roar is his Full Power breath. (His finishing beam at King Ghidorah is his ordinary
+  one.) Afterwards his **mouth and lips, round his eyes, over his brow and head, his throat and his chest** are left
+  burnt raw, charred and ridged with pale scar tissue, glowing hot in the cracks at first; **all there for 6 seconds**,
+  then **slowly healing** (30 seconds), from their scarred edges in, back to his hide. Meanwhile his breath is his
+  ordinary one. (Playing as him, the breath is his ordinary one.)
 - **His tail strike**: every other spin of his is his tail strike instead. The plate at the very end of his tail
   **punches up and blazes blue-white**, with its own sound, its glow spilling out round it in a broad pulsing halo, for a
   second, then he spins and whips his tail round as in his spin (with the **whoosh of it swinging round**), **twice as hard**:
@@ -303,7 +314,11 @@ the blue one a player.*
   `walkBreaksFromY`). Brought down, he collapses and is gone.
 - **His attacks**:
   - **Bite**, with whichever of his three heads is nearest, lunging down from 50 blocks up while the other two rear
-    back and snarl; it bites through what's built where its jaws close.
+    back and snarl; it bites through what's built where its jaws close. **It lands only close in**: within 8 blocks
+    (across the ground) of the point below where its jaws close.
+  - **His roar shakes the ground**: whenever he roars (his roar, his entrance roar, a head grown back, and playing as
+    him), the view of every player **on the ground** within 160 blocks shakes for a few seconds; a player **flying**
+    (creative flight, an elytra, a plane in the air) or otherwise up in the air feels nothing.
   - **Stomp**: his right foot raised high and brought down on whatever is under him, crushing a footprint (from Y 60
     up, as his walk).
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
@@ -1104,6 +1119,7 @@ python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and anim
 python3 tools/make_icons.py             # item icons of the new items
 python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank, from MCSP's T-90A (its jar's assets/mcsp/...)
 python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing_sound.ogg   # Ghidorah's sounds, the tank's gunshot
+python3 tools/make_full_power_burns.py  # Minus Zero's Full Power burns and scars (--preview out.png: his head and chest with them)
 ```
 
 ```

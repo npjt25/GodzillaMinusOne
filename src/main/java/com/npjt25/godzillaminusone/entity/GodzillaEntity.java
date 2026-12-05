@@ -265,6 +265,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Swimming, he's reared up out of the water to roar (a naval mine went off on him): standing, not swimming. */
     private static final EntityDataAccessor<Boolean> DATA_REARED = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_BURNS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    /** Minus Zero's charge under way is his Full Power Atomic Breath (fullPower). */
+    private static final EntityDataAccessor<Boolean> DATA_FULL_POWER = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks until the raw burns and scars his Full Power breath left on him have healed (0: none). */
+    private static final EntityDataAccessor<Integer> DATA_FULL_BURNS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Minus Zero's tail strike wound up: the plate at the end of his tail punched up and glowing. */
     private static final EntityDataAccessor<Boolean> DATA_TAIL_GLOW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** Held up off the ground by King Ghidorah: seized in his talons, or hauled up by his lift's beams (heldAnimation). */
@@ -297,6 +301,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private int stunTicks;
     /** When (game time) his charge began, and how many attacks he's made: which attack a blow of his is (Rivals). */
     private long chargeStartTime = -1L;
+    /** Ticks till Minus Zero may use his Full Power Atomic Breath again (FULL_POWER_COOLDOWN after his last). */
+    private int fullPowerCooldown;
     private int attackSerial;
     /** The rival he's seen and roared at (Minus Zero: King Ghidorah), and whether his breath follows that roar. */
     @Nullable
@@ -457,6 +463,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_SWIMMING, false);
         this.entityData.define(DATA_REARED, false);
         this.entityData.define(DATA_BURNS, 0);
+        this.entityData.define(DATA_FULL_POWER, false);
+        this.entityData.define(DATA_FULL_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
         this.entityData.define(DATA_HELD, false);
         this.entityData.define(DATA_MOUTH_MINE, -1);
@@ -536,7 +544,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** For the in-game checks: he starts charging his atomic breath now, from the beginning (at nothing in particular). */
     public void startCharging() {
-        beginCharge();
+        beginCharge(false);
+    }
+
+    /** For the in-game checks and tests: Minus Zero starts his Full Power breath now, from the beginning. */
+    public void startFullPower() {
+        beginCharge(true);
     }
 
     /**
@@ -553,6 +566,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_AIM, 0.0F);
         this.entityData.set(DATA_AIM_YAW, 0.0F);
         setChargeState(CHARGE_NONE);
+        this.entityData.set(DATA_FULL_POWER, false);
     }
 
     /**
@@ -600,9 +614,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.chargeTicks >= 0 && this.chargeTicks < BEAM_START_TICK && getChargeState() == CHARGE_GLOWING;
     }
 
+    /** A charge, his Full Power breath if it's his to use now (Minus Zero), else his ordinary one. */
     private void beginCharge() {
+        beginCharge(fullPowerReady());
+    }
+
+    private void beginCharge(boolean fullPower) {
         this.chargeTicks = 0;
         this.chargeStartTime = level().getGameTime();
+        this.entityData.set(DATA_FULL_POWER, fullPower && hasFullPower());
         setChargeState(CHARGE_GLOWING);
     }
 
@@ -796,6 +816,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (getBurnTicks() > 0) {
             this.entityData.set(DATA_BURNS, getBurnTicks() - 1);
         }
+        if (getFullBurnTicks() > 0) {
+            this.entityData.set(DATA_FULL_BURNS, getFullBurnTicks() - 1);
+        }
+        if (this.fullPowerCooldown > 0) {
+            this.fullPowerCooldown--;
+        }
         if (this.liftHeldTicks > 0) {
             this.liftHeldTicks--;
         }
@@ -926,7 +952,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
                 this.breathAfterRoar = false;
-                beginCharge();
+                // (his Full Power breath if it's his to use: always so after his roar on first seeing King Ghidorah;
+                // his finishing beam at King Ghidorah is his ordinary one)
+                beginCharge(fullPowerReady() && !finishingBreathAt(target));
             }
         }
 
@@ -1070,7 +1098,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     public long rivalAttackId(DamageSource source) {
         if (source.is(ModDamageTypes.ATOMIC_BREATH)) {
-            boolean second = surges() && this.chargeTicks >= SURGE_TICK;
+            boolean second = doubleBeam() && this.chargeTicks >= SURGE_TICK;
             return (1L << 40) + this.chargeStartTime * 2 + (second ? 1 : 0);
         }
         return this.attackSerial;
@@ -1356,12 +1384,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             ModNetwork.shake(level, position(), 150.0, 0.15F, 0.5F);
         }
 
-        boolean surging = surges() && this.chargeTicks >= SURGE_TICK;
+        boolean surging = doubleBeam() && this.chargeTicks >= SURGE_TICK;
         if (this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < beamEndTick()
                 && (this.chargeTicks - BEAM_START_TICK) % (surging ? 2 : 4) == 0) {
             beamHits(level);
         }
-        if (surges() && this.chargeTicks == SURGE_TICK) {
+        if (doubleBeam() && this.chargeTicks == SURGE_TICK) {
             // his second blast: plates punched down, and the ground shakes again as it fires (its sound, his own, is in
             // his charge animation: godzilla_minus_zero.2nd_fire_beam)
             ModNetwork.shake(level, position(), 220.0, 1.2F, 3.0F);
@@ -1376,8 +1404,16 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.roaringTicks = ROAR_TICKS;
             this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
             roar();
-            // the breath has burnt his own mouth raw
-            this.entityData.set(DATA_BURNS, BURN_TICKS);
+            if (isFullPower()) {
+                // his Full Power breath: raw burns and scars on his mouth, lips, round his eyes, over his head and his
+                // chest, that stay a while, then slowly heal; and not again for 3 minutes
+                this.fullPowerCooldown = FULL_POWER_COOLDOWN;
+                this.entityData.set(DATA_FULL_BURNS, FULL_BURN_HOLD + FULL_BURN_HEAL);
+                this.entityData.set(DATA_BURNS, FULL_BURN_HOLD + FULL_BURN_HEAL);
+            } else {
+                // the breath has burnt his own mouth raw
+                this.entityData.set(DATA_BURNS, BURN_TICKS);
+            }
             Vec3 mouth = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
             level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 8.0F, 0.5F);
         } else if (this.chargeTicks >= chargeLength()) {
@@ -1392,6 +1428,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.entityData.set(DATA_AIM_YAW, 0.0F);
             getNavigation().stop();
             setChargeState(CHARGE_NONE);
+            this.entityData.set(DATA_FULL_POWER, false);
         }
     }
 
@@ -1551,10 +1588,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         boolean grief = ForgeEventFactory.getMobGriefingEvent(level, this);
-        Blasts.nuclear(level, impact, grounded, source, this, this, grief, false, getYRot(), blastScale());
+        double scale = chargeBlastScale();
+        Blasts.nuclear(level, impact, grounded, source, this, this, grief, false, getYRot(), scale);
         if (grief) {
             // and for hundreds of blocks around, everything standing above the flatten level is swept away
-            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * blastScale()), Config.ATOMIC_FLATTEN_LEVEL.get());
+            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * scale), Config.ATOMIC_FLATTEN_LEVEL.get());
         }
         ModNetwork.blur(level, position(), 120.0, 1.0F, 0.15F, 2.5F, 4.0F);
 
@@ -1565,6 +1603,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** How far round his beam it hits (as wide as he is big; once Minus Zero's second laser joins it, wider still). */
     public double beamRadius(int chargeTick) {
+        if (isFullPower()) {
+            return 4.0 * bodyScale() * FULL_POWER_WIDTH;     // (his Full Power beam: half as wide again, all the way)
+        }
         return 4.0 * bodyScale() * (surges() && chargeTick >= SURGE_TICK ? SURGE_WIDTH : 1.0);
     }
 
@@ -1576,6 +1617,68 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    /**
+     * Minus Zero's Full Power Atomic Breath: every dorsal fin he has lights up as he charges, and he fires one beam
+     * {@link #FULL_POWER_WIDTH} times as wide as his ordinary one, whose blast is {@link #FULL_POWER_BLAST} times as big;
+     * then not again for {@link #FULL_POWER_COOLDOWN} ticks (his ordinary breath, two lasers, meanwhile). His raw
+     * burns and scars from it (mouth, lips, round his eyes and over his head, his chest) stay {@link #FULL_BURN_HOLD}
+     * ticks, then heal slowly, over {@link #FULL_BURN_HEAL}.
+     */
+    public static final double FULL_POWER_WIDTH = 1.5;
+    public static final double FULL_POWER_BLAST = 2.5;
+    public static final int FULL_POWER_COOLDOWN = 3 * 60 * 20;
+    public static final int FULL_BURN_HOLD = 6 * 20;
+    public static final int FULL_BURN_HEAL = 30 * 20;
+
+    /** Whether he has a Full Power Atomic Breath (Minus Zero). */
+    public boolean hasFullPower() {
+        return false;
+    }
+
+    /** Whether his Full Power breath is his to use now (Minus Zero's, 3 minutes after his last). */
+    public boolean fullPowerReady() {
+        return hasFullPower() && this.fullPowerCooldown <= 0;
+    }
+
+    /** Ticks till his Full Power breath is his again. */
+    public int getFullPowerCooldown() {
+        return this.fullPowerCooldown;
+    }
+
+    /** For the game tests: his Full Power breath's wait set (0: ready). */
+    public void setFullPowerCooldown(int ticks) {
+        this.fullPowerCooldown = ticks;
+    }
+
+    /** Whether the charge under way (or just over) is his Full Power breath (both sides). */
+    public boolean isFullPower() {
+        return this.entityData.get(DATA_FULL_POWER);
+    }
+
+    /** Whether this charge fires two lasers: Minus Zero's ordinary breath (not his Full Power one). */
+    public boolean doubleBeam() {
+        return surges() && !isFullPower();
+    }
+
+    /** How big this charge's blast is, as many times the config's (Minus Zero's Full Power: 2.5 times his own). */
+    public double chargeBlastScale() {
+        return blastScale() * (isFullPower() ? FULL_POWER_BLAST : 1.0);
+    }
+
+    /** Ticks until his Full Power burns have healed (0: none). */
+    public int getFullBurnTicks() {
+        return this.entityData.get(DATA_FULL_BURNS);
+    }
+
+    /** How much of his Full Power burns is there to see: all of it for FULL_BURN_HOLD, then less as they heal (1 to 0). */
+    public float getFullBurns(float partialTick) {
+        float left = getFullBurnTicks() - partialTick;
+        if (left <= 0.0F) {
+            return 0.0F;
+        }
+        return Mth.clamp(left / FULL_BURN_HEAL, 0.0F, 1.0F);
+    }
+
     /** How much bigger his nuclear blast is than the config's (Minus Zero's: twice). */
     public double blastScale() {
         return 1.0;
@@ -1583,12 +1686,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Whether his beam's blast goes off at this tick of his charge: 2 s after it lands (Minus Zero: after each beam). */
     public boolean blastsAt(int chargeTick) {
-        return chargeTick == CHARGE_BLAST_TICK || surges() && chargeTick == SECOND_BLAST_TICK;
+        return chargeTick == CHARGE_BLAST_TICK || doubleBeam() && chargeTick == SECOND_BLAST_TICK;
     }
 
     /** The tick of his charge his beam ends (Minus Zero's, his second beam's), and his roar begins. */
     public int beamEndTick() {
-        return surges() ? SECOND_BEAM_END_TICK : BEAM_END_TICK;
+        return doubleBeam() ? SECOND_BEAM_END_TICK : BEAM_END_TICK;
     }
 
     /** His whole charge, to the end of the roar after his beam. */
@@ -3273,6 +3376,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tag.putBoolean("BreathedAtGhidorah", this.breathedAtGhidorah);
         tag.putBoolean("LastStandUsed", this.lastStandUsed);
         tag.putBoolean("AnsweredTanks", this.answeredTanks);
+        tag.putInt("FullPowerCooldown", this.fullPowerCooldown);
         if (this.foe != null) {
             tag.putUUID("Foe", this.foe);
         }
@@ -3306,6 +3410,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathedAtGhidorah = tag.getBoolean("BreathedAtGhidorah");
         this.lastStandUsed = tag.getBoolean("LastStandUsed");
         this.answeredTanks = tag.getBoolean("AnsweredTanks");
+        this.fullPowerCooldown = tag.getInt("FullPowerCooldown");
         // Godzillas saved by an older version of the mod walked faster.
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {

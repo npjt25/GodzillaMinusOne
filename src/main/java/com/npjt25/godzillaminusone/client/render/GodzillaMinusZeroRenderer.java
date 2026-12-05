@@ -25,6 +25,8 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
 
     /** Charge animation seconds his second laser joins the first (for his model: the beam widening). */
     static final float SURGE_SECONDS = SURGE;
+    /** ...and he fires (his Full Power beam, as wide as it'll be from then). */
+    static final float FIRE_SECONDS = FIRE;
 
     /** His breath burns his chest too (tools/make_minus_zero.py: the burns over it). */
     private static final Set<String> BURN_BONES = Set.of("Head", "Jew", "neck2", "Neck", "Chest", "Metalbody");
@@ -44,6 +46,20 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
     @Override
     protected ResourceLocation burnsGlow() {
         return BURNS_GLOW;
+    }
+
+    /** His Full Power breath's raw burns and scars (tools/make_full_power_burns.py), and their hot glow. */
+    private static final ResourceLocation FULL_BURNS = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_full_power_burns.png");
+    private static final ResourceLocation FULL_BURNS_GLOW = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_full_power_burns_glow.png");
+
+    @Override
+    protected ResourceLocation fullPowerBurns() {
+        return FULL_BURNS;
+    }
+
+    @Override
+    protected ResourceLocation fullPowerBurnsGlow() {
+        return FULL_BURNS_GLOW;
     }
 
     private static final ResourceLocation PLATE_GLOW = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_charged_glow.png");
@@ -71,9 +87,20 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         return Map.copyOf(times);
     }
 
+    /** His Full Power breath: every plate he has (his middle row, the rows either side, the plates flanking his tail's), each as Minus One's. */
+    private static final Map<String, Float> ALL_TIMES = allTimes();
+
+    private static Map<String, Float> allTimes() {
+        Map<String, Float> times = new HashMap<>(PLATE_TIMES);
+        for (String plate : FLANKED) {
+            times.put(plate + "_side", PLATE_TIMES.get(plate));
+        }
+        return Map.copyOf(times);
+    }
+
     @Override
     protected Map<String, Float> plateTimes() {
-        return MIDDLE_TIMES;
+        return this.fullPower ? ALL_TIMES : MIDDLE_TIMES;
     }
 
     /**
@@ -83,7 +110,7 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
      */
     @Override
     protected float firedGlow(float seconds) {
-        if (seconds < FIRST_BLAST) {
+        if (this.fullPower || seconds < FIRST_BLAST) {
             return 1.0F;
         }
         if (seconds < DIMMED) {
@@ -118,19 +145,25 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
 
     @Override
     protected Map<String, Float> sidePlateTimes() {
-        return SIDE_TIMES;
+        return this.fullPower ? Map.of() : SIDE_TIMES;     // (his Full Power breath's are all in plateTimes)
     }
 
     /** As his fins all light up again for his second blast, a sharper blue over them, full by his second beam and on through it. */
     @Override
     protected float sharpGlow(float seconds) {
+        if (this.fullPower) {
+            // every fin a sharper, colder blue over the last 3 s of the charge, blazing as he fires and on through it
+            float x = Mth.clamp((seconds - (FIRE - 3.0F)) / 3.0F, 0.0F, 1.0F);
+            return x * x * (3.0F - 2.0F * x);
+        }
         float x = Mth.clamp((seconds - DIMMED) / (SURGE - DIMMED), 0.0F, 1.0F);
         return x * x * (3.0F - 2.0F * x);
     }
 
     @Override
     protected float secondLaser(float seconds) {
-        return Mth.clamp((seconds - SURGE) / 0.15F, 0.0F, 1.0F);
+        // (his Full Power beam: as bright as his two lasers together, from the moment he fires)
+        return Mth.clamp((seconds - (this.fullPower ? FIRE : SURGE)) / 0.15F, 0.0F, 1.0F);
     }
 
     /** Fallen for good, he lies as his collapse left him (no toppling over sideways as other mobs do). */

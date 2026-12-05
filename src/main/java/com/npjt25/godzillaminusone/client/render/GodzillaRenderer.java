@@ -103,6 +103,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     private float[] tipHalo = {1.0F, 1.0F, 1.0F};
     private float chargeSeconds;
     private float coolingFade;
+    /** This frame: whether his charge is Minus Zero's Full Power breath (every plate lit, one beam). */
+    protected boolean fullPower;
 
     public GodzillaRenderer(EntityRendererProvider.Context context) {
         this(context, new GodzillaModel());
@@ -258,6 +260,16 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         return BURNS_GLOW;
     }
 
+    /** The raw burns and scars his Full Power breath leaves (Minus Zero's; Minus One has none), and their hot glow. */
+    @org.jetbrains.annotations.Nullable
+    protected ResourceLocation fullPowerBurns() {
+        return null;
+    }
+
+    protected ResourceLocation fullPowerBurnsGlow() {
+        return burnsGlow();
+    }
+
     /** The plates lit in his charge, and when each lights (Minus Zero: his first charge's, his middle row). */
     protected Map<String, Float> plateTimes() {
         return PLATE_TIMES;
@@ -379,6 +391,24 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                             glow, glow, glow);
                 }
             }
+            float full = entity.getFullBurns(partialTick);
+            ResourceLocation fullBurns = this.godzilla.fullPowerBurns();
+            if (full > 0.0F && fullBurns != null) {
+                // Minus Zero's Full Power breath: raw burns and scars over his mouth, lips, round his eyes, his head and
+                // chest; all there for its first 6 s, then healing slowly, from their edges in (the texture's alpha)
+                float time = entity.tickCount + partialTick;
+                float heal = (float) Math.pow(full, 0.45) * (0.95F + 0.05F * Mth.sin(time * 0.9F));
+                this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.entityTranslucent(fullBurns), partialTick,
+                        packedLight, 1.0F, 1.0F, 1.0F, heal);
+                float seconds = (GodzillaEntity.FULL_BURN_HOLD + GodzillaEntity.FULL_BURN_HEAL - entity.getFullBurnTicks() + partialTick) / 20.0F;
+                float heat = Mth.clamp(1.0F - seconds / BURN_HEAT_SECONDS, 0.0F, 1.0F);
+                if (heat > 0.0F) {
+                    heat = heat * heat * (0.85F + 0.15F * Mth.sin(time * 1.7F));
+                    this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.fullPowerBurnsGlow()),
+                            partialTick, heat, heat, heat);
+                }
+                burns = 0.0F;   // (his ordinary burns' texture not drawn over them)
+            }
             if (burns > 0.0F) {
                 // the wounds close up from their edges; the flesh still writhes as it knits
                 float time = entity.tickCount + partialTick;
@@ -410,6 +440,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 return;
             }
             this.godzilla.chargeSeconds = entity.getChargeSeconds(partialTick);
+            this.godzilla.fullPower = entity.isFullPower();
             this.godzilla.coolingFade = state == GodzillaEntity.CHARGE_COOLING
                     ? Mth.clamp(1.0F - entity.getCoolingSeconds(partialTick) / 1.5F, 0.0F, 1.0F) : -1.0F;
             this.godzilla.renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.plateGlow()), partialTick,
@@ -456,6 +487,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 return;
             }
             float t = entity.tickCount + partialTick;
+            this.godzilla.fullPower = entity.isFullPower();
             this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.eyes(BEAM_CORE), partialTick, 1.0F, 1.0F, 1.0F);
             float second = entity.getChargeState() == GodzillaEntity.CHARGE_GLOWING ? this.godzilla.secondLaser(entity.getChargeSeconds(partialTick)) : 0.0F;
             if (second > 0.01F) {

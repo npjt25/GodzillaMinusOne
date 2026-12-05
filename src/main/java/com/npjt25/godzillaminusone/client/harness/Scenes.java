@@ -110,6 +110,7 @@ final class Scenes {
         kingGhidorahGround();
         minusZeroHeldUp();
         ghidorahStatues();
+        RoarShakeScenes.script();
         TankScenes.script();
         WyvernScenes.script();
         ShapeScenes.script(); // (with Walkers installed: CI's client-shapes job)
@@ -851,6 +852,7 @@ final class Scenes {
             GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
             return z != null && !z.isCharging();
         }, 300);
+        fullPower(beamCam, cloudCam, backCam);
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
         waitTicks(5);
 
@@ -1754,6 +1756,73 @@ final class Scenes {
     /** The camera Minus Zero's charge is being shot from (zeroChargeShot moves it only when a shot wants another). */
     @Nullable
     private static Object[] zeroCam;
+
+    /**
+     * Minus Zero's Full Power Atomic Breath, from the same place: every fin he has lit as he charges, one beam half as
+     * wide again as his ordinary first, its blast 2.5 times his ordinary one; then his raw burns and scars (all there
+     * for 6 s, then healing slowly), and 3 minutes before another.
+     */
+    private static void fullPower(Object[] beamCam, Object[] cloudCam, Object[] backCam) {
+        server("minus zero: his Full Power breath", level -> {
+            for (GodzillaMinusZeroEntity z : level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0))) {
+                z.setYRot(0.0F);
+                z.setYBodyRot(0.0F);
+                z.setYHeadRot(0.0F);
+                z.startFullPower();
+            }
+        });
+        until("minus zero: Full Power (this client)", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            return z != null && z.isFullPower() && z.getChargeState() == GodzillaEntity.CHARGE_GLOWING;
+        }, 40);
+        zeroCam = null;
+        zeroChargeShot("full_power_every_fin_lit", 290, backCam, false);
+        zeroChargeShot("full_power_beam", 322, beamCam, false);
+        checkServer("minus zero: his Full Power beam half as wide again, its blast 2.5 times his own, no second beam", level -> {
+            List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
+            if (zs.isEmpty()) {
+                return "no Minus Zero";
+            }
+            GodzillaMinusZeroEntity z = zs.get(0);
+            log(String.format("minus zero: Full Power: beam radius %.2f, blast scale %.2f, two lasers %s, beam ends at %d",
+                    z.beamRadius(z.getChargeTicks()), z.chargeBlastScale(), z.doubleBeam(), z.beamEndTick()));
+            return z.isFullPower() && Math.abs(z.beamRadius(z.getChargeTicks()) - 4.0 * GodzillaMinusZeroEntity.SCALE * 1.5) < 1.0e-6
+                    && Math.abs(z.chargeBlastScale() - z.blastScale() * 2.5) < 1.0e-6 && !z.doubleBeam()
+                    && z.beamEndTick() == GodzillaEntity.BEAM_END_TICK ? null : "not as it should be";
+        });
+        zeroChargeShot("full_power_blast_cloud", GodzillaEntity.CHARGE_BLAST_TICK + 40, cloudCam, true);
+        camera("minus zero: his Full Power burns", new Vec3(700.5, 8.0, 78.0), new Vec3(700.5, 4.0, 20.0), 70);
+        until("minus zero: his Full Power beam over", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            return z != null && z.getChargeState() != GodzillaEntity.CHARGE_GLOWING;
+        }, 300);
+        waitTicks(10);
+        check("minus zero: his Full Power burns, all there at first (this client)", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            float burns = z == null ? -1.0F : z.getFullBurns(0.0F);
+            log("minus zero: Full Power burns " + burns + ", " + (z == null ? -1 : z.getFullBurnTicks()) + " ticks to heal");
+            return burns == 1.0F ? null : "burns at " + burns;
+        });
+        shot("minus_zero_full_power_burns");
+        camera("minus zero: his Full Power burns, his head", new Vec3(712.0, 26.0, 62.0), new Vec3(700.5, 18.0, 22.0), 60);
+        waitTicks(4);
+        shot("minus_zero_full_power_burns_head");
+        checkServer("minus zero: 3 minutes before another Full Power breath", level -> {
+            List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
+            int wait = zs.isEmpty() ? -1 : zs.get(0).getFullPowerCooldown();
+            log("minus zero: Full Power again in " + wait + " ticks");
+            return wait > GodzillaEntity.FULL_POWER_COOLDOWN - 100 && !zs.get(0).fullPowerReady() ? null : "ready again in " + wait;
+        });
+        until("minus zero: his burns healing, 6 s on", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            return z != null && z.getFullBurns(0.0F) < 0.97F;
+        }, 200);
+        shot("minus_zero_full_power_burns_healing");
+        until("minus zero: his Full Power charge over", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            return z != null && !z.isCharging();
+        }, 300);
+    }
 
     /**
      * A shot of Minus Zero's charge, {@code at} ticks into it, from {@code cam} ({eye, target, fov}), logged with where his

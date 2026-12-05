@@ -72,6 +72,34 @@ public final class ModNetwork {
         }
     }
 
+    /**
+     * A shake felt only by those standing on the ground (or on what stands on it: a boat, a tank) within {@code radius}:
+     * not by anyone flying (creative flight, an elytra, a plane in the air) or otherwise up in the air.
+     */
+    public static void shakeGrounded(ServerLevel level, Vec3 pos, double radius, float intensity, float seconds) {
+        for (ServerPlayer player : level.players()) {
+            double dist = player.position().distanceTo(pos);
+            if (dist <= radius && onTheGround(player)) {
+                float falloff = (float) (1.0 - 0.6 * dist / radius);
+                send(player, CameraPacket.shake(intensity * falloff, seconds));
+            }
+        }
+    }
+
+    /** Whether {@code player} is on the ground: not flying, not gliding, and their feet (or what carries them) on or just over it. */
+    public static boolean onTheGround(net.minecraft.world.entity.player.Player player) {
+        if (player.isSpectator() || player.getAbilities().flying || player.isFallFlying()) {
+            return false;
+        }
+        net.minecraft.world.entity.Entity body = player.getRootVehicle();
+        if (body.onGround() || body.isInWater()) {
+            return true;
+        }
+        // (a hop, a step down: solid ground within a block and a half under their feet)
+        net.minecraft.world.phys.AABB below = body.getBoundingBox().move(0.0, -1.5, 0.0).setMaxY(body.getY());
+        return !body.level().noCollision(body, below);
+    }
+
     /** Blurred vision for every player within {@code radius}; weaker towards the edge. */
     public static void blur(ServerLevel level, Vec3 pos, double radius, float strength, float in, float hold, float out) {
         for (ServerPlayer player : level.players()) {
