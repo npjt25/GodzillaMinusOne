@@ -23,9 +23,14 @@ public final class CameraPlacement {
     private static boolean lookedUp;
 
     static void pullBack(Camera camera, Entity around, Vec3 middle, double distance) {
+        pullBack(camera, around, middle, distance, ClipContext.Fluid.NONE);
+    }
+
+    /** As above; {@code fluid}: whether water stops it coming further too (ANY: it stays above the water). */
+    static void pullBack(Camera camera, Entity around, Vec3 middle, double distance, ClipContext.Fluid fluid) {
         Vec3 look = new Vec3(camera.getLookVector());
         Vec3 at = middle.subtract(look.scale(distance));
-        HitResult hit = around.level().clip(new ClipContext(middle, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, around));
+        HitResult hit = around.level().clip(new ClipContext(middle, at, ClipContext.Block.VISUAL, fluid, around));
         if (hit.getType() != HitResult.Type.MISS) {
             at = hit.getLocation().add(look.scale(0.5));
         }

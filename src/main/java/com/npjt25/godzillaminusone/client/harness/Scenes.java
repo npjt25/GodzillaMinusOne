@@ -5,6 +5,7 @@ import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.client.ModKeyMappings;
 import com.npjt25.godzillaminusone.client.PlayerGodzillaControls;
 import com.npjt25.godzillaminusone.client.SearchlightGlow;
+import com.npjt25.godzillaminusone.client.ShinseiMaruControls;
 import com.npjt25.godzillaminusone.client.ShinseiMaruSounds;
 import com.npjt25.godzillaminusone.client.render.NavalMineRenderer;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
@@ -2112,6 +2113,8 @@ final class Scenes {
                 : String.format("got %.2f above her keel", highestThere[0]));
 
         // at the wheel: inside the wheelhouse, looking out over her bow through its middle window
+        once("boat: first person, before taking her wheel", () -> mc().options.setCameraType(CameraType.FIRST_PERSON));
+        waitTicks(2);
         server("boat: take the wheel", level -> {
             ShinseiMaruEntity boat = serverBoat(level);
             ServerPlayer player = serverPlayer(level);
@@ -2130,6 +2133,46 @@ final class Scenes {
             return Math.abs(feet.y - ShinseiMaruEntity.HELM.y) < 0.2 && Math.abs(feet.z - ShinseiMaruEntity.HELM.z) < 0.2 ? null
                     : String.format("feet at (%.2f, %.2f, %.2f) in her frame, the helm at %s", feet.x, feet.y, feet.z, ShinseiMaruEntity.HELM);
         });
+        // taking her wheel, third person at once, all of her in the picture
+        check("boat: at her wheel, the view third person at once", () -> mc().options.getCameraType() == CameraType.THIRD_PERSON_BACK
+                ? null : "the view " + mc().options.getCameraType());
+        once("boat: the helmsman looks ahead, a little down", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 25.0F);
+                mc().player.setXRot(15.0F);
+            }
+        });
+        waitTicks(5);
+        check("boat: at her wheel, all of her in the picture", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat == null) {
+                return "no boat";
+            }
+            net.minecraft.client.Camera camera = mc().gameRenderer.getMainCamera();
+            Vec3 eye = camera.getPosition();
+            Vec3 middle = ShinseiMaruControls.middle(boat, 1.0F);
+            Vec3 forward = new Vec3(camera.getLookVector());
+            Vec3 up = new Vec3(camera.getUpVector());
+            Vec3 left = new Vec3(camera.getLeftVector());
+            double tanV = Math.tan(Math.toRadians(mc().options.fov().get() / 2.0));
+            double tanH = tanV * mc().getWindow().getWidth() / (double) mc().getWindow().getHeight();
+            // her hull's ends at her keel and deck, port and starboard, and her masthead (fore or aft of her middle)
+            double out = 0.0;
+            for (Vec3 p : List.of(new Vec3(1.6, 0.0, ShinseiMaruEntity.BOW), new Vec3(-1.6, 0.0, ShinseiMaruEntity.BOW),
+                    new Vec3(1.6, 0.0, ShinseiMaruEntity.STERN), new Vec3(-1.6, 0.0, ShinseiMaruEntity.STERN),
+                    new Vec3(1.6, ShinseiMaruEntity.DECK, ShinseiMaruEntity.BOW), new Vec3(-1.6, ShinseiMaruEntity.DECK, ShinseiMaruEntity.STERN),
+                    new Vec3(0.0, 6.6, 1.8), new Vec3(0.0, 6.6, -1.8))) {
+                Vec3 d = boat.at(p).subtract(eye);
+                double z = d.dot(forward);
+                out = Math.max(out, z <= 0.0 ? 9.0 : Math.max(Math.abs(d.dot(up)) / z / tanV, Math.abs(d.dot(left)) / z / tanH));
+            }
+            log(String.format("boat: at her wheel, the camera %.1f blocks from her middle; her farthest point %.0f%% of the way to the edge of the picture",
+                    eye.distanceTo(middle), out * 100.0));
+            return Math.abs(eye.distanceTo(middle) - ShinseiMaruControls.CAMERA_DISTANCE) < 1.0 && out < 0.95 ? null
+                    : String.format("the camera %.1f blocks off, her farthest point %.2f of the way out", eye.distanceTo(middle), out);
+        });
+        shot("boat_helm_third_person");
         once("boat: the helmsman looks ahead, first person", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             mc().options.setCameraType(CameraType.FIRST_PERSON);

@@ -628,8 +628,11 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   forward windows, and the mines. Only the gunner works the gun. **The crew stand**: the helmsman at the wheel,
   looking out over the bow and the drum through the middle window (no mullion in the middle of the view), the gunner
   behind the gun on its platform, at its grips, **going round its pedestal with it** as it turns. Getting off, the
-  helmsman steps out of the wheelhouse door onto the starboard side deck; the gunner stays where he stood. At the
-  wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's **exactly as fast
+  helmsman steps out of the wheelhouse door onto the starboard side deck; the gunner stays where he stood. **Taking
+  the wheel, the view goes to third person at once**, the camera pulled back (18 blocks from her middle) so **all of
+  her is in the picture**, stem to stern and keel to masthead, whichever way you look, and kept above the water;
+  back to first person when you leave the wheel. F5 still works at the wheel (first person: the view out of the
+  wheelhouse windows). At the wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's **exactly as fast
   as Godzilla swims after her** (8.26 blocks a second): with him right behind her in open water, the gap between them
   holds for twenty seconds flat out (a game test, and the in-game chase check).
 - **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking (the rounds come from its

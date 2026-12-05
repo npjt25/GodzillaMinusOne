@@ -7,10 +7,16 @@ import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.network.SearchlightPacket;
 import com.npjt25.godzillaminusone.network.ShinseiMaruPacket;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -22,11 +28,26 @@ import org.lwjgl.glfw.GLFW;
  * Shinsei Maru's helmsman drops a naval mine over the stern with it, and whoever is at a searchlight switches its lamp
  * off and on. Whoever is in the gunner's seat fires the boat's stern gun by holding right-click: it's automatic, firing
  * as long as the button is held (the game repeats the click every 4 ticks, the gun's rate of fire).
+ *
+ * <p>Taking her wheel, the view goes to third person at once (from first person; back to first person on leaving the
+ * wheel, unless the view's been changed meanwhile), the camera far enough back that all of her is in the picture, stem
+ * to stern and keel to masthead, and kept above the water. F5 still changes the view at the wheel: first person, from
+ * the wheelhouse, looking out through its windows.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ShinseiMaruControls {
     public static final KeyMapping VEHICLE_ACTION = new KeyMapping("key.godzillaminusone.vehicle_action", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.godzillaminusone");
+    /**
+     * At her wheel, in third person, the camera looks at her middle from this far away: all of her in the picture
+     * (16.5 blocks stem to stern, 6.6 up to her masthead) at the game's field of view, from any side.
+     */
+    public static final double CAMERA_DISTANCE = 18.0;
+    /** Her middle, where the camera looks: this far up from her keel, and forward of her origin. */
+    public static final double MIDDLE_UP = 2.6;
+    public static final double MIDDLE_FORE = -0.45;
+    private static boolean atWheel;
+    private static boolean switchedView;
 
 
     @SubscribeEvent
@@ -47,6 +68,7 @@ public final class ShinseiMaruControls {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        thirdPerson(mc, helmsman(mc) != null);
         while (VEHICLE_ACTION.consumeClick()) {
             if (mc.player == null) {
                 continue;
@@ -57,6 +79,43 @@ public final class ShinseiMaruControls {
                 ModNetwork.CHANNEL.sendToServer(new SearchlightPacket(light.getId()));
             }
         }
+    }
+
+    /** The Shinsei Maru this client's player has the wheel of, or null. */
+    public static ShinseiMaruEntity helmsman(Minecraft mc) {
+        return mc.player != null && mc.player.getVehicle() instanceof ShinseiMaruEntity boat && boat.getControllingPassenger() == mc.player
+                ? boat : null;
+    }
+
+    /** Taking the wheel in first person: third person; leaving it: first person again, if it's still as it was put. */
+    private static void thirdPerson(Minecraft mc, boolean helm) {
+        if (helm && !atWheel && mc.options.getCameraType().isFirstPerson()) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            switchedView = true;
+        } else if (!helm && atWheel) {
+            if (switchedView && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            switchedView = false;
+        }
+        atWheel = helm;
+    }
+
+    /** Where the camera looks at her from, at her wheel in third person: her middle. */
+    public static Vec3 middle(ShinseiMaruEntity boat, float partialTick) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, boat.getViewYRot(partialTick));
+        return boat.getPosition(partialTick).add(0.0, MIDDLE_UP, 0.0).add(forward.scale(MIDDLE_FORE));
+    }
+
+    /** At her wheel, in third person: the camera pulled back to have all of her in the picture, above the water. */
+    @SubscribeEvent
+    public static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
+        Camera camera = event.getCamera();
+        if (!camera.isDetached() || !(camera.getEntity() instanceof Player player) || !(player.getVehicle() instanceof ShinseiMaruEntity boat)
+                || boat.getControllingPassenger() != player) {
+            return;
+        }
+        CameraPlacement.pullBack(camera, boat, middle(boat, (float) event.getPartialTick()), CAMERA_DISTANCE, ClipContext.Fluid.ANY);
     }
 
     private ShinseiMaruControls() {
