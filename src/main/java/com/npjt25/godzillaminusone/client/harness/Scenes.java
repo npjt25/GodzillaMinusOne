@@ -956,8 +956,10 @@ final class Scenes {
         shot("king_ghidorah_entrance_heads");
         ghidorahAt("climbing out (9.4 s)", KingGhidorahEntity.ACTION_ENTRANCE, 188);
         shot("king_ghidorah_entrance_climbing");
+        WingChecks.hold("ghidorah: his wing membranes on his wings as they open", KingGhidorahEntity.class, 30);
         ghidorahAt("his wings spreading (11.6 s)", KingGhidorahEntity.ACTION_ENTRANCE, 232);
         shot("king_ghidorah_entrance_wings");
+        WingChecks.hold("ghidorah: his wing membranes on his wings, spread", KingGhidorahEntity.class, 18);
         ghidorahAt("his roar (13 s)", KingGhidorahEntity.ACTION_ENTRANCE, 260);
         shot("king_ghidorah_entrance_roar");
         checkServer("ghidorah: the server and the client agree where his entrance is", level -> {
@@ -1805,7 +1807,12 @@ final class Scenes {
         });
         shot("minus_zero_full_power_burns");
         camera("minus zero: his Full Power burns, his head", new Vec3(712.0, 26.0, 62.0), new Vec3(700.5, 18.0, 22.0), 60);
-        waitTicks(4);
+        // (his head up again: through his roar after the beam it's bowed, his fins all there is to see from here)
+        untilServer("minus zero: his roar over, his burns still all there", level -> {
+            List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
+            return zs.isEmpty() || !zs.get(0).isRoaring();
+        }, 160);
+        waitTicks(6);
         shot("minus_zero_full_power_burns_head");
         checkServer("minus zero: 3 minutes before another Full Power breath", level -> {
             List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));

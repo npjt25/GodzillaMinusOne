@@ -198,7 +198,7 @@ public class ShinseiMaruGameTests {
         helper.onEachTick(() -> {
             long now = helper.getTick();
             if (go[0] < 0) {
-                List<BlockPos> waiting = chunks.stream().filter(c -> !level.isPositionEntityTicking(c)).toList();
+                List<BlockPos> waiting = ChunkWaits.notTicking(level, chunks);
                 if (!waiting.isEmpty()) {
                     if (now % 40 == 0) {
                         GodzillaMinusOne.LOGGER.info("the chase, tick {}: {} of {} chunks along her water not ticking yet", now,

@@ -91,10 +91,11 @@ public class TankGameTests {
         long[] began = {-1L};
         helper.onEachTick(() -> {
             if (began[0] < 0L) {
-                if (!spots.stream().allMatch(p -> helper.getLevel().isPositionEntityTicking(p))) {
+                List<BlockPos> waiting = ChunkWaits.notTicking(helper.getLevel(), spots);
+                if (!waiting.isEmpty()) {
                     if (helper.getTick() % 100 == 0) {
                         GodzillaMinusOne.LOGGER.info("tank tests: tick {}: {} of {} platform chunks not ticking yet", helper.getTick(),
-                                spots.stream().filter(p -> !helper.getLevel().isPositionEntityTicking(p)).count(), spots.size());
+                                waiting.size(), spots.size());
                     }
                     helper.assertTrue(helper.getTick() < 900, "the platform's chunks should be up and ticking");
                     return;

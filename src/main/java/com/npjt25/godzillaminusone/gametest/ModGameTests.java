@@ -2470,6 +2470,45 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /**
+     * Ghidorah's and King Ghidorah's wing membranes can be stretched over their wings as they're drawn
+     * (client.render.WingWebs): each membrane's two bones there, and the points it's pinned to (empty bones of their own)
+     * on the bones they belong to, in its own plane as it lies (as WingWebs works it out).
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wing_webs", timeoutTicks = 20)
+    public static void bothGhidorahsWingMembranesHaveWhatTheyrePinnedTo(GameTestHelper helper) {
+        String[][] panels = {{"1", "wing_tip1", "wing_tip2"}, {"2", "wing_tip2", "wing_tip3"}, {"3", "wing_tip3", "wing_elbow"},
+                {"4", "wing_elbow", "wing_flank"}, {"5", "wing_tip3", "wing_flank"}};
+        java.util.Map<String, String> owner = java.util.Map.of("wing_tip1", "wing_finger1", "wing_tip2", "wing_finger2",
+                "wing_tip3", "wing_finger3", "wing_elbow", "wing_upper", "wing_flank", "chest");
+        for (String model : new String[] {"ghidorah", "king_ghidorah"}) {
+            com.google.gson.JsonObject geo = resourceJson("/assets/godzillaminusone/geo/entity/" + model + ".geo.json");
+            java.util.Map<String, com.google.gson.JsonObject> bones = new java.util.HashMap<>();
+            for (com.google.gson.JsonElement b : geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+                bones.put(b.getAsJsonObject().get("name").getAsString(), b.getAsJsonObject());
+            }
+            for (String side : new String[] {"r", "l"}) {
+                for (String[] panel : panels) {
+                    String outer = "wing_web" + panel[0] + "_" + side;
+                    helper.assertTrue(bones.containsKey(outer) && bones.containsKey("wing_web" + panel[0] + "_skin_" + side),
+                            model + ": membrane " + outer + " and its skin");
+                    double z = bones.get(outer).getAsJsonArray("pivot").get(2).getAsDouble();
+                    for (int k = 1; k <= 2; k++) {
+                        String point = panel[k] + "_" + side;
+                        com.google.gson.JsonObject bone = bones.get(point);
+                        helper.assertTrue(bone != null, model + ": " + outer + " pinned to " + point);
+                        String parent = owner.get(panel[k]).equals("chest") ? "chest" : owner.get(panel[k]) + "_" + side;
+                        helper.assertTrue(parent.equals(bone.get("parent").getAsString()), model + ": " + point + " on " + parent);
+                        helper.assertTrue(bone.getAsJsonArray("cubes") == null || bone.getAsJsonArray("cubes").isEmpty(), model + ": " + point + " empty");
+                        double pz = bone.getAsJsonArray("pivot").get(2).getAsDouble();
+                        helper.assertTrue(Math.abs(pz - z) < 1.0e-3, model + ": " + point + " in " + outer + "'s plane (z " + pz + " vs " + z + ")");
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
     /** His model, texture, animations and sounds are all there and wired up (mono sounds, so they come from him). */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_assets", timeoutTicks = 20)
     public static void kingGhidorahsAssetsAreWiredUp(GameTestHelper helper) {
@@ -2830,7 +2869,7 @@ public final class ModGameTests {
         boolean[] letGo = {false};
         helper.onEachTick(() -> {
             if (!started[0] && findable(helper, ghidorah, pig)
-                    && path.stream().allMatch(c -> level.isPositionEntityTicking(c.getMiddleBlockPosition(base.getY())))) {
+                    && ChunkWaits.notTicking(level, path.stream().map(c -> c.getMiddleBlockPosition(base.getY())).toList()).isEmpty()) {
                 started[0] = true;
                 ghidorah.startGrab(pig);
             }

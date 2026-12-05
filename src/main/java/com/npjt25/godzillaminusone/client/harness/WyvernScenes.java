@@ -232,6 +232,14 @@ final class WyvernScenes {
             return to.dot(look) > Math.cos(Math.toRadians(28.0));
         }, 400);
         shot("ghidorah_flying");
+        WingChecks.hold("wyvern: its wing membranes on its wings, flying", GhidorahEntity.class, 60);
+        // its body as it flies, close by: from below it, off its left side, and from above and behind (its back whole
+        // from its shoulders to its hips, its spines standing on it)
+        alongside("wyvern: alongside it, below", new Vec3(70.0, -24.0, 6.0));
+        shot("ghidorah_flying_body_below");
+        alongside("wyvern: above it, behind", new Vec3(28.0, 58.0, -46.0));
+        shot("ghidorah_flying_body_above");
+        once("wyvern: the camera back (flying)", () -> view(null, null));
         checkServer("wyvern: flying at Boss Flight Speed", level -> {
             GhidorahEntity g = onServer(level);
             double v = g == null ? -1 : g.getDeltaMovement().horizontalDistance();
@@ -244,6 +252,18 @@ final class WyvernScenes {
             GhidorahEntity g = onServer(level);
             return g != null && g.phase() == GhidorahEntity.Phase.GROUND;
         }, 700);
+    }
+
+    /** The camera kept by it as it flies, {@code from} (left, up, ahead of it: blocks) its middle, looking at that. */
+    private static void alongside(String label, Vec3 from) {
+        during(label, 30, () -> {
+            GhidorahEntity g = client();
+            if (g != null) {
+                Vec3 middle = g.position().add(0.0, 14.0, 0.0).add(g.getDeltaMovement().scale(2.0));
+                view(middle.add(g.local(from)), middle);
+            }
+            return null;
+        }, () -> "");
     }
 
     // ------------------------------------------------------------------ its lightning
@@ -284,6 +304,27 @@ final class WyvernScenes {
         });
         checkServer("wyvern: the pig struck", level -> level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0), Pig::isAlive)
                 .isEmpty() ? null : "the pig's still alive");
+        checkServer("wyvern: its lightning recharging, 15 s at least", level -> {
+            GhidorahEntity g = onServer(level);
+            int wait = g == null ? -1 : g.getLightningCooldown();
+            log("wyvern: its lightning recharged in " + wait + " ticks");
+            return g != null && !g.lightningReady() && wait > GhidorahEntity.LIGHTNING_RECHARGE - 60 ? null : "recharged in " + wait;
+        });
+        // its stomp and its bite, one after the other (its wings as one animation blends into the next)
+        until("wyvern: its lightning over (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.getAction() == GhidorahEntity.ACTION_NONE;
+        }, 80);
+        act("wyvern: a stomp", GhidorahEntity::startStomp);
+        camera("wyvern: its stomp", AT.add(-80.0, 14.0, 40.0), AT.add(0.0, 18.0, 5.0), 75);
+        WingChecks.hold("wyvern: its wing membranes on its wings, stomping", GhidorahEntity.class, 18);
+        shot("ghidorah_stomp_wings");
+        until("wyvern: its stomp over (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.getAction() == GhidorahEntity.ACTION_NONE;
+        }, 80);
+        act("wyvern: a bite", GhidorahEntity::startBite);
+        WingChecks.hold("wyvern: its wing membranes on its wings, biting", GhidorahEntity.class, 30);
     }
 
     // ------------------------------------------------------------------ its size

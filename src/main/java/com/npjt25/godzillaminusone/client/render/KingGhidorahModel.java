@@ -13,7 +13,7 @@ import software.bernie.geckolib.model.data.EntityModelData;
  * head has a mind of its own: it looks about at its own pace (its own rhythms, out of step with the others), turns
  * towards what he's looking at (the middle head most, the outer two less, and not quite where it looks), and settles
  * down while he bites, roars or fires. A head cut off (KingGhidorahEntity.isSevered) isn't drawn, nor the top of its
- * neck (neck_*_8): its neck ends in a stump.
+ * neck (neck_*_8): its neck ends in a stump. His wing membranes are stretched over his wings as he's drawn (WingWebs).
  */
 public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntity> {
     /** Per head (middle, right, left): yaw and pitch rhythms (radians a second), phases, how far it wanders, how much it follows his gaze. */
@@ -69,5 +69,7 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
                 });
             }
         }
+        // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
+        WingWebs.solve(this);
     }
 }

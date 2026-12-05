@@ -407,6 +407,12 @@ def wing(m, parent):
     web(m, 'wing_web3_r', ha, W, [W2, T3, E2])
     web(m, 'wing_web5_r', fo, E, [E2, T3] + scallops(T3, F2, 3, 4.2))
     web(m, 'wing_web4_r', parent, Se, [S2, E2, F2])
+    # where its membranes are pinned (bones of their own, no cubes: as it's drawn, client.render.WingWebs stretches
+    # each membrane between them, from wherever the animation has put the wing)
+    for i, f in enumerate(fingers):
+        m.bone('wing_tip%d_r' % (i + 1), f, TIPS[i])
+    m.bone('wing_elbow_r', up, E)
+    m.bone('wing_flank_r', parent, FLANK)
     # more of him: spurs along the upper arm's leading edge, plates down the forearm, a spike on each knuckle
     for f in (0.2, 0.5, 0.8):
         p = S + (E - S) * f + (0, 5.2, 0)

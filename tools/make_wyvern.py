@@ -56,6 +56,7 @@ HIP = (-10.0, 30.0, 24.0)
 KNEE = (-12.5, 19.0, 13.0)
 HOCK = (-12.5, 8.0, 27.0)
 BALL = (-12.5, 2.0, 21.0)
+BACK_TILT = (-10, 0, 0)     # (its back, sloping down from the shoulders to the hips)
 
 
 def body(m):
@@ -73,6 +74,11 @@ def body(m):
     m.cbox(belly, (0, 19.5, 9.0), (17.0, 6.0, 20.0), 'belly', (4, 0, 0), grad='belly')
     m.cbox(belly, (0, 16.8, 9.0), (12.0, 2.0, 15.0), 'belly', (4, 0, 0), grad='belly')
     m.cbox(belly, (-9.8, 26.0, 10.0), (3.0, 12.0, 20.0), 'hide', (4, 0, -6))
+    # its back, from the shoulders down to the hips (level with both: the spines along it stand on it, not over a
+    # gap above the belly), and the armour down the middle of it
+    m.cbox(belly, (0, 37.0, 9.0), (20.0, 10.0, 24.0), 'hide', BACK_TILT)
+    m.cbox(belly, (0, 41.6, 8.5), (13.0, 2.4, 23.0), 'armor', BACK_TILT)
+    m.cbox(belly, (-8.6, 38.0, 9.0), (4.0, 7.0, 21.0), 'pebble', (BACK_TILT[0], 0, -10))
     symmetric(m, belly, 0.0)
     chest = m.bone('chest', belly, (0, 34, -4))
     # the rib cage: widest at the shoulders, deep; the shoulders' muscle humps above it
@@ -284,6 +290,12 @@ def wing(m, parent):
     web(m, 'wing_web3_r', ha, W, [W2, T3, E2])
     web(m, 'wing_web5_r', fo, E, [E2, T3] + scallops(T3, F2, 3, 4.0))
     web(m, 'wing_web4_r', parent, np.array([S[0], S[1], WEB_Z]), [S2, E2, F2])
+    # where its membranes are pinned (bones of their own, no cubes: as it's drawn, client.render.WingWebs stretches
+    # each membrane between them, from wherever the animation has put the wing)
+    for i, f in enumerate(fingers):
+        m.bone('wing_tip%d_r' % (i + 1), f, TIPS[i])
+    m.bone('wing_elbow_r', up, E)
+    m.bone('wing_flank_r', parent, FLANK)
 
 
 # ---------------------------------------------------------------- legs and tail

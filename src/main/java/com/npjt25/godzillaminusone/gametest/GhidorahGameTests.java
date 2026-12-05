@@ -280,8 +280,8 @@ public class GhidorahGameTests {
                 Vec3.atBottomCenterOf(base.offset(8, 0, 2))};
         helper.onEachTick(() -> {
             // (once the ground round them is up and running: a spear in a chunk that isn't ticking yet would hang there)
-            if (spears[0] != null || !List.of(base.offset(-12, 0, -4), base.offset(12, 0, -4), base.offset(-12, 0, 20), base.offset(12, 0, 20))
-                    .stream().allMatch(level::isPositionEntityTicking)) {
+            if (spears[0] != null || !ChunkWaits.notTicking(level, List.of(base.offset(-12, 0, -4), base.offset(12, 0, -4),
+                    base.offset(-12, 0, 20), base.offset(12, 0, 20))).isEmpty()) {
                 return;
             }
             for (int i = 0; i < 3; i++) {
@@ -488,6 +488,71 @@ public class GhidorahGameTests {
             for (BlockPos p : BlockPos.betweenClosed(wall.offset(-3, 0, 0), wall.offset(3, 6, 0))) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             }
+            done(helper, at, 4, g, pig);
+        });
+    }
+
+    /**
+     * Its lightning breath: 15 to 20 s to recharge after each (its own attacks wait for it: what it's after in reach,
+     * it doesn't fire again meanwhile); at a player, aimed true 40% of the time, otherwise off to one side of them, the
+     * beam passing them by 11 blocks or more.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_lightning_recharge", timeoutTicks = 200)
+    public static void ghidorahsLightningRechargesAndMissesPlayersMoreOftenThanNot(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        // aimed true at a player 40% of the time
+        int hits = 0;
+        for (int i = 0; i < 4000; i++) {
+            hits += g.lightningTrue() ? 1 : 0;
+        }
+        helper.assertTrue(hits > 1440 && hits < 1760, "true at a player 40% of the time, not " + hits / 40.0 + "%");
+        // otherwise passing them well clear
+        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        Vec3 mouth = g.mouth();
+        for (Vec3 spot : List.of(at.add(0.0, 0.0, 60.0), at.add(25.0, 0.0, 40.0), at.add(0.0, 0.0, 150.0))) {
+            player.moveTo(spot.x, spot.y, spot.z);
+            Vec3 middle = player.getBoundingBox().getCenter();
+            helper.assertTrue(g.lightningAim(mouth, player, true).distanceTo(middle) < 1.0e-6, "aimed true, at their middle");
+            for (int i = 0; i < 40; i++) {
+                Vec3 aim = g.lightningAim(mouth, player, false);
+                Vec3 line = aim.subtract(mouth).normalize();
+                Vec3 to = middle.subtract(mouth);
+                double clear = to.subtract(line.scale(to.dot(line))).length();
+                helper.assertTrue(clear >= 11.0 && clear <= GhidorahEntity.LIGHTNING_MISS_MAX + 0.5,
+                        "aimed to miss, its beam should pass them 11 to 22 blocks off, not " + clear);
+            }
+        }
+        // its recharge, and its own attacks waiting for it
+        Pig pig = pig(level, at.add(0.0, 0.0, 46.0));
+        pig.setInvulnerable(true);      // (there to be after, all the while)
+        g.setTarget(pig);
+        helper.assertTrue(g.startLightning(), "it should fire");
+        int wait = g.getLightningCooldown();
+        helper.assertTrue(wait >= GhidorahEntity.LIGHTNING_RECHARGE && wait <= GhidorahEntity.LIGHTNING_RECHARGE + 100,
+                "15 to 20 s to recharge, not " + wait + " ticks");
+        helper.assertFalse(g.lightningReady(), "not recharged yet");
+        int[] fired = {0};
+        int[] action = {GhidorahEntity.ACTION_LIGHTNING};
+        helper.onEachTick(() -> {
+            int now = g.getAction();
+            if (now == GhidorahEntity.ACTION_LIGHTNING && action[0] != GhidorahEntity.ACTION_LIGHTNING) {
+                fired[0]++;
+            }
+            action[0] = now;
+            if (helper.getTick() == GhidorahEntity.LIGHTNING_TICKS + 2) {
+                // (its lightning over: let it be, what it's after in its lightning's reach)
+                g.setScripted(false);
+                if (pig.isAlive()) {
+                    g.setTarget(pig);
+                }
+            }
+        });
+        helper.runAfterDelay(GhidorahEntity.LIGHTNING_TICKS + 120, () -> {
+            helper.assertTrue(fired[0] == 0, "recharging, it shouldn't fire its lightning again (fired " + fired[0] + " times)");
+            helper.assertTrue(g.getLightningCooldown() > 0 && !g.lightningReady(), "still recharging: " + g.getLightningCooldown());
             done(helper, at, 4, g, pig);
         });
     }

@@ -148,7 +148,17 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final int FIRST_STRIKE_MAX = 50;
     private static final int RESURRECT_RETRY = 100;
 
-    private static final int LIGHTNING_COOLDOWN = 140;
+    /**
+     * Its lightning breath recharging after each, on the ground or in the air: at least 15 s, to 20 s (no lightning
+     * meanwhile, an attack pass a fly-by).
+     */
+    public static final int LIGHTNING_RECHARGE = 15 * 20;
+    private static final int LIGHTNING_RECHARGE_SPREAD = 5 * 20;
+    /** The odds its lightning at a player is aimed true at them; else it's aimed off to one side, to miss them. */
+    public static final float LIGHTNING_HIT_CHANCE = 0.4F;
+    /** How far to one side of a player a lightning aimed to miss them passes (blocks): clear of its blast. */
+    public static final double LIGHTNING_MISS_MIN = 12.0;
+    public static final double LIGHTNING_MISS_MAX = 22.0;
     private static final int BITE_COOLDOWN = 50;
     private static final int STOMP_COOLDOWN = 90;
     private static final int ROAR_COOLDOWN = 900;
@@ -456,14 +466,28 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return startGroundAction(ACTION_ROAR);
     }
 
-    /** Its lightning, at whatever it's after (or straight ahead), on the ground or in the air. */
+    /**
+     * Its lightning, at whatever it's after (or straight ahead), on the ground or in the air, whether or not it's
+     * recharged (its own attacks wait for it: lightningReady); its recharge starts again from now.
+     */
     public boolean startLightning() {
         if (this.action != ACTION_NONE || this.phase != Phase.GROUND && this.phase != Phase.AIR) {
             return false;
         }
         setAction(ACTION_LIGHTNING);
+        this.lightningCooldown = LIGHTNING_RECHARGE + this.random.nextInt(LIGHTNING_RECHARGE_SPREAD + 1);
         sound(ModSounds.GHIDORAH_LIGHTNING_FIRE.get(), mouth(), 15.0F, 1.0F);
         return true;
+    }
+
+    /** Whether its lightning breath has recharged (LIGHTNING_RECHARGE after its last). */
+    public boolean lightningReady() {
+        return this.lightningCooldown <= 0;
+    }
+
+    /** Ticks till its lightning breath has recharged. */
+    public int getLightningCooldown() {
+        return Math.max(0, this.lightningCooldown);
     }
 
     private boolean startGroundAction(int action) {
@@ -696,8 +720,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             startStomp();
             return;
         }
-        if (this.lightningCooldown <= 0 && d > 30.0 && d < 180.0 && off < 30.0F && hasLineOfSight(target)) {
-            this.lightningCooldown = LIGHTNING_COOLDOWN;
+        if (lightningReady() && d > 30.0 && d < 180.0 && off < 30.0F && hasLineOfSight(target)) {
             startLightning();
             return;
         }
@@ -767,7 +790,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             glide = false;
             steer(target.position().add(0.0, 42.0, 0.0), speed * 1.1);
             double d = horizontal(target.position());
-            if (d < 110.0 && d > 40.0 && hasLineOfSight(target) && startLightning()) {
+            if (d < 110.0 && d > 40.0 && lightningReady() && hasLineOfSight(target) && startLightning()) {
                 this.passing = false;
                 this.passCooldown = PASS_COOLDOWN_MIN + this.random.nextInt(PASS_COOLDOWN_MAX - PASS_COOLDOWN_MIN);
             } else if (d < 30.0 || this.stayTicks % 400 == 399) {
@@ -939,7 +962,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private void fireLightning(ServerLevel level) {
         Vec3 from = mouth();
         LivingEntity target = getTarget();
-        Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(from).normalize()
+        Vec3 dir = target != null ? lightningAim(from, target, !(target instanceof Player) || lightningTrue()).subtract(from).normalize()
                 : Vec3.directionFromRotation(this.phase == Phase.AIR ? 30.0F : 15.0F, getYRot());
         Vec3 impact = lightningHit(level, from, dir);
         this.entityData.set(DATA_BEAM_END, impact.toVector3f());
@@ -949,6 +972,28 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         sound(SoundEvents.LIGHTNING_BOLT_IMPACT, impact, 20.0F, 0.8F);
         sound(SoundEvents.LIGHTNING_BOLT_THUNDER, from, 30.0F, 1.2F);
+    }
+
+    /** Whether this lightning at a player is aimed true at them ({@link #LIGHTNING_HIT_CHANCE} of the time). */
+    public boolean lightningTrue() {
+        return this.random.nextFloat() < LIGHTNING_HIT_CHANCE;
+    }
+
+    /**
+     * Where its lightning from {@code from} is aimed: at the middle of {@code target}, or, to miss it, beside it, off to
+     * one side of it across the line of fire ({@link #LIGHTNING_MISS_MIN} to {@link #LIGHTNING_MISS_MAX} blocks, at its
+     * height): the beam passes it that far off, and goes on into the ground further off still.
+     */
+    public Vec3 lightningAim(Vec3 from, LivingEntity target, boolean hit) {
+        Vec3 middle = target.getBoundingBox().getCenter();
+        if (hit) {
+            return middle;
+        }
+        Vec3 along = middle.subtract(from).multiply(1.0, 0.0, 1.0);
+        along = along.lengthSqr() < 1.0e-6 ? Vec3.directionFromRotation(0.0F, getYRot()) : along.normalize();
+        Vec3 side = new Vec3(-along.z, 0.0, along.x).scale(this.random.nextBoolean() ? 1.0 : -1.0);
+        double off = LIGHTNING_MISS_MIN + this.random.nextDouble() * (LIGHTNING_MISS_MAX - LIGHTNING_MISS_MIN);
+        return middle.add(side.scale(off));
     }
 
     /** Where a ray from {@code from} along {@code dir} first meets something: an entity (not it) or a block. */
