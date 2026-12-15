@@ -200,7 +200,8 @@ public class TailWhipGameTests {
         GodzillaEntity g = spawn(helper, ModEntities.GODZILLA.get(), at);
         Pig pig = EntityType.PIG.create(level);
         Vec3 pigAt = around(at, 0.0F, 115.0F, 42.0);
-        pig.moveTo(pigAt.x, at.y + 1.0, pigAt.z);
+        // (held up where the tail goes by out there, 3-5 blocks up as it sweeps round: TailWhip.Path)
+        pig.moveTo(pigAt.x, at.y + 3.0, pigAt.z);
         pig.setNoAi(true);
         pig.setNoGravity(true);
         pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);

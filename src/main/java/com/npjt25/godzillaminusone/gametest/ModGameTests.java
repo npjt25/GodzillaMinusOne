@@ -499,7 +499,8 @@ public final class ModGameTests {
                 && zero.beamEndTick() > GodzillaEntity.SECOND_BLAST_TICK && zero.chargeLength() == zero.beamEndTick() + GodzillaEntity.ROAR_TICKS,
                 "Minus Zero's breath: a blast, his plates dimmed and lit again (4 s), his second laser and a second blast, twice as big");
         helper.assertTrue(zero.beamRadius(GodzillaEntity.SURGE_TICK) > zero.beamRadius(GodzillaEntity.SURGE_TICK - 1)
-                && zero.beamRadius(GodzillaEntity.SURGE_TICK - 1) == 8.0, "his second laser should hit wider than his first");
+                && Math.abs(zero.beamRadius(GodzillaEntity.SURGE_TICK - 1) - 4.0 * GodzillaMinusZeroEntity.SCALE) < 1.0E-9,
+                "his second laser should hit wider than his first (his first as wide as Minus One's, one and a half times over)");
         one.discard();
         zero.setHealth(10.0F);
         detonateMine(helper, 4, 14);
