@@ -78,6 +78,9 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue BOSS_FLIGHT_SPEED;
     public static final ForgeConfigSpec.DoubleValue WYVERN_MAX_HEALTH;
     public static final ForgeConfigSpec.ConfigValue<String> WYVERN_RESURRECTS_AS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY;
 
     // the monster radar
     public static final ForgeConfigSpec.IntValue RADAR_RED_DISTANCE;
@@ -366,6 +369,19 @@ public final class Config {
                         "pending, the server log and nearby players are told) until it's set right.")
                 .define("ghidorahResurrectsAs", "godzillaminusone:king_ghidorah",
                         o -> o instanceof String str && net.minecraft.resources.ResourceLocation.tryParse(str) != null);
+        GHIDORAH_TRANSFORMATION = BUILDER
+                .comment("When what rises is King Ghidorah: Ghidorah's corpse turns into him through the ritual's minute, in sight",
+                        "(two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming",
+                        "through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing",
+                        "in its place at its end.")
+                .define("ghidorahTransformation", true);
+        GHIDORAH_TRANSFORMATION_SHAKE = BUILDER
+                .comment("The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into",
+                        "King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars.")
+                .define("ghidorahTransformationCameraShake", true);
+        GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY = BUILDER
+                .comment("How hard it shakes (1: as set; 0: not at all).")
+                .defineInRange("ghidorahTransformationCameraShakeIntensity", 1.0, 0.0, 5.0);
         BUILDER.pop();
 
         BUILDER.push("radar");

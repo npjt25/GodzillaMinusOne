@@ -974,6 +974,44 @@ Flying, its wings span about 104 blocks.
   from it). What rises is `ghidorahResurrectsAs`; if that isn't an entity in the game, the corpse waits (the log and
   nearby players are told) and rises once it's set right. Its schedule, immunity, phase and timers are saved with it,
   and its chunk is kept loaded until it's done.
+- **Its transformation** (when King Ghidorah is what rises, and `ghidorahTransformation` is on, as it is unless you
+  turn it off): that minute is no longer a corpse lying there and then King Ghidorah in its place. **You watch it turn
+  into him**, the whole minute, one model with both of them in it (`tools/make_transformation.py`), the wyvern's
+  parts and his posed together from one baked timeline:
+  - **0-10 s** it collapses (its own collapse), legs giving, chest, neck and head down, jaw slack, and lies still;
+    each strike jerks it (shoulders, a wing lifting and dropping, its neck, claws, tail, its chest arching), each
+    differently, and it goes still again between them;
+  - **10-18 s** it stirs: its chest heaving unevenly, claws digging in, twitches through its legs and shoulders, its
+    back arching, its wing fingers curling; a **golden glow** starts pulsing out from its chest under its scales,
+    slow and faint, then quicker and brighter;
+  - **18-28 s** his body swells inside it in uneven surges (chest, then belly, hips, legs, at different times), its hide
+    splitting and **flaking away** (chest and shoulders first, then its neck, legs, tail and wings) on **his golden
+    scales** underneath; its neck thickens into his center neck and its head becomes his center head;
+  - **28-40 s** two lumps swell either side of its neck at its shoulders and **two new necks push out of them**, the
+    left first and the right 1.8 s after (each its own way: the right bends out before it curls up), segment by segment,
+    drooping under their own weight with their heads small, then their heads growing, their eyes lighting, shaking,
+    snapping their jaws for the first time and lifting to look about; the center neck arches back at each surge and
+    ends up rising above them;
+  - **38-45 s** its tail thrashes, widens at the base and **splits into his two tails**, which swing apart, left and
+    right;
+  - **43-52 s** **his spikes come up along his back**, the biggest at his shoulders first, the smaller down to his
+    hips; his **wings grow out from its wings** (shoulders, arms, fingers, the membranes stretched over them as they
+    grow), trembling, half unfolding;
+  - **52-60 s** he gets up: feet planted, legs straightening, hips and chest rising; his necks lift (center, left,
+    right); his wings spread to their full span; he roars, his heads one after another; a last strike, and **he's
+    King Ghidorah**, standing just as he was drawn, facing as it lay (no second entrance, no second roar).
+
+  Its strikes are 10, at set moments of it (1.5, 6, 12, 20, 28, 30, 38, 43 and 48 s, and the last at 60), each at a
+  surge of its growth. Its sounds are its own and his (its struggle cries, his rumbling, the earth cracking, his bite as each new head
+  first snaps, his wing spread and his entrance roar), with the ground shaking around it at the big moments (out to
+  160 blocks, more the closer you are: `ghidorahTransformationCameraShake`, `ghidorahTransformationCameraShakeIntensity`);
+  golden sparks come off it as it glows, electricity crawls up its necks and along its back and wings, flakes of
+  the old hide fall as each part is shed, and dust rises from under his feet as he stands. It can't be hurt and does
+  nothing else meanwhile; **every client sees it at the same moment** (its clock is the ritual's, on the server: a
+  player who comes along halfway through sees it from there), and it's saved with it (left and come back to, it goes
+  on from where it was). With `ghidorahTransformation` off, or anything else rising, the ritual is as described above.
+
+  ![Ghidorah turning into King Ghidorah, 0 to 60 s](docs/ghidorah_transformation.png)
 - **Its sounds** are its own pack's (supplied by the mod's owner): its roar (and on getting up again after its
   struggle), its entrance roar (breaking out of its meteor, and rising again), its take-off roar, its lightning cry,
   its bite, and from a folder each: its **idle sounds** (on the ground), its **flight idle roars** (in the air), its
@@ -1183,6 +1221,9 @@ mod's part:
   | `bossFlightSpeedPercent` | `ghidorah` | 100 | Boss Flight Speed: Ghidorah's flight, as a percent of its own speed (25 to 400), read every tick. |
   | `ghidorahMaxHealth` | `ghidorah` | 1000 | Ghidorah's health (half of it is where it's brought down). |
   | `ghidorahResurrectsAs` | `ghidorah` | `godzillaminusone:king_ghidorah` | What rises at the end of Ghidorah's ritual (an entity id; if it isn't one, the corpse waits). |
+  | `ghidorahTransformation` | `ghidorah` | true | When King Ghidorah is what rises: its corpse is seen turning into him over the ritual's minute (false: it lies there, and he's there at the end). |
+  | `ghidorahTransformationCameraShake` | `ghidorah` | true | Whether the ground shakes around it at the big moments of its transformation. |
+  | `ghidorahTransformationCameraShakeIntensity` | `ghidorah` | 1.0 | How hard (0 to 5). |
   | `enableImprovedTailWhip` | `tail_whip` | true | Godzilla's (Minus One's and Minus Zero's) whole-body tail whip, left or right; off: his old spin. |
   | `godzillaMinusOneTailWhipDuration` | `tail_whip` | 90 | How long Minus One's tail whip takes (ticks, 30 to 400); all of it keeps pace. |
   | `godzillaMinusZeroTailWhipDuration` | `tail_whip` | 110 | How long Minus Zero's takes (ticks). |
@@ -1291,6 +1332,8 @@ python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing
 python3 tools/make_full_power_burns.py  # Minus Zero's Full Power burns and scars (--preview out.png: his head and chest with them)
 python3 tools/make_tail_whip.py         # Godzilla's tail whips, left and right, and the paths his tail takes in them (--preview DIR)
 python3 tools/make_intimidation.py path/to/intimidation.ogg path/to/intimidation_END.ogg   # Minus Zero's display: its sounds, their levels, its glow masks
+python3 tools/make_transformation.py    # Ghidorah turning into King Ghidorah: both in one model, its minute baked, its glow (--preview DIR)
+                                        # (reads the wyvern's and King Ghidorah's generated models and animations: run it after them)
 ```
 
 ```

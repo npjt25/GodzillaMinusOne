@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.entity;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.network.ModNetwork;
+import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -145,6 +146,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int RECOVER_TICKS = 52;
     /** Its resurrection ritual: the last strike, this long (ticks) after it dies; the first within these. */
     public static final int RITUAL_TICKS = 1200;
+    /**
+     * Its ritual's strikes when it turns into King Ghidorah through it (ghidorahTransformation): each on a stage of his
+     * growth (tools/make_transformation.py's STRIKES, in ticks): its collapse, twice as it lies dead, as it stirs, as
+     * his body comes through its hide, as each new neck pushes out, as its tail splits, as his spikes and wings come,
+     * and the last as he stands there whole.
+     */
+    public static final int[] TRANSFORMATION_STRIKES = {30, 120, 240, 400, 560, 596, 760, 860, 960, RITUAL_TICKS};
     private static final int FIRST_STRIKE_MIN = 20;
     private static final int FIRST_STRIKE_MAX = 50;
     private static final int RESURRECT_RETRY = 100;
@@ -210,6 +218,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Vector3f> DATA_BEAM_END = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Boolean> DATA_IMMUNE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_FLASH = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_TRANSFORMING = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+    /** (the game time its ritual began at: where the transformation is, for every client, joining when it may) */
+    private static final EntityDataAccessor<Integer> DATA_RITUAL_START = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_GLIDE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     /** Walking (the server's say: what its walk animation goes by, so it doesn't flicker between walking and standing). */
     private static final EntityDataAccessor<Boolean> DATA_WALKING = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
@@ -290,6 +301,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private int ritualTicks;
     private boolean ritualChunkForced;
     private boolean resurrected;
+    /** Its ritual is its turning into King Ghidorah (decided as it dies: ghidorahTransformation, and he's what rises). */
+    private boolean transforming;
     @Nullable
     private String pendingReported;
     // ---- not saved
@@ -341,6 +354,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_BEAM_END, new Vector3f());
         this.entityData.define(DATA_IMMUNE, false);
         this.entityData.define(DATA_FLASH, Integer.MIN_VALUE / 2);
+        this.entityData.define(DATA_TRANSFORMING, false);
+        this.entityData.define(DATA_RITUAL_START, 0);
         this.entityData.define(DATA_GLIDE, false);
         this.entityData.define(DATA_WALKING, false);
     }
@@ -729,6 +744,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      * rhythm flying (flightTick).
      */
     private void clientTick() {
+        if (isTransforming()) {
+            EffectHooks.transformation.tick(this);
+            return;
+        }
         flightTick();
         if (!inEntrance()) {
             return;
@@ -1471,6 +1490,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** Its ritual's strikes: 5 to 10, the first in a moment or two, the last a minute after it dies (chosen once). */
     private void scheduleRitual() {
+        this.ritualTicks = 0;
+        this.strikesDone = 0;
+        this.transforming = transformsHere();
+        this.entityData.set(DATA_TRANSFORMING, this.transforming);
+        if (this.transforming) {
+            this.strikes = TRANSFORMATION_STRIKES.clone();
+            return;
+        }
         int n = 5 + this.random.nextInt(6);
         int[] t = new int[n];
         t[0] = FIRST_STRIKE_MIN + this.random.nextInt(FIRST_STRIKE_MAX - FIRST_STRIKE_MIN + 1);
@@ -1499,6 +1526,27 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** (game tests: on to a moment of its ritual) */
     public void setRitualTicks(int ticks) {
         this.ritualTicks = ticks;
+        this.entityData.set(DATA_RITUAL_START, (int) (level().getGameTime() - ticks));
+    }
+
+    /** Whether its ritual turns it into King Ghidorah, in sight: he's what rises, and ghidorahTransformation. */
+    private static boolean transformsHere() {
+        return Config.GHIDORAH_TRANSFORMATION.get()
+                && resurrectionType(Config.WYVERN_RESURRECTS_AS.get()) == ModEntities.KING_GHIDORAH.get();
+    }
+
+    /** (both sides) Whether its corpse is turning into King Ghidorah (drawn so: GhidorahTransformationRenderer). */
+    public boolean isTransforming() {
+        return this.entityData.get(DATA_TRANSFORMING) && isDeadOrDying();
+    }
+
+    /**
+     * (both sides) How far into its transformation it is (seconds, 0 to 60): by the game's clock from when its ritual
+     * began, the same on every client (one who comes along halfway through sees it from there).
+     */
+    public float transformationSeconds(float partialTick) {
+        float ticks = (float) (level().getGameTime() - this.entityData.get(DATA_RITUAL_START)) + partialTick;
+        return Mth.clamp(ticks / 20.0F, 0.0F, RITUAL_TICKS / 20.0F);
     }
 
     public boolean isRitualPending() {
@@ -1526,6 +1574,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             holdChunk(level, true);
         }
         this.ritualTicks++;
+        int start = (int) (level.getGameTime() - this.ritualTicks);
+        if (this.entityData.get(DATA_RITUAL_START) != start) {
+            this.entityData.set(DATA_RITUAL_START, start);
+        }
+        if (this.transforming) {
+            transformationTick(level, this.ritualTicks);
+        }
         while (this.strikesDone < this.strikes.length && this.ritualTicks >= this.strikes[this.strikesDone]) {
             strike(level, this.strikesDone);
             this.strikesDone++;
@@ -1533,6 +1588,64 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.strikes.length > 0 && this.strikesDone >= this.strikes.length
                 && (this.ritualTicks == this.strikes[this.strikes.length - 1] || this.ritualTicks % RESURRECT_RETRY == 0)) {
             resurrect(level);
+        }
+    }
+
+    /**
+     * Its transformation's sounds and the ground shaking under it (ghidorahTransformationCameraShake), at each stage of
+     * it (ticks into its ritual): rumbling inside it as it lies there; his body bursting through its hide; each new neck
+     * pushing out, and its cries; the left head's and right head's first snaps; its tail splitting; his spikes coming;
+     * his wings; his getting up; his wings spreading; and his roar. (tools/make_transformation.py: when each happens.)
+     */
+    private void transformationTick(ServerLevel level, int tick) {
+        Vec3 at = position().add(0.0, 8.0, 0.0);
+        switch (tick) {
+            case 100 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 8.0F, 0.75F);
+            case 200 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 10.0F, 0.55F);
+            case 360 -> {
+                sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 10.0F, 0.8F);
+                transformationShake(level, 0.45F, 2.0F);
+            }
+            case 440, 500 -> transformationShake(level, 0.3F, 1.2F);
+            case 560 -> {
+                sound(struggleSound(), at, 24.0F, 0.72F);
+                transformationShake(level, 0.4F, 1.5F);
+            }
+            case 596 -> sound(ModSounds.GHIDORAH_STRUGGLE.get(1).get(), at, 24.0F, 0.66F);
+            case 680 -> {
+                sound(ModSounds.GHIDORAH_STRUGGLE.get(0).get(), at, 24.0F, 0.9F);
+                sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 10.0F, 0.7F);
+            }
+            case 746, 782 -> sound(ModSounds.KING_GHIDORAH_BITE.get(), at, 14.0F, tick == 746 ? 1.15F : 1.05F);
+            case 760 -> {
+                sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 12.0F, 0.7F);
+                transformationShake(level, 0.5F, 2.0F);
+            }
+            case 860 -> sound(ModSounds.GHIDORAH_LIGHTNING_FIRE.get(), at, 14.0F, 0.8F);
+            case 960 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 12.0F, 0.9F);
+            case 1040 -> {
+                sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 14.0F, 0.9F);
+                sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 12.0F, 0.7F);
+                transformationShake(level, 0.6F, 3.0F);
+            }
+            case 1120 -> sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), at, 16.0F, 1.0F);
+            case 1146 -> {
+                sound(ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), at.add(0.0, 30.0, 0.0), 30.0F, 1.0F);
+                transformationShake(level, 0.9F, 2.6F);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** The ground shaking for those within 160 blocks (less the further off), as ghidorahTransformationCameraShake says. */
+    private void transformationShake(ServerLevel level, float intensity, float seconds) {
+        if (!Config.GHIDORAH_TRANSFORMATION_SHAKE.get()) {
+            return;
+        }
+        float k = Config.GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY.get().floatValue();
+        if (k > 0.0F) {
+            ModNetwork.shakeGrounded(level, position(), 160.0, intensity * k, seconds);
         }
     }
 
@@ -1548,6 +1661,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 10000.0F, 0.8F + this.random.nextFloat() * 0.2F);
         this.entityData.set(DATA_FLASH, (int) level.getGameTime());
+        if (this.transforming) {
+            transformationShake(level, 0.35F, 1.0F);
+        }
     }
 
     /** How many strikes there have been. */
@@ -1587,16 +1703,23 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (raised == null) {
             return;
         }
-        raised.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
+        // (turned into him: facing as its corpse lay, which is how he was drawn as it ended, so he stands just there)
+        boolean turned = this.transforming && type == ModEntities.KING_GHIDORAH.get();     // (not if he was changed meanwhile)
+        float yaw = turned ? this.yBodyRot : getYRot();
+        raised.moveTo(getX(), getY(), getZ(), yaw, 0.0F);
         if (raised instanceof Mob mob) {
-            mob.setYBodyRot(getYRot());
-            mob.setYHeadRot(getYRot());
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.yBodyRotO = yaw;
+            mob.yHeadRotO = yaw;
             mob.setPersistenceRequired();
         }
         this.resurrected = true;
         encounter.recordRisen(getUUID(), raised.getUUID());
         level.addFreshEntity(raised);
-        sound(ModSounds.GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);
+        if (!turned) {
+            sound(ModSounds.GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);   // (turned into him, he's roared already)
+        }
         endRitual();
         discard();
     }
@@ -1759,6 +1882,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         tag.putInt("RitualTicks", this.ritualTicks);
         tag.putBoolean("RitualChunk", this.ritualChunkForced);
         tag.putBoolean("Resurrected", this.resurrected);
+        tag.putBoolean("Transforming", this.transforming);
         if (this.focus != null) {
             tag.putUUID("Focus", this.focus);
         }
@@ -1787,6 +1911,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.ritualTicks = tag.getInt("RitualTicks");
         this.ritualChunkForced = tag.getBoolean("RitualChunk");
         this.resurrected = tag.getBoolean("Resurrected");
+        this.transforming = tag.getBoolean("Transforming");
+        this.entityData.set(DATA_TRANSFORMING, this.transforming);
+        this.entityData.set(DATA_RITUAL_START, (int) (level().getGameTime() - this.ritualTicks));
         // (its phase and action sent on, as if they began when they did)
         long now = level().getGameTime();
         this.entityData.set(DATA_PHASE, this.phase.ordinal());

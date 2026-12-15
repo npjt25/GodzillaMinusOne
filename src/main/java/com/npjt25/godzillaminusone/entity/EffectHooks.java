@@ -34,6 +34,15 @@ public final class EffectHooks {
     public static Ghidorah ghidorah = ghidorah -> {
     };
 
+    /** Ghidorah's corpse turning into King Ghidorah, on the client, each tick: its sparks, arcs, shed hide, dust (client.TransformationEffects). */
+    @FunctionalInterface
+    public interface Transformation {
+        void tick(GhidorahEntity ghidorah);
+    }
+
+    public static Transformation transformation = ghidorah -> {
+    };
+
     private EffectHooks() {
     }
 }

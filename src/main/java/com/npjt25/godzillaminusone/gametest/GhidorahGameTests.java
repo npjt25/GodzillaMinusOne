@@ -392,6 +392,133 @@ public class GhidorahGameTests {
         });
     }
 
+    /** Brought down and executed with the spear (a test's way: below half, then the spear's hit). */
+    private static void execute(GameTestHelper helper, GhidorahEntity g) {
+        ServerLevel level = helper.getLevel();
+        g.hurt(blow(level), g.getMaxHealth());
+        g.invulnerableTime = 0;
+        g.hurt(blow(level), 50.0F);
+        helper.assertTrue(g.spearHit(g, null), "below half, it should be executed");
+    }
+
+    /**
+     * Its corpse turning into King Ghidorah (ghidorahTransformation, and he's what rises): it says so, its strikes set
+     * (the 10 its minute is made around, the last at its end), its clock the ritual's (as every client draws it); at
+     * the end exactly one King Ghidorah stands where it lay, facing just as it lay (so he's drawn where its last pose
+     * left him), his own self (full health, no entrance of his own: it was its minute), and the corpse is gone.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_transformation", timeoutTicks = 200)
+    public static void ghidorahTurnsIntoExactlyOneKingGhidorahFacingAsItLay(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        UUID corpse = g.getUUID();
+        helper.assertTrue(Config.GHIDORAH_TRANSFORMATION.get(), "ghidorahTransformation should be on by default");
+        int[] removedAt = {-1};
+        helper.runAfterDelay(2, () -> {
+            g.setYRot(37.0F);
+            g.setYBodyRot(37.0F);
+            execute(helper, g);
+            helper.assertTrue(g.isTransforming(), "its corpse should be turning into King Ghidorah");
+            helper.assertTrue(java.util.Arrays.equals(g.ritualStrikes(), GhidorahEntity.TRANSFORMATION_STRIKES),
+                    "its strikes should be its transformation's, not " + java.util.Arrays.toString(g.ritualStrikes()));
+        });
+        helper.runAfterDelay(22, () -> {
+            float seconds = g.transformationSeconds(0.0F);
+            helper.assertTrue(Math.abs(seconds - g.ritualTicks() / 20.0F) < 0.06F,
+                    "its clock should be its ritual's: " + seconds + " s, " + g.ritualTicks() + " ticks in");
+            helper.assertTrue(g.ritualTicks() >= 15 && g.ritualTicks() <= 25, "its ritual should be going: " + g.ritualTicks());
+            g.setRitualTicks(GhidorahEntity.RITUAL_TICKS - 10);
+            helper.assertTrue(Math.abs(g.transformationSeconds(0.0F) - (GhidorahEntity.RITUAL_TICKS - 10) / 20.0F) < 0.01F,
+                    "on to near its end, its clock should be there too");
+        });
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 24 || !g.isRemoved()) {
+                return;
+            }
+            if (removedAt[0] < 0) {
+                removedAt[0] = (int) helper.getTick();
+            }
+            if (helper.getTick() < removedAt[0] + 5) {
+                return;
+            }
+            List<KingGhidorahEntity> kings = kings(level, g.position());
+            helper.assertTrue(kings.size() == 1, kings.size() + " King Ghidorahs rose: should be exactly one");
+            KingGhidorahEntity k = kings.get(0);
+            helper.assertTrue(k.getUUID().equals(GhidorahEncounter.get(level.getServer()).raisedFrom(corpse)),
+                    "the world should remember what rose from it");
+            helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(k.getYRot(), g.yBodyRot) < 0.01F
+                            && net.minecraft.util.Mth.degreesDifferenceAbs(k.yBodyRot, g.yBodyRot) < 0.01F,
+                    "he should face as its corpse lay (" + g.yBodyRot + "), not " + k.getYRot() + " / " + k.yBodyRot);
+            helper.assertTrue(k.position().subtract(g.position()).horizontalDistance() < 0.01,
+                    "he should stand where it lay, not " + k.position().distanceTo(g.position()) + " off");
+            helper.assertTrue(k.getAction() == KingGhidorahEntity.ACTION_NONE && !k.inEntrance(),
+                    "he shouldn't rise out of the ground again (action " + k.getAction() + ")");
+            helper.assertTrue(k.getHealth() == k.getMaxHealth(), "he should be at full health, " + k.getHealth());
+            helper.assertTrue(level.getEntitiesOfClass(GhidorahEntity.class, new AABB(at, at).inflate(30.0)).isEmpty(),
+                    "no Ghidorah should be left");
+            done(helper, at, 1, k);
+        });
+    }
+
+    /**
+     * Its transformation saved partway (the world saved, or its chunk gone and back): loaded again, it's still turning
+     * into him, from just where it was (its clock, its strikes, how many have come), and it goes on from there.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_transformation_saved", timeoutTicks = 100)
+    public static void ghidorahsTransformationGoesOnFromWhereItWasSaved(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        GhidorahEntity[] copy = new GhidorahEntity[1];
+        helper.runAfterDelay(2, () -> execute(helper, g));
+        helper.runAfterDelay(6, () -> {
+            g.setRitualTicks(600);
+        });
+        helper.runAfterDelay(8, () -> {
+            int ticks = g.ritualTicks();
+            CompoundTag tag = g.saveWithoutId(new CompoundTag());
+            g.discard();
+            GhidorahEntity c = ModEntities.GHIDORAH.get().create(level);
+            c.load(tag);
+            copy[0] = c;
+            helper.assertTrue(c.isTransforming(), "loaded again, it should still be turning into him");
+            helper.assertTrue(c.ritualTicks() == ticks, "its ritual should be " + ticks + " ticks in, not " + c.ritualTicks());
+            helper.assertTrue(Math.abs(c.transformationSeconds(0.0F) - ticks / 20.0F) < 0.01F,
+                    "its clock should be where it was: " + c.transformationSeconds(0.0F) + " s");
+            helper.assertTrue(java.util.Arrays.equals(c.ritualStrikes(), GhidorahEntity.TRANSFORMATION_STRIKES),
+                    "its strikes should be its transformation's");
+            helper.assertTrue(c.strikesDone() == g.strikesDone() && c.strikesDone() >= 5,
+                    "the strikes that came should be remembered: " + c.strikesDone() + " of " + g.strikesDone());
+            level.addFreshEntity(c);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(!copy[0].isRemoved() && copy[0].isTransforming(), "it should still be lying there, turning");
+            helper.assertTrue(copy[0].ritualTicks() > 600, "its ritual should go on: " + copy[0].ritualTicks());
+            done(helper, at, 1, copy[0]);
+        });
+    }
+
+    /** With ghidorahTransformation off, its ritual is as it was: no transformation, 5 to 10 strikes at random. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_transformation_off", timeoutTicks = 100)
+    public static void withTransformationOffGhidorahsRitualIsAsItWas(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        Vec3 at = g.position();
+        helper.runAfterDelay(2, () -> {
+            Config.GHIDORAH_TRANSFORMATION.set(false);
+            try {
+                execute(helper, g);
+            } finally {
+                Config.GHIDORAH_TRANSFORMATION.set(true);
+            }
+            helper.assertTrue(!g.isTransforming(), "with ghidorahTransformation off, its corpse shouldn't turn into him");
+            int[] t = g.ritualStrikes();
+            helper.assertTrue(t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS,
+                    "its ritual should be its own: " + java.util.Arrays.toString(t));
+        });
+        helper.runAfterDelay(6, () -> done(helper, at, 1, g));
+    }
+
     private static List<KingGhidorahEntity> kings(ServerLevel level, Vec3 at) {
         return level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(at, at).inflate(6.0, 10.0, 6.0));
     }

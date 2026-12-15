@@ -1,6 +1,8 @@
 package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.client.render.GhidorahRenderer;
+import com.npjt25.godzillaminusone.client.render.GhidorahTransformationModel;
 import com.npjt25.godzillaminusone.entity.FlightRhythm;
 import com.npjt25.godzillaminusone.entity.GhidorahEncounter;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
@@ -71,6 +73,69 @@ final class WyvernScenes {
     }
 
     @Nullable
+    /** The model its corpse is drawn with as it turns into King Ghidorah, as this client last drew it. */
+    @Nullable
+    private static GhidorahTransformationModel transformationModel() {
+        GhidorahEntity g = client();
+        if (g == null) {
+            return null;
+        }
+        return Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(g) instanceof GhidorahRenderer renderer
+                ? (GhidorahTransformationModel) renderer.transformation().getGeoModel() : null;
+    }
+
+    /** How many of these bones were drawn (not hidden), as the model was last posed. */
+    private static int drawn(GhidorahTransformationModel model, String... bones) {
+        int n = 0;
+        for (String bone : bones) {
+            n += model.getBone(bone).map(b -> b.isHidden() ? 0 : 1).orElse(0);
+        }
+        return n;
+    }
+
+    /**
+     * Its corpse turning into King Ghidorah (ghidorahTransformation), at each of the stages its minute is checked at:
+     * on to each by its ritual's clock (the server's), drawn there on this client (posed where that clock has it), how
+     * many heads and tails it has drawn then logged; one head and one tail at its start, three heads and two tails
+     * before the end. Then the last strike, and he rises (after this, as before).
+     */
+    private static void transformation() {
+        checkServer("wyvern: its corpse turning into King Ghidorah", level -> {
+            GhidorahEntity g = onServer(level);
+            return g != null && g.isTransforming() ? null : "not turning into him";
+        });
+        camera("wyvern: its transformation", AT.add(95.0, 45.0, 115.0), AT.add(0.0, 14.0, 0.0), 80);
+        for (float stage : new float[] {0.0F, 10.0F, 18.0F, 28.0F, 34.0F, 40.0F, 45.0F, 52.0F, 58.0F}) {
+            String when = (int) stage + " s";
+            act("transformation: on to " + when, g -> g.setRitualTicks(Math.max(0, Math.round(stage * 20.0F) - 6)));
+            until("transformation: " + when + " (drawn on this client)", () -> {
+                GhidorahTransformationModel model = transformationModel();
+                return model != null && model.posedAt() >= stage - 0.05F && model.posedAt() < stage + 1.5F;
+            }, 80);
+            once("transformation: " + when + ": its heads and tails", () -> {
+                GhidorahTransformationModel model = transformationModel();
+                if (model != null) {
+                    log(String.format("wyvern: transformation at %.2f s: %d heads drawn, %d tails", model.posedAt(),
+                            drawn(model, "w_head", "head_c", "head_l", "head_r"), drawn(model, "w_tail_1", "tail_r_1", "tail_l_1")));
+                }
+            });
+            if (stage == 0.0F || stage == 58.0F) {
+                int heads = stage == 0.0F ? 1 : 3;
+                int tails = stage == 0.0F ? 1 : 2;
+                check("transformation: " + heads + " head(s) and " + tails + " tail(s) at " + when, () -> {
+                    GhidorahTransformationModel model = transformationModel();
+                    if (model == null) {
+                        return "not drawn";
+                    }
+                    int h = drawn(model, "w_head", "head_c", "head_l", "head_r");
+                    int t = drawn(model, "w_tail_1", "tail_r_1", "tail_l_1");
+                    return h == heads && t == tails ? null : h + " heads and " + t + " tails drawn at " + model.posedAt() + " s";
+                });
+            }
+            shot("ghidorah_transformation_" + (int) stage + "s");
+        }
+    }
+
     private static GhidorahEntity onServer(ServerLevel level) {
         List<GhidorahEntity> all = level.getEntitiesOfClass(GhidorahEntity.class, new AABB(AT, AT).inflate(400.0, 400.0, 400.0));
         return all.isEmpty() ? null : all.get(0);
@@ -590,6 +655,7 @@ final class WyvernScenes {
             return g != null && g.isDeadOrDying() && g.flashAge() >= 1 && g.flashAge() <= 3;
         }, 60);
         shot("ghidorah_ritual_strike");
+        transformation();
         act("wyvern: on to its last strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), GhidorahEntity.RITUAL_TICKS - 4)));
         until("wyvern: King Ghidorah risen (on this client)", () -> client() == null && ShotsHarness.find(KingGhidorahEntity.class) != null, 80);
         checkServer("wyvern: exactly one King Ghidorah, where its corpse lay", level -> {

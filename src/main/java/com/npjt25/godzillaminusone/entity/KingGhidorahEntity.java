@@ -2460,7 +2460,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return state.setAndContinue(DEATH);
         }
         boolean flying = isFlying();
-        state.getController().transitionLength(flying ? FLIGHT_TRANSITION : MAIN_TRANSITION);
+        // (just come into the world, as when Ghidorah's corpse has turned into him: straight into his pose, not
+        // blended in from his model's bind pose)
+        state.getController().transitionLength(this.tickCount < 3 ? 0 : flying ? FLIGHT_TRANSITION : MAIN_TRANSITION);
         if (flying) {
             if (isCarrying()) {
                 return state.setAndContinue(FLY_CARRY);

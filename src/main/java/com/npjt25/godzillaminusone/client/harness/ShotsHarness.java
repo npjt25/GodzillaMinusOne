@@ -643,6 +643,21 @@ public final class ShotsHarness {
         }
     }
 
+    /**
+     * (from a step running on the client) The player (a spectator) moved to {@code eye}, without waiting: so what the
+     * camera follows (view) stays within the server's tracking of the player, however far it goes.
+     */
+    static void keepPlayerAt(Vec3 eye) {
+        IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+        if (server != null) {
+            server.execute(() -> {
+                ServerLevel level = server.overworld();
+                ServerPlayer player = serverPlayer(level);
+                player.teleportTo(level, eye.x, eye.y - 1.62, eye.z, player.getYRot(), player.getXRot());
+            });
+        }
+    }
+
     /** A camera: the player as a spectator, eyes at {@code eye}, looking at {@code target}, with this vertical field of view. */
     static void camera(String label, Vec3 eye, Vec3 target, int fov) {
         float[] angles = look(eye, target);

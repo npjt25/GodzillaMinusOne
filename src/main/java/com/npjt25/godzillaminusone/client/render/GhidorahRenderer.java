@@ -40,12 +40,30 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
     private enum Pass { MODEL, GLOW, FLASH }
 
     private Pass pass = Pass.MODEL;
+    /** Its corpse as it turns into King Ghidorah (its ritual, when he's what rises): drawn by this instead. */
+    private final GhidorahTransformationRenderer transformation;
 
     public GhidorahRenderer(EntityRendererProvider.Context context) {
         super(context, new GhidorahModel());
         withScale(GhidorahEntity.RENDER_SCALE);
         this.shadowRadius = 12.0F;
         addRenderLayer(new Layer(this));
+        this.transformation = new GhidorahTransformationRenderer(context);
+    }
+
+    /** What draws its corpse as it turns into King Ghidorah. */
+    public GhidorahTransformationRenderer transformation() {
+        return this.transformation;
+    }
+
+    @Override
+    public void render(GhidorahEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
+                       int packedLight) {
+        if (entity.isTransforming() && TransformationClip.get() != null) {
+            this.transformation.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+            return;
+        }
+        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }
 
     @Override
@@ -131,6 +149,10 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
     public boolean shouldRender(GhidorahEntity entity, Frustum frustum, double camX, double camY, double camZ) {
         if (entity.inEntrance()) {
             return true;      // (its meteor comes down from far off)
+        }
+        if (entity.isTransforming()) {
+            // (King Ghidorah's wings and necks reach well beyond its corpse's box)
+            return frustum.isVisible(entity.getBoundingBox().inflate(60.0, 50.0, 60.0));
         }
         if (super.shouldRender(entity, frustum, camX, camY, camZ)) {
             return true;

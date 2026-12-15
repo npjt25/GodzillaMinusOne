@@ -64,6 +64,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.during;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.find;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.heard;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.keepPlayerAt;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.heardSince;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.look;
@@ -1326,12 +1327,15 @@ final class Scenes {
         }, 200);
         shot("king_ghidorah_retreat");
         // his wings as he flies off: beating up and down through level, spread on the air (not held up on edge); the
-        // camera kept off his left side
+        // camera kept off his left side, and the player with it (else he's soon out of the player's tracking range,
+        // seen for less than one of his climbing beats, 68 ticks, and judged by part of one)
         WingChecks.level("ghidorah: his wings as he flies off", KingGhidorahEntity.class, 80, () -> {
             KingGhidorahEntity g = find(KingGhidorahEntity.class);
             if (g != null) {
                 Vec3 middle = g.position().add(0.0, 30.0, 0.0);
-                view(middle.add(-110.0, 35.0, -40.0), middle);
+                Vec3 eye = middle.add(-110.0, 35.0, -40.0);
+                view(eye, middle);
+                keepPlayerAt(eye);
             }
         }, g -> g.flightClip().clip);
         shot("king_ghidorah_flying_off");

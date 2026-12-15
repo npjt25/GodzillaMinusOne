@@ -39,13 +39,21 @@ public final class WingWebs {
 
     /** Stretch every membrane of the model between its points, the wing as it's posed now. */
     public static void solve(GeoModel<?> model) {
+        solve(model, "");
+    }
+
+    /**
+     * The same, for the wings whose bones' names all start with {@code prefix} (the wyvern's in the model of its
+     * turning into King Ghidorah: "w_").
+     */
+    public static void solve(GeoModel<?> model, String prefix) {
         Map<GeoBone, Matrix4d> mats = new IdentityHashMap<>();
         for (String side : SIDES) {
             for (String[] panel : PANELS) {
-                GeoBone outer = model.getBone("wing_web" + panel[0] + "_" + side).orElse(null);
-                GeoBone skin = model.getBone("wing_web" + panel[0] + "_skin_" + side).orElse(null);
-                GeoBone a = model.getBone(panel[1] + "_" + side).orElse(null);
-                GeoBone b = model.getBone(panel[2] + "_" + side).orElse(null);
+                GeoBone outer = model.getBone(prefix + "wing_web" + panel[0] + "_" + side).orElse(null);
+                GeoBone skin = model.getBone(prefix + "wing_web" + panel[0] + "_skin_" + side).orElse(null);
+                GeoBone a = model.getBone(prefix + panel[1] + "_" + side).orElse(null);
+                GeoBone b = model.getBone(prefix + panel[2] + "_" + side).orElse(null);
                 if (outer != null && skin != null && a != null && b != null) {
                     stretch(outer, skin, a, b, mats);
                 }

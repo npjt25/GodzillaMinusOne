@@ -38,6 +38,7 @@ public final class ClientSetup {
         EffectHooks.particleKeyframe = Fx::keyframe;
         EffectHooks.beamImpact = Fx::beamImpact;
         EffectHooks.ghidorah = GhidorahEffects::tick;
+        EffectHooks.transformation = TransformationEffects::tick;
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHINSEI_MARU.get(), ShinseiMaruScreen::new));
         // the monster radar's light (its model's overrides: 0 green, 0.5 yellow, 1 red)
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
