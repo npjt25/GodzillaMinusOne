@@ -308,12 +308,12 @@ public class ShinseiMaruGameTests {
      * press) goes into the water behind her stern, on her centreline as she then lies, and stays there clear of her as
      * she swings away; with a gunner at the gun as well as without.
      */
-    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning", timeoutTicks = 300)
+    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning", timeoutTicks = 600)
     public static void herMinesGoInBehindHerTurningWithNobodyAtTheGun(GameTestHelper helper) {
         minesWhileTurning(helper, false);
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning_gunner", timeoutTicks = 300)
+    @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning_gunner", timeoutTicks = 600)
     public static void herMinesGoInBehindHerTurningWithAGunnerAtTheGun(GameTestHelper helper) {
         minesWhileTurning(helper, true);
     }
@@ -333,28 +333,51 @@ public class ShinseiMaruGameTests {
             helper.assertTrue(boat.getGunner() == gunner && boat.getControllingPassenger() == null, "at the gun, not the wheel");
         }
         Player crew = gunner;
-        boat.autopilot(1.0F, 0.0F);
         List<NavalMineEntity> dropped = new ArrayList<>();
         Set<Entity> known = new HashSet<>();
-        // ahead to get way on, hard to port and drop one, hard to starboard and drop another
-        helper.runAtTickTime(50, () -> boat.autopilot(1.0F, 1.0F));
-        helper.runAtTickTime(75, () -> drop(helper, boat, dropped, known, "turning to port"));
-        helper.runAtTickTime(80, () -> boat.autopilot(1.0F, -1.0F));
-        helper.runAtTickTime(115, () -> drop(helper, boat, dropped, known, "turning to starboard"));
-        // a second after each drop, she's swung away from it and left it behind (later she may well come round over
-        // it again: that's her helmsman's business)
-        helper.runAtTickTime(95, () -> leftBehind(helper, boat, dropped.get(0), "turning to port"));
-        helper.runAtTickTime(135, () -> {
-            leftBehind(helper, boat, dropped.get(1), "turning to starboard");
-            helper.assertTrue(dropped.size() == 2 && boat.getMinesAboard() == 2,
-                    "two presses, two mines over the side: " + dropped.size() + " dropped, " + boat.getMinesAboard() + " left aboard");
-            if (crew != null) {
-                helper.assertTrue(boat.getGunner() == crew, "the gunner should still be at the gun");
+        // (its timeline counted from when all her water's chunks tick their entities: the server runs ahead of them
+        // loading, and she'd sit still meanwhile, with less way on than she should have when she turns)
+        BlockPos base = base(helper);
+        List<BlockPos> spots = new ArrayList<>();
+        for (int x = -26; x <= 26; x += 13) {
+            for (int z = -26; z <= 26; z += 13) {
+                spots.add(base.offset(x, 0, z));
             }
-            dropped.forEach(Entity::discard);
-            gone(crew, boat);
-            undo.run();
-            helper.succeed();
+        }
+        int[] start = {-1};
+        helper.onEachTick(() -> {
+            if (start[0] < 0) {
+                if (!ChunkWaits.notTicking(helper.getLevel(), spots).isEmpty()) {
+                    return;
+                }
+                start[0] = (int) helper.getTick();
+                boat.autopilot(1.0F, 0.0F);
+            }
+            int t = (int) helper.getTick() - start[0];
+            // ahead to get way on, hard to port and drop one, hard to starboard and drop another
+            switch (t) {
+                case 50 -> boat.autopilot(1.0F, 1.0F);
+                case 75 -> drop(helper, boat, dropped, known, "turning to port");
+                case 80 -> boat.autopilot(1.0F, -1.0F);
+                // a second after each drop, she's swung away from it and left it behind (later she may well come
+                // round over it again: that's her helmsman's business)
+                case 95 -> leftBehind(helper, boat, dropped.get(0), "turning to port");
+                case 115 -> drop(helper, boat, dropped, known, "turning to starboard");
+                case 135 -> {
+                    leftBehind(helper, boat, dropped.get(1), "turning to starboard");
+                    helper.assertTrue(dropped.size() == 2 && boat.getMinesAboard() == 2,
+                            "two presses, two mines over the side: " + dropped.size() + " dropped, " + boat.getMinesAboard() + " left aboard");
+                    if (crew != null) {
+                        helper.assertTrue(boat.getGunner() == crew, "the gunner should still be at the gun");
+                    }
+                    dropped.forEach(Entity::discard);
+                    gone(crew, boat);
+                    undo.run();
+                    helper.succeed();
+                }
+                default -> {
+                }
+            }
         });
     }
 
