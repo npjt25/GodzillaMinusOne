@@ -39,6 +39,11 @@ public class LightningRodSpearEntity extends AbstractArrow {
      * its feet. (What it strikes is still only what its path meets.)
      */
     public static final double TALL = 96.0;
+    /**
+     * And how far round it: the game finds creatures by where they stand, within 2 blocks of where it looks, so one as
+     * wide as Ghidorah (24 blocks) whose middle stood in the next 16 blocks over would be missed striking its side.
+     */
+    public static final double WIDE = 16.0;
 
     /** How long it stays stuck in a wall or ceiling, the lightning striking it there, before it drops (ticks). */
     public static final int DROP_TICKS = 12;
@@ -91,7 +96,7 @@ public class LightningRodSpearEntity extends AbstractArrow {
             return null;
         }
         return net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level(), this, from, to,
-                getBoundingBox().expandTowards(getDeltaMovement()).inflate(1.0).expandTowards(0.0, -TALL, 0.0), this::canHitEntity);
+                getBoundingBox().expandTowards(getDeltaMovement()).inflate(WIDE, 1.0, WIDE).expandTowards(0.0, -TALL, 0.0), this::canHitEntity);
     }
 
     @Override

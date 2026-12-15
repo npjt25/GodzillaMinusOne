@@ -114,7 +114,7 @@ public class GhidorahGameTests {
     }
 
     /**
-     * The blow that takes it to half its health stops at exactly half; from then on arrows and guns (the game's
+     * The blow that takes it to half its health stops at exactly half; while it's down arrows and guns (the game's
      * projectiles, this mod's Torrid, other mods' bullets) can't hurt it, though blows still can; it's pinned
      * struggling, and a hit then doesn't start its 800 ticks again. The spear can finish it from then on (at exactly
      * half, as well as below).
@@ -132,7 +132,7 @@ public class GhidorahGameTests {
                     "an arrow should hurt it before it's been brought down");
             g.hurt(blow(level), max * 3.0F);
             helper.assertTrue(g.getHealth() == max * 0.5F, "the blow across half its health should stop at exactly half, not " + g.getHealth());
-            helper.assertTrue(g.isImmuneToShots(), "it should be immune to arrows and guns from then on");
+            helper.assertTrue(g.isImmuneToShots(), "it should be immune to arrows and guns while it's down");
             helper.assertTrue(g.phase() == GhidorahEntity.Phase.STRUGGLE, "brought down on the ground, it should be struggling, not " + g.phase());
             helper.assertTrue(g.atOrBelowHalf(), "brought down, at exactly half, the spear should be able to finish it");
             float half = g.getHealth();
@@ -185,7 +185,10 @@ public class GhidorahGameTests {
         });
     }
 
-    /** Its struggle over, it's healed to at least 55%, takes off, and half its health stops a blow again. */
+    /**
+     * Its struggle over, it gets up with a sixth of its health back (half and a sixth, from below half), takes off, shots
+     * hurt it again, and half its health stops a blow again (it's brought down again).
+     */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_recover", timeoutTicks = 200)
     public static void ghidorahRecoversHealedAndHalfStopsABlowAgain(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
@@ -201,14 +204,25 @@ public class GhidorahGameTests {
         });
         helper.runAfterDelay(8, () -> {
             helper.assertTrue(g.phase() == GhidorahEntity.Phase.RECOVER, "its struggle over, it should be getting up, not " + g.phase());
-            helper.assertTrue(g.getHealth() >= g.getMaxHealth() * 0.55F - 0.01F, "it should be healed to at least 55%, " + g.getHealth());
+            float want = g.getMaxHealth() * (0.5F + GhidorahEntity.RECOVER_HEAL);
+            helper.assertTrue(Math.abs(g.getHealth() - want) < 0.01F, "it should get up at half and a sixth, " + want + ", not " + g.getHealth());
+            helper.assertTrue(g.isImmuneToShots(), "getting up, it should still be down: shots shouldn't hurt it yet");
         });
         helper.runAfterDelay(8 + GhidorahEntity.RECOVER_TICKS + 2, () -> {
             helper.assertTrue(g.phase() == GhidorahEntity.Phase.TAKEOFF, "up again, it should take off, not " + g.phase());
+            helper.assertTrue(!g.isImmuneToShots(), "up again, arrows and guns should hurt it again");
+            float before = g.getHealth();
+            g.invulnerableTime = 0;
+            Arrow arrow = EntityType.ARROW.create(level);
+            arrow.moveTo(at.add(0, 30, 0));
+            helper.assertTrue(g.hurt(level.damageSources().arrow(arrow, null), 10.0F) && g.getHealth() < before, "an arrow should hurt it again");
+            helper.assertTrue(g.hurt(ModDamageTypes.source(level, ModDamageTypes.MACHINE_GUN, null), 10.0F) || g.getHealth() < before,
+                    "a machine gun should hurt it again");
             g.invulnerableTime = 0;
             g.hurt(blow(level), g.getMaxHealth());
             helper.assertTrue(g.getHealth() == g.getMaxHealth() * 0.5F, "above half again, half should stop the blow again, " + g.getHealth());
-            done(helper, at, 3, g);
+            helper.assertTrue(g.isImmuneToShots() && g.atOrBelowHalf(), "brought down again, shots should stop and the spear should finish it");
+            done(helper, at, 3, g, arrow);
         });
     }
 
@@ -351,6 +365,37 @@ public class GhidorahGameTests {
         spear.setDeltaMovement(0.0, -3.0, 0.0);
         level.addFreshEntity(spear);
         return spear;
+    }
+
+    /**
+     * The spear strikes Ghidorah's side as well as its middle: thrown flat at it from the side nearest the edge of the 16
+     * blocks its middle stands in (the game finds creatures by where they stand, so a spear striking the side of one
+     * 24 blocks wide is looking in the next 16 over), brought down, it's executed.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_spear_side", timeoutTicks = 200)
+    public static void lightningRodSpearStrikesGhidorahsSide(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        LightningRodSpearEntity[] spear = new LightningRodSpearEntity[1];
+        helper.runAfterDelay(3, () -> {
+            g.hurt(blow(level), g.getMaxHealth());
+            helper.assertTrue(g.atOrBelowHalf(), "it should be brought down");
+            double edge = Math.floor(g.getX() / 16.0) * 16.0;
+            double side = g.getX() - edge < 8.0 ? -1.0 : 1.0;      // (the side whose edge of its 16 blocks is nearer)
+            LightningRodSpearEntity s = ModEntities.LIGHTNING_ROD_SPEAR.get().create(level);
+            Vec3 from = new Vec3(g.getX() + side * 40.0, g.getY() + 20.0, g.getZ());
+            s.moveTo(from.x, from.y, from.z, side > 0 ? 90.0F : -90.0F, 0.0F);
+            s.setNoGravity(true);
+            s.setDeltaMovement(-side * 3.0, 0.0, 0.0);
+            level.addFreshEntity(s);
+            spear[0] = s;
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(spear[0].hasExecuted(), "thrown at its side, the spear should strike it and execute it");
+            helper.assertTrue(g.isDeadOrDying(), "it should be dead");
+            done(helper, at, 3, g, spear[0]);
+        });
     }
 
     /**

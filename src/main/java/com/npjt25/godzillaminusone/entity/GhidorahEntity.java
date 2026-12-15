@@ -86,12 +86,12 @@ import java.util.UUID;
  *   its head is aimed, to the first thing or block it meets: an explosion there, breaking blocks as mobGriefing
  *   allows, the beam drawn to it); its bite (where its jaws close, as they close: ahead of it, never round its tail);
  *   its stomp (round its right foot as it comes down: knocked flying, debris thrown up).</li>
- *   <li><b>Half its health</b>: the blow that takes it to half stops there (exactly half), and from then on arrows and
- *   guns can't hurt it (all projectiles, this mod's Torrid and machine guns, and other mods' bullets and shots: by
+ *   <li><b>Half its health</b>: the blow that takes it to half stops there (exactly half), and while it's down arrows
+ *   and guns can't hurt it (all projectiles, this mod's Torrid and machine guns, and other mods' bullets and shots: by
  *   damage type and by what hit it), though blows and the Lightning Rod Spear still can. Forced down out of the air
  *   (if it's up), it's pinned to the ground struggling for 800 ticks from when it hits it (hits meanwhile don't start
- *   them again), then gets up healed to at least 55%, and takes off. Half its health stops a blow again only once it's
- *   above half again.</li>
+ *   them again), then gets up with a sixth of its health back (half and a sixth: more if it was above half), and takes
+ *   off; once it's up, everything hurts it again, and half its health brings it down again.</li>
  *   <li><b>Its end</b>: brought down (half its health or below), the Lightning Rod Spear (LightningRodSpearEntity) executes it. However it dies, it
  *   collapses where it is and its corpse lies there, held, while lightning strikes it 5 to 10 times (how many, and
  *   when, chosen as it dies: the first moments after, the last a minute after), thunder and a flash over its wings and
@@ -144,6 +144,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int ROAR_TICKS = 64;
     public static final int STRUGGLE_TICKS = 800;
     public static final int RECOVER_TICKS = 52;
+    /** What it gets back as it gets up from its struggle: a sixth of its health. */
+    public static final float RECOVER_HEAL = 1.0F / 6.0F;
     /** Its resurrection ritual: the last strike, this long (ticks) after it dies; the first within these. */
     public static final int RITUAL_TICKS = 1200;
     /**
@@ -425,7 +427,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return this.entityData.get(DATA_PITCH);
     }
 
-    /** Arrows and guns can't hurt it any more (from when it was first brought down to half). */
+    /** Arrows and guns can't hurt it now (while it's down: from when it's brought down to half till it's up again). */
     public boolean isImmuneToShots() {
         return this.entityData.get(DATA_IMMUNE);
     }
@@ -595,6 +597,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         if (this.home == null) {
             this.home = position();
+        }
+        if (getTarget() != null && this.tickCount % 20 == 0) {
+            // where it last had what it's after: lost, it circles there, not back where it first came (which may be
+            // far off, out where nothing ticks, where it'd hang still in the sky)
+            this.home = getTarget().position();
         }
         if (!this.armed && getHealth() > getMaxHealth() * 0.5F) {
             this.armed = true;
@@ -1085,7 +1092,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         if (this.phaseTicks >= STRUGGLE_TICKS) {
             setPhase(Phase.RECOVER);
-            float healed = Math.max(getHealth(), getMaxHealth() * 0.55F);
+            float healed = Math.min(getMaxHealth(), Math.max(getHealth(), getMaxHealth() * 0.5F) + getMaxHealth() * RECOVER_HEAL);
             setHealth(healed);
             if (healed > getMaxHealth() * 0.5F) {
                 this.armed = true;
@@ -1100,6 +1107,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             sound(ModSounds.GHIDORAH_ROAR.get(), mouth(), 25.0F, 1.0F);
         }
         if (this.phaseTicks >= RECOVER_TICKS) {
+            // up again: everything hurts it again (half its health brings it down again), and off it flies
+            setImmune(false);
             setPhase(Phase.TAKEOFF);
         }
     }
@@ -1429,8 +1438,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     private void broughtDown() {
         this.armed = false;
-        this.immune = true;
-        this.entityData.set(DATA_IMMUNE, true);
+        setImmune(true);
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
@@ -1444,6 +1452,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         } else {
             touchDown(level);
         }
+    }
+
+    private void setImmune(boolean immune) {
+        this.immune = immune;
+        this.entityData.set(DATA_IMMUNE, immune);
     }
 
     /**
@@ -1904,7 +1917,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.action = tag.getInt("Action");
         this.actionTicks = tag.getInt("ActionTicks");
         this.armed = tag.getBoolean("Armed");
-        this.immune = tag.getBoolean("Immune");
+        // (shots stopped only while it's down: one saved by an earlier version, up and immune ever after, is put right)
+        this.immune = tag.getBoolean("Immune") && (this.phase == Phase.DESCENT || this.phase == Phase.STRUGGLE
+                || this.phase == Phase.RECOVER || this.phase == Phase.DEAD);
         this.wantsEntrance = tag.getBoolean("WantsEntrance");
         this.scripted = tag.getBoolean("Scripted");
         this.anchor = tag.contains("AnchorX") ? new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ")) : null;

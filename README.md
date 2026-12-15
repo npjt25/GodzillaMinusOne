@@ -951,14 +951,16 @@ Flying, its wings span about 104 blocks.
   aimed at, it aims true). Walking, its wing-arms keep to their stride (it walks on them): its walk is the server's
   say, so it never flickers between walking and standing. Its **bite** (it lands as its jaws close, where they close: ahead of it, never round its
   tail) and its **stomp** (round its right foot as it comes down: knocked flying, debris thrown up).
-- **Half its health.** The blow that takes it to half stops at exactly half. From then on **arrows and guns can't
-  hurt it** (anything the game counts as a projectile, any Projectile entity, this mod's Torrid and machine guns, and
+- **Half its health.** The blow that takes it to half stops at exactly half. While it's down, **arrows and guns
+  can't hurt it** (anything the game counts as a projectile, any Projectile entity, this mod's Torrid and machine guns, and
   for gun mods: damage types named for bullets, guns or shots, and anything fired at it that's neither living nor an
   explosion; no gun mod is installed in this mod's test setups, so those last are matched by name and by what hit it,
   not tested against a particular mod). Blows still hurt it, as does the spear. If it's flying, it's forced down; on
   the ground it's pinned struggling for 800 ticks counted from when it hits the ground (hitting it meanwhile doesn't
-  start them again), then gets up healed to at least 55% and takes off. Half its health stops a blow again only once
-  it's above half again.
+  start them again), then gets up with **a sixth of its health back** (half and a sixth) and takes off. Once it's up,
+  everything hurts it again, guns included, and half its health brings it down again. Lost, it circles where it last
+  had you, not back where it first came. (Before 0.2.0 it went back there, and could fly out past where the world
+  ticks and hang still in the sky.)
 - **The Lightning Rod Spear** (crafted from a lightning rod and two sticks, diagonally): a copper lightning rod on a dark
   shaft, **thrown like a trident, at anything** (hold use to draw it back, let go to throw). **Wherever it lands**
   (the ground, a wall, a creature: it wounds a creature as a trident would), **lightning strikes it there**: a real bolt
