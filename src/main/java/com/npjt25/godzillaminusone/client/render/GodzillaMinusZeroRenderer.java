@@ -104,8 +104,40 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         return ALL_TIMES.keySet();
     }
 
+    /**
+     * His charge from the Godzilla -0.0 add-on's heat ray: each plate lights as the add-on's twenty glow stages run from
+     * the tip of its tail (0.5 s into the heat ray) to its neck (16 s), each of his plates at the stage as far along his
+     * back as it is, in his own charge's time (tools/retarget_bedrock.py's BEDROCK_PLATE_TIMES: his plates punch up as
+     * they light); the plates either side of one with it.
+     */
+    public static final Map<String, Float> BEDROCK_PLATE_TIMES = Map.ofEntries(
+            Map.entry("T22", 0.32F), Map.entry("T21", 2.43F), Map.entry("T20", 3.72F), Map.entry("T19", 4.73F),
+            Map.entry("T18", 5.26F), Map.entry("T17", 5.74F), Map.entry("T16", 6.5F), Map.entry("T15", 7.34F),
+            Map.entry("T12", 7.65F), Map.entry("T13", 7.69F), Map.entry("T14", 7.69F),
+            Map.entry("T7", 8.0F), Map.entry("T8", 7.99F), Map.entry("T9", 7.99F),
+            Map.entry("T4", 8.43F), Map.entry("T5", 8.42F), Map.entry("T6", 8.42F),
+            Map.entry("T", 8.52F), Map.entry("T2", 8.52F), Map.entry("T3", 8.51F),
+            Map.entry("T10", 8.57F), Map.entry("T11", 8.57F));
+    private static final Map<String, Float> BEDROCK_MIDDLE_TIMES = withSides(BEDROCK_PLATE_TIMES, true);
+    private static final Map<String, Float> BEDROCK_ALL_TIMES = withSides(BEDROCK_PLATE_TIMES, false);
+
+    /** {@code times} with the plates either side of each flanked plate at its time ({@code middle}: his side rows left out). */
+    private static Map<String, Float> withSides(Map<String, Float> times, boolean middle) {
+        Map<String, Float> out = new HashMap<>(times);
+        if (middle) {
+            out.keySet().removeAll(SIDE_ROWS);
+        }
+        for (String plate : FLANKED) {
+            out.put(plate + "_side", times.get(plate));
+        }
+        return Map.copyOf(out);
+    }
+
     @Override
     protected Map<String, Float> plateTimes() {
+        if (!this.legacyCharge) {
+            return this.fullPower ? BEDROCK_ALL_TIMES : BEDROCK_MIDDLE_TIMES;
+        }
         return this.fullPower ? ALL_TIMES : MIDDLE_TIMES;
     }
 

@@ -106,6 +106,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     private float coolingFade;
     /** This frame: whether his charge is Minus Zero's Full Power breath (every plate lit, one beam). */
     protected boolean fullPower;
+    /** This frame: whether his charge is 0.1.0's (GodzillaEntity.STYLE_LEGACY_CHARGE: Minus Zero's has another). */
+    protected boolean legacyCharge;
 
     public GodzillaRenderer(EntityRendererProvider.Context context) {
         this(context, new GodzillaModel());
@@ -527,6 +529,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             this.godzilla.chargeSeconds = entity.getChargeSeconds(partialTick);
             this.godzilla.fullPower = entity.isFullPower();
+            this.godzilla.legacyCharge = entity.legacyStyle(GodzillaEntity.STYLE_LEGACY_CHARGE);
             this.godzilla.coolingFade = state == GodzillaEntity.CHARGE_COOLING
                     ? Mth.clamp(1.0F - entity.getCoolingSeconds(partialTick) / 1.5F, 0.0F, 1.0F) : -1.0F;
             this.godzilla.renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.plateGlow()), partialTick,

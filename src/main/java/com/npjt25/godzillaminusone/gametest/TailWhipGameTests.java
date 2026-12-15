@@ -1,5 +1,6 @@
 package com.npjt25.godzillaminusone.gametest;
 
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.TailWhip;
@@ -59,64 +60,62 @@ public class TailWhipGameTests {
     }
 
     /**
-     * Each whip (Minus One's 90 ticks, Minus Zero's 110; to his left and to his right) is a whole-body sweep, not a
-     * spin: his body turned through 110-150 degrees all told, his tail's tip round through 180-220, the left the right's
-     * mirror image, his tail clear of his legs all through it and low through its sweep.
+     * His tail whip (both of them, to his left and to his right) is the Godzilla -0.0 add-on's tail swipe on his own
+     * model: 5.5 s; a whole turn round on the foot he pivots on (from 1.5 s, at the add-on's even pace), the left the
+     * right's mirror image, his tail clear of his legs all through it and coming round low enough (within the downwash)
+     * to take what's on the ground. His 0.1.0 whips (the legacy ones) are still there as they were: a sweep, not a
+     * spin, Minus One's 90 ticks, Minus Zero's 110.
      */
     @GameTest(template = FLOOR, batch = "gmo_tail_whip_paths", timeoutTicks = 20)
-    public static void tailWhipsAreWholeBodySweeps(GameTestHelper helper) {
+    public static void tailWhipsAreTheAddOnsTailSwipe(GameTestHelper helper) {
         for (boolean zero : new boolean[] {false, true}) {
+            String who = zero ? "Minus Zero" : "Minus One";
             TailWhip.Path right = TailWhip.path(zero, false);
             TailWhip.Path left = TailWhip.path(zero, true);
-            String who = zero ? "Minus Zero" : "Minus One";
-            helper.assertTrue(right.ticks == (zero ? 110 : 90) && left.ticks == right.ticks,
-                    who + "'s whip should take " + (zero ? 110 : 90) + " ticks, was " + right.ticks);
-            float min = Float.MAX_VALUE;
-            float max = -Float.MAX_VALUE;
-            double tipMin = Double.MAX_VALUE;
-            double tipMax = -Double.MAX_VALUE;
-            double previous = Double.NaN;
-            double unwrapped = 0.0;
+            helper.assertTrue(right.ticks == 110 && left.ticks == 110, who + "'s swipe should take 110 ticks, was " + right.ticks);
+            helper.assertTrue(Math.abs(right.phaseEnd(1) - 1.5) < 0.01 && Math.abs(right.phaseEnd(3) - 4.5) < 0.01,
+                    who + ": his turn from 1.5 s to 4.5 s, was " + right.phaseEnd(1) + "-" + right.phaseEnd(3));
+            float last = 0.0F;
             double sweepLow = Double.MAX_VALUE;
             for (int t = 0; t <= right.ticks; t++) {
                 float turn = right.turn(t);
-                min = Math.min(min, turn);
-                max = Math.max(max, turn);
-                helper.assertTrue(Math.abs(left.turn(t) + turn) < 0.01F, who + ": the left whip should turn him the other way, at " + t);
+                helper.assertTrue(Math.abs(left.turn(t) + turn) < 0.01F, who + ": the left swipe should turn him the other way, at " + t);
+                helper.assertTrue(turn <= last + 0.01F, who + ": his turn should never go back on itself, at " + t + ": " + last + " then " + turn);
+                last = turn;
                 for (int j = 0; j < TailWhip.JOINTS; j++) {
                     double[] r = right.joint(t, j);
                     double[] l = left.joint(t, j);
-                    // (to within the model's own lopsidedness: two of his tail's bones sit turned a degree or less
-                    // off straight in the geometry, which a mirrored animation doesn't straighten; 6% of how far out)
                     double out = Math.sqrt(r[0] * r[0] + r[2] * r[2]);
                     double off = Math.sqrt((r[0] + l[0]) * (r[0] + l[0]) + (r[1] - l[1]) * (r[1] - l[1]) + (r[2] - l[2]) * (r[2] - l[2]));
                     helper.assertTrue(off < 0.06 * out + 0.05,
-                            who + ": the left whip's tail should be the right's mirror image, at " + t + ", joint " + j + ": " + off);
+                            who + ": the left swipe's tail should be the right's mirror image, at " + t + ", joint " + j + ": " + off);
                     if (j >= 2) {
-                        helper.assertTrue(Math.sqrt(r[0] * r[0] + r[2] * r[2]) > 12.0,
-                                who + ": his tail should stay clear of his legs, joint " + j + " at " + t);
+                        helper.assertTrue(out > 12.0, who + ": his tail should stay clear of his legs, joint " + j + " at " + t);
                     }
                 }
-                double[] tip = right.joint(t, TailWhip.JOINTS - 1);
-                double bearing = Math.toDegrees(Math.atan2(tip[0], tip[2])) + turn;
-                if (!Double.isNaN(previous)) {
-                    unwrapped += Mth.wrapDegrees(bearing - previous);
-                }
-                previous = bearing;
-                tipMin = Math.min(tipMin, unwrapped);
-                tipMax = Math.max(tipMax, unwrapped);
                 double seconds = t / 20.0;
                 if (seconds >= right.phaseEnd(2) && seconds <= right.phaseEnd(3)) {
-                    sweepLow = Math.min(sweepLow, tip[1]);
+                    for (int j = 2; j < 5; j++) {
+                        sweepLow = Math.min(sweepLow, right.joint(t, j)[1] - right.radius(j));
+                    }
                 }
             }
-            float body = max - min;
-            double arc = tipMax - tipMin;
-            helper.assertTrue(body >= 110.0F && body <= 150.0F, who + "'s body should turn through 110-150 degrees, was " + body);
-            helper.assertTrue(right.turn(right.ticks) < -90.0F, who + "'s right whip should leave him turned well round to his left, was "
-                    + right.turn(right.ticks));
-            helper.assertTrue(arc >= 180.0 && arc <= 220.0, who + "'s tail should sweep through 180-220 degrees, was " + arc);
-            helper.assertTrue(sweepLow < 4.0, who + "'s tail tip should be down near the ground through the sweep, lowest " + sweepLow);
+            helper.assertTrue(Math.abs(right.turn(right.ticks) + 360.0F) < 0.5F, who + ": a whole turn round, was " + right.turn(right.ticks));
+            helper.assertTrue(Math.abs(right.turn(0)) < 0.01F && Math.abs(right.turn(30)) < 0.01F, who + ": no turning before 1.5 s");
+            helper.assertTrue(sweepLow < Config.TAIL_WHIP_DOWNWASH.get(), who + "'s tail should come round within the downwash of the"
+                    + " ground, its underside lowest " + sweepLow);
+            // his 0.1.0 whips, unchanged
+            TailWhip.Path legacy = TailWhip.path(zero, false, true);
+            float min = Float.MAX_VALUE;
+            float max = -Float.MAX_VALUE;
+            for (int t = 0; t <= legacy.ticks; t++) {
+                min = Math.min(min, legacy.turn(t));
+                max = Math.max(max, legacy.turn(t));
+            }
+            helper.assertTrue(legacy.ticks == (zero ? 110 : 90), who + "'s legacy whip should take " + (zero ? 110 : 90) + " ticks, was "
+                    + legacy.ticks);
+            helper.assertTrue(max - min >= 110.0F && max - min <= 150.0F, who + "'s legacy whip should turn him through 110-150 degrees, was "
+                    + (max - min));
         }
         helper.succeed();
     }
@@ -155,11 +154,41 @@ public class TailWhipGameTests {
     }
 
     /**
-     * Up in the open air (nothing but what's put there for it to hit), Minus One's whip round to his right: what's
-     * built where his tail goes breaks as it gets there (behind him to his right first, then beside him), nothing
-     * before it comes round, nothing where it never goes (to his left, ahead of him); a pig in its way is hit once and
-     * flung on round the way the tail's going; the foot he pivots on stays where it was, and he ends up turned round
-     * to his left, as far as the whip turns him.
+     * Where his tail swipe's path (the same as its animation) says his tail reaches {@code column} (blocks {@code high} up
+     * from {@code at}): the first tick (on its own clock) it goes through any of it, while its blows are on; -1 never.
+     */
+    private static int predictedContact(TailWhip.Path path, Vec3 at, BlockPos column, int high) {
+        Vec3 planted = TailWhip.world(at, 0.0F, 1.0, path.pivot());
+        for (int t = 1; t <= path.ticks; t++) {
+            double seconds = t / 20.0;
+            if (seconds <= path.phaseEnd(1) || seconds > path.phaseEnd(3) + 0.35 * (path.phaseEnd(4) - path.phaseEnd(3))) {
+                continue;
+            }
+            float yaw = path.turn(t);
+            Vec3 o = TailWhip.origin(planted, path.pivot(), yaw, 1.0, at.y);
+            for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
+                Vec3 a = TailWhip.world(o, yaw, 1.0, path.joint(t, i));
+                Vec3 b = TailWhip.world(o, yaw, 1.0, path.joint(t, i + 1));
+                double r = (i == TailWhip.JOINTS - 2 ? path.radius(i) * 0.8 : path.radius(i)) + 0.35;
+                for (int y = 0; y < high; y++) {
+                    Vec3 p = Vec3.atCenterOf(column.atY((int) at.y + y));
+                    Vec3 ab = b.subtract(a);
+                    double f = Mth.clamp(p.subtract(a).dot(ab) / Math.max(ab.lengthSqr(), 1.0E-6), 0.0, 1.0);
+                    if (a.add(ab.scale(f)).distanceTo(p) <= r) {
+                        return t;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Up in the open air (nothing but what's put there for it to hit), Minus One's swipe to his right, a whole turn: a
+     * column of planks all round him breaks as his tail gets to it (within a few ticks of when its path, the same as
+     * its animation, puts the tail there; nothing before it starts to come round); a pig on the ground beside him, out
+     * where the tail comes round low over it, is hit once and flung on round the way the tail's going; the foot he
+     * pivots on stays where it was, and he ends up facing the way he started.
      */
     @GameTest(template = FLOOR, batch = "gmo_tail_whip_world", timeoutTicks = 600)
     public static void hisTailBreaksWhatItGoesThroughAsItGetsThere(GameTestHelper helper) {
@@ -183,25 +212,29 @@ public class TailWhipGameTests {
                 level.setBlock(BlockPos.containing(at.x + x, at.y - 1.0, at.z + z), Blocks.STONE.defaultBlockState(), 2);
             }
         }
-        // columns of planks 12 high, 35 blocks out: behind him to his right, to his right, to his left, ahead of him (to
-        // his right). (Behind him the tail's still rising out of the windup: it takes the top of that one.)
-        float[] bearings = {150.0F, 100.0F, -60.0F, 25.0F};
-        int high = 12;
+        // columns of planks 16 high, 30 blocks out, all round him: behind him to his right, to his right, ahead of him,
+        // to his left, behind him to his left
+        float[] bearings = {150.0F, 100.0F, 25.0F, -60.0F, -150.0F};
+        int high = 16;
+        TailWhip.Path path = TailWhip.path(false, false);
         List<BlockPos> columns = new ArrayList<>();
-        for (float bearing : bearings) {
-            BlockPos c = BlockPos.containing(around(at, 0.0F, bearing, 35.0));
+        int[] predicted = new int[bearings.length];
+        for (int i = 0; i < bearings.length; i++) {
+            BlockPos c = BlockPos.containing(around(at, 0.0F, bearings[i], 30.0));
             for (int y = 0; y < high; y++) {
                 level.setBlock(c.atY((int) at.y + y), Blocks.OAK_PLANKS.defaultBlockState(), 2);
             }
             columns.add(c);
+            predicted[i] = predictedContact(path, at, c, high);
+            helper.assertTrue(predicted[i] > 0, "his tail should go through the column " + bearings[i] + " degrees round");
         }
         int[] broke = new int[bearings.length];
         java.util.Arrays.fill(broke, -1);
         GodzillaEntity g = spawn(helper, ModEntities.GODZILLA.get(), at);
         Pig pig = EntityType.PIG.create(level);
-        Vec3 pigAt = around(at, 0.0F, 115.0F, 42.0);
-        // (held up where the tail goes by out there, 3-5 blocks up as it sweeps round: TailWhip.Path)
-        pig.moveTo(pigAt.x, at.y + 3.0, pigAt.z);
+        // (on the ground beside him, to his right: where the tail comes round low over it, within its downwash)
+        Vec3 pigAt = around(at, 0.0F, 100.0F, 18.0);
+        pig.moveTo(pigAt.x, at.y, pigAt.z);
         pig.setNoAi(true);
         pig.setNoGravity(true);
         pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
@@ -215,6 +248,7 @@ public class TailWhipGameTests {
         Vec3[] planted = {null};
         Vec3[] flung = {null};
         double[] pigHealth = {Double.NaN};
+        int duration = Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
         helper.onEachTick(() -> {
             if (started[0] < 0) {
                 if (!ChunkWaits.notTicking(level, spots).isEmpty()) {
@@ -223,10 +257,10 @@ public class TailWhipGameTests {
                 g.setYRot(0.0F);
                 g.setYBodyRot(0.0F);
                 yaw0[0] = g.yBodyRot;
-                TailWhip.Path path = TailWhip.path(false, false);
                 planted[0] = TailWhip.world(g.position(), yaw0[0], g.bodyScale(), path.pivot());
                 g.startTailWhip(false);
-                helper.assertTrue(g.getTailWhip() == 2 && g.tailWhipUnderWay() != null, "his right whip should be under way");
+                helper.assertTrue(g.getTailWhip() == 2 && g.tailWhipUnderWay() != null, "his right swipe should be under way");
+                helper.assertFalse(g.legacyStyle(GodzillaEntity.STYLE_LEGACY_WHIP), "the add-on's swipe, not his 0.1.0 whip");
                 started[0] = helper.getTick();
                 return;
             }
@@ -239,7 +273,8 @@ public class TailWhipGameTests {
                 }
                 if (broke[i] < 0 && !whole) {
                     broke[i] = (int) t;
-                    GodzillaMinusOne.LOGGER.info("tail whip test: the column {} degrees round broke at tick {}", bearings[i], t);
+                    GodzillaMinusOne.LOGGER.info("tail whip test: the column {} degrees round broke at tick {} (its path: {})", bearings[i], t,
+                            TailWhip.LEAD_IN + predicted[i] * duration / (double) path.ticks);
                 }
             }
             if (whip != null && flung[0] == null && whip.hasStruck(pig)) {
@@ -248,26 +283,26 @@ public class TailWhipGameTests {
                 GodzillaMinusOne.LOGGER.info("tail whip test: the pig hit at tick {}, flung {}", t, flung[0]);
             }
             if (g.isTailWhipping()) {
-                helper.assertTrue(t <= TailWhip.LEAD_IN + 90 + 2, "his whip should be over by now");
+                helper.assertTrue(t <= TailWhip.LEAD_IN + duration + 2, "his swipe should be over by now");
                 return;
             }
             // it's over
-            double windupEnd = TailWhip.LEAD_IN + 20.0 * TailWhip.path(false, false).phaseEnd(1);
-            helper.assertTrue(broke[0] > windupEnd && broke[1] > windupEnd, "nothing should break before the tail comes round (after tick "
-                    + windupEnd + "): " + broke[0] + ", " + broke[1]);
-            helper.assertTrue(broke[0] < broke[1], "behind him to his right should break before beside him (as the tail gets there): "
-                    + broke[0] + ", " + broke[1]);
-            helper.assertTrue(broke[2] < 0, "to his left, where his right whip never goes, should stand, broke at " + broke[2]);
-            helper.assertTrue(broke[3] < 0, "ahead of him, where it never gets to, should stand, broke at " + broke[3]);
-            helper.assertTrue(flung[0] != null, "the pig in its way should have been hit");
+            double windupEnd = TailWhip.LEAD_IN + duration * path.phaseEnd(1) / path.seconds;
+            for (int i = 0; i < bearings.length; i++) {
+                double expected = TailWhip.LEAD_IN + predicted[i] * duration / (double) path.ticks;
+                helper.assertTrue(broke[i] > windupEnd, "nothing should break before the tail comes round (after tick " + windupEnd
+                        + "): the column " + bearings[i] + " degrees round broke at " + broke[i]);
+                helper.assertTrue(Math.abs(broke[i] - expected) <= 4.0, "the column " + bearings[i] + " degrees round should break as the"
+                        + " tail gets there (tick " + expected + "), broke at " + broke[i]);
+            }
+            helper.assertTrue(flung[0] != null, "the pig under its way should have been hit");
             float damage = (float) (g.getAttributeValue(Attributes.ATTACK_DAMAGE) * TailWhip.DAMAGE_SHARE);
             helper.assertTrue(Math.abs(1000.0 - pig.getHealth() - damage) < 0.01 && Math.abs(pigHealth[0] - pig.getHealth()) < 0.01,
                     "hit once (" + damage + "), its health " + pig.getHealth());
-            // (his right whip: his tail comes round from behind him through his right, the way he faced: +z at his right)
+            // (his right swipe: his tail comes round from behind him through his right, the way he faced: +z at his right)
             helper.assertTrue(flung[0].z > 0.5 && flung[0].y > 0.0, "flung on round the way the tail's going (and up a little): " + flung[0]);
-            TailWhip.Path path = TailWhip.path(false, false);
             float end = yaw0[0] + path.turn(path.ticks);
-            helper.assertTrue(Math.abs(Mth.wrapDegrees(g.yBodyRot - end)) < 1.0F, "turned round as the whip leaves him: " + end
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(g.yBodyRot - end)) < 1.0F, "turned round as the swipe leaves him: " + end
                     + ", was " + g.yBodyRot);
             Vec3 foot = TailWhip.world(g.position(), g.yBodyRot, g.bodyScale(), path.pivot());
             helper.assertTrue(foot.subtract(planted[0]).horizontalDistance() < 0.3, "the foot he pivots on shouldn't slide: "

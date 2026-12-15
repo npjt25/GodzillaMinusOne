@@ -23,7 +23,8 @@ public final class ModKeyMappings {
         return new KeyMapping[] {ShinseiMaruControls.VEHICLE_ACTION, ShindenControls.FREE_LOOK,
                 PlayerGodzillaControls.TAIL_WHIP, PlayerGodzillaControls.SCRATCH, PlayerGodzillaControls.BITE,
                 PlayerGodzillaControls.ROAR, PlayerGodzillaControls.ATOMIC_BREATH, PlayerGodzillaControls.TAIL_STRIKE,
-                PlayerGodzillaControls.FULL_POWER,
+                PlayerGodzillaControls.FULL_POWER, PlayerGodzillaControls.STOMP, PlayerGodzillaControls.ROAR_2,
+                PlayerGodzillaControls.ROAR_3,
                 PlayerGodzillaControls.STRIDE,
                 PlayerGhidorahControls.BITE, PlayerGhidorahControls.STOMP, PlayerGhidorahControls.TAIL_WHIP, PlayerGhidorahControls.ROAR,
                 PlayerGhidorahControls.GRAVITY_BEAM, PlayerGhidorahControls.LIFT};

@@ -122,6 +122,9 @@ public final class Fx {
         return switch (locator) {
             case "st" -> g.locator(GodzillaEntity.FOOT_SIDE, 0.4, GodzillaEntity.FOOT_FORWARD);
             case "st2" -> g.locator(-GodzillaEntity.FOOT_SIDE, 0.4, GodzillaEntity.FOOT_FORWARD);
+            // (stomp_1 and stomp_2: where the foot comes down)
+            case "foot_r" -> g.locator(GodzillaEntity.STOMP_FOOT_SIDE, 0.4, GodzillaEntity.STOMP_FOOT_FORWARD);
+            case "foot_l" -> g.locator(-GodzillaEntity.STOMP_FOOT_SIDE, 0.4, GodzillaEntity.STOMP_FOOT_FORWARD);
             case "y" -> g.locator(0.0, 35.0, 15.7);
             case "locator2" -> g.locator(2.75, 30.0, 0.0);
             case "locator3" -> g.locator(-2.75, 30.0, 0.0);

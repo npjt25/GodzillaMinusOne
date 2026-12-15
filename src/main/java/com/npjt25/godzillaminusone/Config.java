@@ -100,6 +100,14 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_PARTICLE_DENSITY;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_SOUND_VOLUME;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_LEFT_AND_RIGHT;
+    public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ONE_TAIL_SWIPE;
+    public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ZERO_TAIL_SWIPE;
+    public static final ForgeConfigSpec.BooleanValue ANIM_STOMPS;
+    public static final ForgeConfigSpec.BooleanValue ANIM_SCRATCHES;
+    public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ZERO_CHARGE;
+    public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ZERO_ROARS;
+    public static final ForgeConfigSpec.BooleanValue ANIM_CONTACT_EFFECTS;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DOWNWASH;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION;
     public static final ForgeConfigSpec.IntValue INTIMIDATION_RANGE;
     public static final ForgeConfigSpec.IntValue INTIMIDATION_MIN_DISTANCE;
@@ -403,9 +411,10 @@ public final class Config {
         TAIL_WHIP_MINUS_ONE_TICKS = BUILDER
                 .comment("How long Minus One's tail whip takes (ticks; 20 a second). Everything in it, its blows, sounds and",
                         "shaking, keeps pace.")
-                .defineInRange("godzillaMinusOneTailWhipDuration", 90, 30, 400);
+                .defineInRange("godzillaMinusOneTailWhipDuration", 110, 30, 400);
         TAIL_WHIP_MINUS_ZERO_TICKS = BUILDER
-                .comment("How long Minus Zero's tail whip takes (ticks).")
+                .comment("How long Minus Zero's tail whip takes (ticks). (The tail swipe from the Godzilla -0.0 add-on takes",
+                        "110: 5.5 s, both of them. A world made before 0.2.0 keeps the length it had: 90 for Minus One.)")
                 .defineInRange("godzillaMinusZeroTailWhipDuration", 110, 30, 400);
         TAIL_WHIP_BLOCK_DESTRUCTION = BUILDER
                 .comment("Whether the tail whip breaks what's built where the tail goes through it (it also needs",
@@ -438,6 +447,43 @@ public final class Config {
         TAIL_WHIP_LEFT_AND_RIGHT = BUILDER
                 .comment("Whether he whips to whichever side what he's after is on (off: always round to his right).")
                 .define("tailWhipLeftAndRightVariations", true);
+        TAIL_WHIP_DOWNWASH = BUILDER
+                .comment("How far (blocks, at Minus One's size) below his tail what's under it is still hit as it sweeps round over",
+                        "it (the tail swipe from the add-on goes round at knee height, over people on the ground; 0: only what",
+                        "the tail itself goes through). Blocks break only where the tail itself goes.")
+                .defineInRange("tailWhipDownwash", 10.0, 0.0, 40.0);
+        BUILDER.pop();
+
+        BUILDER.push("combat_animations");
+        ANIM_MINUS_ONE_TAIL_SWIPE = BUILDER
+                .comment("Minus One's tail whip as the tail swipe of the Godzilla -0.0 add-on (GojiDraw and Wan Mine), on his own",
+                        "model: a whole turn round on the foot he pivots on, his tail swung round with it. Off: his tail whip of",
+                        "0.1.0 (the legacy one, a sweep of 110-150 degrees).")
+                .define("updatedMinusOneTailSwipe", true);
+        ANIM_MINUS_ZERO_TAIL_SWIPE = BUILDER
+                .comment("The same for Minus Zero's.")
+                .define("updatedMinusZeroTailSwipe", true);
+        ANIM_STOMPS = BUILDER
+                .comment("Godzilla's stomp (Minus One's and Minus Zero's) as the add-on's two (stomp_1 with his right foot,",
+                        "stomp_2 with his left, whichever side what he's after is on), its blow where and when that foot comes",
+                        "down. Off: his old stomp.")
+                .define("updatedStomps", true);
+        ANIM_SCRATCHES = BUILDER
+                .comment("His claw swipes as the add-on's two scratches (scratch_1 with his left hand, scratch_2 with his right),",
+                        "his whole upper body in them, the blow as the claws go across in front of him. Off: his old swipes.")
+                .define("updatedScratches", true);
+        ANIM_MINUS_ZERO_CHARGE = BUILDER
+                .comment("Minus Zero's atomic breath charge as the add-on's heat ray (charging, firing, the recoil and the",
+                        "recovery), his plates lighting from his tail's tip to his neck as its twenty stages do. Off: his",
+                        "charge of 0.1.0. (Minus One's charge is never changed.)")
+                .define("minusZeroChargeAnimation", true);
+        ANIM_MINUS_ZERO_ROARS = BUILDER
+                .comment("Minus Zero's three roars from the add-on (roar_1 territorial, roar_2 aggressive, roar_3 dominance), each",
+                        "as it fits what he's roaring at, never the same one twice running. Off: his one old roar.")
+                .define("minusZeroRoarVariants", true);
+        ANIM_CONTACT_EFFECTS = BUILDER
+                .comment("Dust where his feet come down in his stomps and where his claws rake across.")
+                .define("environmentalContactEffects", true);
         BUILDER.pop();
 
         BUILDER.push("intimidation");

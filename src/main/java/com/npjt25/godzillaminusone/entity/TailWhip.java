@@ -44,21 +44,22 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Godzilla's tail whip (Minus One's and Minus Zero's): his whole body turning to sweep his tail round through what's
- * beside or behind him, to his left or to his right (animation.gojira.tail_whip_left / _right, tools/make_tail_whip.py).
- *
- * <p>Five phases, each running into the next: preparation (weight onto the foot he pivots on), the windup (twisted
- * the other way), rotational acceleration (the hips leading, the sweep running down the tail as a wave), the sweep
- * itself (low and round, the tip fastest), and the follow-through and recovery. His own turn through it is the
- * entity's yaw, about the foot he pivots on: the server turns him through it ({@link #tick}), every client draws him
- * turned the same from the same clock (GodzillaEntity#tailWhipYaw), so a player who comes along halfway through sees
- * him halfway through it.
+ * Godzilla's tail whip (Minus One's and Minus Zero's): his whole body turning to sweep his tail round, to his left or to
+ * his right. Since 0.2.0 it's the Godzilla -0.0 add-on's tail swipe (GojiDraw and Wan Mine) on his own model
+ * (animation.gojira.tail_whip_left / _right, tools/retarget_bedrock.py): his weight shifted and his tail drawn back,
+ * then a whole turn round on the foot he pivots on from 1.5 s to 4.5 s, his tail swung round with him at knee height,
+ * then his recovery. His whip of 0.1.0 (a sweep of 110-150 degrees, tools/make_tail_whip.py) is the config's legacy one.
+ * His own turn through it is the entity's yaw, about the foot he pivots on: the server turns him through it
+ * ({@link #tick}), every client draws him turned the same from the same clock (GodzillaEntity#tailWhipYaw), so a player
+ * who comes along halfway through sees him halfway through it.
  *
  * <p>Where his tail is, tick by tick, comes from the same tool that made the animation ({@link Path}: its joints, and
  * how thick it is along its length), so what it breaks and whom it hits is where it's drawn: each tick, the space each
  * segment of it swept through since the last (capsules between where it was and where it is, in as many steps as it
- * takes for nothing to slip through between them). Each thing it hits, it hits once a whip; blocks go as it gets to
- * them (what Godzilla's blows break, by the usual rules: mobGriefing, godzilla.breaksBlocks, protected blocks).
+ * takes for nothing to slip through between them). What's under it as it goes round over them, as near as the
+ * downwash (Config tailWhipDownwash), is hit too; blocks break only where the tail itself goes. Each thing it hits, it
+ * hits once a whip; blocks go as it gets to them (what Godzilla's blows break, by the usual rules: mobGriefing,
+ * godzilla.breaksBlocks, protected blocks).
  */
 public final class TailWhip {
     /**
@@ -164,9 +165,19 @@ public final class TailWhip {
 
     private static final Map<String, Path> PATHS = new ConcurrentHashMap<>();
 
-    /** Minus One's ({@code minusZero} false) or Minus Zero's whip to his left or to his right. */
+    /**
+     * Minus One's ({@code minusZero} false) or Minus Zero's whip to his left or to his right: the Godzilla -0.0 add-on's
+     * tail swipe on his own model (tools/retarget_bedrock.py), or ({@code legacy}) his tail whip of 0.1.0
+     * (tools/make_tail_whip.py).
+     */
+    public static Path path(boolean minusZero, boolean left, boolean legacy) {
+        return PATHS.computeIfAbsent((minusZero ? "godzilla_minus_zero" : "godzilla") + (legacy ? "_legacy" : "") + (left ? "_left" : "_right"),
+                TailWhip::load);
+    }
+
+    /** The add-on's tail swipe (the default). */
     public static Path path(boolean minusZero, boolean left) {
-        return PATHS.computeIfAbsent((minusZero ? "godzilla_minus_zero" : "godzilla") + (left ? "_left" : "_right"), TailWhip::load);
+        return path(minusZero, left, false);
     }
 
     private static Path load(String name) {
@@ -224,10 +235,10 @@ public final class TailWhip {
     private long lastShake = Long.MIN_VALUE;
     private long lastImpact = Long.MIN_VALUE;
 
-    TailWhip(GodzillaEntity godzilla, boolean left, int duration, long now) {
+    TailWhip(GodzillaEntity godzilla, boolean left, boolean legacy, int duration, long now) {
         this.godzilla = godzilla;
         this.left = left;
-        this.path = path(godzilla instanceof GodzillaMinusZeroEntity, left);
+        this.path = path(godzilla instanceof GodzillaMinusZeroEntity, left, legacy);
         this.duration = Math.max(1, duration);
         this.yaw0 = godzilla.yBodyRot;
         double[] pivot = this.path.pivot();
@@ -318,6 +329,8 @@ public final class TailWhip {
             all = all.minmax(new AABB(from[j], to[j]));
         }
         all = all.inflate(reach + 1.0);
+        double downwash = Config.TAIL_WHIP_DOWNWASH.get() * s;
+        all = all.expandTowards(0.0, -downwash, 0.0);
         List<Entity> near = level.getEntities(this.godzilla, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity)
                 && !this.struck.contains(e.getId()) && !this.godzilla.hasPassenger(e) && e != this.godzilla.getVehicle());
         boolean breaks = Config.TAIL_WHIP_BLOCK_DESTRUCTION.get() && this.godzilla.meleeBreaks(level);
@@ -334,7 +347,8 @@ public final class TailWhip {
                 double r = (i == JOINTS - 2 ? this.path.radius(i) * 0.8 : this.path.radius(i)) * s;
                 Vec3 motion = to[i + 1].subtract(from[i + 1]);
                 for (Entity e : near) {
-                    if (!this.struck.contains(e.getId()) && touches(a, b, r, e.getBoundingBox())) {
+                    // (what's under it as it goes round over them, as near as the downwash: hit too)
+                    if (!this.struck.contains(e.getId()) && touches(a, b, r, e.getBoundingBox().expandTowards(0.0, downwash, 0.0))) {
                         strike(level, e, motion, i);
                     }
                 }

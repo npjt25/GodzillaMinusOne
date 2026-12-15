@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -77,15 +78,69 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return true;
     }
 
+    /** His charge from the Godzilla -0.0 add-on's heat ray (tools/retarget_bedrock.py), his second blast in it... */
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.gojira.charge_zero");
+    /** ...his Full Power breath's, one beam... */
+    private static final RawAnimation CHARGE_FULL = RawAnimation.begin().thenPlayAndHold("animation.gojira.charge_zero_full");
+    /** ...and his charge of 0.1.0 (tools/make_minus_zero_animations.py; Full Power: Minus One's charge). */
+    private static final RawAnimation CHARGE_LEGACY = RawAnimation.begin().thenPlayAndHold("animation.gojira.charge_zero_legacy");
 
     /**
-     * His charge with his second blast in it (tools/make_minus_zero_animations.py); his Full Power breath, one beam, is
-     * Minus One's charge (its every plate lit: client.render.GodzillaMinusZeroRenderer).
+     * His charge: the add-on's heat ray on his own model (charging, firing, the recoil and the recovery, his second blast
+     * in it; his Full Power breath one beam), or, with Config minusZeroChargeAnimation off, his charge of 0.1.0. Either
+     * way his plates light as client.render.GodzillaMinusZeroRenderer has them.
      */
     @Override
     protected RawAnimation chargeAnimation() {
-        return isFullPower() ? super.chargeAnimation() : CHARGE;
+        if (legacyStyle(STYLE_LEGACY_CHARGE)) {
+            return isFullPower() ? super.chargeAnimation() : CHARGE_LEGACY;
+        }
+        return isFullPower() ? CHARGE_FULL : CHARGE;
+    }
+
+    @Override
+    protected boolean legacyCharge() {
+        return !Config.ANIM_MINUS_ZERO_CHARGE.get();
+    }
+
+    /**
+     * His three roars from the add-on (Config minusZeroRoarVariants), by why he roars: roar_1 his territory, roar_2 a
+     * challenge, roar_3 to cow someone; each its own length (ticks, the 3-tick blend in) and its roar's sound as its
+     * jaws open (ticks in).
+     */
+    public static final String[] ROARS = {"roar_1", "roar_2", "roar_3"};
+    public static final int[] ROAR_LENGTHS = {3 + 313, 3 + 353, 3 + 208};
+    public static final int[] ROAR_SOUND_AT = {3 + 23, 3 + 26, 3 + 32};
+    /** The last of them he let out (never the same one twice running), -1 none yet. */
+    private int lastRoar = -1;
+
+    @Override
+    protected int roarFor(RoarMood mood) {
+        if (!Config.ANIM_MINUS_ZERO_ROARS.get()) {
+            return super.roarFor(mood);
+        }
+        int i = mood.ordinal();
+        if (i == this.lastRoar) {
+            i = (i + 1 + this.random.nextInt(2)) % ROARS.length;
+        }
+        this.lastRoar = i;
+        roarWith(ROARS[i], i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get(), ROAR_SOUND_AT[i]);
+        return ROAR_LENGTHS[i];
+    }
+
+    /** For the in-game checks and the commands: the roar he let out last (0-2), -1 none yet. */
+    public int lastRoar() {
+        return this.lastRoar;
+    }
+
+    /** His charge from the add-on has his recovery in it, his jaws wide: his roar as his beam dies out is its sound alone. */
+    @Override
+    protected void roarAfterBreath() {
+        if (legacyStyle(STYLE_LEGACY_CHARGE)) {
+            super.roarAfterBreath();
+            return;
+        }
+        roarWith(null, ModSounds.GODZILLA_ROAR.get(), 0);
     }
 
     /** He has a Full Power Atomic Breath (GodzillaEntity#hasFullPower): every fin lit, a beam half as wide again, a blast 1.25 times his own, 10 blocks deep at most. */

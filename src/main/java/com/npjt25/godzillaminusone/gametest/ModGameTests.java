@@ -1095,8 +1095,9 @@ public final class ModGameTests {
             }
             helper.assertTrue(seen.size() >= 4, "waiting for three attacks, so far " + seen);
             // (in front of him: no spinning round like a top; his tail whip is for what's beside or behind him)
-            helper.assertTrue(seen.subList(0, 4).equals(List.of("swipe_right", "swipe_left", "bite", "swipe_right")),
-                    "a swipe of each hand, then a bite: " + seen);
+            // (the Godzilla -0.0 add-on's scratches: his right hand's, scratch_2, then his left's, scratch_1)
+            helper.assertTrue(seen.subList(0, 4).equals(List.of("scratch_2", "scratch_1", "bite", "scratch_2")),
+                    "a scratch of each hand, then a bite: " + seen);
             remove(godzilla, pig);
         });
     }
@@ -3114,7 +3115,7 @@ public final class ModGameTests {
      * Near each other, Godzilla Minus Zero and King Ghidorah go for each other before anything else (a zombie right at
      * Minus Zero's feet included); Minus Zero, seeing him, roars, and charges his breath the moment the roar is over.
      */
-    @GameTest(template = FLOOR, batch = "gmo_rivals_target", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_rivals_target", timeoutTicks = 900)
     public static void minusZeroAndKingGhidorahGoForEachOther(GameTestHelper helper) {
         removeLeftoverGodzillas(helper);
         ServerLevel level = helper.getLevel();

@@ -243,5 +243,11 @@
   "key.godzillaminusone.godzilla_full_power": "Godzilla Minus Zero: Full Power Atomic Breath",
   "hud.godzillaminusone.godzilla.full_power": "Full Power Breath",
   "message.godzillaminusone.full_power_recharging": "Full Power Atomic Breath recharging: %s:%s",
-  "subtitles.godzillaminusone.godzilla_minus_zero_intimidation": "Godzilla pulses in the deep"
+  "subtitles.godzillaminusone.godzilla_minus_zero_intimidation": "Godzilla pulses in the deep",
+  "key.godzillaminusone.godzilla_stomp": "Godzilla: Stomp",
+  "hud.godzillaminusone.godzilla.stomp": "Stomp",
+  "key.godzillaminusone.godzilla_roar_2": "Godzilla Minus Zero: Roar 2 (Challenge)",
+  "key.godzillaminusone.godzilla_roar_3": "Godzilla Minus Zero: Roar 3 (Dominance)",
+  "hud.godzillaminusone.godzilla.roar_2": "Roar 2",
+  "hud.godzillaminusone.godzilla.roar_3": "Roar 3"
 }

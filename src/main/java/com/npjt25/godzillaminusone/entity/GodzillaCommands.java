@@ -31,7 +31,8 @@ public final class GodzillaCommands {
     private static final Object[][] MOVES = {
             {"tailwhip", PlayerGodzilla.Move.TAIL_WHIP}, {"scratch", PlayerGodzilla.Move.SCRATCH}, {"bite", PlayerGodzilla.Move.BITE},
             {"roar", PlayerGodzilla.Move.ROAR}, {"breath", PlayerGodzilla.Move.ATOMIC_BREATH}, {"tailstrike", PlayerGodzilla.Move.TAIL_STRIKE},
-            {"fullpower", PlayerGodzilla.Move.FULL_POWER}};
+            {"fullpower", PlayerGodzilla.Move.FULL_POWER}, {"stomp", PlayerGodzilla.Move.STOMP},
+            {"roar2", PlayerGodzilla.Move.ROAR_2}, {"roar3", PlayerGodzilla.Move.ROAR_3}};
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -78,7 +79,8 @@ public final class GodzillaCommands {
             return 0;
         }
         if (move == PlayerGodzilla.Move.TAIL_STRIKE && !PlayerGodzilla.canTailStrike(player)
-                || move == PlayerGodzilla.Move.FULL_POWER && !PlayerGodzilla.canFullPower(player)) {
+                || move == PlayerGodzilla.Move.FULL_POWER && !PlayerGodzilla.canFullPower(player)
+                || (move == PlayerGodzilla.Move.ROAR_2 || move == PlayerGodzilla.Move.ROAR_3) && !PlayerGodzilla.canRoarVariants(player)) {
             source.sendFailure(Component.translatable(KEY + "minus_zero_only"));
             return 0;
         }

@@ -31,9 +31,9 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
 
 /**
- * Godzilla's tail whip in the game (CI's client job): Minus One's round to his right through two houses there (one
- * behind him, one beside him) and not the one on his left; Minus Zero's round to his left the same way; each shot
- * through its five phases, and checked: the houses its tail went through broken, the other standing, the client
+ * Godzilla's tail whip in the game (CI's client job): the Godzilla -0.0 add-on's tail swipe, a whole turn round, Minus
+ * One's to his right and Minus Zero's to his left, through three houses round him (behind him, beside him, on his other
+ * side), out where his tail comes round low; each shot through its phases, and checked: the houses broken, the client
  * turning him as the server does, its sound heard.
  */
 final class TailWhipScenes {
@@ -41,7 +41,7 @@ final class TailWhipScenes {
     private static final Vec3 ZERO_AT = new Vec3(2700.5, -60.0, 1000.5);
     /** Houses: degrees round from where he faces (clockwise: + to his right), and how far out (as many times his size). */
     private static final float[] HOUSE_BEARINGS = {150.0F, 105.0F, -60.0F};
-    private static final double[] HOUSE_OUT = {32.0, 36.0, 36.0};
+    private static final double[] HOUSE_OUT = {22.0, 22.0, 22.0};
 
     private TailWhipScenes() {
     }
@@ -92,9 +92,9 @@ final class TailWhipScenes {
         double side = left ? -1.0 : 1.0;
         int[] before = new int[HOUSE_BEARINGS.length];
         int[] startedAt = {0};
-        // (houses to his size: 7 blocks to the roof by Minus One, 10 by Minus Zero, his tail riding higher as he's bigger)
-        int high = (int) Math.round(6.0 * scale);
-        // houses (oak planks, a band of glass), two where his tail goes, one where it doesn't (mirrored for his left whip)
+        // (houses to his size: 11 blocks to the roof by Minus One, 16 by Minus Zero, his tail riding higher as he's bigger)
+        int high = (int) Math.round(10.0 * scale);
+        // houses (oak planks, a band of glass) round him, where his tail comes round (mirrored for his left swipe)
         server(name + ": houses round him", level -> {
             for (int i = 0; i < HOUSE_BEARINGS.length; i++) {
                 BlockPos m = house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale);
@@ -135,7 +135,8 @@ final class TailWhipScenes {
                 g.startTailWhip(left);
             }
         });
-        double length = left ? 110.0 : 90.0;
+        double length = left ? com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ZERO_TICKS.get()
+                : com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
         TailWhip.Path path = TailWhip.path(scale > 1.0, left);
         // a shot in each phase: getting ready, wound up, letting go, the sweep, the follow-through, settled
         String file = name.replace(' ', '_') + "_tail_whip_";
@@ -166,13 +167,13 @@ final class TailWhipScenes {
         }
         waitTicks((int) length + TailWhip.LEAD_IN + 10 - done);
         shot(file + "7_settled");
-        checkServer(name + ": the houses its tail went through broken, the other standing", level -> {
+        checkServer(name + ": the houses round him broken as his tail came round", level -> {
             int[] after = new int[HOUSE_BEARINGS.length];
             for (int i = 0; i < HOUSE_BEARINGS.length; i++) {
                 after[i] = standing(level, house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale), high);
             }
             log(name + ": houses before " + java.util.Arrays.toString(before) + ", after " + java.util.Arrays.toString(after));
-            return after[0] < before[0] * 0.8 && after[1] < before[1] * 0.8 && after[2] == before[2] ? null
+            return after[0] < before[0] * 0.8 && after[1] < before[1] * 0.8 && after[2] < before[2] * 0.8 ? null
                     : "before " + java.util.Arrays.toString(before) + ", after " + java.util.Arrays.toString(after);
         });
         check(name + ": turned as the whip left him, on the client", () -> {

@@ -82,7 +82,14 @@ public final class PlayerGodzilla {
          * Minus Zero's alone: his Full Power Atomic Breath (every fin lit, one beam half as wide again, its blast 2.5
          * times his own; then his burns), and not again for 3 minutes (its own recharge: his ordinary breath's is apart).
          */
-        FULL_POWER(null, GodzillaEntity.BEAM_END_TICK + GodzillaEntity.ROAR_TICKS);
+        FULL_POWER(null, GodzillaEntity.BEAM_END_TICK + GodzillaEntity.ROAR_TICKS),
+        /**
+         * His stomp (the Godzilla -0.0 add-on's, his right foot and his left by turns; Config updatedStomps off: his old
+         * one): the blow where the foot comes down, as it does.
+         */
+        STOMP("stomp_1", 70),
+        /** Minus Zero's alone: his second and third roars from the add-on (his Roar key's is the first). */
+        ROAR_2("roar_2", 60), ROAR_3("roar_3", 60);
 
         /** The animation it plays (the scratch alternates with "swipe_left"; the bite is "swim_bite" in the water). */
         @Nullable
@@ -116,6 +123,8 @@ public final class PlayerGodzilla {
         Move last;
         int lastAt = -1;
         boolean leftSwipe;
+        /** Which foot his last stomp was (they take turns). */
+        boolean rightFoot;
         int charge = -1;
         /** The charge under way is his Full Power breath. */
         boolean fullPower;
@@ -140,6 +149,11 @@ public final class PlayerGodzilla {
     }
 
     /** Whether {@code player} plays as a Godzilla with a Full Power Atomic Breath (Minus Zero). */
+    /** Whether {@code player} has Minus Zero's other two roars (as him, with Config minusZeroRoarVariants on). */
+    public static boolean canRoarVariants(Player player) {
+        return Shapes.godzillaOf(player) instanceof GodzillaMinusZeroEntity && Config.ANIM_MINUS_ZERO_ROARS.get();
+    }
+
     public static boolean canFullPower(Player player) {
         GodzillaEntity shape = Shapes.godzillaOf(player);
         return shape != null && shape.hasFullPower();
@@ -191,8 +205,10 @@ public final class PlayerGodzilla {
      */
     public static boolean use(ServerPlayer player, Move move) {
         GodzillaEntity shape = Shapes.godzillaOf(player);
+        boolean zero = shape instanceof GodzillaMinusZeroEntity;
+        boolean roars = zero && Config.ANIM_MINUS_ZERO_ROARS.get();
         if (!player.isAlive() || player.isSpectator() || shape == null || move == Move.TAIL_STRIKE && !shape.tailStrikes()
-                || move == Move.FULL_POWER && !shape.hasFullPower()) {
+                || move == Move.FULL_POWER && !shape.hasFullPower() || (move == Move.ROAR_2 || move == Move.ROAR_3) && !roars) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -219,9 +235,28 @@ public final class PlayerGodzilla {
             }
             case SCRATCH -> {
                 state.leftSwipe = !state.leftSwipe;
-                animation = state.leftSwipe ? "swipe_right" : "swipe_left";
                 double side = state.leftSwipe ? 1.0 : -1.0;
-                later(state, player, 10, () -> scratch(player, side));
+                if (Config.ANIM_SCRATCHES.get()) {
+                    // the add-on's scratches: his right hand's (scratch_2), then his left's (scratch_1)
+                    animation = state.leftSwipe ? "scratch_2" : "scratch_1";
+                    later(state, player, 23, () -> scratch(player, side, true));
+                } else {
+                    animation = state.leftSwipe ? "swipe_right" : "swipe_left";
+                    later(state, player, 10, () -> scratch(player, side, false));
+                }
+            }
+            case STOMP -> {
+                state.rightFoot = !state.rightFoot;
+                double side = state.rightFoot ? 1.0 : -1.0;
+                if (Config.ANIM_STOMPS.get()) {
+                    animation = state.rightFoot ? "stomp_1" : "stomp_2";
+                    later(state, player, 35, () -> stompDown(player, at(player, side * GodzillaEntity.STOMP_FOOT_SIDE * s, 0.4 * s,
+                            GodzillaEntity.STOMP_FOOT_FORWARD * s)));
+                } else {
+                    animation = "stomp";
+                    later(state, player, 28, () -> stompDown(player, at(player, GodzillaEntity.FOOT_SIDE * s, 0.4 * s,
+                            GodzillaEntity.FOOT_FORWARD * s)));
+                }
             }
             case BITE -> {
                 if (player.isInWater()) {
@@ -229,7 +264,17 @@ public final class PlayerGodzilla {
                 }
                 later(state, player, 10, () -> bite(player));
             }
-            case ROAR -> roar(player);
+            case ROAR, ROAR_2, ROAR_3 -> {
+                if (roars) {
+                    // Minus Zero's roars from the add-on: their sound as their jaws open
+                    int i = move == Move.ROAR ? 0 : move == Move.ROAR_2 ? 1 : 2;
+                    animation = GodzillaMinusZeroEntity.ROARS[i];
+                    SoundEvent sound = i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get();
+                    later(state, player, GodzillaMinusZeroEntity.ROAR_SOUND_AT[i], () -> roar(player, sound));
+                } else {
+                    roar(player, ModSounds.GODZILLA_ROAR.get());
+                }
+            }
             case ATOMIC_BREATH -> {
                 int cooldown = breathCooldown(player);
                 if (cooldown > 0) {
@@ -469,9 +514,21 @@ public final class PlayerGodzilla {
         ModNetwork.shake(level, player.position(), 128.0, shake, 1.3F);
     }
 
-    private static void scratch(ServerPlayer player, double side) {
+    /** His foot coming down in his stomp at {@code foot}: what's under it hurt, the dust and the shaking. */
+    private static void stompDown(ServerPlayer player, Vec3 foot) {
         double s = scale(player);
-        Vec3 claws = at(player, 2.2 * side * s, 10.0 * s, 16.5 * s);
+        hurtAround(player, foot, 12.0 * s, damage() * 0.5F, Vec3.ZERO);
+        if (Config.ANIM_CONTACT_EFFECTS.get()) {
+            ModNetwork.sendNear(player.serverLevel(), foot, 256.0, new FxPacket(FxPacket.Type.STOMP, foot, 1.5F, 0.0F));
+        }
+        ModNetwork.shake(player.serverLevel(), foot, 128.0, 1.2F, 2.0F);
+    }
+
+    /** His claws raking across in front of him ({@code side} 1: his right hand; {@code scratches}: the add-on's, higher and further out). */
+    private static void scratch(ServerPlayer player, double side, boolean scratches) {
+        double s = scale(player);
+        Vec3 claws = scratches ? at(player, 0.0, GodzillaEntity.SCRATCH_UP * s, GodzillaEntity.SCRATCH_FORWARD * s)
+                : at(player, 2.2 * side * s, 10.0 * s, 16.5 * s);
         Vec3 fwd = Vec3.directionFromRotation(0.0F, player.getYRot());
         Vec3 across = new Vec3(fwd.z, 0.0, -fwd.x).scale(side * 2.2).add(0.0, 0.7, 0.0);
         hurtAround(player, claws, 15.0 * s, damage() * 0.6F, across);
@@ -510,9 +567,9 @@ public final class PlayerGodzilla {
         }
     }
 
-    private static void roar(ServerPlayer player) {
+    private static void roar(ServerPlayer player, SoundEvent sound) {
         ServerLevel level = player.serverLevel();
-        GodzillaEntity.broadcastRoar(level, player.getX(), player.getY() + 30.0 * scale(player), player.getZ(), ModSounds.GODZILLA_ROAR.get(),
+        GodzillaEntity.broadcastRoar(level, player.getX(), player.getY() + 30.0 * scale(player), player.getZ(), sound,
                 player.getRandom().nextLong(), GodzillaEntity.roarVolume(scale(player)));
         roarShatters(player, scale(player));
         for (LivingEntity entity : Blasts.livingNear(level, player.position(), 48.0 * scale(player), player)) {

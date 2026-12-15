@@ -42,7 +42,7 @@ import java.util.Map;
  *
  * <p>His moves are ordinary key bindings, the only say in which key does what: Options, Controls, Key Binds, Godzilla
  * Minus One ("Godzilla: Tail Whip" Z, "Scratch" H, "Bite" J, "Roar" K, "Atomic Breath" B, and as Godzilla Minus Zero
- * "Tail Strike" X, by default; each is also a command, entity.GodzillaCommands; Walkers' own keys
+ * "Tail Strike" X, "Stomp" Y, and as Minus Zero "Roar 2" I and "Roar 3" O, by default; each is also a command, entity.GodzillaCommands; Walkers' own keys
  * are G, U, R and V, ReMorphed's `), saved with the rest of the game's (options.txt), and the list on screen shows
  * whatever they're bound to. They only count while you're playing as him ({@link ModKeyContexts#GODZILLA_SHAPE}), as
  * whichever of Walkers or ReMorphed made you him: otherwise their keys are free for whatever else is bound to them.
@@ -66,8 +66,13 @@ public final class PlayerGodzillaControls {
     public static final KeyMapping STRIDE = key("stride", GLFW.GLFW_KEY_M);
     /** Godzilla Minus Zero's Full Power Atomic Breath (PlayerGodzilla.Move.FULL_POWER; as Minus One it does nothing). */
     public static final KeyMapping FULL_POWER = key("full_power", GLFW.GLFW_KEY_N);
+    /** His stomp (PlayerGodzilla.Move.STOMP: the add-on's, his right foot and his left by turns). */
+    public static final KeyMapping STOMP = key("stomp", GLFW.GLFW_KEY_Y);
+    /** Godzilla Minus Zero's second and third roars from the add-on (his Roar key's is his first; as Minus One they do nothing). */
+    public static final KeyMapping ROAR_2 = key("roar_2", GLFW.GLFW_KEY_I);
+    public static final KeyMapping ROAR_3 = key("roar_3", GLFW.GLFW_KEY_O);
     /** In the order of PlayerGodzilla.Move (each key asks for the move of its place in it). */
-    private static final KeyMapping[] KEYS = {TAIL_WHIP, SCRATCH, BITE, ROAR, ATOMIC_BREATH, TAIL_STRIKE, FULL_POWER};
+    private static final KeyMapping[] KEYS = {TAIL_WHIP, SCRATCH, BITE, ROAR, ATOMIC_BREATH, TAIL_STRIKE, FULL_POWER, STOMP, ROAR_2, ROAR_3};
     private static final String HUD = "hud." + GodzillaMinusOne.MODID + ".godzilla.";
     private static final float HUD_SCALE = 0.7F;
 
@@ -318,9 +323,15 @@ public final class PlayerGodzillaControls {
             graphics.drawString(mc.font, line(KEYS[i], Component.translatable(HUD + names[i])), 0, y, 0xFFFFFF);
             y += 10;
         }
+        graphics.drawString(mc.font, line(STOMP, Component.translatable(HUD + "stomp")), 0, y, 0xFFFFFF);
+        y += 10;
         GodzillaEntity shape = Shapes.godzillaOf(mc.player);
         if (shape.tailStrikes()) {
             graphics.drawString(mc.font, line(TAIL_STRIKE, Component.translatable(HUD + "tail_strike")), 0, y, 0xFFFFFF);
+            y += 10;
+            graphics.drawString(mc.font, line(ROAR_2, Component.translatable(HUD + "roar_2")), 0, y, 0xFFFFFF);
+            y += 10;
+            graphics.drawString(mc.font, line(ROAR_3, Component.translatable(HUD + "roar_3")), 0, y, 0xFFFFFF);
             y += 10;
         }
         Component breath;
