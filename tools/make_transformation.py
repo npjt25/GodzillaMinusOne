@@ -1169,10 +1169,11 @@ def glow_texture(sheet):
     bright = np.clip((lum - blur) * 5.0, 0.0, 1.0)
     rows = np.arange(a.shape[0])[:, None]
     wyv = rows < a.shape[0] * 2 // 3
-    g = np.where(wyv, 0.25 + 0.75 * seam, 0.15 + 0.6 * bright) * (alpha > 0.5)
+    g = np.clip(np.where(wyv, 0.1 + 0.9 * seam, 0.08 + 0.6 * bright) * (alpha > 0.5), 0.0, 1.0)
+    # (drawn added on to what's under it, the glow's alpha not counted: how bright each texel glows is in its colour)
     out = np.zeros(a.shape)
-    out[..., 0], out[..., 1], out[..., 2] = 1.0, 0.78, 0.32
-    out[..., 3] = np.clip(g, 0.0, 1.0)
+    out[..., 0], out[..., 1], out[..., 2] = g * 1.0, g * 0.78, g * 0.32
+    out[..., 3] = (alpha > 0.5).astype(float)
     return Image.fromarray((out * 255).astype(np.uint8), 'RGBA')
 
 
