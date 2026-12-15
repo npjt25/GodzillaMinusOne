@@ -98,6 +98,12 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         return Map.copyOf(times);
     }
 
+    /** All his plates light at once in his underwater intimidation display. */
+    @Override
+    protected Set<String> intimidationPlates() {
+        return ALL_TIMES.keySet();
+    }
+
     @Override
     protected Map<String, Float> plateTimes() {
         return this.fullPower ? ALL_TIMES : MIDDLE_TIMES;

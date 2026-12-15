@@ -1,10 +1,28 @@
 package com.npjt25.godzillaminusone.entity;
 
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animation.RawAnimation;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
 
 /**
  * Godzilla Minus Zero: what Godzilla Minus One becomes when he's brought down (GodzillaEntity's evolve, once per Minus
@@ -100,5 +118,382 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     @Override
     protected boolean creditsDefeat() {
         return true;
+    }
+
+    // ------------------------------------------------------------------ his underwater intimidation display
+
+    /** The game time (low 32 bits) his display began, both sides counting from it: its sound and glow (-1: none). */
+    private static final EntityDataAccessor<Integer> DATA_INTIM_START = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    /** The player it's for (entity id; -1: none). */
+    private static final EntityDataAccessor<Integer> DATA_INTIM_TARGET = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    /** The game time it began fading out, broken off (-1: it isn't). */
+    private static final EntityDataAccessor<Integer> DATA_INTIM_CANCEL = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    /** Which of his displays it is (one after another: a client tells a new one from the last by it). */
+    private static final EntityDataAccessor<Integer> DATA_INTIM_SEQ = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    /** Whether the closing recording follows the first in it. */
+    private static final EntityDataAccessor<Boolean> DATA_INTIM_ENDING = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Broken off, it fades out over this long (ticks): the sound and his glow. */
+    public static final int INTIMIDATION_FADE = 20;
+    /** Done, he goes on watching the player a moment, then turns his head and body away and swims off (ticks). */
+    public static final int TURN_AWAY_TICKS = 80;
+    /** He keeps from this much nearer to this much further than the player than his preferred distance (30 to 60). */
+    public static final double KEEP_NEAREST = 30.0;
+    public static final double KEEP_FURTHEST = 60.0;
+
+    @Nullable
+    private UUID intimidationTarget;
+    /** The player himself (dropped if he leaves; found again by his UUID if he's the same player back). */
+    @Nullable
+    private Player intimidationWho;
+    private int intimidationTicks;
+    private int intimidationCooldown;
+    private int turnAwayTicks;
+    @Nullable
+    private Vec3 turnAwayFrom;
+    /** How he moves now in his display: 0 circling, 1 closing in a little, 2 holding still, watching; and for how long. */
+    private int intimidationMove;
+    private int intimidationMoveTicks;
+    private int circleSign = 1;
+    /** For the game tests: treat him as under water (their pockets of ground have no sea deep enough to swim in). */
+    @Nullable
+    private Boolean submergedForTests;
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_INTIM_START, -1);
+        this.entityData.define(DATA_INTIM_TARGET, -1);
+        this.entityData.define(DATA_INTIM_CANCEL, -1);
+        this.entityData.define(DATA_INTIM_SEQ, 0);
+        this.entityData.define(DATA_INTIM_ENDING, true);
+    }
+
+    /** Whether his display is on (both sides; broken off and fading out too). */
+    public boolean intimidationOn() {
+        return this.entityData.get(DATA_INTIM_START) >= 0;
+    }
+
+    /** The game time (low 32 bits) his display began (-1: none). */
+    public int intimidationStart() {
+        return this.entityData.get(DATA_INTIM_START);
+    }
+
+    /** The game time it began fading out, broken off (-1: it isn't). */
+    public int intimidationCancelled() {
+        return this.entityData.get(DATA_INTIM_CANCEL);
+    }
+
+    /** Which display of his it is. */
+    public int intimidationSequence() {
+        return this.entityData.get(DATA_INTIM_SEQ);
+    }
+
+    /** Whether the closing recording follows. */
+    public boolean intimidationEnding() {
+        return this.entityData.get(DATA_INTIM_ENDING);
+    }
+
+    /** The player it's for (entity id), or -1. */
+    public int intimidationTargetId() {
+        return this.entityData.get(DATA_INTIM_TARGET);
+    }
+
+    @Override
+    public boolean isIntimidating() {
+        return intimidationOn() || this.turnAwayTicks > 0;
+    }
+
+    /** Ticks before he may start another display. */
+    public int intimidationCooldown() {
+        return this.intimidationCooldown;
+    }
+
+    /** For the game tests. */
+    public void setIntimidationCooldown(int ticks) {
+        this.intimidationCooldown = ticks;
+    }
+
+    /** For the game tests: treat him as under water (true), not (false), or as he is (null). */
+    public void setSubmergedForTests(@Nullable Boolean submerged) {
+        this.submergedForTests = submerged;
+    }
+
+    /** For the game tests: how long into his display he is (ticks), and how long he'll still turn away for. */
+    public int intimidationTicks() {
+        return this.intimidationTicks;
+    }
+
+    public int turnAwayTicks() {
+        return this.turnAwayTicks;
+    }
+
+    /** For the game tests: on into his display (ticks), as if it had been going that long. */
+    public void setIntimidationTicksForTests(int ticks) {
+        this.intimidationTicks = ticks;
+    }
+
+    /** For the game tests: a tick of his swimming in it (where he makes for, how fast), his AI off. */
+    public void intimidationSwimForTests() {
+        Player player = intimidationPlayer();
+        if (intimidationOn() && player != null) {
+            swimAbout(player);
+        }
+    }
+
+    /** Under water himself: swimming (his back awash, the rest of him under), or his eyes under. */
+    public boolean submerged() {
+        if (this.submergedForTests != null) {
+            return this.submergedForTests;
+        }
+        return isInWater() && (isSwimmingAtSurface() || isUnderWater());
+    }
+
+    /** Whether {@code entity}'s eyes are under water (all the way: not in a pocket of air, not at the surface). */
+    public static boolean eyesUnderWater(Entity entity) {
+        Vec3 eye = entity.getEyePosition();
+        BlockPos at = BlockPos.containing(eye);
+        FluidState fluid = entity.level().getFluidState(at);
+        return fluid.is(FluidTags.WATER) && eye.y < at.getY() + fluid.getHeight(entity.level(), at) - 0.11;
+    }
+
+    /** Whether he's free to start his display: on, under water, nothing else on, not waiting after the last. */
+    public boolean readyToIntimidate() {
+        return Config.INTIMIDATION.get() && isActive() && !intimidationOn() && this.turnAwayTicks <= 0
+                && this.intimidationCooldown <= 0 && submerged() && !inScriptedAction() && !isReared();
+    }
+
+    /**
+     * Whether {@code player} would set it off: alive, playing (not a spectator), under water, eyes and all (not at the
+     * surface, in shallows or a pocket of air, not on land or in a boat), within range, and (if the config says so) in
+     * his sight.
+     */
+    public boolean wouldIntimidate(Player player) {
+        if (!player.isAlive() || player.isRemoved() || player.isSpectator() || player.level() != level()) {
+            return false;
+        }
+        Entity vehicle = player.getVehicle();
+        if (vehicle instanceof Boat || vehicle instanceof ShinseiMaruEntity || vehicle instanceof ShinseiMaruPart) {
+            return false;
+        }
+        if (!eyesUnderWater(player) || !inRange(player)) {
+            return false;
+        }
+        return !Config.INTIMIDATION_LINE_OF_SIGHT.get() || seesUnderWater(player);
+    }
+
+    private boolean inRange(Player player) {
+        double range = Config.INTIMIDATION_RANGE.get();
+        return player.distanceToSqr(this) <= range * range;
+    }
+
+    /** In his sight: nothing solid between his eyes and the player's (water doesn't hide him). */
+    private boolean seesUnderWater(Player player) {
+        Vec3 from = getEyePosition();
+        Vec3 to = player.getEyePosition();
+        return level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** The nearest of {@code players} that would set it off, or null. */
+    @Nullable
+    public Player intimidationCandidate(Iterable<? extends Player> players) {
+        Player best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Player player : players) {
+            double d = player.distanceToSqr(this);
+            if (d < bestD && wouldIntimidate(player)) {
+                best = player;
+                bestD = d;
+            }
+        }
+        return best;
+    }
+
+    /** Starts his display for {@code player}. */
+    public void startIntimidation(Player player) {
+        this.intimidationTarget = player.getUUID();
+        this.intimidationWho = player;
+        this.intimidationTicks = 0;
+        this.intimidationMove = 0;
+        this.intimidationMoveTicks = 140 + this.random.nextInt(80);
+        this.circleSign = this.random.nextBoolean() ? 1 : -1;
+        this.entityData.set(DATA_INTIM_TARGET, player.getId());
+        this.entityData.set(DATA_INTIM_CANCEL, -1);
+        this.entityData.set(DATA_INTIM_ENDING, Config.INTIMIDATION_ENDING.get());
+        this.entityData.set(DATA_INTIM_SEQ, this.entityData.get(DATA_INTIM_SEQ) + 1);
+        this.entityData.set(DATA_INTIM_START, (int) level().getGameTime());
+        getNavigation().stop();
+    }
+
+    /** Breaks it off: the sound and his glow fade out over a second; then he's free, and waits the cooldown before another. */
+    public void cancelIntimidation() {
+        if (intimidationOn() && this.entityData.get(DATA_INTIM_CANCEL) < 0) {
+            this.entityData.set(DATA_INTIM_CANCEL, (int) level().getGameTime());
+        }
+    }
+
+    private void endIntimidation(boolean turnAway, @Nullable Player player) {
+        this.entityData.set(DATA_INTIM_START, -1);
+        this.entityData.set(DATA_INTIM_TARGET, -1);
+        this.entityData.set(DATA_INTIM_CANCEL, -1);
+        this.intimidationTarget = null;
+        this.intimidationWho = null;
+        this.intimidationTicks = 0;
+        this.intimidationCooldown = Config.INTIMIDATION_COOLDOWN.get();
+        this.turnAwayTicks = turnAway ? TURN_AWAY_TICKS : 0;
+        this.turnAwayFrom = player != null ? player.position() : null;
+    }
+
+    @Nullable
+    private Player intimidationPlayer() {
+        if (this.intimidationTarget == null || !(level() instanceof ServerLevel level)) {
+            return null;
+        }
+        Player who = this.intimidationWho;
+        if (who != null && !who.isRemoved() && who.level() == level) {
+            return who;
+        }
+        return level.getPlayerByUUID(this.intimidationTarget);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level() instanceof ServerLevel level) {
+            intimidationTick(level);
+        }
+    }
+
+    private void intimidationTick(ServerLevel level) {
+        if (this.intimidationCooldown > 0) {
+            this.intimidationCooldown--;
+        }
+        if (this.turnAwayTicks > 0) {
+            this.turnAwayTicks--;
+        }
+        if (!intimidationOn()) {
+            if (this.tickCount % 10 == 0 && !isNoAi() && readyToIntimidate()) {
+                Player player = intimidationCandidate(level.players());
+                if (player != null) {
+                    if (this.random.nextDouble() < Config.INTIMIDATION_CHANCE.get()) {
+                        startIntimidation(player);
+                    } else {
+                        this.intimidationCooldown = 200;    // (not this time: another look in 10 s)
+                    }
+                }
+            }
+            return;
+        }
+        this.intimidationTicks++;
+        Player player = intimidationPlayer();
+        int cancelled = this.entityData.get(DATA_INTIM_CANCEL);
+        if (cancelled >= 0) {
+            if ((int) level.getGameTime() - cancelled >= INTIMIDATION_FADE) {
+                endIntimidation(false, player);
+            }
+            return;
+        }
+        // the player up out of the water, gone, dead, out of range, a spectator; he out of the water, or at something else
+        if (player == null || !player.isAlive() || player.isSpectator() || !eyesUnderWater(player) || !inRange(player)
+                || !Config.INTIMIDATION.get() || !isActive() || !submerged() || inScriptedAction() || isReared()) {
+            cancelIntimidation();
+            return;
+        }
+        if (this.intimidationTicks >= IntimidationAudio.ticks(intimidationEnding())) {
+            endIntimidation(true, player);
+        }
+    }
+
+    /** Hurt by anyone (or anything thrown or fired), he breaks it off and fights as he always does. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide && intimidationOn() && source.getEntity() != null) {
+            cancelIntimidation();
+        }
+        return super.hurt(source, amount);
+    }
+
+    /**
+     * Swimming in his display: slowly ({@link Config#INTIMIDATION_SWIM_SPEED} of his speed), keeping 30 to 60 blocks
+     * off the player (never nearer than the config's minimum), now circling him, now closing in a little, now holding
+     * still, his head turned on him throughout; then turning away.
+     */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (intimidationOn() && this.entityData.get(DATA_INTIM_CANCEL) < 0) {
+            Player player = intimidationPlayer();
+            if (player != null) {
+                swimAbout(player);
+            }
+        } else if (this.turnAwayTicks > 0 && this.turnAwayFrom != null) {
+            // a moment more watching; then his head, then his body turned away, picking up speed as he goes
+            int done = TURN_AWAY_TICKS - this.turnAwayTicks;
+            Vec3 away = position().subtract(this.turnAwayFrom).multiply(1.0, 0.0, 1.0);
+            away = away.lengthSqr() > 1.0E-4 ? away.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+            if (done < 25) {
+                getLookControl().setLookAt(this.turnAwayFrom.x, this.turnAwayFrom.y, this.turnAwayFrom.z, 2.0F, 2.0F);
+                getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+            } else {
+                Vec3 to = position().add(away.scale(60.0));
+                getLookControl().setLookAt(to.x, getEyeY(), to.z, 3.0F, 3.0F);
+                double speed = Config.INTIMIDATION_SWIM_SPEED.get() + (1.0 - Config.INTIMIDATION_SWIM_SPEED.get()) * Math.min(1.0, (done - 25) / 50.0);
+                getMoveControl().setWantedPosition(to.x, getY(), to.z, speed);
+            }
+        }
+    }
+
+    private void swimAbout(Player player) {
+        double preferred = Config.INTIMIDATION_PREFERRED_DISTANCE.get();
+        double nearest = Math.max(Config.INTIMIDATION_MIN_DISTANCE.get(), Math.min(KEEP_NEAREST, preferred));
+        double furthest = Math.max(KEEP_FURTHEST, preferred);
+        Vec3 flat = position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+        double d = flat.length();
+        Vec3 dir = d > 1.0E-3 ? flat.scale(1.0 / d) : Vec3.directionFromRotation(0.0F, getYRot()).reverse();
+        if (--this.intimidationMoveTicks <= 0) {
+            // now circling, now closing in a little, now holding still: as long again, give or take
+            int[] next = {0, 0, 1, 2};
+            this.intimidationMove = next[this.random.nextInt(next.length)];
+            this.intimidationMoveTicks = 120 + this.random.nextInt(100);
+            if (this.random.nextInt(4) == 0) {
+                this.circleSign = -this.circleSign;
+            }
+        }
+        double speed = Config.INTIMIDATION_SWIM_SPEED.get();
+        double minimum = Config.INTIMIDATION_MIN_DISTANCE.get();
+        Vec3 want;
+        if (d < minimum + 2.0) {
+            want = player.position().add(dir.scale(preferred));      // too near: back off
+        } else if (this.intimidationMove == 2 && d >= nearest && d <= furthest) {
+            want = null;                                             // still, watching
+        } else {
+            double r = this.intimidationMove == 1 ? Math.max(nearest, d - 10.0) : preferred + (d - preferred) * 0.8;
+            r = Mth.clamp(r, nearest, furthest);
+            double turn = Math.toRadians(this.intimidationMove == 1 ? 6.0 : 16.0) * this.circleSign;
+            double cos = Math.cos(turn);
+            double sin = Math.sin(turn);
+            Vec3 around = new Vec3(dir.x * cos - dir.z * sin, 0.0, dir.x * sin + dir.z * cos);
+            want = player.position().add(around.scale(r));
+        }
+        if (want == null) {
+            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+        } else {
+            getMoveControl().setWantedPosition(want.x, getY(), want.z, speed);
+        }
+        getLookControl().setLookAt(player, 2.0F, 2.0F);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("IntimidationCooldown", Math.max(this.intimidationCooldown,
+                intimidationOn() ? Config.INTIMIDATION_COOLDOWN.get() : 0));     // (a display isn't picked up again: its wait is)
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.intimidationCooldown = tag.getInt("IntimidationCooldown");
     }
 }

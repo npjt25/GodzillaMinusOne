@@ -97,6 +97,34 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_PARTICLE_DENSITY;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_SOUND_VOLUME;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_LEFT_AND_RIGHT;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_RANGE;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_MIN_DISTANCE;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_PREFERRED_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_CHANCE;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_SWIM_SPEED;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_LINE_OF_SIGHT;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_ENDING;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_GLOW;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_THRESHOLD_DB;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_FULL_DB;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_DORSAL_ATTACK;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_DORSAL_HOLD;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_DORSAL_RELEASE;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_EYE_ATTACK;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_EYE_HOLD;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_EYE_RELEASE;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_AV_OFFSET;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_GLOW_INTENSITY;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_EYE_INTENSITY;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_VOLUME;
+    public static final ForgeConfigSpec.IntValue INTIMIDATION_GLOW_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_SHAKE_DB;
+    public static final ForgeConfigSpec.DoubleValue INTIMIDATION_SHAKE_INTENSITY;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue INTIMIDATION_DEBUG;
 
     static {
         BUILDER.push("godzilla");
@@ -394,6 +422,94 @@ public final class Config {
         TAIL_WHIP_LEFT_AND_RIGHT = BUILDER
                 .comment("Whether he whips to whichever side what he's after is on (off: always round to his right).")
                 .define("tailWhipLeftAndRightVariations", true);
+        BUILDER.pop();
+
+        BUILDER.push("intimidation");
+        INTIMIDATION = BUILDER
+                .comment("Godzilla Minus Zero's underwater intimidation display: a player under water (eyes and all) near him, in",
+                        "his sight, and he slows, keeps his distance, and his plates and eyes pulse with the owner's recording,",
+                        "as loud as it is. Only Minus Zero; only for a player under water.")
+                .define("enableUnderwaterIntimidation", true);
+        INTIMIDATION_RANGE = BUILDER
+                .comment("How near (blocks) a player under water has to be for him to start it; further than this, it ends.")
+                .defineInRange("underwaterIntimidationDetectionRange", 100, 8, 256);
+        INTIMIDATION_MIN_DISTANCE = BUILDER
+                .comment("He never comes closer than this (blocks) to the player while it lasts.")
+                .defineInRange("underwaterIntimidationMinimumDistance", 20, 0, 200);
+        INTIMIDATION_PREFERRED_DISTANCE = BUILDER
+                .comment("How far off (blocks) he keeps, circling the player (30 to 60 about it as he goes).")
+                .defineInRange("underwaterIntimidationPreferredDistance", 40, 4, 200);
+        INTIMIDATION_CHANCE = BUILDER
+                .comment("The chance he starts it when everything's right for it (1: every time).")
+                .defineInRange("underwaterIntimidationActivationChance", 1.0, 0.0, 1.0);
+        INTIMIDATION_COOLDOWN = BUILDER
+                .comment("Ticks (20 a second) after one display ends or is broken off before he starts another (120 s).")
+                .defineInRange("underwaterIntimidationCooldown", 2400, 0, 72000);
+        INTIMIDATION_SWIM_SPEED = BUILDER
+                .comment("How fast he swims during it, as many times his usual speed.")
+                .defineInRange("underwaterIntimidationSwimmingSpeedMultiplier", 0.35, 0.0, 2.0);
+        INTIMIDATION_LINE_OF_SIGHT = BUILDER
+                .comment("Whether he has to be able to see the player to start it (water doesn't hide him; rock does).")
+                .define("underwaterIntimidationRequiresLineOfSight", true);
+        INTIMIDATION_ENDING = BUILDER
+                .comment("Whether, once the recording is over, the owner's closing recording (...intimidation_end) follows, his",
+                        "glow following it too, before he turns away. Off: he turns away when the first is over.")
+                .define("underwaterIntimidationEndingRecording", true);
+        INTIMIDATION_GLOW = BUILDER
+                .comment("Whether his plates and eyes glow with the recording (off: he only slows and circles, and it plays).")
+                .define("enableAudioReactiveGlow", true);
+        INTIMIDATION_THRESHOLD_DB = BUILDER
+                .comment("The recording's level (dBFS, its loudest sample in each 10 ms) above which his plates and eyes start to glow.")
+                .defineInRange("intimidationAudioThresholdDbFS", -12.0, -60.0, 0.0);
+        INTIMIDATION_FULL_DB = BUILDER
+                .comment("The level (dBFS) at which they're as bright as they get.")
+                .defineInRange("intimidationFullBrightnessDbFS", -2.0, -60.0, 0.0);
+        INTIMIDATION_DORSAL_ATTACK = BUILDER
+                .comment("How quickly his plates brighten as it gets louder (ms).")
+                .defineInRange("intimidationDorsalAttackMilliseconds", 40, 1, 2000);
+        INTIMIDATION_DORSAL_HOLD = BUILDER
+                .comment("How long his plates hold their brightest at a peak (ms).")
+                .defineInRange("intimidationDorsalPeakHoldMilliseconds", 60, 0, 2000);
+        INTIMIDATION_DORSAL_RELEASE = BUILDER
+                .comment("How long his plates take to fade as it gets quieter (ms).")
+                .defineInRange("intimidationDorsalReleaseMilliseconds", 300, 1, 5000);
+        INTIMIDATION_EYE_ATTACK = BUILDER
+                .comment("The same for his eyes (ms).")
+                .defineInRange("intimidationEyeAttackMilliseconds", 30, 1, 2000);
+        INTIMIDATION_EYE_HOLD = BUILDER
+                .defineInRange("intimidationEyePeakHoldMilliseconds", 80, 0, 2000);
+        INTIMIDATION_EYE_RELEASE = BUILDER
+                .defineInRange("intimidationEyeReleaseMilliseconds", 450, 1, 5000);
+        INTIMIDATION_AV_OFFSET = BUILDER
+                .comment("Shifts the glow against the sound (ms; more: the glow later), if your sound comes late or early.")
+                .defineInRange("intimidationAudioVisualOffsetMilliseconds", 0, -2000, 2000);
+        INTIMIDATION_GLOW_INTENSITY = BUILDER
+                .comment("How bright his plates' glow is (1: as made).")
+                .defineInRange("underwaterIntimidationGlowIntensity", 1.0, 0.0, 4.0);
+        INTIMIDATION_EYE_INTENSITY = BUILDER
+                .comment("How bright his eyes' glow is (1: as made).")
+                .defineInRange("underwaterIntimidationEyeGlowIntensity", 1.0, 0.0, 4.0);
+        INTIMIDATION_VOLUME = BUILDER
+                .comment("How loud the recording is (1: as recorded). Only the sound: the glow follows the recording, whatever this is.")
+                .defineInRange("underwaterIntimidationSoundVolume", 1.0, 0.0, 1.0);
+        INTIMIDATION_GLOW_RADIUS = BUILDER
+                .comment("How far round his back the water lights up blue with the loudest of it (blocks).")
+                .defineInRange("underwaterIntimidationEnvironmentalGlowRadius", 25, 0, 100);
+        INTIMIDATION_SHAKE = BUILDER
+                .comment("Whether the loudest of it gently shakes your view (more the nearer him you are).")
+                .define("underwaterIntimidationCameraShake", true);
+        INTIMIDATION_SHAKE_DB = BUILDER
+                .comment("The level (dBFS) above which it shakes your view.")
+                .defineInRange("intimidationCameraShakeThresholdDbFS", -6.0, -60.0, 0.0);
+        INTIMIDATION_SHAKE_INTENSITY = BUILDER
+                .comment("How hard (0 to 2).")
+                .defineInRange("underwaterIntimidationCameraShakeIntensity", 0.25, 0.0, 2.0);
+        INTIMIDATION_PARTICLES = BUILDER
+                .comment("Whether specks and bubbles in the water round him show up as he glows.")
+                .define("underwaterIntimidationParticles", true);
+        INTIMIDATION_DEBUG = BUILDER
+                .comment("A readout on screen while a display is on: the recording's time and level, his glow, its state.")
+                .define("underwaterIntimidationDebugDisplay", false);
         BUILDER.pop();
     }
 

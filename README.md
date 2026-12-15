@@ -305,6 +305,43 @@ the blue one a player.*
   manned Shinden blown up, armor stands and any other thing gone, and **every block in its sweep**, from the ground he
   stands on up to as high as his tail goes (rock, earth and trees as well as what's built; not liquids or bedrock;
   with `breaksBlocks` and mobGriefing on, as all his block breaking).
+- **His underwater intimidation display** (Minus Zero's alone): when he's in the sea, swimming, and a player is under
+  the water near him (**eyes and all**: not swimming with their head out, not standing in the shallows, not in a pocket
+  of air or a dry room under the water, not in a boat or aboard the Shinsei Maru, not on land, not a spectator), within
+  100 blocks, with nothing solid between his eyes and theirs (water doesn't hide them), he isn't charging his breath,
+  fighting or doing anything else, and it's 2 minutes since his last, he turns on the nearest such player and puts on
+  a display. Water breathing (potions, a turtle shell, a conduit) makes no difference: eyes under water is what counts.
+  Nothing else sets it off (boats, mobs, other monsters), and he never does it on his own.
+  - **The mod owner's recording** (`godzilla_minus_zero_intimidation.ogg`, 35.73 s) plays from him, once, start to
+    finish, at its own speed and pitch, following him through the water and fading with distance; heard from above the
+    water, it's quieter. By default the owner's **closing recording** (`..._intimidation_end.ogg`, 7.6 s) follows it
+    straight after (`underwaterIntimidationEndingRecording`).
+  - **His dorsal plates and his eyes glow with it**: every plate at once (not the breath's charge from his tail up),
+    deep blue at first, through electric blue to cyan, white-blue at its loudest, the cracks and ridges of his plates
+    lit; his eyes a cyan glow in their own shape, never his mouth. Its brightness comes from the recording itself,
+    measured beforehand in 10 ms steps (the loudest sample in each, in dBFS: `audio_envelopes/`, made by
+    `tools/make_intimidation.py` from the owner's original): **dark below -12 dBFS, 10% brighter for every dB above
+    it, as bright as it gets from -2 dBFS**. Lighting up takes 40 ms (his eyes 30), a peak is held 60 ms (80), and it
+    fades over 300 ms (450: his eyes go out last). So every loud beat of the recording lights him and every quiet
+    stretch takes him back into the dark; brightest at 12.6-14.3 s in (its loudest, -0.44 dBFS). Nothing but the
+    recording decides it: not your volume or sound settings, not how far off you are, not muting the game.
+  - **The water round him lights up** with it: the water tinted blue and seen through further (so the loudest beats
+    show his whole bulk, and he fades into the dark between them), a soft glow round his back, light along his neck
+    and shoulders, specks and bubbles glinting about him; and the loudest of it (above -6 dBFS) gently shakes your
+    view, most within 15 blocks of him, not at all beyond 100. No blocks are placed, and no shaders are needed.
+  - **He swims slowly** (35% of his speed), keeping **30 to 60 blocks** from the player (40 if he can, backing off if
+    he's ever nearer than 22, and never coming nearer than 20), now circling them, now closing in a little, now holding
+    still, his head turned on them throughout.
+  - **It's broken off** (its sound and glow fading out over a second) if the player comes up for air, gets out of the
+    water, leaves, dies, becomes a spectator or goes out of range, if he leaves the water or turns to something else,
+    or **if he's hit**: then he fights as he always does. Played out, he watches the player a moment longer, turns his
+    head and then his body away and swims off. Either way, **2 minutes before another** (kept when the world's saved).
+  - In multiplayer the server keeps the display's time: everyone near hears one copy, and the glow follows the
+    server's time. Someone arriving in the middle of one sees the glow at the right point at once, but Minecraft
+    can't start a sound part way through: the recording is also kept cut at its quiet moments (4.2, 20.2, 21.9, 24.0,
+    28.8 and 33.4 s), and their sound picks up at the next of those.
+  - Its settings are the config's `intimidation` section (below); `underwaterIntimidationDebugDisplay` puts its time,
+    level and brightness on screen.
 - Every bone is Minus One's, so all of Minus One's animations play on him (his second blast and tail strike are
   Minus One's charge and spin with his own parts added: `tools/make_minus_zero_animations.py`). None of the new parts
   reaches above Minus One's highest point, so at one and a half times the scale he stands one and a half times as tall.
@@ -1135,6 +1172,26 @@ mod's part:
   | `tailWhipParticleDensity` | `tail_whip` | 1.0 | How much (0 to 4). |
   | `tailWhipSoundVolume` | `tail_whip` | 1.0 | How loud its sounds are (0 to 4). |
   | `tailWhipLeftAndRightVariations` | `tail_whip` | true | He whips to whichever side it's on (off: always round to his right). |
+  | `enableUnderwaterIntimidation` | `intimidation` | true | Minus Zero's underwater intimidation display (above). |
+  | `underwaterIntimidationDetectionRange` | `intimidation` | 100 | How near (blocks) a player under water has to be; further, it ends. |
+  | `underwaterIntimidationMinimumDistance` | `intimidation` | 20 | He never comes nearer the player than this during it. |
+  | `underwaterIntimidationPreferredDistance` | `intimidation` | 40 | How far off he keeps (30 to 60 about it). |
+  | `underwaterIntimidationActivationChance` | `intimidation` | 1.0 | The chance he starts it when everything's right (if not, he looks again in 10 s). |
+  | `underwaterIntimidationCooldown` | `intimidation` | 2400 | Ticks after one before another (120 s). |
+  | `underwaterIntimidationSwimmingSpeedMultiplier` | `intimidation` | 0.35 | His speed during it. |
+  | `underwaterIntimidationRequiresLineOfSight` | `intimidation` | true | Whether he has to see the player (water doesn't hide them, rock does). |
+  | `underwaterIntimidationEndingRecording` | `intimidation` | true | The owner's closing recording straight after the first. |
+  | `enableAudioReactiveGlow` | `intimidation` | true | His plates and eyes glowing with the recording (off: it plays, he circles). |
+  | `intimidationAudioThresholdDbFS` / `intimidationFullBrightnessDbFS` | `intimidation` | -12 / -2 | The level where the glow starts, and where it's as bright as it gets. |
+  | `intimidationDorsal...Milliseconds` (Attack, PeakHold, Release) | `intimidation` | 40, 60, 300 | How his plates' glow follows it. |
+  | `intimidationEye...Milliseconds` (Attack, PeakHold, Release) | `intimidation` | 30, 80, 450 | How his eyes' glow follows it. |
+  | `intimidationAudioVisualOffsetMilliseconds` | `intimidation` | 0 | Shifts the glow against the sound, if your sound comes late (more: the glow later). |
+  | `underwaterIntimidationGlowIntensity` / `...EyeGlowIntensity` | `intimidation` | 1.0 / 1.0 | How bright his plates and his eyes glow. |
+  | `underwaterIntimidationSoundVolume` | `intimidation` | 1.0 | How loud the recording is (the glow doesn't change with it). |
+  | `underwaterIntimidationEnvironmentalGlowRadius` | `intimidation` | 25 | How far round his back the water lights up. |
+  | `underwaterIntimidationCameraShake` / `intimidationCameraShakeThresholdDbFS` / `...CameraShakeIntensity` | `intimidation` | true / -6 / 0.25 | The view shaking with the loudest of it. |
+  | `underwaterIntimidationParticles` | `intimidation` | true | Specks and bubbles about him as he glows. |
+  | `underwaterIntimidationDebugDisplay` | `intimidation` | false | Its time, level and brightness on screen (for checking the sync). |
   | `playerOdoBiteDamage` | `playable` | 30 | Playing as the Odo: bite damage. | (The crater, flattening
   and building settings have new names, so a config file from an earlier version picks up the new defaults; so does
   the Odo's speed: `playerOdoRunSpeed` (6) and then `playerOdoRunBlocksPerSecond`, a speed while a key was held, before.)
@@ -1208,6 +1265,7 @@ python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank,
 python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing_sound.ogg   # Ghidorah's sounds, the tank's gunshot
 python3 tools/make_full_power_burns.py  # Minus Zero's Full Power burns and scars (--preview out.png: his head and chest with them)
 python3 tools/make_tail_whip.py         # Godzilla's tail whips, left and right, and the paths his tail takes in them (--preview DIR)
+python3 tools/make_intimidation.py path/to/intimidation.ogg path/to/intimidation_END.ogg   # Minus Zero's display: its sounds, their levels, its glow masks
 ```
 
 ```
@@ -1247,7 +1305,11 @@ fade with distance in game), otherwise unchanged. The Shinsei Maru's motor is sy
 tail-fin sounds were supplied by the mod's owner too (their source and licence weren't given either), converted to mono
 (the two channels averaged), otherwise unchanged. So was Godzilla's **tail whip** sound (`godzilla_tail_whip.ogg`, for
 Minus One and Minus Zero alike), converted to mono the same way and otherwise unchanged; it replaces the synthesized
-whoosh his tail used to make.
+whoosh his tail used to make. Godzilla Minus Zero's underwater intimidation recordings
+(`godzilla_minus_zero_intimidation.ogg` and its closing `..._end.ogg`) are the mod owner's too (source and licence
+not given): the game plays them converted to mono (the two channels averaged; nothing else changed: not its timing,
+pitch, speed, quiet stretches or loudness), and the glow is measured on the owner's stereo originals, kept as they
+were in `tools/reference/sounds/`.
 
 King Ghidorah's model, texture and animations are the mod's own, generated by `tools/make_ghidorah.py`; his
 proportions and skeleton were studied from "King Ghidorah" by **I HATE YOU WINDOWS XP**

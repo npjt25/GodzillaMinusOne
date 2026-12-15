@@ -44,6 +44,16 @@ public final class ModSounds {
      * and his old spin's too: the rush of it coming round, then its crack 1.05 s in ({@link #TAIL_WHIP_CRACK}).
      */
     public static final RegistryObject<SoundEvent> GODZILLA_TAIL_WHIP = register("godzilla.tail_whip");
+    /**
+     * Godzilla Minus Zero's underwater intimidation display: the owner's recording (mono), the same in parts cut at its
+     * quiet stretches (for a player who comes along after it's begun: entity.IntimidationAudio), and his closing one.
+     */
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_INTIMIDATION = register("godzilla_minus_zero_intimidation");
+    public static final java.util.List<RegistryObject<SoundEvent>> MINUS_ZERO_INTIMIDATION_PARTS = java.util.List.of(
+            register("godzilla_minus_zero_intimidation_part_1"), register("godzilla_minus_zero_intimidation_part_2"),
+            register("godzilla_minus_zero_intimidation_part_3"), register("godzilla_minus_zero_intimidation_part_4"),
+            register("godzilla_minus_zero_intimidation_part_5"), register("godzilla_minus_zero_intimidation_part_6"));
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_INTIMIDATION_END = register("godzilla_minus_zero_intimidation_end");
     /** Seconds into godzilla.tail_whip that its crack comes (its loudest). */
     public static final double TAIL_WHIP_CRACK = 1.05;
     /** Roars for listeners 200+ blocks away (GodzillaEntity.broadcastRoar picks one per listener, alternating). */

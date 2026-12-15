@@ -2511,6 +2511,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         @Override
         public void tick() {
             KingGhidorahEntity g = this.ghidorah;
+            if (g.getAction() == ACTION_ROAR && g.getTarget() instanceof GodzillaEntity godzilla && godzilla.openingBreathAt(g)
+                    && godzilla.isInhaling() && !g.isFlying()) {
+                // (still roaring as Minus Zero breathes in for his opening breath at him: he breaks off and takes to the air)
+                g.startHover(godzilla);
+                return;
+            }
             if (g.isBusy()) {
                 g.getNavigation().stop();
                 if (!g.isFlying()) {

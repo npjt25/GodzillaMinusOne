@@ -57,10 +57,10 @@ final class TailWhipScenes {
         return BlockPos.containing(at.add(Vec3.directionFromRotation(0.0F, bearing).scale(out)));
     }
 
-    /** Planks (and glass) left in the house round {@code middle}. */
-    private static int standing(ServerLevel level, BlockPos middle) {
+    /** Planks (and glass) left in the house round {@code middle} ({@code high} blocks to its roof). */
+    private static int standing(ServerLevel level, BlockPos middle, int high) {
         int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-4, 0, -4), middle.offset(4, 7, 4))) {
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-4, 0, -4), middle.offset(4, high + 1, 4))) {
             if (level.getBlockState(p).is(Blocks.OAK_PLANKS) || level.getBlockState(p).is(Blocks.GLASS)) {
                 n++;
             }
@@ -92,12 +92,14 @@ final class TailWhipScenes {
         double side = left ? -1.0 : 1.0;
         int[] before = new int[HOUSE_BEARINGS.length];
         int[] startedAt = {0};
+        // (houses to his size: 7 blocks to the roof by Minus One, 10 by Minus Zero, his tail riding higher as he's bigger)
+        int high = (int) Math.round(6.0 * scale);
         // houses (oak planks, a band of glass), two where his tail goes, one where it doesn't (mirrored for his left whip)
         server(name + ": houses round him", level -> {
             for (int i = 0; i < HOUSE_BEARINGS.length; i++) {
                 BlockPos m = house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale);
-                for (BlockPos p : BlockPos.betweenClosed(m.offset(-3, 0, -3), m.offset(3, 6, 3))) {
-                    boolean wall = Math.abs(p.getX() - m.getX()) == 3 || Math.abs(p.getZ() - m.getZ()) == 3 || p.getY() == m.getY() + 6;
+                for (BlockPos p : BlockPos.betweenClosed(m.offset(-3, 0, -3), m.offset(3, high, 3))) {
+                    boolean wall = Math.abs(p.getX() - m.getX()) == 3 || Math.abs(p.getZ() - m.getZ()) == 3 || p.getY() == m.getY() + high;
                     boolean window = p.getY() == m.getY() + 3 && Math.abs(p.getX() - m.getX()) != 3 | Math.abs(p.getZ() - m.getZ()) != 3;
                     level.setBlock(p, wall ? (window ? Blocks.GLASS : Blocks.OAK_PLANKS).defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
                 }
@@ -122,7 +124,7 @@ final class TailWhipScenes {
         shot(name.replace(' ', '_') + "_tail_whip_before");
         checkServer(name + ": the houses standing", level -> {
             for (int i = 0; i < HOUSE_BEARINGS.length; i++) {
-                before[i] = standing(level, house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale));
+                before[i] = standing(level, house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale), high);
             }
             return before[0] > 100 && before[1] > 100 && before[2] > 100 ? null : "houses " + java.util.Arrays.toString(before);
         });
@@ -167,7 +169,7 @@ final class TailWhipScenes {
         checkServer(name + ": the houses its tail went through broken, the other standing", level -> {
             int[] after = new int[HOUSE_BEARINGS.length];
             for (int i = 0; i < HOUSE_BEARINGS.length; i++) {
-                after[i] = standing(level, house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale));
+                after[i] = standing(level, house(at, (float) (HOUSE_BEARINGS[i] * side), HOUSE_OUT[i] * scale), high);
             }
             log(name + ": houses before " + java.util.Arrays.toString(before) + ", after " + java.util.Arrays.toString(after));
             return after[0] < before[0] * 0.8 && after[1] < before[1] * 0.8 && after[2] == before[2] ? null

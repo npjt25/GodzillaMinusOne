@@ -592,5 +592,85 @@
     "name": "godzillaminusone:godzilla_tail_whip"
    }
   ]
+ },
+ "godzilla_minus_zero_intimidation": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_1": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_1",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_2": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_2",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_3": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_3",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_4": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_4",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_5": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_5",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_part_6": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_part_6",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
+ },
+ "godzilla_minus_zero_intimidation_end": {
+  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero_intimidation",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_minus_zero_intimidation_end",
+    "stream": true,
+    "attenuation_distance": 112
+   }
+  ]
  }
 }

@@ -462,7 +462,7 @@ public final class ModGameTests {
 
     /**
      * Minus Zero brought down collapses and falls for good: no Godzilla rises after him, and he doesn't get up again.
-     * (And he's twice Minus One wherever it counts: his mouth, where the beam starts, his claws, his face, his reach.)
+     * (And he's one and a half times Minus One wherever it counts: his mouth, where the beam starts, his claws, his face, his reach.)
      */
     @GameTest(template = FLOOR, batch = "gmo_minus_zero_falls", timeoutTicks = 400)
     public static void minusZeroBroughtDownFallsForGood(GameTestHelper helper) {
@@ -484,7 +484,7 @@ public final class ModGameTests {
         }
         helper.assertTrue(zero.facePosition().subtract(at).distanceTo(one.facePosition().subtract(at).scale(GodzillaMinusZeroEntity.SCALE)) < 1.0E-6,
                 "his face, one and a half times as high and far");
-        helper.assertTrue(zero.clawPosition(1.0).subtract(at).distanceTo(one.clawPosition(1.0).subtract(at).scale(2.0)) < 1.0E-6, "his claws");
+        helper.assertTrue(zero.clawPosition(1.0).subtract(at).distanceTo(one.clawPosition(1.0).subtract(at).scale(GodzillaMinusZeroEntity.SCALE)) < 1.0E-6, "his claws");
         helper.assertTrue(zero.getMaxHealth() == one.getMaxHealth() && zero.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
                 == one.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), "his numbers are Minus One's");
         // his breath: Minus One's as it was (one blast); Minus Zero's first beam lasts until his plates are lit again, then

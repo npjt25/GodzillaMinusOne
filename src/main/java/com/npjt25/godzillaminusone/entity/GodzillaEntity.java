@@ -978,7 +978,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             // (only with his feet on the ground: not carried, not hauled up or falling, so it's from his mouth, where he stands)
             if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
                     && this.entityData.get(DATA_MOUTH_MINE) < 0
-                    && !isPassenger() && onGround() && !holdsBreathAt(target)
+                    && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating()
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
                 this.breathAfterRoar = false;
@@ -991,7 +991,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.rearTicks >= 0) {
             tickRear();
         }
-        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0) {
+        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
+                && !isIntimidating()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 startPeek();
             } else if (this.peekAge >= 0) {
@@ -2503,6 +2504,24 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /** Whether he's in the middle of his tail whip. */
+    /**
+     * Whether he's in the middle of something that has him: charging or firing his breath, a blow under way (his tail
+     * whip too), roaring, reared up, stunned, carried or held up, a mine in his jaws.
+     */
+    public boolean inScriptedAction() {
+        return this.chargeTicks >= 0 || this.pendingHitTicks >= 0 || this.roaringTicks > 0 || this.rearTicks >= 0
+                || this.stunTicks > 0 || isTailWhipping() || isPassenger() || isHeldAloft() || heldMine() != null
+                || getJawTicks() > 0;
+    }
+
+    /**
+     * Whether he's in his underwater intimidation display (Godzilla Minus Zero's: GodzillaMinusZeroEntity), or turning
+     * away after it: his own goals (chasing, demolishing, wandering), his breath and his peeks out of the water wait.
+     */
+    public boolean isIntimidating() {
+        return false;
+    }
+
     public boolean isTailWhipping() {
         return this.entityData.get(DATA_WHIP) != 0;
     }
@@ -3914,7 +3933,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         @Override
         public boolean canUse() {
             LivingEntity target = this.godzilla.getTarget();
-            return this.godzilla.isActive() && (target != null && target.isAlive() || this.godzilla.getHuntedBoat() != null);
+            return this.godzilla.isActive() && !this.godzilla.isIntimidating()
+                    && (target != null && target.isAlive() || this.godzilla.getHuntedBoat() != null);
         }
 
         @Override
@@ -3981,6 +4001,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
+            if (this.godzilla.isIntimidating()) {
+                return false;
+            }
             if (this.godzilla.demolishing == null) {
                 if (--this.scanDelay > 0 || !this.godzilla.canDemolish()) {
                     return false;
@@ -4001,7 +4024,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canContinueToUse() {
-            return this.godzilla.demolishing != null && this.godzilla.canDemolish() && --this.timeout > 0;
+            return this.godzilla.demolishing != null && this.godzilla.canDemolish() && !this.godzilla.isIntimidating() && --this.timeout > 0;
         }
 
         @Override
@@ -4052,7 +4075,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            if (!this.godzilla.isActive() || this.godzilla.getTarget() != null || this.godzilla.getRandom().nextInt(100) != 0) {
+            if (!this.godzilla.isActive() || this.godzilla.isIntimidating() || this.godzilla.getTarget() != null
+                    || this.godzilla.getRandom().nextInt(100) != 0) {
                 return false;
             }
             this.destination = pickDestination();
@@ -4087,7 +4111,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canContinueToUse() {
-            if (this.destination == null || !this.godzilla.isActive() || this.godzilla.getTarget() != null || --this.timeout <= 0) {
+            if (this.destination == null || !this.godzilla.isActive() || this.godzilla.getTarget() != null || this.godzilla.isIntimidating()
+                    || --this.timeout <= 0) {
                 return false;
             }
             double dx = this.destination.x - this.godzilla.getX();

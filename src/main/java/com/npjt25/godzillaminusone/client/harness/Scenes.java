@@ -115,6 +115,7 @@ final class Scenes {
         TankScenes.script();
         WyvernScenes.script();
         TailWhipScenes.script();
+        IntimidationScenes.script();
         ShapeScenes.script(); // (with Walkers installed: CI's client-shapes job)
     }
 

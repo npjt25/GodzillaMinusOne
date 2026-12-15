@@ -242,5 +242,6 @@
   "item.godzillaminusone.monster_radar.tooltip": "Held, its light shows how close the nearest Godzilla or Ghidorah is: red within %s blocks, yellow within %s, green further off.",
   "key.godzillaminusone.godzilla_full_power": "Godzilla Minus Zero: Full Power Atomic Breath",
   "hud.godzillaminusone.godzilla.full_power": "Full Power Breath",
-  "message.godzillaminusone.full_power_recharging": "Full Power Atomic Breath recharging: %s:%s"
+  "message.godzillaminusone.full_power_recharging": "Full Power Atomic Breath recharging: %s:%s",
+  "subtitles.godzillaminusone.godzilla_minus_zero_intimidation": "Godzilla pulses in the deep"
 }

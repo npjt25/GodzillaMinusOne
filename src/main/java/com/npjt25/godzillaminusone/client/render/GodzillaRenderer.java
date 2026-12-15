@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -89,7 +90,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             Map.entry("T10", 8.54F), Map.entry("T11", 8.54F));
 
     private enum Pass {
-        MODEL, EYES, BURNS, PLATES, SIDES, MOUTH, BEAM, TAIL_TIP
+        MODEL, EYES, BURNS, PLATES, SIDES, MOUTH, BEAM, TAIL_TIP, INTIMIDATION_PLATES, RIM
     }
 
     private Pass pass = Pass.MODEL;
@@ -242,6 +243,16 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                     }
                 }
             }
+            case INTIMIDATION_PLATES -> {
+                if (intimidationPlates().contains(name)) {
+                    super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, 1.0F);
+                }
+            }
+            case RIM -> {
+                if (RIM_BONES.contains(name)) {
+                    renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                }
+            }
             case MOUTH -> {
                 if (MOUTH_BONES.contains(name)) {
                     renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
@@ -382,6 +393,61 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         }
     }
 
+    // ------------------------------------------------------------------ Minus Zero's underwater intimidation display
+
+    /** His plates' glow in it: the plates' own glow as a mask (tools/make_intimidation.py), tinted as bright as it is. */
+    private static final ResourceLocation INTIMIDATION_PLATES = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_intimidation_plates.png");
+    /** His eyes' (only his eyes: not his mouth, not the rest of his face). */
+    private static final ResourceLocation INTIMIDATION_EYES = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_intimidation_eyes.png");
+    private static final ResourceLocation MINUS_ZERO_SKIN = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero.png");
+    /** Where the water's glow catches him: his back, shoulders, chest and neck (not his head). */
+    private static final Set<String> RIM_BONES = Set.of("Body", "Metalbody", "Chest", "Neck", "neck2");
+
+    /** Every plate he has, for his display (Minus Zero's; Minus One has no display). */
+    protected Set<String> intimidationPlates() {
+        return Set.of();
+    }
+
+    /**
+     * Godzilla Minus Zero's display (client.IntimidationClient's glow, from the owner's recording): all his plates at
+     * once, and his eyes with them, as bright as it's loud, from a deep blue through electric blue to a white-hot cyan,
+     * the cracks and ridges in his plates showing through at its brightest; the water's light catching his back,
+     * shoulders and neck. Only on Minus Zero, only while it's on.
+     */
+    private void renderIntimidation(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
+        if (!(entity instanceof GodzillaMinusZeroEntity)) {
+            return;
+        }
+        float[] glow = com.npjt25.godzillaminusone.client.IntimidationClient.glow(entity);
+        if (glow == null) {
+            return;
+        }
+        float plates = glow[0];
+        if (plates > 0.004F) {
+            float[] c = com.npjt25.godzillaminusone.entity.IntimidationAudio.colour(Math.min(1.0F, plates));
+            float k = Math.min(plates * 3.0F, Math.max(1.0F, plates));
+            renderPass(Pass.INTIMIDATION_PLATES, poseStack, entity, model, buffers, RenderType.eyes(INTIMIDATION_PLATES), partialTick,
+                    c[0] * k, c[1] * k, c[2] * k);
+            if (plates > 0.5F) {
+                // at its brightest the plates' own glow over it, their cracks and ridges blazing cyan
+                float hot = Math.min(1.0F, (plates - 0.5F) * 2.0F);
+                renderPass(Pass.INTIMIDATION_PLATES, poseStack, entity, model, buffers, RenderType.eyes(plateGlow()), partialTick,
+                        0.25F * hot, 0.8F * hot, hot);
+            }
+        }
+        float eyes = glow[1];
+        if (eyes > 0.004F) {
+            float[] c = com.npjt25.godzillaminusone.entity.IntimidationAudio.colour(Math.min(1.0F, 0.25F + eyes));
+            float k = Math.min(eyes * 3.0F, Math.max(1.0F, eyes)) * 1.4F;
+            renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(INTIMIDATION_EYES), partialTick, c[0] * k, c[1] * k, c[2] * k);
+        }
+        float water = glow[2];
+        if (water > 0.01F) {
+            renderPass(Pass.RIM, poseStack, entity, model, buffers, RenderType.eyes(MINUS_ZERO_SKIN), partialTick,
+                    0.0F, 0.16F * water, 0.38F * water);
+        }
+    }
+
     private static class GlowLayer extends GeoRenderLayer<GodzillaEntity> {
         private final GodzillaRenderer godzilla;
 
@@ -398,6 +464,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 return;
             }
             this.godzilla.renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F, 1.0F, 1.0F);
+            this.godzilla.renderIntimidation(poseStack, entity, model, buffers, partialTick);
             float burns = entity.getBurns(partialTick);
             if (entity.getJawTicks() > 0) {
                 // his upper jaw blown off: the wound raw and hot, closing up as the jaw grows back
