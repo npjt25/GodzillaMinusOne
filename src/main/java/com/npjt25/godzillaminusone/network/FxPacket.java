@@ -30,7 +30,18 @@ public record FxPacket(Type type, Vec3 pos, float a, float b) {
          * Where his atomic breath's beam tears up the ground (entity.BreathTrench): a flash of its light, dust, smoke
          * and debris of what's there (b = 1: over water, it boils and steams). a = the trench's half width.
          */
-        TRENCH
+        TRENCH,
+        /**
+         * The signs of a monster near (encounter.KaijuEncounterManager) round a player at pos: a = 0, dust, grit and
+         * leaves shaken loose round them; a = 1, the water rippling and bubbling round them. b = how near he is (0-1).
+         */
+        SIGNS,
+        /**
+         * Ghidorah's meteor (entity.GhidorahMeteor): a = 0, it strikes the ground at pos, b = its half width (a flash,
+         * a ring of dust rolling out, rock and earth thrown up, smoke); a = 1, this player's ears ringing from it for b
+         * seconds (the world's sounds muffled, client.ClientMuffle).
+         */
+        METEOR
     }
 
     public FxPacket(Type type, Vec3 pos) {

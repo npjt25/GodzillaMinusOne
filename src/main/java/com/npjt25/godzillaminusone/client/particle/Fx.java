@@ -346,6 +346,66 @@ public final class Fx {
     }
 
     /**
+     * The signs of a monster near (FxPacket.SIGNS) round the player at {@code pos}, {@code near} how near he is (0 far,
+     * 1 close): dust and grit shaken off the ground and the blocks round them, and leaves off any trees; or
+     * ({@code water}) the water round them rippling, bubbles coming up out of it.
+     */
+    public static void signs(Vec3 pos, boolean water, float near) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        if (water) {
+            for (int i = 0, n = envCount(6 + Math.round(18 * near)); i < n; i++) {
+                double x = pos.x + rand(-7, 7);
+                double z = pos.z + rand(-7, 7);
+                at.set(x, pos.y + 1.0, z);
+                for (int k = 0; k < 8 && !level.getFluidState(at).is(FluidTags.WATER); k++) {
+                    at.move(0, -1, 0);
+                }
+                if (!level.getFluidState(at).is(FluidTags.WATER)) {
+                    continue;
+                }
+                double y = at.getY() + level.getFluidState(at).getHeight(level, at);
+                level.addParticle(ParticleTypes.BUBBLE, x, y - rand(0.3, 2.0), z, 0.0, rand(0.1, 0.3), 0.0);
+                if (i % 2 == 0) {
+                    level.addParticle(ParticleTypes.SPLASH, x, y + 0.05, z, rand(-0.05, 0.05), 0.1, rand(-0.05, 0.05));
+                }
+                if (i % 3 == 0) {
+                    level.addParticle(ParticleTypes.BUBBLE_POP, x, y + 0.05, z, 0.0, 0.0, 0.0);
+                }
+            }
+            return;
+        }
+        for (int i = 0, n = envCount(4 + Math.round(14 * near)); i < n; i++) {
+            double x = pos.x + rand(-6, 6);
+            double z = pos.z + rand(-6, 6);
+            // the first solid thing above them (a ceiling, a tree), else the ground at their feet
+            at.set(x, pos.y + 1.0, z);
+            BlockState above = null;
+            for (int k = 0; k < 10; k++) {
+                at.move(0, 1, 0);
+                BlockState st = level.getBlockState(at);
+                if (!st.isAir()) {
+                    above = st;
+                    break;
+                }
+            }
+            if (above != null) {
+                level.addParticle(new BlockParticleOption(ParticleTypes.FALLING_DUST, above), x, at.getY() - 0.05, z, 0.0, 0.0, 0.0);
+            } else {
+                at.set(x, pos.y - 0.5, z);
+                BlockState ground = level.getBlockState(at);
+                if (!ground.isAir()) {
+                    level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), x, pos.y + 0.1, z,
+                            rand(-0.05, 0.05), rand(0.05, 0.2) * (0.5 + near), rand(-0.05, 0.05));
+                }
+            }
+        }
+    }
+
+    /**
      * Where his atomic breath's beam tears up the ground (entity.BreathTrench), {@code halfWidth} the trench's half
      * width: a brief flash of its blue light on the ground, the ground thrown up (its own blocks' debris), brown dust
      * rolling out across it and dark smoke rising off the scorched earth. Over water ({@code water}): the sea boils,
@@ -436,6 +496,66 @@ public final class Fx {
                     .life(60 + RANDOM.nextInt(40)).size(2.0F, 4.0F).gravity(0.08F).friction(0.98F).collide()
                     .colors(0.0F, 0xFF3A3028, 0.7F, 0xFF2A2420, 1.0F, 0x002A2420).spawn();
         }
+    }
+
+    /**
+     * Ghidorah's meteor striking the ground at {@code pos} (FxPacket.METEOR), {@code half} its half width: a white flash
+     * (none with flashing effects off), a ring of dust rolling out across the ground, the ground's own rock and earth
+     * thrown up, burning fragments, and a column of dark smoke and a pall of dust that hang over the crater and settle
+     * over the next twenty seconds.
+     */
+    public static void meteorImpact(Vec3 pos, float half) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        float s = Math.min(half / 12.0F, 4.0F);
+        if (!com.npjt25.godzillaminusone.ClientConfig.NO_FLASHING.get()) {
+            of(ModParticles.GLOW).at(pos.add(0, half * 0.5, 0)).life(10).size(40.0F * s, 90.0F * s).additive()
+                    .colors(0.0F, 0xFFFFFFFF, 0.4F, 0xC0FFD890, 1.0F, 0x00FF8030).spawn();
+        }
+        groundRing(pos, 60.0F * s, 30, 0xB0D8C8B0);
+        groundRing(pos, 30.0F * s, 18, 0xC0FFFFFF);
+        BlockState ground = level.getBlockState(BlockPos.containing(pos).below());
+        for (int i = 0, n = envCount(60); i < n; i++) {
+            Vec3 dir = new Vec3(rand(-1, 1), rand(0.4, 1.4), rand(-1, 1)).normalize();
+            double speed = rand(0.8, 2.4) * Math.sqrt(s);
+            Vec3 at = pos.add(dir.x * half * 0.8, 1.0, dir.z * half * 0.8);
+            if (!ground.isAir() && i % 2 == 0) {
+                level.addAlwaysVisibleParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), true,
+                        at.x, at.y, at.z, dir.x * speed, dir.y * speed, dir.z * speed);
+            }
+            of(ModParticles.SMOKE).at(at).velocity(dir.x * speed * 0.5, dir.y * speed * 0.4, dir.z * speed * 0.5)
+                    .life(80 + RANDOM.nextInt(60)).size(4.0F * s, 12.0F * s).gravity(0.02F).friction(0.95F)
+                    .colors(0.0F, 0xE0584838, 0.4F, 0xC0403428, 1.0F, 0x00302820).spawn();
+            if (i % 3 == 0) {
+                of(ModParticles.GLOW).at(at).velocity(dir.x * speed, dir.y * speed, dir.z * speed).life(20 + RANDOM.nextInt(30))
+                        .size((float) rand(1, 3), 0.5F).gravity(0.06F).additive()
+                        .colors(0.0F, 0xFFFFFFFF, 0.3F, 0xFFFFA030, 1.0F, 0x00FF4010).spawn();
+            }
+        }
+        // the dust rolling out across the ground, low
+        for (int i = 0, n = envCount(40); i < n; i++) {
+            double angle = rand(0, Math.PI * 2);
+            double speed = rand(0.6, 1.6) * s;
+            of(ModParticles.SMOKE).at(pos.add(Math.cos(angle) * half, 1.0, Math.sin(angle) * half))
+                    .velocity(Math.cos(angle) * speed, rand(0.02, 0.12), Math.sin(angle) * speed)
+                    .life(120 + RANDOM.nextInt(80)).size(6.0F * s, 16.0F * s).friction(0.94F)
+                    .colors(0.0F, 0xD07A6A55, 0.5F, 0x90706050, 1.0F, 0x00706050).spawn();
+        }
+        // then the smoke hanging over it, settling
+        ClientFx.addEmitter(400, age -> {
+            if (age % 4 != 0) {
+                return;
+            }
+            float left = 1.0F - age / 400.0F;
+            for (int i = 0, n = envCount(Math.max(1, Math.round(4 * left))); i < n; i++) {
+                of(ModParticles.SMOKE).at(pos.add(rand(-half, half) * 0.6, rand(2, half), rand(-half, half) * 0.6))
+                        .velocity(rand(-0.05, 0.05), rand(0.05, 0.25) * left, rand(-0.05, 0.05))
+                        .life(100 + RANDOM.nextInt(60)).size(6.0F * s, 14.0F * s).friction(0.97F)
+                        .colors(0.0F, 0x00302A24, 0.2F, 0xA0302A24, 1.0F, 0x00302A24).spawn();
+            }
+        });
     }
 
     /** gojira:black_rain around the camera while it's inside the fallout area; {@code density} 0 to 1. */

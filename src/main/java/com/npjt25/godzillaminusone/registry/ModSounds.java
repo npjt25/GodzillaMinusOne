@@ -63,6 +63,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SHINDEN_GUN = register("shinden.gun");
     public static final RegistryObject<SoundEvent> NAVAL_MINE_EXPLODE = register("naval_mine.explode");
     public static final RegistryObject<SoundEvent> NUKE_ALARM = register("nuke.alarm");
+    /** The air-raid siren's wail (the alarm recording, heard far off). */
+    public static final RegistryObject<SoundEvent> AIR_RAID_SIREN = register("siren.air_raid");
     public static final RegistryObject<SoundEvent> ODO_AMBIENT = register("odo.ambient");
     public static final RegistryObject<SoundEvent> ODO_ROAR = register("odo.roar");
     public static final RegistryObject<SoundEvent> ODO_BITE = register("odo.bite");

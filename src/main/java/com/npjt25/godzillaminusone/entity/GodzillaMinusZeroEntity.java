@@ -128,6 +128,13 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return ROAR_LENGTHS[i];
     }
 
+    @Override
+    protected int roarNumber(int i) {
+        this.lastRoar = i;
+        roarWith(ROARS[i], i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get(), ROAR_SOUND_AT[i]);
+        return ROAR_LENGTHS[i];
+    }
+
     /** For the in-game checks and the commands: the roar he let out last (0-2), -1 none yet. */
     public int lastRoar() {
         return this.lastRoar;

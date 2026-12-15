@@ -966,6 +966,7 @@ public final class Destruction {
     static boolean canBreak(ServerLevel level, BlockPos pos, BlockState state, @Nullable LivingEntity breaker) {
         return state.getDestroySpeed(level, pos) >= 0.0F
                 && !state.is(BlockTags.WITHER_IMMUNE)
+                && !com.npjt25.godzillaminusone.encounter.KaijuEncounterManager.spared(level, pos)
                 && (breaker == null || (state.canEntityDestroy(level, pos, breaker) && ForgeEventFactory.onEntityDestroyBlock(breaker, pos, state)));
     }
 

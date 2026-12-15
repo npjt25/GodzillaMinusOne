@@ -1,5 +1,9 @@
 package com.npjt25.godzillaminusone.entity;
 
+import com.npjt25.godzillaminusone.encounter.EncounterOrder;
+import com.npjt25.godzillaminusone.encounter.KaijuBehavior;
+import com.npjt25.godzillaminusone.encounter.KaijuEncounterManager;
+import com.npjt25.godzillaminusone.encounter.KaijuPersonality;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.compat.Shapes;
@@ -285,6 +289,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** ...the last of which his jaw takes to grow back, before he roars. */
     public static final int JAW_REGROW_TICKS = 30;
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.gojira.roar");
+    /** His idle, once: an action (a preview) stopped short, and back to himself. */
+    private static final RawAnimation REST = RawAnimation.begin().thenPlay("animation.gojira.idle");
 
     private static final EntityDataAccessor<Integer> DATA_PHASE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
@@ -558,6 +564,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(1, new EncounterGoal(this));
         this.goalSelector.addGoal(2, new ChaseGoal(this));
         this.goalSelector.addGoal(4, new DemolishGoal(this));
         this.goalSelector.addGoal(6, new WanderGoal(this));
@@ -967,6 +974,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private void activeTick(ServerLevel level) {
+        if ((this.tickCount + getId()) % 20 == 0) {
+            tickPersonality(level); // (once a second, each Godzilla on his own tick of it)
+        }
+        tickPreview();
         if (this.tickCount % 5 == 0 && !preferRival(level) && this.tickCount % 10 == 0 && !huntBoats(level)) {
             preferPlanes(level);
         }
@@ -1383,8 +1394,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             bed--;
         }
         double surface = top + 0.9;
-        this.swimY = surface - SWIM_SINK * bodyScale();
         double depth = surface - bed;
+        // (an encounter's or his own: kept under, out of sight, where the water's deep enough; else at the surface)
+        double sink = keepsUnder() ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
+                : SWIM_SINK * bodyScale();
+        this.swimY = surface - sink;
         if (isSwimmingAtSurface()) {
             // (reared up in the water for his last stand, he charges standing there: he doesn't sink to the bottom)
             if (depth < SWIM_STOP_DEPTH * bodyScale() || isCharging() && !isReared()) {
@@ -1457,7 +1471,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         updateAim(this.chargeTicks >= beamEndTick() ? null : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
 
-        if (this.chargeTicks % 4 == 0 && this.chargeTicks < BEAM_START_TICK) {
+        if (this.chargeTicks % 4 == 0 && this.chargeTicks < BEAM_START_TICK && !isHarmless()) {
             // animation.gojira.powered timeline: everything freezes, and it burns to stand close to him.
             int freeze = Config.CHARGE_FREEZE_RADIUS.get();
             if (freeze > 0) {
@@ -1660,6 +1674,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Anything caught in the beam itself is vaporised; a plane it touches blows up (its pilot bails out). */
     private void beamHits(ServerLevel level) {
+        if (isHarmless()) {
+            return; // (a preview: the beam's seen, nothing's hurt or broken)
+        }
         Vec3[] line = beamLine(this.entityData.get(DATA_AIM));
         Vec3 start = line[0];
         HitResult stop = beamHit(level, line);
@@ -1705,6 +1722,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * black rain (particles only: the weather isn't touched).
      */
     private void fireAtomicBlast(ServerLevel level) {
+        if (isHarmless()) {
+            return;
+        }
         Vec3[] line = beamLine(this.entityData.get(DATA_AIM));
         HitResult hit = beamHit(level, line);
         Vec3 impact = hit.getLocation();
@@ -2267,7 +2287,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * to the top of his head (with breaksBlocks and mobGriefing, as the rest of what he breaks).
      */
     private void roarShatters(ServerLevel level) {
-        if (Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this)) {
+        if (!isHarmless() && Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this)) {
             Destruction.shatterGlass(level, position(), REAL_HEIGHT * bodyScale(), Config.ROAR_SHATTERS_GLASS_RADIUS.get(), this);
         }
     }
@@ -2757,6 +2777,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private void performAttack(ServerLevel level, Attack attack, @Nullable LivingEntity target) {
         this.attackSerial++;
+        if (isHarmless()) {
+            return; // (a preview: the move's seen, its blow lands on nothing)
+        }
         switch (attack) {
             case BITE -> {
                 if (target != null && target.isAlive() && canReach(target, 4.0 * bodyScale())) {
@@ -3162,6 +3185,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (!isActive()) {
             return false;
         }
+        if (!level().isClientSide && amount > 0.0F && !source.is(DamageTypeTags.IS_FALL)) {
+            personality().hurt(amount / getMaxHealth()); // (whatever hurt him: it makes him angry)
+        }
         // Minus Zero: King Ghidorah's attacks take a share of his health (Rivals), once an attack
         Float rival = Rivals.blow(this, source);
         if (rival != null) {
@@ -3433,6 +3459,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return false;
         }
         if (distractsFromBoat(entity)) {
+            return false;
+        }
+        if (!personalityLets(entity)) {
             return false;
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
@@ -3836,6 +3865,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (this.personality != null) {
+            tag.put("Personality", this.personality.save());
+        }
+        if (this.encounterId != null) {
+            tag.putUUID("Encounter", this.encounterId);
+        }
         tag.putInt("Phase", getPhase().ordinal());
         tag.putInt("PhaseTicks", this.phaseTicks);
         tag.putInt("BreathCooldown", this.breathCooldown);
@@ -3856,6 +3891,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("Personality")) {
+            this.personality = KaijuPersonality.load(tag.getCompound("Personality"), this instanceof GodzillaMinusZeroEntity
+                    ? KaijuPersonality.Profile.MINUS_ZERO : KaijuPersonality.Profile.MINUS_ONE);
+        }
+        this.encounterId = tag.hasUUID("Encounter") ? tag.getUUID("Encounter") : null;
         if (tag.contains("Phase")) {
             int phase = Mth.clamp(tag.getInt("Phase"), 0, Phase.values().length - 1);
             this.entityData.set(DATA_PHASE, phase);
@@ -3889,6 +3929,389 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
     }
 
+    // ------------------------------------------------------------------ encounters (encounter.KaijuEncounterManager)
+
+    /**
+     * How far under the water he's kept (blocks, times his size) while an encounter or his personality keeps him out of
+     * sight: his back and plates well under the surface.
+     */
+    public static final double SUBMERGED_SINK = 13.0;
+    /** The moves a preview (/godzilla animation preview) shows, for filming: seen, but harming nothing. */
+    public static final String[] PREVIEWS = {"tail_swipe", "stomp_1", "stomp_2", "scratch_1", "scratch_2", "claw_up", "roar_1", "roar_2",
+            "roar_3", "atomic_charge", "atomic_fire"};
+
+    /** What he's like and what he's about (meters, his state): every Godzilla has one; made when first wanted. */
+    @Nullable
+    private KaijuPersonality personality;
+    /** The natural encounter he's part of (the manager's), or null: a Godzilla from a spawn egg or a command. */
+    @Nullable
+    private UUID encounterId;
+    /** What the encounter has him do (it's not saved: the manager gives it again each time it looks in). */
+    @Nullable
+    private EncounterOrder encounterOrder;
+    /** What his personality has him do on his own (worked out once a second), or null: his usual goals. */
+    @Nullable
+    private EncounterOrder personalOrder;
+    /** A preview under way: the ticks it has left (harmless meanwhile). */
+    private int previewTicks;
+    /** An atomic_charge preview: where his charge is stopped, before the beam (charge ticks), -1 none. */
+    private int previewChargeStop = -1;
+
+    public KaijuPersonality personality() {
+        if (this.personality == null) {
+            this.personality = new KaijuPersonality(this instanceof GodzillaMinusZeroEntity ? KaijuPersonality.Profile.MINUS_ZERO
+                    : KaijuPersonality.Profile.MINUS_ONE);
+        }
+        return this.personality;
+    }
+
+    @Nullable
+    public UUID encounterId() {
+        return this.encounterId;
+    }
+
+    public void setEncounter(@Nullable UUID id) {
+        this.encounterId = id;
+        if (id == null) {
+            this.encounterOrder = null;
+        }
+    }
+
+    public void setEncounterOrder(@Nullable EncounterOrder order) {
+        this.encounterOrder = order;
+    }
+
+    @Nullable
+    public EncounterOrder encounterOrder() {
+        return this.encounterOrder;
+    }
+
+    /**
+     * Whether his personality has a say in what he does: he came in a natural encounter, or /godzilla behavior set has
+     * put him in a state. (A Godzilla from a spawn egg or a command, left alone, behaves as he always has; his meters
+     * still move, for /godzilla debug behavior.) Never while a player plays as him.
+     */
+    public boolean steeredByPersonality() {
+        return !isNoAi() && (this.encounterId != null && Config.PERSONALITIES.get()
+                || this.personality != null && this.personality.forced() != null);
+    }
+
+    /** What he's to do now, for EncounterGoal: the encounter's order, else his own; null, his usual goals. */
+    @Nullable
+    EncounterOrder currentOrder() {
+        if (!steeredByPersonality()) {
+            return null;
+        }
+        return this.encounterOrder != null ? this.encounterOrder : this.personalOrder;
+    }
+
+    /** Whether he's kept under the water (swimming lower, out of sight). */
+    boolean keepsUnder() {
+        EncounterOrder order = currentOrder();
+        return order != null && order.submerged() && getTarget() == null && !isCharging();
+    }
+
+    /** A preview under way: his moves seen, nothing hurt or broken by them. */
+    public boolean isHarmless() {
+        return this.previewTicks > 0;
+    }
+
+    /** Whether, as his personality has him now, he goes after {@code entity}. */
+    private boolean personalityLets(LivingEntity entity) {
+        if (!steeredByPersonality() || Rivals.rivals(this, entity)) {
+            return true;
+        }
+        KaijuBehavior state = personality().state();
+        if (state.hunts()) {
+            return true;
+        }
+        // (whoever's just hurt him, he answers, whatever he's about)
+        if (entity == getLastHurtByMob() && this.tickCount - getLastHurtByMobTimestamp() < 400) {
+            return true;
+        }
+        double near = 40.0 * bodyScale();
+        return state == KaijuBehavior.TERRITORIAL && entity instanceof Player && distanceToSqr(entity) < near * near;
+    }
+
+    /** The nearest player he'd notice (not spectating, not in creative) within {@code range}, or null. */
+    @Nullable
+    private Player noticed(ServerLevel level, double range) {
+        Player best = null;
+        double bestD = range * range;
+        for (Player p : level.players()) {
+            if (p.isSpectator() || p.isCreative() || !p.isAlive()) {
+                continue;
+            }
+            double d = p.distanceToSqr(this);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** Once a second: his meters, his state, what he does about it (if his personality has a say). */
+    private void tickPersonality(ServerLevel level) {
+        KaijuPersonality me = personality();
+        me.rates(Config.PERSONALITY_AGGRESSION.get().floatValue(), Config.PERSONALITY_CURIOSITY.get().floatValue());
+        Player p = noticed(level, 160.0 * bodyScale());
+        double d = p == null ? -1.0 : Math.sqrt(p.distanceToSqr(this));
+        boolean seen = p != null && hasLineOfSight(p);
+        boolean water = isSwimmingAtSurface() || isInWater();
+        KaijuBehavior entered = me.tick(new KaijuPersonality.Stimulus(d, seen, getTarget() != null, getHealth() / getMaxHealth(), water,
+                isCharging()), this.random, 1);
+        if (this.encounterId != null && !KaijuEncounterManager.exists(level, this.encounterId)) {
+            // (his encounter's over: he went, while he was unloaded; he's not to stay, nor to come back as a second one)
+            discard();
+            return;
+        }
+        // out of sight under the water, following them: no boss bar to give him away
+        boolean hidden = steeredByPersonality() && keepsUnder();
+        if (this.bossEvent.isVisible() == hidden) {
+            this.bossEvent.setVisible(!hidden);
+        }
+        if (!steeredByPersonality()) {
+            this.personalOrder = null;
+            return;
+        }
+        this.personalOrder = orderFor(level, me.state(), p, water);
+        if (entered != null) {
+            voice(entered);
+        }
+    }
+
+    /** What his own state has him do (when no encounter tells him), or null: his usual goals. */
+    @Nullable
+    private EncounterOrder orderFor(ServerLevel level, KaijuBehavior state, @Nullable Player p, boolean water) {
+        double s = bodyScale();
+        UUID who = p == null ? null : p.getUUID();
+        return switch (state) {
+            case CURIOUS -> p == null ? null : EncounterOrder.observe(who, 48.0 * s, false);
+            case ALERT -> EncounterOrder.hold(who, water);
+            case STALKING -> p == null ? null : EncounterOrder.stalk(who, 64.0 * s, water);
+            case INTIMIDATING -> p == null ? null : EncounterOrder.observe(who, 36.0 * s, water);
+            case TERRITORIAL -> p == null ? null : EncounterOrder.observe(who, 30.0 * s, false);
+            case RETREATING -> {
+                Vec3 sea = KaijuEncounterManager.seaward(level, position(), p == null ? null : p.position(), 160.0);
+                yield sea == null ? null : EncounterOrder.withdraw(sea);
+            }
+            case EXHAUSTED, DORMANT -> EncounterOrder.hold(who, water);
+            default -> null;
+        };
+    }
+
+    /** Going into {@code state}: a roar that says so, now and then (not mid-move). */
+    private void voice(KaijuBehavior state) {
+        if (isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0 || isSwimmingAtSurface() || this.roaringTicks > 0
+                || this.whip != null || isIntimidating()) {
+            return;
+        }
+        if (!personality().roarFor(state, level().getGameTime())) {
+            return;
+        }
+        RoarMood mood = state == KaijuBehavior.TERRITORIAL ? RoarMood.TERRITORIAL
+                : state == KaijuBehavior.INTIMIDATING ? RoarMood.DOMINANCE : RoarMood.AGGRESSIVE;
+        getNavigation().stop();
+        this.roaringTicks = roarFor(mood);
+        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+    }
+
+    /** One of Minus Zero's three roars ({@code i}: 0-2), as it is; the ticks it has him standing, -1 not his. */
+    protected int roarNumber(int i) {
+        return -1;
+    }
+
+    /**
+     * A preview of one of his moves ({@link #PREVIEWS}), for filming: it plays out as it would, its blows landing on
+     * nothing and breaking nothing. Returns null if it's begun, else why not (a key under commands...preview.).
+     */
+    @Nullable
+    public String preview(String what) {
+        if (!isActive()) {
+            return "not_ready";
+        }
+        stopActions();
+        switch (what) {
+            case "tail_swipe" -> {
+                int ticks = tailStrikes() ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+                this.previewTicks = TailWhip.LEAD_IN + ticks + 20;
+                startTailWhip(tailStrikes());
+            }
+            case "stomp_1", "stomp_2", "scratch_1", "scratch_2" -> {
+                Attack attack = Attack.valueOf(what.toUpperCase(java.util.Locale.ROOT));
+                this.previewTicks = attack.length + 10;
+                this.pendingAttack = attack;
+                this.pendingHitTicks = attack.hitDelay;
+                this.attackCooldown = attack.length + 10;
+                getNavigation().stop();
+                triggerAnim("action", attack.anim);
+            }
+            case "claw_up" -> {
+                return "no_claw_up";
+            }
+            case "roar_1", "roar_2", "roar_3" -> {
+                this.previewTicks = 400;
+                int ticks = roarNumber(what.charAt(5) - '1');
+                if (ticks < 0) {
+                    this.previewTicks = 0;
+                    return "minus_zero_only";
+                }
+                getNavigation().stop();
+                this.roaringTicks = ticks;
+                this.previewTicks = ticks + 10;
+            }
+            case "atomic_charge", "atomic_fire" -> {
+                if (what.equals("atomic_charge")) {
+                    this.previewChargeStop = BEAM_START_TICK - 1;
+                    this.previewTicks = BEAM_START_TICK + 20;
+                } else {
+                    this.previewTicks = chargeLength() + 20;
+                }
+                getNavigation().stop();
+                startCharging();
+            }
+            default -> {
+                return "unknown";
+            }
+        }
+        return null;
+    }
+
+    /** Whatever move he's in the middle of stopped (a preview, a charge, a whip, a roar): himself again. */
+    public void stopActions() {
+        cancelBreath();
+        if (this.whip != null) {
+            endTailWhip();
+        }
+        this.pendingAttack = null;
+        this.pendingHitTicks = -1;
+        this.roaringTicks = 0;
+        this.delayedRoar = null;
+        this.previewTicks = 0;
+        this.previewChargeStop = -1;
+        triggerAnim("action", "rest");
+    }
+
+    private void tickPreview() {
+        if (this.previewTicks <= 0) {
+            return;
+        }
+        if (this.previewChargeStop >= 0 && this.chargeTicks >= this.previewChargeStop) {
+            this.previewChargeStop = -1;
+            cancelBreath();
+            this.breathCooldown = 0;
+        }
+        this.previewTicks--;
+    }
+
+    /**
+     * What an encounter (or his own state) has him do, before his usual goals: go somewhere, keep his distance and watch
+     * someone, circle them, follow them unseen, head back out to sea, or stay still. Not while he has something to
+     * fight (his usual goals fight it), not mid-move.
+     */
+    static class EncounterGoal extends Goal {
+        private final GodzillaEntity godzilla;
+        private int repath;
+
+        EncounterGoal(GodzillaEntity godzilla) {
+            this.godzilla = godzilla;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        private boolean free() {
+            GodzillaEntity g = this.godzilla;
+            return g.isActive() && !g.isIntimidating() && g.getTarget() == null && !g.isCharging() && g.whip == null
+                    && g.pendingHitTicks < 0 && g.roaringTicks <= 0 && g.currentOrder() != null;
+        }
+
+        @Override
+        public boolean canUse() {
+            return free();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return free();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            this.repath = 0;
+        }
+
+        @Override
+        public void stop() {
+            this.godzilla.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            GodzillaEntity g = this.godzilla;
+            EncounterOrder order = g.currentOrder();
+            if (order == null || !(g.level() instanceof ServerLevel level)) {
+                return;
+            }
+            Player p = order.player() == null ? null : level.getPlayerByUUID(order.player());
+            if (p != null && (p.isSpectator() || !p.isAlive())) {
+                p = null;
+            }
+            if (p != null) {
+                g.getLookControl().setLookAt(p, 10.0F, 10.0F);
+            }
+            if (--this.repath > 0) {
+                return;
+            }
+            this.repath = 10;
+            Vec3 to = switch (order.kind()) {
+                case GO_TO, WITHDRAW -> order.pos();
+                case OBSERVE -> p == null ? null : keepAt(g, p.position(), order.radius());
+                case CIRCLE -> p == null ? null : round(g, p.position(), order.radius(), order.dir());
+                case STALK -> p == null ? null : behind(p, order.radius());
+                case HOLD -> null;
+            };
+            if (to == null) {
+                g.getNavigation().stop();
+                g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
+                if (p != null) {
+                    g.faceTowards(p.getX(), p.getZ(), 2.0F);
+                }
+                return;
+            }
+            g.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.8 * order.speed());
+        }
+
+        /** Where he keeps about {@code radius} from {@code who}: nearer if he's further, back off if closer; null, stay. */
+        @Nullable
+        private static Vec3 keepAt(GodzillaEntity g, Vec3 who, double radius) {
+            Vec3 off = g.position().subtract(who).multiply(1.0, 0.0, 1.0);
+            double d = off.length();
+            if (Math.abs(d - radius) < 10.0 * g.bodyScale()) {
+                return null;
+            }
+            Vec3 dir = d > 1.0E-3 ? off.scale(1.0 / d) : new Vec3(1.0, 0.0, 0.0);
+            Vec3 spot = who.add(dir.scale(radius));
+            return new Vec3(spot.x, g.getY(), spot.z);
+        }
+
+        /** The next point round {@code who} at {@code radius}, the way {@code dir} goes. */
+        private static Vec3 round(GodzillaEntity g, Vec3 who, double radius, int dir) {
+            double a = Math.atan2(g.getZ() - who.z, g.getX() - who.x) + dir * Math.min(0.6, 18.0 / Math.max(radius, 1.0));
+            return new Vec3(who.x + Math.cos(a) * radius, g.getY(), who.z + Math.sin(a) * radius);
+        }
+
+        /** About {@code radius} behind {@code p}, the way they're facing. */
+        private static Vec3 behind(Player p, double radius) {
+            Vec3 look = Vec3.directionFromRotation(0.0F, p.getYRot());
+            return p.position().subtract(look.scale(radius));
+        }
+    }
+
     // ------------------------------------------------------------------ GeckoLib
 
     @Override
@@ -3915,6 +4338,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("roar_1", ROAR_1)
                 .triggerableAnim("roar_2", ROAR_2)
                 .triggerableAnim("roar_3", ROAR_3)
+                .triggerableAnim("rest", REST)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
         // (last: over the others' neck, head and jaw while he has a mine in his mouth, and, swimming, while his upper jaw

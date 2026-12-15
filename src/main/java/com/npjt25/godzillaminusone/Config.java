@@ -144,6 +144,105 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue INTIMIDATION_SHAKE_INTENSITY;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION_PARTICLES;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION_DEBUG;
+    // natural encounters
+    public static final ForgeConfigSpec.EnumValue<Preset> PRESET;
+    public static final ForgeConfigSpec.BooleanValue NATURAL_ENCOUNTERS;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MIN_WORLD_DAYS;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_COOLDOWN_MIN_DAYS;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_COOLDOWN_MAX_DAYS;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_CHECK_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_CHANCE;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MAX_PER_DIMENSION;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_SPAWN_PROTECTION;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MIN_DISTANCE;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MAX_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_OVERWORLD;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_NETHER;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_END;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_OTHER_DIMENSIONS;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MINUS_ONE_WEIGHT;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_MINUS_ZERO_WEIGHT;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_WARNING_MIN;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_WARNING_MAX;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_PEACEFUL_CHANCE;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_RAMPAGE_MIN;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_RAMPAGE_MAX;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_HISTORY;
+    // personalities
+    public static final ForgeConfigSpec.BooleanValue PERSONALITIES;
+    public static final ForgeConfigSpec.DoubleValue PERSONALITY_AGGRESSION;
+    public static final ForgeConfigSpec.DoubleValue PERSONALITY_CURIOSITY;
+    // ocean encounters
+    public static final ForgeConfigSpec.BooleanValue OCEAN_ENCOUNTERS;
+    public static final ForgeConfigSpec.IntValue OCEAN_MIN_DISTANCE;
+    public static final ForgeConfigSpec.IntValue OCEAN_MAX_DISTANCE;
+    public static final ForgeConfigSpec.IntValue OCEAN_CIRCLE_MIN;
+    public static final ForgeConfigSpec.IntValue OCEAN_CIRCLE_MAX;
+    public static final ForgeConfigSpec.DoubleValue OCEAN_INTIMIDATION_MINUS_ONE;
+    public static final ForgeConfigSpec.DoubleValue OCEAN_INTIMIDATION_MINUS_ZERO;
+    public static final ForgeConfigSpec.DoubleValue OCEAN_FALSE_DEPARTURE_MINUS_ONE;
+    public static final ForgeConfigSpec.DoubleValue OCEAN_FALSE_DEPARTURE_MINUS_ZERO;
+    public static final ForgeConfigSpec.IntValue OCEAN_REAPPEAR_MIN;
+    public static final ForgeConfigSpec.IntValue OCEAN_REAPPEAR_MAX;
+    public static final ForgeConfigSpec.IntValue OCEAN_MAX_FALSE_DEPARTURES;
+    // settlement invasions
+    public static final ForgeConfigSpec.BooleanValue SETTLEMENT_INVASIONS;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_MIN_VILLAGERS;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_MIN_BEDS;
+    public static final ForgeConfigSpec.BooleanValue SETTLEMENT_REQUIRE_BELL;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_APPROACH_MIN;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_APPROACH_MAX;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_WARNING;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_INVASION_MIN;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_INVASION_MAX;
+    public static final ForgeConfigSpec.IntValue SETTLEMENT_COOLDOWN_DAYS;
+    public static final ForgeConfigSpec.BooleanValue SETTLEMENT_MANUAL;
+    public static final ForgeConfigSpec.BooleanValue SETTLEMENT_TERRAIN_DAMAGE;
+    // environment (the server's side: what it sends)
+    public static final ForgeConfigSpec.BooleanValue ENVIRONMENT_EFFECTS;
+    public static final ForgeConfigSpec.BooleanValue ENVIRONMENT_ANIMALS_FLEE;
+    public static final ForgeConfigSpec.BooleanValue ENVIRONMENT_VILLAGERS_HIDE;
+    public static final ForgeConfigSpec.IntValue ENVIRONMENT_RANGE;
+    // air-raid siren
+    public static final ForgeConfigSpec.IntValue SIREN_DETECTION;
+    public static final ForgeConfigSpec.IntValue SIREN_AUDIBLE;
+    public static final ForgeConfigSpec.DoubleValue SIREN_VOLUME;
+    public static final ForgeConfigSpec.IntValue SIREN_LINGER;
+    // the radar's advanced readout
+    public static final ForgeConfigSpec.BooleanValue RADAR_ADVANCED;
+    public static final ForgeConfigSpec.IntValue RADAR_MAX_DISTANCE;
+    public static final ForgeConfigSpec.IntValue RADAR_ORANGE_DISTANCE;
+    public static final ForgeConfigSpec.IntValue RADAR_ADVANCED_RED_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue RADAR_INTERFERENCE;
+    public static final ForgeConfigSpec.DoubleValue RADAR_CERTAINTY;
+    // cinematic controls
+    public static final ForgeConfigSpec.BooleanValue CINEMATIC_MODE;
+    public static final ForgeConfigSpec.DoubleValue CINEMATIC_STAGE_TIME;
+    public static final ForgeConfigSpec.LongValue CINEMATIC_SEED;
+    // Ghidorah's meteor
+    public static final ForgeConfigSpec.BooleanValue METEOR_ENTRANCE;
+    public static final ForgeConfigSpec.DoubleValue METEOR_SCALE;
+    public static final ForgeConfigSpec.IntValue METEOR_ENTRY_SECONDS;
+    public static final ForgeConfigSpec.IntValue METEOR_ACTIVATION_DISTANCE;
+    public static final ForgeConfigSpec.IntValue METEOR_ACTIVATION_DWELL;
+    public static final ForgeConfigSpec.IntValue METEOR_SETTLING_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue METEOR_CREATIVE_WAKES;
+    public static final ForgeConfigSpec.BooleanValue METEOR_DORMANT_EFFECTS;
+    public static final ForgeConfigSpec.DoubleValue METEOR_REMNANTS;
+    public static final ForgeConfigSpec.IntValue METEOR_BLOCK_BUDGET;
+    public static final ForgeConfigSpec.BooleanValue METEOR_OH_MY_METEORS_ROCK;
+    public static final ForgeConfigSpec.BooleanValue METEOR_RADAR_SIGNAL;
+    public static final ForgeConfigSpec.IntValue METEOR_VILLAGE_SEARCH;
+    public static final ForgeConfigSpec.IntValue METEOR_CRUISE_MIN;
+    public static final ForgeConfigSpec.IntValue METEOR_CRUISE_MAX;
+    public static final ForgeConfigSpec.IntValue METEOR_INVASION_MIN;
+    public static final ForgeConfigSpec.IntValue METEOR_INVASION_MAX;
+    public static final ForgeConfigSpec.BooleanValue METEOR_INVASION_UNTIL_DONE;
+
+    /** The presets /godzilla preset and the settings screen set (CUSTOM: whatever's been set by hand). */
+    public enum Preset {
+        CUSTOM, SURVIVAL, HORROR, CINEMATIC, PERFORMANCE
+    }
 
     static {
         BUILDER.push("godzilla");
@@ -614,6 +713,258 @@ public final class Config {
         INTIMIDATION_DEBUG = BUILDER
                 .comment("A readout on screen while a display is on: the recording's time and level, his glow, its state.")
                 .define("underwaterIntimidationDebugDisplay", false);
+        BUILDER.pop();
+
+        BUILDER.comment("Natural encounters: now and then (days apart) Godzilla comes on his own, near a player: first the signs",
+                "of him (rumbling, footsteps far off, the sea stirring, animals running), then himself. Not every encounter",
+                "comes to a fight: he may only look, or follow, and go. Only in a world old enough, never near its spawn.",
+                "Spawn eggs, commands and playing as him are unaffected by all of this.").push("natural_encounters");
+        PRESET = BUILDER
+                .comment("The last preset applied (/godzilla preset <name>, or the settings screen): SURVIVAL, HORROR, CINEMATIC,",
+                        "PERFORMANCE, or CUSTOM. Changing it here does nothing by itself; applying one sets the settings it's for.")
+                .defineEnum("preset", Preset.CUSTOM);
+        NATURAL_ENCOUNTERS = BUILDER
+                .comment("Godzilla comes on his own, now and then.")
+                .define("naturalEncountersEnabled", true);
+        ENCOUNTER_MIN_WORLD_DAYS = BUILDER
+                .comment("Not until the world is this many days old (Minecraft days, 20 minutes each).")
+                .defineInRange("minimumWorldAgeDays", 3, 0, 1000);
+        ENCOUNTER_COOLDOWN_MIN_DAYS = BUILDER
+                .comment("At least this many days between one natural encounter and the next...")
+                .defineInRange("minimumCooldownDays", 3, 0, 1000);
+        ENCOUNTER_COOLDOWN_MAX_DAYS = BUILDER
+                .comment("...and at most this many (a random time between the two).")
+                .defineInRange("maximumCooldownDays", 5, 0, 1000);
+        ENCOUNTER_CHECK_SECONDS = BUILDER
+                .comment("How often (seconds) the server considers starting one, once the cooldown's over.")
+                .defineInRange("encounterCheckIntervalSeconds", 120, 5, 3600);
+        ENCOUNTER_CHANCE = BUILDER
+                .comment("The chance, each time it considers it, that one starts.")
+                .defineInRange("encounterProbability", 0.15, 0.0, 1.0);
+        ENCOUNTER_MAX_PER_DIMENSION = BUILDER
+                .comment("At most this many natural Godzillas in a dimension at once (the encounter system's own; any others",
+                        "aren't counted).")
+                .defineInRange("maximumNaturalGodzillasPerDimension", 1, 1, 4);
+        ENCOUNTER_SPAWN_PROTECTION = BUILDER
+                .comment("None comes within this many blocks of the world's spawn.")
+                .defineInRange("protectedWorldSpawnRadius", 300, 0, 10000);
+        ENCOUNTER_MIN_DISTANCE = BUILDER
+                .comment("He comes from at least this far (blocks) from the player he comes for...")
+                .defineInRange("minimumSpawnDistance", 150, 32, 1000);
+        ENCOUNTER_MAX_DISTANCE = BUILDER
+                .comment("...and at most this far. Out at sea, an island or a coastline first.")
+                .defineInRange("maximumSpawnDistance", 300, 48, 2000);
+        ENCOUNTER_OVERWORLD = BUILDER.define("overworldSpawning", true);
+        ENCOUNTER_NETHER = BUILDER.define("netherSpawning", false);
+        ENCOUNTER_END = BUILDER.define("endSpawning", false);
+        ENCOUNTER_OTHER_DIMENSIONS = BUILDER.comment("Any other mod's dimensions.").define("otherDimensionSpawning", false);
+        ENCOUNTER_MINUS_ONE_WEIGHT = BUILDER
+                .comment("How often it's Minus One that comes, against Minus Zero (out of the two weights together).")
+                .defineInRange("minusOneSelectionWeight", 80, 0, 1000);
+        ENCOUNTER_MINUS_ZERO_WEIGHT = BUILDER.defineInRange("minusZeroSelectionWeight", 20, 0, 1000);
+        ENCOUNTER_WARNING_MIN = BUILDER
+                .comment("How long (seconds) the signs of him last before he comes (a random time between the two).")
+                .defineInRange("warningMinimumSeconds", 20, 0, 600);
+        ENCOUNTER_WARNING_MAX = BUILDER.defineInRange("warningMaximumSeconds", 60, 0, 600);
+        ENCOUNTER_PEACEFUL_CHANCE = BUILDER
+                .comment("The chance (before his personality has its say) that, having looked, he only goes: a sighting, no fight.")
+                .defineInRange("peacefulSightingChance", 0.35, 0.0, 1.0);
+        ENCOUNTER_RAMPAGE_MIN = BUILDER
+                .comment("How long (seconds) a rampage lasts out in the open, before he loses interest (a village's is set below).")
+                .defineInRange("rampageMinimumSeconds", 60, 10, 3600);
+        ENCOUNTER_RAMPAGE_MAX = BUILDER.defineInRange("rampageMaximumSeconds", 180, 10, 3600);
+        ENCOUNTER_HISTORY = BUILDER
+                .comment("How many past encounters are remembered (/godzilla encounter history; it steers who's chosen next).")
+                .defineInRange("maximumHistoryEntries", 50, 1, 1000);
+        BUILDER.pop();
+
+        BUILDER.comment("What Godzilla is like: his state (calm, curious, alert, territorial, intimidating, stalking, aggressive,",
+                "enraged, exhausted, retreating, dormant) moved by his meters (aggression, curiosity, awareness, territorial",
+                "interest, exhaustion, interest in a target). Minus One: animal, territorial, quick to anger, loud. Minus Zero:",
+                "patient, watchful, under the water, still for long spells, then not. Only a Godzilla from an encounter (or one",
+                "put in a state by /godzilla behavior set) acts on it; never one a player plays as.").push("personalities");
+        PERSONALITIES = BUILDER
+                .comment("Encounter Godzillas act on their personality (off: they behave as any other Godzilla does).")
+                .define("personalitiesEnabled", true);
+        PERSONALITY_AGGRESSION = BUILDER
+                .comment("How quickly his aggression rises (1: as made).")
+                .defineInRange("aggressionMultiplier", 1.0, 0.0, 5.0);
+        PERSONALITY_CURIOSITY = BUILDER
+                .comment("How quickly his curiosity rises (1: as made).")
+                .defineInRange("curiosityMultiplier", 1.0, 0.0, 5.0);
+        BUILDER.pop();
+
+        BUILDER.comment("At sea: a player on a boat (or out on the water) is stalked from under it: the water stirs, then he",
+                "watches, circles, perhaps shows himself, comes after them, and sinks out of sight. Perhaps only to come back.")
+                .push("ocean_encounters");
+        OCEAN_ENCOUNTERS = BUILDER.define("oceanEncountersEnabled", true);
+        OCEAN_MIN_DISTANCE = BUILDER
+                .comment("He comes from at least this far (blocks) off...")
+                .defineInRange("minimumEncounterDistance", 100, 32, 1000);
+        OCEAN_MAX_DISTANCE = BUILDER.comment("...and at most this far.").defineInRange("maximumEncounterDistance", 200, 48, 2000);
+        OCEAN_CIRCLE_MIN = BUILDER
+                .comment("How far off (blocks) he circles them (somewhere between the two, changing as he goes).")
+                .defineInRange("circlingMinimumDistance", 35, 8, 200);
+        OCEAN_CIRCLE_MAX = BUILDER.defineInRange("circlingMaximumDistance", 75, 8, 300);
+        OCEAN_INTIMIDATION_MINUS_ONE = BUILDER
+                .comment("The chance he shows himself (his intimidation) before he comes after them: Minus One...")
+                .defineInRange("minusOneIntimidationChance", 0.25, 0.0, 1.0);
+        OCEAN_INTIMIDATION_MINUS_ZERO = BUILDER.comment("...Minus Zero.").defineInRange("minusZeroIntimidationChance", 0.65, 0.0, 1.0);
+        OCEAN_FALSE_DEPARTURE_MINUS_ONE = BUILDER
+                .comment("The chance that, gone, he isn't: he comes back. Minus One...")
+                .defineInRange("minusOneFalseDepartureChance", 0.10, 0.0, 1.0);
+        OCEAN_FALSE_DEPARTURE_MINUS_ZERO = BUILDER.comment("...Minus Zero.").defineInRange("minusZeroFalseDepartureChance", 0.35, 0.0, 1.0);
+        OCEAN_REAPPEAR_MIN = BUILDER
+                .comment("How long (seconds) he stays away before he's back (a random time between the two).")
+                .defineInRange("minimumReappearanceDelaySeconds", 30, 0, 3600);
+        OCEAN_REAPPEAR_MAX = BUILDER.defineInRange("maximumReappearanceDelaySeconds", 120, 0, 3600);
+        OCEAN_MAX_FALSE_DEPARTURES = BUILDER
+                .comment("At most this many times an encounter.")
+                .defineInRange("maximumFalseDepartures", 1, 0, 10);
+        BUILDER.pop();
+
+        BUILDER.comment("Villages (villagers, beds and a bell) and registered settlements (/godzilla settlement register): the",
+                "sirens and the bell, the villagers taking shelter and the animals running, then him, for minutes, then away",
+                "to the sea; afterwards everyone comes back out.").push("settlement_invasions");
+        SETTLEMENT_INVASIONS = BUILDER.define("settlementInvasionsEnabled", true);
+        SETTLEMENT_MIN_VILLAGERS = BUILDER
+                .comment("A village counts with at least this many villagers...")
+                .defineInRange("minimumVillagers", 4, 0, 100);
+        SETTLEMENT_MIN_BEDS = BUILDER.comment("...this many beds...").defineInRange("minimumBeds", 3, 0, 100);
+        SETTLEMENT_REQUIRE_BELL = BUILDER.comment("...and a bell.").define("requireBell", true);
+        SETTLEMENT_APPROACH_MIN = BUILDER
+                .comment("He comes from at least this far (blocks) off...")
+                .defineInRange("minimumApproachDistance", 175, 48, 2000);
+        SETTLEMENT_APPROACH_MAX = BUILDER.comment("...at most this far.").defineInRange("maximumApproachDistance", 300, 48, 2000);
+        SETTLEMENT_WARNING = BUILDER
+                .comment("How long (seconds) the warning (sirens, the bell, footsteps) lasts before he's on his way in.")
+                .defineInRange("warningDurationSeconds", 45, 0, 600);
+        SETTLEMENT_INVASION_MIN = BUILDER
+                .comment("How long (minutes) he stays (a random time between the two).")
+                .defineInRange("minimumInvasionMinutes", 5, 1, 120);
+        SETTLEMENT_INVASION_MAX = BUILDER.defineInRange("maximumInvasionMinutes", 10, 1, 120);
+        SETTLEMENT_COOLDOWN_DAYS = BUILDER
+                .comment("A settlement isn't invaded again for this many days.")
+                .defineInRange("settlementCooldownDays", 5, 0, 1000);
+        SETTLEMENT_MANUAL = BUILDER
+                .comment("Settlements registered by hand (/godzilla settlement register; your own builds, a city map) can be invaded.")
+                .define("manualSettlementRegistration", true);
+        SETTLEMENT_TERRAIN_DAMAGE = BUILDER
+                .comment("In a natural invasion, he breaks the settlement's blocks (off: he fights and roars there, but its",
+                        "buildings stand). A fight you start yourself, or a command's, is unaffected.")
+                .define("naturalSettlementTerrainDamage", false);
+        BUILDER.pop();
+
+        BUILDER.comment("The signs of him, near and far: footsteps and rumbling, dust and leaves shaken loose, the water rippling,",
+                "animals running, villagers hiding. (How much you see and feel of it: the client settings, accessibility.)")
+                .push("environmental_effects");
+        ENVIRONMENT_EFFECTS = BUILDER.define("environmentalEffectsEnabled", true);
+        ENVIRONMENT_ANIMALS_FLEE = BUILDER.comment("Animals run from him.").define("animalsFlee", true);
+        ENVIRONMENT_VILLAGERS_HIDE = BUILDER.comment("Villagers take shelter (as at a rung bell) when he's near.").define("villagersHide", true);
+        ENVIRONMENT_RANGE = BUILDER
+                .comment("How far (blocks) from him his footsteps, rumbling and shaking reach (less the further off).")
+                .defineInRange("environmentalRange", 180, 16, 512);
+        BUILDER.pop();
+
+        BUILDER.comment("The air-raid siren (a block): it sounds when Godzilla or Ghidorah comes near on his own, when a",
+                "settlement's warning starts, when it's powered by redstone, or when used.").push("air_raid_siren");
+        SIREN_DETECTION = BUILDER
+                .comment("It sounds with a monster (not one a player plays as) this near (blocks).")
+                .defineInRange("detectionRadius", 250, 8, 1024);
+        SIREN_AUDIBLE = BUILDER.comment("How far (blocks) it's heard.").defineInRange("audibleRadius", 180, 16, 512);
+        SIREN_VOLUME = BUILDER.comment("How loud (1: as recorded).").defineInRange("volume", 1.0, 0.0, 4.0);
+        SIREN_LINGER = BUILDER
+                .comment("How long (seconds) it keeps sounding once nothing's keeping it on (switched on by hand: this long).")
+                .defineInRange("automaticDeactivationSeconds", 30, 5, 3600);
+        BUILDER.pop();
+
+        BUILDER.comment("The monster radar's advanced readout (over the hotbar): roughly which way and how far, what it is (if it",
+                "can tell), whether it's coming or going, under the water, more than one, where it was last. Off: the plain",
+                "radar (green, yellow, red at the radar settings above).").push("advanced_radar");
+        RADAR_ADVANCED = BUILDER.define("advancedRadar", true);
+        RADAR_MAX_DISTANCE = BUILDER
+                .comment("It picks up nothing further than this (blocks).")
+                .defineInRange("maximumDetectionDistance", 600, 32, 8192);
+        RADAR_ORANGE_DISTANCE = BUILDER
+                .comment("Orange (coming closer): one this near, or nearer than yellow and closing in.")
+                .defineInRange("orangeDistance", 200, 8, 8192);
+        RADAR_ADVANCED_RED_DISTANCE = BUILDER
+                .comment("Red (immediate danger) this near. (Yellow: radarYellowDistance; the plain radar's red: radarRedDistance.)")
+                .defineInRange("redDistance", 100, 4, 4096);
+        RADAR_INTERFERENCE = BUILDER
+                .comment("Interference (white): near an atomic blast or deep radiation it loses the signal for a while.")
+                .define("signalInterference", true);
+        RADAR_CERTAINTY = BUILDER
+                .comment("How sure it is (1: exact; less, its direction and distance wander more, deep under water most).")
+                .defineInRange("certainty", 0.8, 0.0, 1.0);
+        BUILDER.pop();
+
+        BUILDER.comment("For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them",
+                "on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.").push("cinematic_controls");
+        CINEMATIC_MODE = BUILDER.define("cinematicMode", false);
+        CINEMATIC_STAGE_TIME = BUILDER
+                .comment("An encounter's timed stages last this many times as long (1: as usual).")
+                .defineInRange("stageTimeMultiplier", 1.0, 0.1, 10.0);
+        CINEMATIC_SEED = BUILDER
+                .comment("A seed for an encounter's random choices, so a scene can be done again the same (0: random every time).")
+                .defineInRange("randomSeed", 0L, Long.MIN_VALUE, Long.MAX_VALUE);
+        BUILDER.pop();
+
+        BUILDER.comment("Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark",
+                "lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he",
+                "breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)")
+                .push("ghidorah_meteor");
+        METEOR_ENTRANCE = BUILDER
+                .comment("Ghidorah comes as a meteor (off: his 0.1.0 entrance, his meteor breaking open on its own).")
+                .define("meteorEntrance", true);
+        METEOR_SCALE = BUILDER
+                .comment("The meteor's size (1: about 48 by 48 blocks and 42 high, enough to hide him; it's never made smaller",
+                        "than he needs).")
+                .defineInRange("meteorScale", 1.0, 0.75, 2.0);
+        METEOR_ENTRY_SECONDS = BUILDER
+                .comment("How long (seconds) it's seen falling before it lands.")
+                .defineInRange("atmosphericEntrySeconds", 12, 5, 60);
+        METEOR_ACTIVATION_DISTANCE = BUILDER
+                .comment("A player this near (blocks) the meteor's outside wakes him...")
+                .defineInRange("activationDistance", 35, 4, 256);
+        METEOR_ACTIVATION_DWELL = BUILDER
+                .comment("...having stayed that near this long (seconds).")
+                .defineInRange("activationDwellSeconds", 2, 0, 60);
+        METEOR_SETTLING_SECONDS = BUILDER
+                .comment("Nothing wakes him until this long (seconds) after it lands.")
+                .defineInRange("settlingSeconds", 15, 0, 600);
+        METEOR_CREATIVE_WAKES = BUILDER
+                .comment("A player in creative mode wakes him too (spectators never do).")
+                .define("creativePlayersActivate", false);
+        METEOR_DORMANT_EFFECTS = BUILDER
+                .comment("Now and then, while he sleeps: smoke from its cracks, pebbles falling, rumbling inside, a flicker of gold.")
+                .define("dormantEffects", true);
+        METEOR_REMNANTS = BUILDER
+                .comment("How much of the meteor is left standing once he's out (its broken shell, about).")
+                .defineInRange("remnantFraction", 0.4, 0.0, 1.0);
+        METEOR_BLOCK_BUDGET = BUILDER
+                .comment("At most this many of its blocks are placed or broken a tick (lower it if it lags a server).")
+                .defineInRange("blocksPerTick", 2500, 100, 50000);
+        METEOR_OH_MY_METEORS_ROCK = BUILDER
+                .comment("With Oh My Meteors installed, its meteoric rock goes into the meteor's crust (without it, the mod's own).")
+                .define("useOhMyMeteorsRock", true);
+        METEOR_RADAR_SIGNAL = BUILDER
+                .comment("While he sleeps, a monster radar near the meteor now and then picks up something it can't name (purple).")
+                .define("dormantRadarSignal", true);
+        METEOR_VILLAGE_SEARCH = BUILDER
+                .comment("Out of it, he flies to the nearest village or settlement within this many blocks.")
+                .defineInRange("villageSearchDistance", 2000, 64, 10000);
+        METEOR_CRUISE_MIN = BUILDER
+                .comment("He flies there this high (blocks above the ground beneath him: between the two)...")
+                .defineInRange("cruiseAltitudeMinimum", 60, 16, 256);
+        METEOR_CRUISE_MAX = BUILDER.defineInRange("cruiseAltitudeMaximum", 100, 16, 256);
+        METEOR_INVASION_MIN = BUILDER
+                .comment("...and stays there this long (minutes, between the two).")
+                .defineInRange("invasionMinimumMinutes", 5, 1, 120);
+        METEOR_INVASION_MAX = BUILDER.defineInRange("invasionMaximumMinutes", 10, 1, 120);
+        METEOR_INVASION_UNTIL_DONE = BUILDER
+                .comment("He stays until the village is empty, or he's beaten, however long that takes.")
+                .define("invasionUntilAbandoned", false);
         BUILDER.pop();
     }
 

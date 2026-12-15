@@ -35,6 +35,14 @@ public final class ModItems {
     /** The monster radar: how close the nearest Godzilla or Ghidorah is (item.MonsterRadarItem). */
     public static final RegistryObject<Item> MONSTER_RADAR = ITEMS.register("monster_radar",
             () -> new MonsterRadarItem(new Item.Properties().stacksTo(1)));
+    /** The air-raid siren (block.AirRaidSirenBlock). */
+    public static final RegistryObject<Item> AIR_RAID_SIREN = ITEMS.register("air_raid_siren",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.AIR_RAID_SIREN.get(), new Item.Properties()));
+    /** The rock of Ghidorah's meteor, and its veins (what's left of it, to be mined). */
+    public static final RegistryObject<Item> METEORITE = ITEMS.register("meteorite",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.METEORITE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> METEORITE_VEIN = ITEMS.register("meteorite_vein",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.METEORITE_VEIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> SHINSEI_MARU = ITEMS.register("shinsei_maru",
             () -> new ShinseiMaruItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> HAZMAT_HOOD = ITEMS.register("hazmat_hood",

@@ -120,7 +120,7 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
             }
         }
         int age = entity.phaseAge(partialTick);
-        if (entity.inEntrance() && age >= GhidorahEntity.ENTRANCE_FLICKER_FROM && age < GhidorahEntity.ENTRANCE_FLICKER_TO) {
+        if (entity.getPhase() == GhidorahEntity.Phase.ENTRANCE && age >= GhidorahEntity.ENTRANCE_FLICKER_FROM && age < GhidorahEntity.ENTRANCE_FLICKER_TO) {
             // lightning flickering in its jaws as it roars
             RandomSource random = RandomSource.create(entity.getId() * 17L + entity.tickCount);
             for (int k = 0; k < 4; k++) {

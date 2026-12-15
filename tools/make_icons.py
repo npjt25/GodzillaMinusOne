@@ -110,7 +110,10 @@ def remote_detonator():
 
 
 RADAR_LIGHTS = {"": ((60, 220, 70), (170, 255, 170)), "_yellow": ((240, 200, 30), (255, 245, 170)),
-                "_red": ((230, 40, 30), (255, 170, 150))}
+                "_red": ((230, 40, 30), (255, 170, 150)), "_orange": ((245, 120, 20), (255, 205, 150)),
+                "_purple": ((150, 60, 220), (220, 180, 255)), "_white": ((235, 238, 242), (255, 255, 255))}
+# the "radar" property: its light (item.MonsterRadarItem: 0 green, 1 yellow, 2 red, 3 orange, 4 purple, 5 white) / 5
+RADAR_ORDER = ["", "_yellow", "_red", "_orange", "_purple", "_white"]
 
 
 def monster_radar():
@@ -160,16 +163,17 @@ def monster_radar():
         edge &= ~solid[1:-1, 1:-1]
         a[edge] = [18, 18, 20, 255]
         Image.fromarray(a, "RGBA").save(os.path.join(ASSETS, "textures", "item", "monster_radar" + suffix + ".png"))
-    for suffix in ("_yellow", "_red"):
+    for suffix in RADAR_ORDER[1:]:
         with open(os.path.join(ASSETS, "models", "item", "monster_radar" + suffix + ".json"), "w") as f:
             json.dump({"parent": "minecraft:item/generated",
                        "textures": {"layer0": "godzillaminusone:item/monster_radar" + suffix}}, f, indent=2)
             f.write("\n")
-    # its light: the "radar" property (0 green, 0.5 yellow, 1 red)
+    # its light: the "radar" property (its light / 5)
     with open(os.path.join(ASSETS, "models", "item", "monster_radar.json"), "w") as f:
         json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "godzillaminusone:item/monster_radar"},
-                   "overrides": [{"predicate": {"godzillaminusone:radar": 0.5}, "model": "godzillaminusone:item/monster_radar_yellow"},
-                                 {"predicate": {"godzillaminusone:radar": 1.0}, "model": "godzillaminusone:item/monster_radar_red"}]},
+                   "overrides": [{"predicate": {"godzillaminusone:radar": round(i / 5.0, 1)},
+                                  "model": "godzillaminusone:item/monster_radar" + suffix}
+                                 for i, suffix in enumerate(RADAR_ORDER) if i > 0]},
                   f, indent=2)
         f.write("\n")
 

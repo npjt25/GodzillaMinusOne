@@ -1462,6 +1462,74 @@ def entrance(t):
     return p
 
 
+# ---- breaking out of its meteor (GhidorahEntity.Phase.BREAKOUT; entity.GhidorahMeteor takes the meteor's own rock
+# away round it as it goes, in time with this: its shell's blocks, not this model's). Curled up tight in the hollow
+# inside it (COCOON: its wings wrapped round it and under it, its neck curled down round its chest, its legs drawn up,
+# its tail round its side; within MeteorShape's hollow, 38 by 34 by 50 blocks), its lowest point on the hollow's floor.
+# Its times are GhidorahMeteor's: FRACTURE_END 1.5 s, CLAW_END 3.1 s, HEAD_END 4.6 s, EMERGED 7.0 s, the end 9.5 s.
+BREAKOUT_LEN = 9.5
+COCOON = {'wing_shoulder': (-28.0, -29.2, -41.7), 'wing_upper': (45.1, 56.1, -111.2), 'wing_fore': (0.0, 0.0, 42.4),
+          'wing_hand': (0.0, 0.0, -95.1), 'wing_finger1': (0.0, 0.0, -20.8), 'wing_finger2': (0.0, 0.0, -58.6),
+          'wing_finger3': (0.0, 0.0, 84.5), 'wing_claw': (0.0, 0.0, -238.0)}
+COCOON_LIFT = 19.87         # units: its wings under it, the rest of it held up off the floor on them
+# its left wing (crossed over its chest to its right, curled up) driving its claw out through the shell's front
+# (fitted, keeping the rest of the wing inside: its claw's tip ends 26 blocks ahead, 17 up, 4 to its right)
+# (its wings unwrapping: up and out of the way first, before it's down on its feet, so they never sweep the floor)
+UNWRAP = {b: tuple(slerp_euler(COCOON[b], DISPLAY.get(b, (0.0, 0.0, 0.0)), 0.75)) for b in WING_BONES}
+REACH_L = {'wing_shoulder_l': (-14.1, 0.4, -23.1), 'wing_upper_l': (-0.7, 36.9, -3.4), 'wing_fore_l': (0.0, 0.0, -7.7),
+           'wing_hand_l': (0.0, 0.0, -6.9)}
+
+
+def meteor_breakout(t):
+    p = mg.Pose()
+    rise = ease(t, 5.0, 7.0)                    # up onto its feet, its wings unwrapping
+    if t < 6.0:
+        wings(p, COCOON, UNWRAP, ease(t, 4.6, 6.0))
+    elif t < 7.0:
+        wings(p, UNWRAP, STANCE, ease(t, 6.0, 7.0))
+    else:
+        spread = window(t, 7.2, 8.0, 8.8, 9.5)  # the reveal: its wings opened out, then held ready
+        wings(p, STANCE, DISPLAY, 0.85 * spread)
+        rear(p, 8 * spread)
+    # its claw driven out the front, wrenched about to break the rock, drawn back as it stands
+    reach = window(t, 1.5, 2.3, 3.6, 5.2)
+    wrench = math.sin(TAU * t * 3.0) * window(t, 2.3, 2.5, 2.9, 3.1)
+    for bone, (x, y, z) in REACH_L.items():
+        p.rot(bone, x * reach, y * reach + 4 * wrench, z * reach)
+    # its head: curled down inside, then pushed up out through the top, jaws open, then raised high
+    head_up = ease(t, 3.1, 4.4)
+    curl = 1.0 - head_up
+    look = window(t, 7.0, 7.6, 9.0, 9.5)
+    neck = lerp_list(CURL_NECK, STAND_NECK, head_up)
+    neck_to(p, lerp_list(neck, REAR_NECK, 0.5 * look), 30 * curl - 14 * window(t, 3.6, 4.2, 4.8, 5.6) - 10 * look,
+            yaw=20 * curl, jaw=26 * window(t, 3.7, 4.0, 4.6, 5.2),
+            head_yaw=(6 * math.sin(TAU * t * 0.7) + 2 * math.sin(TAU * t * 5)) * window(t, 4.4, 5.0, 9.0, 9.5))
+    # its legs drawn up, then reaching down to the floor and straightening
+    crouch = 1.0 - rise
+    p.sym('leg_thigh', -30 * crouch)
+    p.sym('leg_shin', 56 * crouch)
+    p.sym('leg_foot', -20 * crouch)
+    step = window(t, 5.0, 5.6, 6.2, 7.0)        # its right foot first
+    p.rot('leg_thigh_r', -14 * step)
+    p.rot('leg_shin_r', -8 * step)
+    # its tail round its side, swinging out behind it last
+    wrap = 1.0 - ease(t, 5.8, 7.6)
+    tail_to(p, lerp_list(TAIL_PITCH, LOW_TAIL, wrap), [30 * wrap] * TAIL_SEGS)
+    if t > 6.0:
+        tail_sway(p, t, 3.0, 4.0 * ease(t, 6.0, 7.5), 1)
+    # trembling inside it as it wakes, then heaving at the rock
+    shudder = window(t, 0.0, 0.3, 1.2, 1.6) + 0.6 * window(t, 3.0, 3.2, 3.6, 4.0)
+    jolt = math.sin(TAU * t * 9.0) * shudder
+    p.rot('chest', 2.5 * jolt, 0, 1.5 * jolt)
+    p.rot('pelvis', -1.5 * jolt)
+    heave = window(t, 0.5, 0.7, 0.9, 1.2) + window(t, 2.6, 2.8, 3.0, 3.3)
+    p.rot('chest', -6 * heave)
+    breathe(p, t, BREAKOUT_LEN, 6, 1.0 + 1.5 * window(t, 4.6, 5.2, 8.0, 9.5))
+    p.add('root', 'position', [0.6 * jolt, COCOON_LIFT * (1.0 - rise), 0.0])
+    p.add('meteor', 'scale', [0.0, 0.0, 0.0])
+    return p
+
+
 CLIPS = {
     'idle': (idle, IDLE_LEN, True),
     'walk': (walk, WALK_LEN, True),
@@ -1489,6 +1557,7 @@ CLIPS = {
     'collapse': (collapse, COLLAPSE_LEN, False),
     'corpse': (corpse, 1.0, True),
     'entrance': (entrance, ENTRANCE_LEN, False),
+    'meteor_breakout': (meteor_breakout, BREAKOUT_LEN, False),
 }
 
 

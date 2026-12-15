@@ -18,7 +18,8 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
     @Override
     public void setCustomAnimations(GhidorahEntity entity, long instanceId, AnimationState<GhidorahEntity> state) {
         super.setCustomAnimations(entity, instanceId, state);
-        boolean meteor = entity.inEntrance();
+        // (its 0.1.0 entrance's meteor, part of the model; not in a real meteor's breakout: GhidorahMeteor's rock is there)
+        boolean meteor = entity.getPhase() == GhidorahEntity.Phase.ENTRANCE;
         getBone("meteor").ifPresent(b -> b.setHidden(!meteor));
         // its wing membranes stretched over its wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);

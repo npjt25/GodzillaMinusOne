@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "godzillaminusone:item/monster_radar_orange"
+  }
+}

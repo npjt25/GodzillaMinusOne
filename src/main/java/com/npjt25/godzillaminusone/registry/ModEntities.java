@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.registry;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
+import com.npjt25.godzillaminusone.entity.MeteorEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaStatueEntity;
@@ -128,6 +129,17 @@ public final class ModEntities {
                     .clientTrackingRange(32)
                     .updateInterval(1)
                     .build(GodzillaMinusOne.id("ghidorah").toString()));
+
+    /** Ghidorah's meteor falling (only to be seen: entity.GhidorahMeteor has the meteor itself, and lands it). */
+    public static final RegistryObject<EntityType<MeteorEntity>> GHIDORAH_METEOR = ENTITIES.register("ghidorah_meteor",
+            () -> EntityType.Builder.<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 4.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(32)
+                    .updateInterval(100)
+                    .build(GodzillaMinusOne.id("ghidorah_meteor").toString()));
 
     public static final RegistryObject<EntityType<LightningRodSpearEntity>> LIGHTNING_ROD_SPEAR = ENTITIES.register("lightning_rod_spear",
             () -> EntityType.Builder.<LightningRodSpearEntity>of(LightningRodSpearEntity::new, MobCategory.MISC)

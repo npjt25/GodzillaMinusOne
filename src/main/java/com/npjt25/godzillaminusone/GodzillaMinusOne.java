@@ -10,6 +10,8 @@ import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.loot.AddItemModifier;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModCreativeTabs;
+import com.npjt25.godzillaminusone.registry.ModBlockEntities;
+import com.npjt25.godzillaminusone.registry.ModBlocks;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModEffects;
 import com.npjt25.godzillaminusone.registry.ModItems;
@@ -37,6 +39,8 @@ public class GodzillaMinusOne {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModEntities.ENTITIES.register(modBus);
+        ModBlocks.BLOCKS.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModEffects.EFFECTS.register(modBus);
         ModSounds.SOUNDS.register(modBus);

@@ -182,6 +182,8 @@ final class WyvernScenes {
         waitTicks(40);
         int[] since = {0};
         once("wyvern: the time", () -> since[0] = now());
+        // (its own model's meteor, as it was: entity.GhidorahMeteor's has its own scenes, FallenStarScenes)
+        server("wyvern: Ghidorah's Meteor Entrance off", level -> com.npjt25.godzillaminusone.Config.METEOR_ENTRANCE.set(false));
         server("wyvern: spawned from its egg", level -> {
             GhidorahEntity g = ModEntities.GHIDORAH.get().spawn(level, BlockPos.containing(AT), MobSpawnType.SPAWN_EGG);
             if (g != null) {
@@ -267,6 +269,7 @@ final class WyvernScenes {
         });
         waitTicks(10);
         shot("ghidorah_takeoff");
+        server("wyvern: Ghidorah's Meteor Entrance back on", level -> com.npjt25.godzillaminusone.Config.METEOR_ENTRANCE.set(true));
     }
 
     // ------------------------------------------------------------------ flying

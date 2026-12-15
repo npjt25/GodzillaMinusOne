@@ -312,6 +312,9 @@ public final class TailWhip {
 
     /** The tail through the space between where it was ({@code from}) and where it is ({@code to}). */
     private void sweep(ServerLevel level, Vec3[] from, Vec3[] to, long now) {
+        if (this.godzilla.isHarmless()) {
+            return; // (a preview: his tail goes round through nothing)
+        }
         double s = this.godzilla.bodyScale();
         double moved = 0.0;
         double reach = 0.0;

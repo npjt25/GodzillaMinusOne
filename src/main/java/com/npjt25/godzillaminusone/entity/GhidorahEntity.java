@@ -203,7 +203,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final float STOMP_DAMAGE = 45.0F;
 
     // ------------------------------------------------------------------ what it's doing
-    public enum Phase { ENTRANCE, GROUND, TAKEOFF, AIR, APPROACH, LANDING, DESCENT, STRUGGLE, RECOVER, DEAD }
+    /**
+     * Its phases. BREAKOUT: breaking out of its meteor (GhidorahMeteor: the meteor's real rock round it, torn away by
+     * the meteor as it moves), tools/make_wyvern.py's meteor_breakout, BREAKOUT_TICKS long; then its roar, then up.
+     */
+    public enum Phase { ENTRANCE, GROUND, TAKEOFF, AIR, APPROACH, LANDING, DESCENT, STRUGGLE, RECOVER, DEAD, BREAKOUT }
+
+    /** Its breakout from its meteor (GhidorahMeteor's FRACTURE_END to EMERGED, then standing revealed till this). */
+    public static final int BREAKOUT_TICKS = 190;
 
     public static final int ACTION_NONE = 0;
     public static final int ACTION_LIGHTNING = 1;
@@ -250,6 +257,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final RawAnimation RECOVER = RawAnimation.begin().thenPlay("animation.ghidorah.recover").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlay("animation.ghidorah.collapse").thenLoop("animation.ghidorah.corpse");
     private static final RawAnimation ENTRANCE = RawAnimation.begin().thenPlay("animation.ghidorah.entrance").thenLoop("animation.ghidorah.idle");
+    private static final String BREAKOUT_CLIP = "animation.ghidorah.meteor_breakout";
+    private static final RawAnimation BREAKOUT = RawAnimation.begin().thenPlay(BREAKOUT_CLIP).thenLoop("animation.ghidorah.idle");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent = new ServerBossEvent(Component.translatable("entity.godzillaminusone.ghidorah"),
@@ -295,6 +304,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     @Nullable
     private Vec3 anchor;
     private boolean wantsEntrance;
+    /** Its meteor (GhidorahMeteor), if it came in one; where it's flying to (a village) and how high over the ground. */
+    @Nullable
+    private UUID meteorId;
+    @Nullable
+    private Vec3 destination;
+    private double cruise = 80.0;
+    /** Out of its meteor: its roar, then up (and away). */
+    private boolean roarThenFly;
     /** (Game tests and the harness: it decides nothing for itself, only does what it's told and what's forced on it.) */
     private boolean scripted;
     // its ritual
@@ -399,8 +416,20 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return (int) (level().getGameTime() - this.entityData.get(DATA_ACTION_START));
     }
 
+    /** In its meteor: coming down in it (its 0.1.0 entrance) or breaking out of it (BREAKOUT). Nothing hurts it. */
     public boolean inEntrance() {
-        return getPhase() == Phase.ENTRANCE;
+        Phase p = getPhase();
+        return p == Phase.ENTRANCE || p == Phase.BREAKOUT;
+    }
+
+    /** (Server) its phase in its meteor. */
+    private boolean inMeteor() {
+        return this.phase == Phase.ENTRANCE || this.phase == Phase.BREAKOUT;
+    }
+
+    /** Ticks (and the part of one) since its phase began, the game's clock: the same on server and client. */
+    public double phaseClock(double partialTick) {
+        return level().getGameTime() - this.entityData.get(DATA_PHASE_START) + partialTick;
     }
 
     public boolean isAirborne() {
@@ -445,7 +474,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_PHASE, phase.ordinal());
         this.entityData.set(DATA_PHASE_START, (int) level().getGameTime());
         setAction(ACTION_NONE);
-        boolean flying = phase == Phase.AIR || phase == Phase.APPROACH || phase == Phase.TAKEOFF || phase == Phase.ENTRANCE;
+        boolean flying = phase == Phase.AIR || phase == Phase.APPROACH || phase == Phase.TAKEOFF || phase == Phase.ENTRANCE
+                || phase == Phase.BREAKOUT;
         setNoGravity(flying);
         this.noPhysics = flying && phase != Phase.TAKEOFF;
         if (!flying) {
@@ -490,6 +520,106 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.wantsEntrance = false;
         this.anchor = position();
         setPhase(Phase.ENTRANCE);
+    }
+
+    // ---- its meteor (GhidorahMeteor)
+
+    /** A new one, for a meteor (as if spawned, but not to come in a meteor of its own). */
+    public void prepareForMeteor() {
+        this.wantsEntrance = false;
+        applyMaxHealth();
+    }
+
+    /** Curled up in its meteor's hollow, where it is now: it breaks out (BREAKOUT), roars, and takes off. */
+    public void startBreakout(UUID meteor) {
+        this.wantsEntrance = false;
+        this.meteorId = meteor;
+        this.anchor = position();
+        this.roarThenFly = true;
+        setTarget(null);
+        setPhase(Phase.BREAKOUT);
+    }
+
+    /** (Commands) its breakout as far as {@code ticks} in (BREAKOUT_TICKS or more: over, and roaring). */
+    public void skipBreakoutTo(int ticks) {
+        if (this.phase != Phase.BREAKOUT) {
+            return;
+        }
+        this.phaseTicks = Math.max(this.phaseTicks, ticks);
+        this.entityData.set(DATA_PHASE_START, (int) (level().getGameTime() - this.phaseTicks));
+        if (this.phaseTicks >= BREAKOUT_TICKS) {
+            endBreakout();
+        }
+    }
+
+    /** (Commands) up into the air now, whatever it's doing on the ground. */
+    public void takeOffNow() {
+        if (this.phase == Phase.BREAKOUT) {
+            endBreakout();
+        }
+        this.roarThenFly = false;
+        if (this.phase == Phase.GROUND) {
+            setAction(ACTION_NONE);
+            setPhase(Phase.TAKEOFF);
+        }
+    }
+
+    @Nullable
+    public UUID meteorId() {
+        return this.meteorId;
+    }
+
+    /** Where it's flying to (a village), or null. */
+    @Nullable
+    public Vec3 destination() {
+        return this.destination;
+    }
+
+    /**
+     * Off to {@code to}, flying {@code cruise} blocks over the ground on the way (up over hills and mountains): nothing
+     * but a player who's hurt it turns it aside, and it doesn't come down till it's there (GhidorahMeteor's village).
+     */
+    public void flyTo(Vec3 to, double cruise) {
+        this.destination = to;
+        this.cruise = cruise;
+        this.home = to;
+        if (getTarget() != null && (this.focus == null || !getTarget().getUUID().equals(this.focus))) {
+            setTarget(null);
+        }
+    }
+
+    /** Put back in the world in the air, on its way to {@code to} (GhidorahMeteor: carried there in its record). */
+    public void resumeFlight(Vec3 to, double cruise) {
+        this.wantsEntrance = false;
+        this.anchor = null;
+        setPhase(Phase.AIR);
+        flyTo(to, cruise);
+        this.stayFor = 600;
+    }
+
+    /** It's at its village: it stays round it (its home), hunting what's there, as it does anywhere. */
+    public void arriveAt(Vec3 village) {
+        this.destination = null;
+        this.home = village;
+        this.stayTicks = 0;
+        this.stayFor = 400 + this.random.nextInt(300);
+    }
+
+    /** Left to itself again (its village done with): as any Ghidorah, about wherever it is. */
+    public void freeRoam() {
+        this.destination = null;
+        this.home = position();
+    }
+
+    private void endBreakout() {
+        this.anchor = null;
+        setPhase(Phase.GROUND);
+        setNoGravity(false);
+        this.noPhysics = false;
+        if (this.roarThenFly && !startRoar()) {
+            this.roarThenFly = false;
+            takeOff();
+        }
     }
 
     public void takeOff() {
@@ -570,7 +700,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     @Override
     public void tick() {
-        if (!level().isClientSide && this.phase == Phase.ENTRANCE && this.anchor != null) {
+        if (!level().isClientSide && inMeteor() && this.anchor != null) {
             // held where it struck: nothing moves it
             setPos(this.anchor.x, this.anchor.y, this.anchor.z);
             setDeltaMovement(Vec3.ZERO);
@@ -580,7 +710,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             clientTick();
             return;
         }
-        if (this.phase == Phase.ENTRANCE && this.anchor != null) {
+        if (inMeteor() && this.anchor != null) {
             setPos(this.anchor.x, this.anchor.y, this.anchor.z);       // (and held there after the game's moving it)
             setDeltaMovement(Vec3.ZERO);
         }
@@ -592,6 +722,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.wantsEntrance) {
             this.wantsEntrance = false;
             if (GhidorahEncounter.get(level.getServer()).claimMeteor(getUUID())) {
+                if (Config.METEOR_ENTRANCE.get()) {
+                    // it comes as a meteor, and lies in it till someone comes near (GhidorahMeteor: it leaves the
+                    // world now, kept in the meteor's record)
+                    GhidorahMeteor.begin(level, this);
+                    return;
+                }
                 startEntrance();
             }
         }
@@ -616,6 +752,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         switch (this.phase) {
             case ENTRANCE -> tickEntrance(level);
+            case BREAKOUT -> tickBreakout(level);
             case GROUND -> tickGround(level);
             case TAKEOFF -> tickTakeoff(level);
             case AIR -> tickAir(level);
@@ -672,6 +809,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         if (getTarget() != null) {
             return;
+        }
+        if (this.destination != null || this.phase == Phase.BREAKOUT) {
+            return;     // (on its way to its village, or breaking out: nothing turns it aside but whoever hurts it)
         }
         LivingEntity best = null;
         double bestD = 200.0 * 200.0;
@@ -756,7 +896,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         flightTick();
-        if (!inEntrance()) {
+        if (getPhase() != Phase.ENTRANCE) {
             return;
         }
         int age = phaseAge(0.0F);
@@ -775,7 +915,30 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
-    // ---- its meteor
+    // ---- breaking out of its meteor (the meteor's rock torn away round it by GhidorahMeteor, by the same clock)
+    private void tickBreakout(ServerLevel level) {
+        int t = this.phaseTicks;
+        setDeltaMovement(Vec3.ZERO);
+        if (t == GhidorahMeteor.FRACTURE_END + 4) {
+            // its claw out through the front: a strained growl from inside
+            sound(ModSounds.GHIDORAH_STRUGGLE.get(0).get(), position().add(0.0, 14.0, 0.0), 12.0F, 0.85F);
+        }
+        if (t == GhidorahMeteor.CLAW_END + 6) {
+            sound(ModSounds.GHIDORAH_STRUGGLE.get(ModSounds.GHIDORAH_STRUGGLE.size() - 1).get(), mouth(), 16.0F, 0.95F);
+        }
+        if (t == GhidorahMeteor.HEAD_END + 24) {
+            // its wings opening as it stands
+            sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), position().add(0.0, 16.0, 0.0), 16.0F, 0.9F);
+        }
+        if (t == GhidorahMeteor.EMERGED + 10) {
+            sound(ModSounds.KING_GHIDORAH_WING_SPREAD.get(), position().add(0.0, 20.0, 0.0), 20.0F, 0.75F);
+        }
+        if (t >= BREAKOUT_TICKS) {
+            endBreakout();
+        }
+    }
+
+    // ---- its meteor (its 0.1.0 entrance: the meteor part of its model, coming down and breaking open on its own)
     private void tickEntrance(ServerLevel level) {
         int t = this.phaseTicks;
         Vec3 at = position();
@@ -839,7 +1002,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (target == null) {
             Vec3 v = getDeltaMovement();
             setDeltaMovement(0.0, v.y, 0.0);
-            if (this.stayTicks > 900) {
+            if (this.stayTicks > 900 || this.destination != null) {
                 takeOff();
             }
             return;
@@ -918,6 +1081,17 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         double ground = groundAt(center);
         double speed = flightSpeed();
         boolean glide = true;
+        if (this.destination != null && target == null && this.action == ACTION_NONE) {
+            // on its way to its village: high over the ground (higher over what's ahead), straight there
+            Vec3 to = this.destination;
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
+            double under = Math.max(groundAt(position()), Math.max(groundAt(position().add(fwd.scale(48.0))), groundAt(position().add(fwd.scale(96.0)))));
+            double far = horizontal(to);
+            double height = far > 160.0 ? under + this.cruise : Math.max(under, groundAt(to)) + Mth.lerp(far / 160.0, CIRCLE_HEIGHT, this.cruise);
+            steer(new Vec3(to.x, height, to.z), speed);
+            this.entityData.set(DATA_GLIDE, this.tickCount % 200 > 120);
+            return;
+        }
         if (this.action == ACTION_LIGHTNING) {
             // firing from the air: on as it was, its head turned on what it's after
             glide = false;
@@ -966,7 +1140,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
         }
         this.entityData.set(DATA_GLIDE, glide);
-        if (!this.scripted && this.stayTicks > this.stayFor && this.action == ACTION_NONE && target == null) {
+        if (!this.scripted && this.stayTicks > this.stayFor && this.action == ACTION_NONE && target == null && this.destination == null) {
             this.landAt = null;
             this.landingAhead = false;
             setPhase(Phase.APPROACH);
@@ -1147,6 +1321,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 }
                 if (t >= ROAR_TICKS) {
                     setAction(ACTION_NONE);
+                    if (this.roarThenFly) {
+                        // (out of its meteor: its roar over, up and away)
+                        this.roarThenFly = false;
+                        takeOff();
+                    }
                 }
             }
             default -> {
@@ -1368,7 +1547,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
             return false;
         }
-        if (this.phase == Phase.ENTRANCE && !forced) {
+        if (inMeteor() && !forced) {
             return false;       // (in its meteor)
         }
         if (this.immune && !forced && isShot(source)) {
@@ -1472,7 +1651,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      * begins. True if it was.
      */
     public boolean spearHit(Entity spear, @Nullable Entity thrower) {
-        if (!(level() instanceof ServerLevel level) || !atOrBelowHalf() || this.phase == Phase.ENTRANCE) {
+        if (!(level() instanceof ServerLevel level) || !atOrBelowHalf() || inMeteor()) {
             return false;
         }
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.LIGHTNING_ROD_SPEAR, spear, thrower);
@@ -1880,6 +2059,16 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         tag.putBoolean("Immune", this.immune);
         tag.putBoolean("WantsEntrance", this.wantsEntrance);
         tag.putBoolean("Scripted", this.scripted);
+        if (this.meteorId != null) {
+            tag.putUUID("Meteor", this.meteorId);
+        }
+        if (this.destination != null) {
+            tag.putDouble("DestinationX", this.destination.x);
+            tag.putDouble("DestinationY", this.destination.y);
+            tag.putDouble("DestinationZ", this.destination.z);
+        }
+        tag.putDouble("Cruise", this.cruise);
+        tag.putBoolean("RoarThenFly", this.roarThenFly);
         if (this.anchor != null) {
             tag.putDouble("AnchorX", this.anchor.x);
             tag.putDouble("AnchorY", this.anchor.y);
@@ -1922,6 +2111,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 || this.phase == Phase.RECOVER || this.phase == Phase.DEAD);
         this.wantsEntrance = tag.getBoolean("WantsEntrance");
         this.scripted = tag.getBoolean("Scripted");
+        this.meteorId = tag.hasUUID("Meteor") ? tag.getUUID("Meteor") : null;
+        this.destination = tag.contains("DestinationX") ? new Vec3(tag.getDouble("DestinationX"), tag.getDouble("DestinationY"),
+                tag.getDouble("DestinationZ")) : null;
+        this.cruise = tag.contains("Cruise") ? tag.getDouble("Cruise") : 80.0;
+        this.roarThenFly = tag.getBoolean("RoarThenFly");
         this.anchor = tag.contains("AnchorX") ? new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ")) : null;
         this.home = tag.contains("HomeX") ? new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ")) : null;
         this.strikes = tag.getIntArray("RitualStrikes");
@@ -1940,7 +2134,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_ACTION_START, (int) (now - this.actionTicks));
         this.entityData.set(DATA_IMMUNE, this.immune);
         boolean flying = this.phase == Phase.AIR || this.phase == Phase.APPROACH || this.phase == Phase.ENTRANCE
-                || this.phase == Phase.TAKEOFF && this.phaseTicks >= TAKEOFF_LIFT;
+                || this.phase == Phase.BREAKOUT || this.phase == Phase.TAKEOFF && this.phaseTicks >= TAKEOFF_LIFT;
         setNoGravity(flying);
         this.noPhysics = flying;
         if (hasCustomName()) {
@@ -1952,7 +2146,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", GROUND_TRANSITION, state -> {
+        controllers.add(new BreakoutClockController(this, "main", GROUND_TRANSITION, state -> {
             Phase phase = getPhase();
             int action = getAction();
             int stamp = phase.ordinal() * 31 + action * 7 + this.entityData.get(DATA_ACTION_START) * 131
@@ -1965,6 +2159,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             state.getController().transitionLength(airborne ? FLIGHT_TRANSITION : GROUND_TRANSITION);
             RawAnimation anim = switch (phase) {
                 case ENTRANCE -> ENTRANCE;
+                case BREAKOUT -> BREAKOUT;
                 case TAKEOFF -> TAKEOFF;
                 case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : FLIGHT.get(this.rhythm.clip());
                 case APPROACH -> FLIGHT.get(this.rhythm.clip());
@@ -1983,6 +2178,27 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             };
             return state.setAndContinue(anim);
         }));
+    }
+
+    /**
+     * Plays its breakout where the server is in it (its phase's clock: the same on every client), so a player who comes
+     * to watch it halfway through sees it from there, as the meteor round it is (GhidorahMeteor tears its rock away by
+     * the same clock); everything else as GeckoLib does.
+     */
+    static final class BreakoutClockController extends AnimationController<GhidorahEntity> {
+        BreakoutClockController(GhidorahEntity animatable, String name, int transition, AnimationStateHandler<GhidorahEntity> handler) {
+            super(animatable, name, transition, handler);
+        }
+
+        @Override
+        protected double adjustTick(double tick) {
+            double t = super.adjustTick(tick);
+            if (getAnimationState() == State.RUNNING && this.currentAnimation != null
+                    && BREAKOUT_CLIP.equals(this.currentAnimation.animation().name())) {
+                return Math.max(0.0, this.animatable.phaseClock(tick - Math.floor(tick)));
+            }
+            return t;
+        }
     }
 
     /** Walking: the server's say (DATA_WALKING), held a little past its last step, so its walk doesn't flicker. */

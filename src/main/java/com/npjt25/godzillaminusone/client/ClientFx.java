@@ -92,6 +92,14 @@ public final class ClientFx {
             case BOAT_GUN -> Fx.boatGun(msg.pos(), msg.a(), msg.b());
             case TANK_BLAST -> Fx.tankBlast(msg.pos(), Math.max(0.3F, msg.a()));
             case TRENCH -> Fx.trench(msg.pos(), Math.max(1.0F, msg.a()), msg.b() > 0.5F);
+            case SIGNS -> Fx.signs(msg.pos(), msg.a() > 0.5F, Mth.clamp(msg.b(), 0.0F, 1.0F));
+            case METEOR -> {
+                if (msg.a() > 0.5F) {
+                    ClientMuffle.ring(msg.b());
+                } else {
+                    Fx.meteorImpact(msg.pos(), Math.max(4.0F, msg.b()));
+                }
+            }
             case BLACK_RAIN -> {
                 rainCenter = msg.pos();
                 rainRadius = msg.a();

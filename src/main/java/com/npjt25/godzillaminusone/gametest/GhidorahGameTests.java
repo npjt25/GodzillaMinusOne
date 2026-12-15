@@ -986,12 +986,15 @@ public class GhidorahGameTests {
     }
 
     /**
-     * Its meteor: the world's first Ghidorah comes down in it (held where it strikes, unhurt), a second doesn't; its
-     * progress is saved with it; and it takes off when it's done.
+     * Its meteor, as it was (Ghidorah's Meteor Entrance off: its own model's meteor, not GhidorahMeteor's): the
+     * world's first Ghidorah comes down in it (held where it strikes, unhurt), a second doesn't; its progress is saved
+     * with it; and it takes off when it's done.
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_meteor", timeoutTicks = 400)
     public static void ghidorahsMeteorComesOnceAWorld(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
+        boolean wasEntrance = Config.METEOR_ENTRANCE.get();
+        Config.METEOR_ENTRANCE.set(false);
         // (no other Ghidorah about to claim the world's meteor first: any left over from another test goes)
         for (GhidorahEntity leftover : level.getEntities(ModEntities.GHIDORAH.get(), e -> true)) {
             leftover.discard();
@@ -1027,6 +1030,7 @@ public class GhidorahGameTests {
                     "its entrance's progress should be saved with it");
         });
         helper.runAfterDelay(GhidorahEntity.ENTRANCE_TICKS + 10, () -> {
+            Config.METEOR_ENTRANCE.set(wasEntrance);
             helper.assertTrue(first.phase() == GhidorahEntity.Phase.TAKEOFF || first.phase() == GhidorahEntity.Phase.AIR,
                     "its entrance over, it should take off, not " + first.phase());
             done(helper, Vec3.atCenterOf(spot), 2, first);

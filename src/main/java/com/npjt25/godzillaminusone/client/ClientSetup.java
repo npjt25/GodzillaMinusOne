@@ -40,15 +40,17 @@ public final class ClientSetup {
         EffectHooks.ghidorah = GhidorahEffects::tick;
         EffectHooks.transformation = TransformationEffects::tick;
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHINSEI_MARU.get(), ShinseiMaruScreen::new));
-        // the monster radar's light (its model's overrides: 0 green, 0.5 yellow, 1 red)
+        // the monster radar's light (its model's overrides: its light / 5: 0 green, 0.2 yellow, 0.4 red, 0.6 orange,
+        // 0.8 purple, 1 white)
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
                 com.npjt25.godzillaminusone.registry.ModItems.MONSTER_RADAR.get(), GodzillaMinusOne.id("radar"),
-                (stack, level, holder, seed) -> com.npjt25.godzillaminusone.item.MonsterRadarItem.light(stack) / 2.0F));
+                (stack, level, holder, seed) -> com.npjt25.godzillaminusone.item.MonsterRadarItem.light(stack) / 5.0F));
     }
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GODZILLA.get(), GodzillaRenderer::new);
+        event.registerEntityRenderer(ModEntities.GHIDORAH_METEOR.get(), com.npjt25.godzillaminusone.client.render.MeteorRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_MINUS_ZERO.get(), GodzillaMinusZeroRenderer::new);
         event.registerEntityRenderer(ModEntities.SHINDEN.get(), ShindenRenderer::new);
         event.registerEntityRenderer(ModEntities.NAVAL_MINE.get(), NavalMineRenderer::new);
