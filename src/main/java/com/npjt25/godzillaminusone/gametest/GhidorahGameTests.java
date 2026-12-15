@@ -478,7 +478,18 @@ public class GhidorahGameTests {
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
         GhidorahEntity[] copy = new GhidorahEntity[1];
-        helper.runAfterDelay(2, () -> execute(helper, g));
+        helper.runAfterDelay(2, () -> {
+            // brought down and hurt below half, saved and loaded: its health as it was (not back up to half)
+            g.hurt(blow(level), g.getMaxHealth());
+            g.invulnerableTime = 0;
+            g.hurt(blow(level), 50.0F);
+            float health = g.getHealth();
+            GhidorahEntity hurt = ModEntities.GHIDORAH.get().create(level);
+            hurt.load(g.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(health < g.getMaxHealth() * 0.5F && hurt.getHealth() == health,
+                    "loaded again below half, its health should be as it was (" + health + "), not " + hurt.getHealth());
+            helper.assertTrue(g.spearHit(g, null), "below half, it should be executed");
+        });
         helper.runAfterDelay(6, () -> {
             g.setRitualTicks(600);
         });
@@ -489,6 +500,7 @@ public class GhidorahGameTests {
             GhidorahEntity c = ModEntities.GHIDORAH.get().create(level);
             c.load(tag);
             copy[0] = c;
+            helper.assertTrue(c.isDeadOrDying(), "loaded again, its corpse should still be dead, not at " + c.getHealth());
             helper.assertTrue(c.isTransforming(), "loaded again, it should still be turning into him");
             helper.assertTrue(c.ritualTicks() == ticks, "its ritual should be " + ticks + " ticks in, not " + c.ritualTicks());
             helper.assertTrue(Math.abs(c.transformationSeconds(0.0F) - ticks / 20.0F) < 0.01F,

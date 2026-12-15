@@ -1890,6 +1890,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        // (its health read back as it was saved: not stopped at half on the way down from a new one's full health,
+        // which would bring a corpse back to life, brought down, and one below half up to half)
+        this.armed = false;
         super.readAdditionalSaveData(tag);
         this.focus = tag.hasUUID("Focus") ? tag.getUUID("Focus") : null;
         try {
