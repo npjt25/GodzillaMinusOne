@@ -207,7 +207,8 @@ public final class TransformationEffects {
             double a = r.nextDouble() * Mth.TWO_PI;
             double d = r.nextDouble() * 5.0;
             Vec3 p = new Vec3(foot.x + Math.cos(a) * d, ground.getY() + 1.1, foot.z + Math.sin(a) * d);
-            add(level, i % 2 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : debris, p, Math.cos(a) * 0.12, 0.03 + r.nextDouble() * 0.06,
+            // (puffs that settle, and the ground's own bits: not smoke, which would rise in white columns up past him)
+            add(level, i % 2 == 0 ? ParticleTypes.POOF : debris, p, Math.cos(a) * 0.12, 0.02 + r.nextDouble() * 0.04,
                     Math.sin(a) * 0.12);
         }
     }
@@ -220,8 +221,8 @@ public final class TransformationEffects {
         for (int i = 0; i < n; i++) {
             double a = Mth.TWO_PI * i / n + r.nextGaussian() * 0.05;
             double d = 8.0 + r.nextDouble() * 6.0;
-            add(level, i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD,
-                    new Vec3(at.x + Math.cos(a) * d, y, at.z + Math.sin(a) * d), Math.cos(a) * 0.9, 0.02, Math.sin(a) * 0.9);
+            add(level, i % 3 == 0 ? ParticleTypes.POOF : ParticleTypes.CLOUD,
+                    new Vec3(at.x + Math.cos(a) * d, y, at.z + Math.sin(a) * d), Math.cos(a) * 0.9, 0.0, Math.sin(a) * 0.9);
         }
     }
 
