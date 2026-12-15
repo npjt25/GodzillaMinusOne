@@ -171,24 +171,25 @@ public class RoarAndMouthMineGameTests {
      * stuns him for 8 seconds; then his jaw has grown back and he roars, reared up out of the water (his last stand,
      * if that's left him at a quarter of his health or less).
      */
-    @GameTest(template = FLOOR, batch = "gmo_mouth_mine", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_mouth_mine", timeoutTicks = 600)
     public static void aMineShotInHisMouthBlowsHisJawOff(GameTestHelper helper) {
         int depth = 20;
         Runnable undo = ShinseiMaruGameTests.water(helper, -14, -10, 14, 44, depth);
         GodzillaEntity godzilla = swimming(helper, depth);
+        Steps steps = new Steps();
         NavalMineEntity[] mine = {null};
         long[] shot = {-1L};
         float[] before = {0.0F};
-        helper.runAtTickTime(20, () -> {
+        steps.at(20, () -> {
             helper.assertTrue(godzilla.isSwimmingAtSurface(), "he should be swimming");
             godzilla.setPeekAge(-1);
             mine[0] = mineAtHisMouth(helper, godzilla);
         });
-        helper.runAtTickTime(26, () -> {
+        steps.at(26, () -> {
             helper.assertFalse(godzilla.holdsMine() || mine[0].isHeld(), "his head down under the water, the mine shouldn't be caught");
             godzilla.setPeekAge(30);    // (his head up out of the water, his mouth at the surface)
         });
-        helper.runAtTickTime(30, () -> {
+        steps.at(30, () -> {
             helper.assertTrue(godzilla.holdsMine() && godzilla.heldMine() == mine[0] && mine[0].isHeld(),
                     "his head up, the mine at his mouth should be caught in his jaws");
             helper.assertFalse(mine[0].addEffect(new MobEffectInstance(MobEffects.WITHER, 200, 3)),
@@ -196,7 +197,7 @@ public class RoarAndMouthMineGameTests {
             helper.assertFalse(mine[0].hurt(helper.getLevel().damageSources().mobAttack(godzilla), 50.0F) || !mine[0].isAlive(),
                     "nothing of his should set it off");
         });
-        helper.runAtTickTime(80, () -> {
+        steps.at(80, () -> {
             helper.assertTrue(mine[0].isAlive() && godzilla.heldMine() == mine[0], "he should still hold it");
             Vec3 centre = mine[0].getBoundingBox().getCenter();
             helper.assertTrue(centre.distanceTo(godzilla.mouthMineCentre()) < 0.2,
@@ -214,11 +215,11 @@ public class RoarAndMouthMineGameTests {
                     "his upper jaw should be blown off");
             helper.assertTrue(godzilla.isStunned() && !godzilla.holdsMine(), "he should be stunned, the mine gone from his jaws");
         });
-        helper.runAtTickTime(80 + GodzillaEntity.JAW_TICKS - 20, () -> {
+        steps.at(80 + GodzillaEntity.JAW_TICKS - 20, () -> {
             helper.assertTrue(godzilla.isStunned() && godzilla.getJawTicks() > 0, "stunned for 8 seconds, his jaw still growing back");
             helper.assertTrue(godzilla.getRearTicks() < 0 && godzilla.isSwimmingAtSurface(), "no rearing up while he's stunned");
         });
-        helper.runAtTickTime(80 + GodzillaEntity.JAW_TICKS + 20, () -> {
+        steps.at(80 + GodzillaEntity.JAW_TICKS + 20, () -> {
             helper.assertTrue(godzilla.getJawTicks() == 0 && godzilla.upperJaw(0.0F) == 1.0F, "after 8 seconds his jaw should have grown back");
             helper.assertTrue(!godzilla.isStunned(), "and he's no longer stunned");
             helper.assertTrue(godzilla.getRearTicks() >= 0 && godzilla.isRoaring(),
@@ -230,21 +231,23 @@ public class RoarAndMouthMineGameTests {
             undo.run();
             helper.succeed();
         });
+        steps.whenSwimming(helper, godzilla);
     }
 
     /** A mine he's caught and nobody sets off, he spits out after 10 seconds, still live. */
-    @GameTest(template = FLOOR, batch = "gmo_mouth_mine_spat", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_mouth_mine_spat", timeoutTicks = 600)
     public static void heSpitsOutAMineNobodyShoots(GameTestHelper helper) {
         int depth = 20;
         Runnable undo = ShinseiMaruGameTests.water(helper, -14, -10, 14, 44, depth);
         GodzillaEntity godzilla = swimming(helper, depth);
+        Steps steps = new Steps();
         NavalMineEntity[] mine = {null};
-        helper.runAtTickTime(20, () -> {
+        steps.at(20, () -> {
             godzilla.setPeekAge(30);
             mine[0] = mineAtHisMouth(helper, godzilla);
         });
-        helper.runAtTickTime(25, () -> helper.assertTrue(godzilla.heldMine() == mine[0], "it should be caught"));
-        helper.runAtTickTime(25 + GodzillaEntity.MINE_HOLD_TICKS + 10, () -> {
+        steps.at(25, () -> helper.assertTrue(godzilla.heldMine() == mine[0], "it should be caught"));
+        steps.at(25 + GodzillaEntity.MINE_HOLD_TICKS + 10, () -> {
             helper.assertTrue(!godzilla.holdsMine() && !mine[0].isHeld() && mine[0].isAlive(),
                     "after 10 seconds he should have spat it out, still live");
             helper.assertTrue(godzilla.getHealth() == godzilla.getMaxHealth() && godzilla.getJawTicks() == 0, "and it did nothing to him");
@@ -252,6 +255,49 @@ public class RoarAndMouthMineGameTests {
             undo.run();
             helper.succeed();
         });
+        steps.whenSwimming(helper, godzilla);
+    }
+
+    /**
+     * A test's steps, each run at its tick counted from when he's swimming (as if from the test's start): his chunk
+     * ticking his entities, and him with it. (The water's chunks are newly forced: they load in their own time, which
+     * the game test server, running its ticks as fast as it can, doesn't wait for: ChunkWaits.)
+     */
+    private static final class Steps {
+        /** The first step's tick, counted from the test's start, if he's swimming by then. */
+        private static final int FIRST = 20;
+        /** By when (test ticks) to go on anyway, for the steps to say what's wrong. */
+        private static final int GIVE_UP = 200;
+        private final java.util.List<Integer> ticks = new java.util.ArrayList<>();
+        private final java.util.List<Runnable> runs = new java.util.ArrayList<>();
+
+        Steps at(int tick, Runnable run) {
+            this.ticks.add(tick);
+            this.runs.add(run);
+            return this;
+        }
+
+        void whenSwimming(GameTestHelper helper, GodzillaEntity godzilla) {
+            long[] start = {-1L};
+            boolean[] done = new boolean[this.runs.size()];
+            helper.onEachTick(() -> {
+                long now = helper.getTick();
+                if (start[0] < 0L) {
+                    boolean ticking = ChunkWaits.notTicking(helper.getLevel(), java.util.List.of(godzilla.blockPosition())).isEmpty();
+                    if (now >= FIRST && (ticking && godzilla.tickCount > 5 && godzilla.isSwimmingAtSurface() || now >= GIVE_UP)) {
+                        start[0] = now - FIRST;
+                    } else {
+                        return;
+                    }
+                }
+                for (int i = 0; i < done.length; i++) {
+                    if (!done[i] && now >= start[0] + this.ticks.get(i)) {
+                        done[i] = true;
+                        this.runs.get(i).run();
+                    }
+                }
+            });
+        }
     }
 
     private static void remove(Entity... entities) {
