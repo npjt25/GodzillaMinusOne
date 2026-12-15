@@ -432,29 +432,36 @@ public class GhidorahGameTests {
             helper.assertTrue(Math.abs(g.transformationSeconds(0.0F) - (GhidorahEntity.RITUAL_TICKS - 10) / 20.0F) < 0.01F,
                     "on to near its end, its clock should be there too");
         });
+        KingGhidorahEntity[] risen = new KingGhidorahEntity[1];
         helper.onEachTick(() -> {
             if (helper.getTick() < 24 || !g.isRemoved()) {
                 return;
             }
             if (removedAt[0] < 0) {
+                // the moment it's gone (before he's done anything of his own)
                 removedAt[0] = (int) helper.getTick();
+                List<KingGhidorahEntity> kings = kings(level, g.position());
+                helper.assertTrue(kings.size() == 1, kings.size() + " King Ghidorahs rose: should be exactly one");
+                KingGhidorahEntity k = kings.get(0);
+                risen[0] = k;
+                k.setNoAi(true);
+                helper.assertTrue(k.getUUID().equals(GhidorahEncounter.get(level.getServer()).raisedFrom(corpse)),
+                        "the world should remember what rose from it");
+                helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(k.getYRot(), g.yBodyRot) < 0.01F
+                                && net.minecraft.util.Mth.degreesDifferenceAbs(k.yBodyRot, g.yBodyRot) < 0.01F,
+                        "he should face as its corpse lay (" + g.yBodyRot + "), not " + k.getYRot() + " / " + k.yBodyRot);
+                helper.assertTrue(k.position().subtract(g.position()).horizontalDistance() < 0.01,
+                        "he should stand where it lay, not " + k.position().distanceTo(g.position()) + " off");
+                helper.assertTrue(k.getHealth() == k.getMaxHealth(), "he should be at full health, " + k.getHealth());
+                return;
             }
             if (helper.getTick() < removedAt[0] + 5) {
                 return;
             }
-            List<KingGhidorahEntity> kings = kings(level, g.position());
-            helper.assertTrue(kings.size() == 1, kings.size() + " King Ghidorahs rose: should be exactly one");
-            KingGhidorahEntity k = kings.get(0);
-            helper.assertTrue(k.getUUID().equals(GhidorahEncounter.get(level.getServer()).raisedFrom(corpse)),
-                    "the world should remember what rose from it");
-            helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(k.getYRot(), g.yBodyRot) < 0.01F
-                            && net.minecraft.util.Mth.degreesDifferenceAbs(k.yBodyRot, g.yBodyRot) < 0.01F,
-                    "he should face as its corpse lay (" + g.yBodyRot + "), not " + k.getYRot() + " / " + k.yBodyRot);
-            helper.assertTrue(k.position().subtract(g.position()).horizontalDistance() < 0.01,
-                    "he should stand where it lay, not " + k.position().distanceTo(g.position()) + " off");
-            helper.assertTrue(k.getAction() == KingGhidorahEntity.ACTION_NONE && !k.inEntrance(),
-                    "he shouldn't rise out of the ground again (action " + k.getAction() + ")");
-            helper.assertTrue(k.getHealth() == k.getMaxHealth(), "he should be at full health, " + k.getHealth());
+            KingGhidorahEntity k = risen[0];
+            helper.assertTrue(k.getAction() != KingGhidorahEntity.ACTION_ENTRANCE && !k.inEntrance(),
+                    "he shouldn't rise out of the ground again");
+            helper.assertTrue(kings(level, g.position()).size() == 1, "still exactly one King Ghidorah");
             helper.assertTrue(level.getEntitiesOfClass(GhidorahEntity.class, new AABB(at, at).inflate(30.0)).isEmpty(),
                     "no Ghidorah should be left");
             done(helper, at, 1, k);

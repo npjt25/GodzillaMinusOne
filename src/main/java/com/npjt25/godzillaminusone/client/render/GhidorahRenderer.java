@@ -152,7 +152,7 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
         }
         if (entity.isTransforming()) {
             // (King Ghidorah's wings and necks reach well beyond its corpse's box)
-            return frustum.isVisible(entity.getBoundingBox().inflate(60.0, 50.0, 60.0));
+            return frustum.isVisible(entity.getBoundingBox().inflate(85.0, 75.0, 85.0));
         }
         if (super.shouldRender(entity, frustum, camX, camY, camZ)) {
             return true;

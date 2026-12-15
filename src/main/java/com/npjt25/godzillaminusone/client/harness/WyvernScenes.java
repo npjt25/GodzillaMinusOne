@@ -72,7 +72,6 @@ final class WyvernScenes {
         return null;
     }
 
-    @Nullable
     /** The model its corpse is drawn with as it turns into King Ghidorah, as this client last drew it. */
     @Nullable
     private static GhidorahTransformationModel transformationModel() {
@@ -136,6 +135,7 @@ final class WyvernScenes {
         }
     }
 
+    @Nullable
     private static GhidorahEntity onServer(ServerLevel level) {
         List<GhidorahEntity> all = level.getEntitiesOfClass(GhidorahEntity.class, new AABB(AT, AT).inflate(400.0, 400.0, 400.0));
         return all.isEmpty() ? null : all.get(0);
