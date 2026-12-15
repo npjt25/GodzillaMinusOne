@@ -150,9 +150,9 @@ public final class BreathTrench {
             int highest = ground;
             if (across) {
                 // (and at either end of its slice: the edge of a cliff or a valley within it)
-                for (int end = -1; end <= 1; end += 2) {
-                    int ex = Mth.floor(p.x + ux * half * end);
-                    int ez = Mth.floor(p.z + uz * half * end);
+                for (int side = -1; side <= 1; side += 2) {
+                    int ex = Mth.floor(p.x + ux * half * side);
+                    int ez = Mth.floor(p.z + uz * half * side);
                     if (level.isLoaded(pos.set(ex, Mth.floor(p.y), ez))) {
                         highest = Math.max(highest, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex, ez));
                     }
