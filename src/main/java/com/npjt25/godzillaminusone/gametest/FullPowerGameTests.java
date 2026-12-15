@@ -135,8 +135,10 @@ public class FullPowerGameTests {
             try {
                 for (int out : new int[] {0, 5, 8}) {
                     BlockPos column = center.offset(out, 0, 0);
-                    helper.assertTrue(level.getBlockState(column.below(1)).isAir(),
-                            "the crater should be blasted out " + out + " blocks from the middle");
+                    // (blasted out: air, or one of the fires the blast leaves burning on its floor now and then)
+                    net.minecraft.world.level.block.state.BlockState above = level.getBlockState(column.below(1));
+                    helper.assertTrue(above.isAir() || above.is(net.minecraft.tags.BlockTags.FIRE),
+                            "the crater should be blasted out " + out + " blocks from the middle: " + above);
                     helper.assertTrue(!level.getBlockState(column.below(2)).isAir(),
                             "its floor 2 blocks down, " + out + " blocks out: " + level.getBlockState(column.below(2)));
                     helper.assertTrue(level.getBlockState(column.below(3)).is(Blocks.STONE),

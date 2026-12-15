@@ -129,6 +129,16 @@ public class FlightGameTests {
         check(fly(r, 14, -0.6, CRUISE, 0.0F, false) == Clip.DESCEND, "coming down gently it should glide down");
         check(fly(r, 20, 0.0, 0.0, 0.0F, false) == Clip.HOVER, "hanging in the air it should beat to hold itself up");
         check(fly(r, 20, -0.5, 0.05, 0.0F, false) == Clip.LAND, "dropping slowly straight down it should brake, coming in to land");
+        // a climb easing off a little holds (not flicked between climbing and beating on, its stroke started over each
+        // time), and levelling off it beats on
+        FlightRhythm c = gliding(KingGhidorahEntity.FLAP_TICKS);
+        check(fly(c, 12, 0.4, CRUISE, 0.0F, false) == Clip.ASCEND, "climbing it should beat hard (fly_ascend)");
+        for (int i = 0; i < 40; i++) {
+            check(c.tick(i % 2 == 0 ? 0.32 : 0.2, CRUISE, 0.0F, false) == Clip.ASCEND,
+                    "climbing on about as steeply it should hold its climb (tick " + i + ": " + c.clip() + ")");
+        }
+        Clip level = fly(c, 30, 0.0, CRUISE, 0.0F, false);
+        check(level == Clip.FLAP, "levelling off it should beat on (" + level + ")");
         FlightRhythm s = gliding(GhidorahEntity.FLAP_TICKS);
         check(s.tick(0.0, CRUISE, 0.0F, true) == Clip.LAND, "coming in to land it should brake at once");
         Clip back = fly(s, 30, 0.0, CRUISE, 0.0F, false);

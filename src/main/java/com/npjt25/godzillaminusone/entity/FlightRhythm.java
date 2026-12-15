@@ -40,6 +40,12 @@ public final class FlightRhythm {
     public static final double SINK = -0.25;
     public static final double DIVE = -1.2;
     public static final double STILL = 0.3;
+    // (and what it takes to come out of one again: less, so one near the line isn't flicked in and out of it, each
+    // time starting its stroke over)
+    public static final double CLIMB_OFF = 0.15;
+    public static final double SINK_OFF = -0.12;
+    public static final double DIVE_OFF = -0.8;
+    public static final double STILL_OFF = 0.45;
     public static final float BANK_ON = 1.2F;
     public static final float BANK_OFF = 0.6F;
     /** How long a manoeuvre is held at least (ticks) before another. */
@@ -147,16 +153,17 @@ public final class FlightRhythm {
         if (landing || this.speed < STILL && this.climb < SINK) {
             return Clip.LAND;
         }
-        if (this.climb < DIVE) {
+        Clip now = this.clip;
+        if (this.climb < DIVE || now == Clip.DIVE && this.climb < DIVE_OFF) {
             return Clip.DIVE;
         }
-        if (this.climb > CLIMB) {
+        if (this.climb > CLIMB || now == Clip.ASCEND && this.climb > CLIMB_OFF) {
             return Clip.ASCEND;
         }
-        if (this.speed < STILL) {
+        if (this.speed < STILL || now == Clip.HOVER && this.speed < STILL_OFF) {
             return Clip.HOVER;
         }
-        if (this.climb < SINK) {
+        if (this.climb < SINK || now == Clip.DESCEND && this.climb < SINK_OFF) {
             return Clip.DESCEND;
         }
         return null;

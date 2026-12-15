@@ -699,7 +699,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** (Client side) its wings' rhythm, from how it moved this tick (FlightRhythm); started afresh each flight. */
     private void flightTick() {
-        Phase p = this.phase;
+        Phase p = getPhase();       // (the synced phase: its own field is the server's)
         if (p != Phase.AIR && p != Phase.APPROACH) {
             if (p != Phase.TAKEOFF) {
                 this.rhythm.reset();
