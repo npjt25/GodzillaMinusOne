@@ -1,6 +1,7 @@
 package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.entity.FlightRhythm;
 import com.npjt25.godzillaminusone.entity.GhidorahEncounter;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
@@ -233,6 +234,27 @@ final class WyvernScenes {
         }, 400);
         shot("ghidorah_flying");
         WingChecks.hold("wyvern: its wing membranes on its wings, flying", GhidorahEntity.class, 60, () -> follow(new Vec3(70.0, -24.0, 6.0)));
+        // its wings as it flies on: beating up and down through level, gliding on them spread (not held up on edge)
+        WingChecks.level("wyvern: its wings as it flies", GhidorahEntity.class, 240, () -> follow(new Vec3(-60.0, 30.0, 40.0)),
+                g -> g.flightClip().clip);
+        until("wyvern: gliding (on this client)", () -> {
+            GhidorahEntity g = client();
+            if (g != null) {
+                follow(new Vec3(-60.0, 30.0, 40.0));
+            }
+            FlightRhythm.Clip c = g == null ? null : g.flightClip();
+            return (c == FlightRhythm.Clip.GLIDE || c == FlightRhythm.Clip.BANK_LEFT || c == FlightRhythm.Clip.BANK_RIGHT)
+                    && g.flightClipTicks() > 15;
+        }, 300);
+        shot("ghidorah_gliding");
+        until("wyvern: beating its wings (on this client)", () -> {
+            GhidorahEntity g = client();
+            if (g != null) {
+                follow(new Vec3(-60.0, 30.0, 40.0));
+            }
+            return g != null && g.flightClip() == FlightRhythm.Clip.FLAP && g.flightClipTicks() > 25;
+        }, 400);
+        shot("ghidorah_flapping");
         // its body as it flies, close by: from below it, off its left side, and from above and behind (its back whole
         // from its shoulders to its hips, its spines standing on it)
         alongside("wyvern: alongside it, below", new Vec3(70.0, -24.0, 6.0));

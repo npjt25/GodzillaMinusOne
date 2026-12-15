@@ -1325,6 +1325,17 @@ final class Scenes {
             return g != null && g.isFlying() && g.getY() > -30.0;
         }, 200);
         shot("king_ghidorah_retreat");
+        // his wings as he flies off: beating up and down through level, spread on the air (not held up on edge); the
+        // camera kept off his left side
+        WingChecks.level("ghidorah: his wings as he flies off", KingGhidorahEntity.class, 80, () -> {
+            KingGhidorahEntity g = find(KingGhidorahEntity.class);
+            if (g != null) {
+                Vec3 middle = g.position().add(0.0, 30.0, 0.0);
+                view(middle.add(-110.0, 35.0, -40.0), middle);
+            }
+        }, g -> g.flightClip().clip);
+        shot("king_ghidorah_flying_off");
+        once("ghidorah: the camera back (flying off)", () -> view(null, null));
         commands("kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=minecraft:pig]", "weather clear");
         waitTicks(5);
     }

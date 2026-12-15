@@ -108,7 +108,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final double UNIT = RENDER_SCALE / 16.0;
     /** Where its mouth is (left, up, ahead of it: blocks) as it fires its lightning, standing and flying. */
     public static final Vec3 MOUTH_STANDING = new Vec3(0.0, 34.77, 27.54);
-    public static final Vec3 MOUTH_FLYING = new Vec3(0.0, 18.53, 38.40);
+    public static final Vec3 MOUTH_FLYING = new Vec3(0.0, 19.53, 38.33);
     /** Where its jaws close in its bite, and how far round that it bites. */
     public static final Vec3 JAW_BITE = new Vec3(0.0, 1.23, 35.21);
     public static final double BITE_RADIUS = 7.0;
@@ -217,12 +217,19 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ghidorah.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.ghidorah.walk");
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.ghidorah.roar").thenLoop("animation.ghidorah.idle");
-    private static final RawAnimation TAKEOFF = RawAnimation.begin().thenPlay("animation.ghidorah.takeoff").thenLoop("animation.ghidorah.fly");
-    private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.ghidorah.fly");
-    private static final RawAnimation GLIDE = RawAnimation.begin().thenLoop("animation.ghidorah.glide");
+    private static final RawAnimation TAKEOFF = RawAnimation.begin().thenPlay("animation.ghidorah.takeoff").thenLoop("animation.ghidorah.fly_flap");
+    /** Its flight clips (FlightRhythm picks among them as it flies). */
+    private static final java.util.EnumMap<FlightRhythm.Clip, RawAnimation> FLIGHT = new java.util.EnumMap<>(FlightRhythm.Clip.class);
+
+    static {
+        for (FlightRhythm.Clip c : FlightRhythm.Clip.values()) {
+            FLIGHT.put(c, RawAnimation.begin().thenLoop("animation.ghidorah." + c.clip));
+        }
+    }
+
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay("animation.ghidorah.land").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.lightning").thenLoop("animation.ghidorah.idle");
-    private static final RawAnimation FLY_LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.fly_lightning").thenLoop("animation.ghidorah.fly");
+    private static final RawAnimation FLY_LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.fly_lightning").thenLoop("animation.ghidorah.fly_flap");
     private static final RawAnimation BITE = RawAnimation.begin().thenPlay("animation.ghidorah.bite").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("animation.ghidorah.stomp").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation DESCENT = RawAnimation.begin().thenLoop("animation.ghidorah.descent");
@@ -292,6 +299,15 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private int targetScan;
     /** (client: the phase and action its animation was last started for) */
     private int animStamp = Integer.MIN_VALUE;
+    /** (Client side) how its wings go flying: a few beats, a long glide, banking, climbing... (tools/make_wyvern.py's clips) */
+    private final FlightRhythm rhythm = new FlightRhythm(FLAP_TICKS, FLIGHT_TRANSITION, getUUID().getLeastSignificantBits());
+    /** One wingbeat flying on (ticks: tools/make_wyvern.py's FLY_LEN), and how long one flight clip blends into the next. */
+    public static final int FLAP_TICKS = 60;
+    public static final int FLIGHT_TRANSITION = 10;
+    /** On the ground (not flying), how long its clips blend into each other. */
+    private static final int GROUND_TRANSITION = 4;
+    /** How low over the ground it comes down braking as it lands (blocks). */
+    private static final double BRAKE_HEIGHT = 22.0;
     /** Where its mouth is drawn (the renderer: the bone's position, relative to it), for its beam. */
     public Vec3 drawnMouth = Vec3.ZERO;
 
@@ -681,11 +697,39 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return new Vec3(spot.x, groundAt(spot), spot.z);
     }
 
+    /** (Client side) its wings' rhythm, from how it moved this tick (FlightRhythm); started afresh each flight. */
+    private void flightTick() {
+        Phase p = this.phase;
+        if (p != Phase.AIR && p != Phase.APPROACH) {
+            if (p != Phase.TAKEOFF) {
+                this.rhythm.reset();
+            }
+            return;
+        }
+        double climb = getY() - this.yo;
+        double speed = Math.sqrt((getX() - this.xo) * (getX() - this.xo) + (getZ() - this.zo) * (getZ() - this.zo));
+        float turnLeft = -Mth.wrapDegrees(getYRot() - this.yRotO);
+        boolean landing = p == Phase.APPROACH && getY() - groundAt(position()) < BRAKE_HEIGHT;
+        this.rhythm.tick(climb, speed, turnLeft, landing);
+    }
+
+    /** (Client side) the flight clip it's playing (FlightRhythm), for the harness. */
+    public FlightRhythm.Clip flightClip() {
+        return this.rhythm.clip();
+    }
+
+    /** (Client side) how long it's been playing that clip (ticks), for the harness. */
+    public int flightClipTicks() {
+        return this.rhythm.clipTicks();
+    }
+
     /**
      * (client) Its meteor's trail as it comes down: fire, lava and smoke streaming back along its path from where it is
-     * in its animation (the root's fall in tools/make_wyvern.py's entrance: METEOR_FROM to METEOR_SUNK).
+     * in its animation (the root's fall in tools/make_wyvern.py's entrance: METEOR_FROM to METEOR_SUNK); and its wings'
+     * rhythm flying (flightTick).
      */
     private void clientTick() {
+        flightTick();
         if (!inEntrance()) {
             return;
         }
@@ -1236,7 +1280,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 fwd = Vec3.directionFromRotation(0.0F, yaw).scale(speed);
         setDeltaMovement(fwd.x, climb, fwd.z);
         float rate = Mth.wrapDegrees(yaw - this.lastYaw);
-        bank(Mth.clamp(rate * 9.0F, -40.0F, 40.0F), (float) Mth.clamp(-climb * 22.0, -25.0, 25.0));
+        bank(FlightRhythm.bankFor(rate), (float) Mth.clamp(-climb * 22.0, -25.0, 25.0));
     }
 
     private void bank(float roll, float pitch) {
@@ -1763,7 +1807,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> {
+        controllers.add(new AnimationController<>(this, "main", GROUND_TRANSITION, state -> {
             Phase phase = getPhase();
             int action = getAction();
             int stamp = phase.ordinal() * 31 + action * 7 + this.entityData.get(DATA_ACTION_START) * 131
@@ -1772,11 +1816,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 this.animStamp = stamp;
                 state.getController().forceAnimationReset();
             }
+            boolean airborne = phase == Phase.AIR || phase == Phase.APPROACH;
+            state.getController().transitionLength(airborne ? FLIGHT_TRANSITION : GROUND_TRANSITION);
             RawAnimation anim = switch (phase) {
                 case ENTRANCE -> ENTRANCE;
                 case TAKEOFF -> TAKEOFF;
-                case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : this.entityData.get(DATA_GLIDE) ? GLIDE : FLY;
-                case APPROACH -> GLIDE;
+                case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : FLIGHT.get(this.rhythm.clip());
+                case APPROACH -> FLIGHT.get(this.rhythm.clip());
                 case LANDING -> LAND;
                 case DESCENT -> DESCENT;
                 case STRUGGLE -> STRUGGLE;

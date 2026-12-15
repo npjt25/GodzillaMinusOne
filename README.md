@@ -525,9 +525,33 @@ animation has put those bones). **His animations** (`animation.king_ghidorah.*`)
 about on its own, his tails swaying slowly), `walk` (heavy alternating strides, his hips dropping and rolling with
 each footfall, the planted wings stepping like front legs), `roar`, `bite_c` / `bite_r` / `bite_l` (one head lunges, the others stay busy) and
 `gravity_beam` (necks brace, heads aim, staggered anticipation and recoil, then 5.6 s of fire), `gravity_lift`, `stomp`, `tail_whip`,
-`fly` and `fly_carry` (after the third reference picture: his body pitched into the air, wings beating hard, the beat
-rippling out along each wing; legs drawn up, or reaching down with talons clenched round what he carries), `death`,
-and `entrance` (the root bone carries his body up from below the surface). His beams' mouths are `mouth_c`/`_r`/`_l`.
+his flight's (below), `death`, and `entrance` (the root bone carries his body up from below the surface). His beams'
+mouths are `mouth_c`/`_r`/`_l`.
+
+**Flying, his wings and the wyvern's** (`tools/flight_wings.py`, shared by `tools/make_ghidorah.py` and
+`tools/make_wyvern.py`; which clip plays when: `entity/FlightRhythm.java`): spread out on the air, not held up on edge.
+(Their flight clips used to beat the wings about their standing pose, which holds them up on edge, so in the air they
+stayed almost upright the whole time; now each wing is turned flat at the shoulder, against the air, and its angles are
+worked out against the level of the world, whatever his body's pitch.) Each beat (`fly_flap`; King Ghidorah's 4 s,
+the wyvern's 3) goes from nearly level (+5 degrees) up to about +70 at the top, the elbows bending and the fingers
+trailing, down hard through level (the wing at its widest, membranes taut) to about -38 at the bottom, the tips
+bent up by the air, and back; the shoulder leads, the upper arm, forearm, hand and fingers following a little after one
+another, so the wing tips lag below the shoulders going up and above them coming down. Flying on, **2 to 4 beats and
+then a long glide** (`fly_glide`, 6 to 10 s: wings level, -5 to +15 degrees, the tips curled up a little, the membranes
+fluttering, the body rising and falling), different each time; **banking through turns** as they glide
+(`fly_bank_left` / `fly_bank_right`: the inside wing down, the outside one up, necks and heads leading into the turn,
+the tails swinging after, the whole body rolled 10 to 35 degrees by how sharp the turn is, easing back level after);
+**climbing** (`fly_ascend`: deeper, quicker beats, +75 to -45, chest up, legs trailing); **gliding down**
+(`fly_descend`: wings level and swept back, chest down, now and then a correcting beat); **diving** (`fly_dive`: wings
+half folded back, necks reaching forward, legs and tails streamlined); **hanging in the air** (`fly_hover`: deep,
+quick beats, +75 to -50 every 2 to 2.25 s, the body heaving, legs hanging, the tails swaying); and **coming in to
+land** (`fly_land`: wings spread wide and raised to brake, legs reaching down). The **takeoff** (`takeoff`: a crouch,
+wings raised, one huge downstroke as he pushes off) and **touchdown** (`touchdown`: braking beats, the legs taking his
+weight, the wings back to how he stands); his grab (`fly_carry`, legs reaching down, talons clenched) and his moves
+in the air (`roar_air`, `bite_c_air` and the other bites, `gravity_beam_air`, `gravity_lift_air`, `stomp_air`,
+`tail_whip_air`: his heads, necks and tails doing the move while his wings go on beating) keep their wings beating
+too. King Ghidorah's three necks each sway and steady themselves on their own; his beats are slower and heavier than
+the wyvern's. GeckoLib blends from one clip to the next over half a second.
 
 **His texture** (`textures/entity/king_ghidorah.png`) is 512 x 512, at **2 texels per model unit on every face** -
 the same density as Godzilla's and Minus Zero's skins (256-unit sheets at 512 px), so they read alike side by side,
@@ -898,7 +922,7 @@ blends into the next, they stay on its wings.
 Godzilla Minus One is drawn at (his model measured the same way: 92.95 units at 7.83x, 45.49 blocks). That's a little
 under the film's 50.1 m; `docs/ghidorah_scale.png` shows both side by side at the same scale with a 45.5- and a
 50.1-block mark, and the client harness photographs them in game beside a 45-block gold column topped to 50 in red.
-Flying, its wings span about 108 blocks.
+Flying, its wings span about 104 blocks.
 
 ![Ghidorah beside Godzilla Minus One](docs/ghidorah_scale.png)
 
@@ -1260,6 +1284,7 @@ python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, fr
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
 python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)
+                                        # (tools/flight_wings.py: his and the wyvern's wings in flight, used by both generators)
 python3 tools/make_icons.py             # item icons of the new items
 python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank, from MCSP's T-90A (its jar's assets/mcsp/...)
 python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing_sound.ogg   # Ghidorah's sounds, the tank's gunshot

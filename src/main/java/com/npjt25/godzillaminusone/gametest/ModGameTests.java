@@ -2676,9 +2676,19 @@ public final class ModGameTests {
         com.google.gson.JsonObject animations = resourceJson("/assets/godzillaminusone/animations/entity/king_ghidorah.animation.json")
                 .getAsJsonObject("animations");
         for (String name : new String[] {"idle", "walk", "roar", "bite_c", "bite_r", "bite_l", "stomp", "tail_whip", "gravity_beam",
-                "gravity_lift", "fly", "fly_carry", "death", "entrance"}) {
+                "gravity_lift", "fly", "fly_carry", "death", "entrance", "fly_flap", "fly_glide", "fly_hover", "fly_ascend",
+                "fly_descend", "fly_dive", "fly_bank_left", "fly_bank_right", "fly_land", "takeoff", "touchdown", "roar_air",
+                "bite_c_air", "gravity_beam_air", "tail_whip_air"}) {
             helper.assertTrue(animations.has("animation.king_ghidorah." + name), "his animations should include " + name);
         }
+        // (his flight's beats as long as FlightRhythm counts them: its runs of beats end where a beat does)
+        double flap = animations.getAsJsonObject("animation.king_ghidorah.fly_flap").get("animation_length").getAsDouble();
+        helper.assertTrue(Math.abs(flap * 20.0 - KingGhidorahEntity.FLAP_TICKS) < 0.5, "a beat of his wings lasts " + flap + " s");
+        com.google.gson.JsonObject wyvern = resourceJson("/assets/godzillaminusone/animations/entity/ghidorah.animation.json")
+                .getAsJsonObject("animations");
+        double beat = wyvern.getAsJsonObject("animation.ghidorah.fly_flap").get("animation_length").getAsDouble();
+        helper.assertTrue(Math.abs(beat * 20.0 - com.npjt25.godzillaminusone.entity.GhidorahEntity.FLAP_TICKS) < 0.5,
+                "a beat of Ghidorah's wings lasts " + beat + " s");
         double entrance = animations.getAsJsonObject("animation.king_ghidorah.entrance").get("animation_length").getAsDouble();
         helper.assertTrue(Math.abs(entrance * 20.0 - KingGhidorahEntity.ENTRANCE_TICKS) < 1.0, "his entrance lasts " + entrance + " s");
         double beam = animations.getAsJsonObject("animation.king_ghidorah.gravity_beam").get("animation_length").getAsDouble();

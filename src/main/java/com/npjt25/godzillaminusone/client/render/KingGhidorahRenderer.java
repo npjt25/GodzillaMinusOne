@@ -60,6 +60,19 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     }
 
     @Override
+    protected void applyRotations(KingGhidorahEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick) {
+        super.applyRotations(entity, poseStack, ageInTicks, rotationYaw, partialTick);
+        float roll = entity.flightBank(partialTick);
+        if (roll != 0.0F) {
+            // banked into his turn, flying (the model faces -z here, his right along +x: a negative turn about z drops
+            // his right wing), about his middle
+            poseStack.translate(0.0F, KingGhidorahEntity.BANK_PIVOT, 0.0F);
+            poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-roll));
+            poseStack.translate(0.0F, -KingGhidorahEntity.BANK_PIVOT, 0.0F);
+        }
+    }
+
+    @Override
     public void preRender(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                           float red, float green, float blue, float alpha) {

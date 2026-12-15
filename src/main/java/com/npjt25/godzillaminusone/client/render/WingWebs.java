@@ -92,6 +92,37 @@ public final class WingWebs {
         return worst;
     }
 
+    /**
+     * For the in-game checks: how level its wings lay as last drawn (track first), both wings': each one's membrane
+     * (the plane through the end of its first finger, the end of its third, and where it meets its flank), how near
+     * straight up the way it faces is, in the model's frame (its yaw taken off): 1, lying flat, the wing spread level;
+     * 0, on edge, the wing held straight up or straight down. -1: not drawn since its matrices were kept.
+     */
+    public static double wingLevel(GeoModel<?> model) {
+        double sum = 0.0;
+        int n = 0;
+        for (String side : SIDES) {
+            GeoBone flank = model.getBone("wing_flank_" + side).orElse(null);
+            GeoBone first = model.getBone("wing_tip1_" + side).orElse(null);
+            GeoBone third = model.getBone("wing_tip3_" + side).orElse(null);
+            if (flank == null || first == null || third == null || UNDRAWN.equals(flank.getModelSpaceMatrix())
+                    || UNDRAWN.equals(first.getModelSpaceMatrix()) || UNDRAWN.equals(third.getModelSpaceMatrix())) {
+                return -1.0;
+            }
+            Vector4f f = drawn(flank, flank);
+            Vector4f a = drawn(first, first);
+            Vector4f c = drawn(third, third);
+            Vector3d normal = new Vector3d(a.x - f.x, a.y - f.y, a.z - f.z).cross(c.x - f.x, c.y - f.y, c.z - f.z);
+            double length = normal.length();
+            if (length < 1.0E-9) {
+                return -1.0;
+            }
+            sum += Math.abs(normal.y) / length;
+            n++;
+        }
+        return n == 0 ? -1.0 : sum / n;
+    }
+
     /** Where the point at {@code at}'s pivot (as the model lies) was drawn on {@code bone} (its matrix: at its own pivot). */
     private static Vector4f drawn(GeoBone bone, GeoBone at) {
         Matrix4f matrix = bone.getModelSpaceMatrix();

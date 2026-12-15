@@ -34,6 +34,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_preview as rp  # noqa: E402
+import flight_wings as fw  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'godzillaminusone')
@@ -1410,44 +1411,230 @@ def gravity_lift(t):
     return gravity_beam(t, lift=True)
 
 
-FLY_LEN = 1.2
+# ---------------------------------------------------------------- flying (tools/flight_wings.py: how a wing flies)
+# His wings in the air turn about the air's level (flight_wings.Wings: the chain they hang from taken off), each beat
+# rippling out from the shoulder (FLIGHT_LAG seconds a joint): slower and heavier than Ghidorah's (3.5-4.5 s a beat to
+# its 2.5-3.5), his body pitched forward into the air (more or less as he climbs, cruises, glides down or dives),
+# legs drawn up, tails streaming. KingGhidorahEntity picks among these as he flies (KingGhidorahEntity.flightClip: a
+# few beats, a long glide, banking through turns, hovering, climbing, gliding down, diving, braking to land).
+WINGS = fw.Wings(sys.modules[__name__], ['root', 'pelvis', 'torso', 'chest'], lag=0.1, sweep=12.0)
+FLAP_LEN = 4.0          # a beat, cruising
+GLIDE_LEN = 8.0         # (a loop: the wings held out, drifting)
+HOVER_LEN = 2.25        # a beat, hovering: deeper and quicker
+ASCEND_LEN = 3.4
+DESCEND_LEN = 6.0
+DIVE_LEN = 2.0
+BANK_LEN = 4.0
+LAND_LEN = 1.6          # a braking beat, coming down to land
+TAKEOFF_LEN = 0.9       # (18 ticks: KingGhidorahEntity's takeoff, up off the ground)
+TOUCHDOWN_LEN = 0.8
+CRUISE_PITCH = 42.0
 
 
-def fly(t, carrying=False):
-    """Flying (the third reference picture): his body pitched forward into the air, his wings beating hard,
-    his legs drawn up under him (reaching down, talons clenched, when he's carrying something), tails streaming."""
-    p = Pose()
-    ph = TAU * t / FLY_LEN
-    p.rot('root', 28)
-    flap(p, ph, 1.0)
-    wing_pose(p, SPREAD)
-    for h in HEADS:
-        neck_curl(p, h, [-5, -5, -4, -2, 0, 2, 3, 3], yaw=SIDE[h] * 6)
-        head_look(p, h, -10 + 2 * math.sin(ph + 1.0), SIDE[h] * 8)
-        wander(p, h, t, FLY_LEN * 5, 0.5)
-    bob = math.sin(ph - 1.0)
-    if carrying:
-        # legs reaching down and forward, talons clenched round what they hold
-        p.sym('leg_thigh', -12 - 2 * bob)
-        p.sym('leg_shin', 10)
-        p.sym('leg_foot', -28)
-        p.sym('leg_toes', 45)
-    else:
-        p.sym('leg_thigh', -48 - 3 * bob)
-        p.sym('leg_shin', 70)
-        p.sym('leg_foot', -40)
-        p.sym('leg_toes', 25)
+def bob(u):
+    """How high his body rides through a beat (-1 to 1): lifted most at the bottom of the downstroke."""
+    return math.sin(TAU * (u - 0.45))
+
+
+def lurch(u):
+    """His chest's pitch through a beat: up at the top of the upstroke (-1), driven forward by the downstroke (+1)."""
+    return -math.cos(TAU * (u - 0.30))
+
+
+# his legs flying: drawn up under him; hanging (hovering); trailing back (climbing); streamlined (diving); reaching
+# down (landing, carrying)
+LEGS = {'tucked': (-48, 70, -40, 25), 'hang': (-14, 26, 8, 6), 'trail': (-62, 84, -30, 30), 'stream': (-74, 96, -26, 34),
+        'down': (2, 12, 6, -12), 'carry': (-12, 10, -28, 45)}
+
+
+def flight_body(p, t, length, pitch, u=None, legs='tucked', sway=1.0, reach=0.0, heave=2.5, tail_lift=0.0,
+                look=0.0, turn=0.0):
+    """His body flying: pitched `pitch` forward (its chest rising and driven forward through a beat: u, the beat, or
+    None gliding), riding up with each downstroke (heave), his necks out ahead of him (reach: straighter, for a dive)
+    soaking up his body's movement so his heads stay steady, each in its own way; his legs (LEGS), his tails
+    streaming behind and following him a beat late. look: his heads down (degrees: to the ground); turn: necks and
+    heads into a turn (degrees, positive to his left)."""
+    lu = lurch(u) if u is not None else 0.0
+    lb = bob(u) if u is not None else 0.0
+    lag_lu = lurch(u - 0.08) if u is not None else 0.0
+    lag_lb = bob(u - 0.12) if u is not None else 0.0
+    p.rot('root', pitch + 2.5 * lu)
+    p.add('root', 'position', [0, heave * lb, 0])
+    p.rot('pelvis', 1.5 * lag_lu)
+    extra = pitch - 28.0
+    for k, h in enumerate(HEADS):
+        fp, fy, php, phy, kk = MINDS[h]
+        # (each neck its own: a little behind or ahead of the others in steadying, its own small wander)
+        delay = (0.03, 0.07, 0.11)[k]
+        su = lurch(u - delay) if u is not None else 0.0
+        c = -extra / 8.0 * (1.0 - reach) - 2.5 * su / 8.0
+        curl = [-5 + c, -5 + c, -4 + c, -2 + c, c, 2 + c, 3 + c, 3 + c]
+        if reach:
+            curl = [v * (1.0 - reach) - extra / 8.0 * reach * 0.6 for v in curl]
+        neck_curl(p, h, curl, yaw=SIDE[h] * 6, roll=turn * 1.4)     # (a neck's roll about his front: bent sideways)
+        head_look(p, h, -10 - extra * 0.3 * (1.0 - reach) + look - 1.2 * (lb if u is not None else 0.0) * kk,
+                  SIDE[h] * 8 + turn * 0.5)
+        wander(p, h, t, length, 0.4 * sway)
+    a, b, c_, d = LEGS[legs]
+    p.sym('leg_thigh', a - 3 * lag_lb)
+    p.sym('leg_shin', b + 2 * lag_lb)
+    p.sym('leg_foot', c_)
+    p.sym('leg_toes', d)
     for k, s in enumerate(SIDES):
         sign = 1 if s == 'r' else -1
         for i in range(TAIL_SEGS):
-            wave = math.sin(ph - i * 0.5 + k * 1.3)
-            p.rot('tail_%s_%d' % (s, i + 1), (14 if i == 0 else 1.5) + 2.5 * wave, sign * (-3 + 2 * wave), 0)
-    p.add('root', 'position', [0, 2.5 * math.sin(ph + math.pi), 0])     # (rising with each downstroke)
+            ph = (TAU * u if u is not None else TAU * t / length) - i * 0.5 + k * 1.3
+            wave = math.sin(ph)
+            p.rot('tail_%s_%d' % (s, i + 1), (14 if i == 0 else 1.5) + tail_lift * (1 if i < 3 else 0) + 2.5 * wave * sway,
+                  sign * (-3 + 2 * wave * sway) - turn * 0.12 * (i + 1) / TAIL_SEGS * 3, 0)
+
+
+def fly(t):
+    """Cruising: his great slow beat (FLAP_LEN), the wings up near upright, down through flat, well below him."""
+    p = Pose()
+    u = t / FLAP_LEN
+    flight_body(p, t, FLAP_LEN, CRUISE_PITCH, u)
+    WINGS.flap(p, t, FLAP_LEN)
+    return p
+
+
+def fly_glide(t, tilt=(0.0, 0.0), turn=0.0, pitch=None, elev=6.0, sweep=None, heave=1.5):
+    """Gliding: his wings held out nearly flat and still, drifting, the fingers curled up at their tips, the
+    membranes trembling; his body rising and falling gently on the air."""
+    p = Pose()
+    flight_body(p, t, GLIDE_LEN if not turn else BANK_LEN, CRUISE_PITCH + 3 if pitch is None else pitch, None,
+                sway=0.6, turn=turn)
+    length = GLIDE_LEN if not turn else BANK_LEN
+    p.add('root', 'position', [0, heave * math.sin(TAU * t / length), 0])
+    p.rot('root', 1.5 * math.sin(TAU * t / length - 0.8))
+    WINGS.glide(p, t, length, elev=elev, sweep=sweep, tilt=tilt)
+    return p
+
+
+def fly_hover(t):
+    """Hovering in one place: deep quick beats (+75 to -50), his body nearly upright and heaving with them, legs
+    hanging, tails swaying under him, each neck steadying its head on its own."""
+    p = Pose()
+    u = t / HOVER_LEN
+    flight_body(p, t, HOVER_LEN, 16.0, u, legs='hang', sway=1.6, heave=4.0, tail_lift=-10.0)
+    WINGS.flap(p, t, HOVER_LEN, top=75.0, bottom=-50.0, sweep=4.0, power=1.3)
+    return p
+
+
+def fly_ascend(t):
+    """Climbing: harder beats (+75 to -45), his chest tilted up, his legs trailing back."""
+    p = Pose()
+    u = t / ASCEND_LEN
+    flight_body(p, t, ASCEND_LEN, 26.0, u, legs='trail', heave=3.0, tail_lift=-6.0)
+    WINGS.flap(p, t, ASCEND_LEN, top=75.0, bottom=-45.0, power=1.4)
+    return p
+
+
+def fly_descend(t):
+    """Gliding down: wings out flat, angled back, his chest tilted down, one small steadying beat in each loop."""
+    p = Pose()
+    flight_body(p, t, DESCEND_LEN, 56.0, None, sway=0.7)
+    p.add('root', 'position', [0, 1.0 * math.sin(TAU * t / DESCEND_LEN), 0])
+    held = copy_pose(p)
+    WINGS.glide(held, t, DESCEND_LEN, elev=3.0, sweep=WINGS.sweep + 12.0)
+    w = window(t, 3.0, 3.3, 4.2, 4.5)
+    if w <= 0:
+        return held
+    beating = copy_pose(p)
+    WINGS.flap(beating, t - 3.0, 1.5, top=28.0, bottom=-16.0, sweep=WINGS.sweep + 6.0)
+    return fw.mix(held, beating, w, Pose)
+
+
+def copy_pose(p):
+    return Pose({bone: {c: list(v) for c, v in ch.items()} for bone, ch in p.items()})
+
+
+def fly_dive(t):
+    """Diving: wings half folded back along him, the span cut down, quivering in the rush of air; his necks out
+    straight ahead, legs and tails streamlined behind."""
+    p = Pose()
+    flight_body(p, t, DIVE_LEN, 72.0, None, legs='stream', sway=0.3, reach=0.85, tail_lift=-12.0)
+    R = WINGS.parent(p)
+    for k, s in enumerate(SIDES):
+        q = TAU * 3 * t / DIVE_LEN + k * 1.9
+        WINGS.put(p, s, -4.0 + 1.5 * math.sin(q), 40.0, twist=-6.0, bends=(0.0, -4.0, 6.0, 4.0 + 1.5 * math.sin(q + 1.0)),
+                  folds=(-12.0, 42.0, -48.0), fingers=(0.0, 0.0, 0.0), spread=(-6.0, 0.0, 6.0), parent=R)
+    return p
+
+
+def fly_bank(side):
+    """Banking through a turn to his `side`: gliding, the wing on the inside of the turn down, the outer one up, his
+    necks and heads into the turn ahead of him, his tails swung out behind him, coming round after him (his body's
+    roll: the renderer's, as much as he's turning)."""
+    sign = 1.0 if side == 'l' else -1.0
+
+    def clip(t):
+        # (his right wing ('r') rises turning left, and falls turning right)
+        return fly_glide(t, tilt=(10.0 * sign, -10.0 * sign), turn=14.0 * sign, elev=5.0)
+    return clip
+
+
+def fly_land(t):
+    """Coming down to land: upright, wings out and tilted up against the air to brake, beating short and steady, his
+    legs reaching down for the ground, his heads looking down at it."""
+    p = Pose()
+    u = t / LAND_LEN
+    flight_body(p, t, LAND_LEN, 8.0, u, legs='down', sway=1.2, heave=2.0, tail_lift=-14.0, look=14.0)
+    WINGS.flap(p, t, LAND_LEN, top=48.0, bottom=-24.0, sweep=-2.0, power=0.8, fold_k=0.6, twist=-22.0)
     return p
 
 
 def fly_carry(t):
-    return fly(t, carrying=True)
+    """Carrying something in his talons: heavy beats, his legs reaching down, gripping."""
+    p = Pose()
+    u = t / FLAP_LEN
+    flight_body(p, t, FLAP_LEN, 30.0, u, legs='carry', heave=2.0)
+    WINGS.flap(p, t, FLAP_LEN, top=72.0, bottom=-45.0, power=1.3)
+    return p
+
+
+TAKEOFF_ELEV = [(0.0, 0.0), (0.12, 8.0), (0.32, 85.0), (0.58, -45.0), (0.9, 14.0)]
+
+
+def takeoff(t):
+    """Up off the ground: crouching, his wings thrown out flat and up near upright, one enormous downstroke as his legs
+    drive him up, and on into his climb."""
+    p = Pose()
+    sink = fw.curve([(0.0, 1.0), (0.14, 1.45), (0.42, -0.2), (0.9, 0.0)], t)
+    air = smooth((t - 0.35) / 0.55)
+    crouch(p, max(0.0, sink))
+    p.rot('root', 26.0 * air)
+    if sink < 0:
+        p.sym('leg_thigh', 10 * sink)
+        p.sym('leg_shin', 18 * sink)
+    p.sym('leg_thigh', -62 * air)
+    p.sym('leg_shin', 84 * air)
+    p.sym('leg_foot', -30 * air)
+    for h in HEADS:
+        neck_curl(p, h, [-4 * (1 - air)] * 4 + [2 * air] * 4)
+        head_look(p, h, -8 * air, SIDE[h] * 8)
+    tails(p, t, TAKEOFF_LEN, 3.0, 1, lift=-6.0 * air)
+    R = WINGS.parent(p)
+    lag = WINGS.lag
+    e = [fw.curve(TAKEOFF_ELEV, t - k * lag) for k in range(6)]
+    dn = max(0.0, min(1.0, (0.58 - t) / 0.26)) if 0.32 <= t <= 0.58 else 0.0
+    for s in SIDES:
+        WINGS.put(p, s, 0.55 * e[0] + 0.45 * e[1], WINGS.sweep - 8.0 * dn, twist=12.0 * dn,
+                  bends=(0.0, e[2] - e[1], e[3] - e[2], e[4] - e[3]), parent=R)
+    return p
+
+
+def touchdown(t):
+    """Down on the ground: his legs taking his weight (a deep give, then up into his stance), his wings coming down from
+    the air and folding to plant themselves as they stand (the shortest way round), his heads up."""
+    w = smooth(t / TOUCHDOWN_LEN)
+    start = fly_land(0.0)
+    end = idle(0.0)
+    p = fw.mix(start, end, w, Pose)
+    give = math.sin(math.pi * min(1.0, t / 0.5)) * (1.0 - smooth((t - 0.3) / 0.5))
+    crouch(p, 0.5 * give)
+    fw.slerp_wings(sys.modules[__name__], p, start, end, smooth((t - 0.05) / (TOUCHDOWN_LEN - 0.05)))
+    return p
 
 
 DEATH_LEN = 3.6
@@ -1652,8 +1839,19 @@ CLIPS = {
     'tail_whip': (tail_whip, WHIP_LEN, False),
     'gravity_beam': (gravity_beam_long, BEAM_LEN + BEAM_EXTRA, False),
     'gravity_lift': (gravity_lift, BEAM_LEN, False),
-    'fly': (fly, FLY_LEN, True),
-    'fly_carry': (fly_carry, FLY_LEN, True),
+    'fly': (fly, FLAP_LEN, True),
+    'fly_flap': (fly, FLAP_LEN, True),
+    'fly_glide': (fly_glide, GLIDE_LEN, True),
+    'fly_hover': (fly_hover, HOVER_LEN, True),
+    'fly_ascend': (fly_ascend, ASCEND_LEN, True),
+    'fly_descend': (fly_descend, DESCEND_LEN, True),
+    'fly_dive': (fly_dive, DIVE_LEN, True),
+    'fly_bank_left': (fly_bank('l'), BANK_LEN, True),
+    'fly_bank_right': (fly_bank('r'), BANK_LEN, True),
+    'fly_land': (fly_land, LAND_LEN, True),
+    'fly_carry': (fly_carry, FLAP_LEN, True),
+    'takeoff': (takeoff, TAKEOFF_LEN, False),
+    'touchdown': (touchdown, TOUCHDOWN_LEN, False),
     'death': (death, DEATH_LEN, False),
     'entrance': (entrance, ENTRANCE_LEN, False),
     'pose_air_attack': (statue_air_attack, STATUE_LEN, True),
@@ -1717,12 +1915,22 @@ def plant_walk(bones, pose, t, memory):
 POST = {'walk': plant_walk, 'pose_grapple': post_grapple}
 
 
-def bake(fn, length, loop, bones, post=None):
-    n = int(round(length * FPS))
+SLOW = {'fly_glide': 5}      # (frames a second, for clips that change slowly; the rest FPS)
+
+# What of each of his moves is still his own in the air (KingGhidorahEntity: the "_air" clip of a move played while he
+# flies, over his wings' beat: his necks, heads and jaws, and for a stomp or a whip his legs or tails, not his wings).
+AIR_MOVES = {'roar': ('neck_', 'head_', 'jaw_'), 'bite_c': ('neck_', 'head_', 'jaw_'), 'bite_r': ('neck_', 'head_', 'jaw_'),
+             'bite_l': ('neck_', 'head_', 'jaw_'), 'gravity_beam': ('neck_', 'head_', 'jaw_'),
+             'gravity_lift': ('neck_', 'head_', 'jaw_'), 'stomp': ('neck_', 'head_', 'jaw_', 'leg_'),
+             'tail_whip': ('neck_', 'head_', 'jaw_', 'tail_')}
+
+
+def bake(fn, length, loop, bones, post=None, fps=FPS):
+    n = int(round(length * fps))
     memory = {}
     frames = []
     for i in range(n + 1):
-        t = i / FPS
+        t = i / fps
         pose = fn(t)
         if post is not None:
             post(bones, pose, t, memory)
@@ -1737,6 +1945,8 @@ def bake(fn, length, loop, bones, post=None):
             vals = [(t, p.get(b, {}).get(ch, rest)) for t, p in frames]
             if all(max(abs(a - r) for a, r in zip(v, rest)) < 1e-3 for _, v in vals):
                 continue
+            if all(max(abs(a - b) for a, b in zip(v, vals[0][1])) < 1e-3 for _, v in vals):
+                vals = vals[:1]         # (held all through: once)
             out[ch] = {('%.2f' % t).rstrip('0').rstrip('.') if t else '0.0':
                        {'post': [round(x, 2 if ch != 'scale' else 3) for x in v], 'lerp_mode': 'catmullrom'} for t, v in vals}
         if out:
@@ -1748,8 +1958,17 @@ def bake(fn, length, loop, bones, post=None):
 
 
 def animations(bones):
-    return {'format_version': '1.8.0', 'animations': {
-        'animation.king_ghidorah.' + name: bake(fn, length, loop, bones, POST.get(name)) for name, (fn, length, loop) in CLIPS.items()}}
+    clips = {}
+    for name, (fn, length, loop) in CLIPS.items():
+        clips['animation.king_ghidorah.' + name] = bake(fn, length, loop, bones, POST.get(name), SLOW.get(name, FPS))
+    for name, keep in AIR_MOVES.items():
+        clip = clips['animation.king_ghidorah.' + name]
+        air = {'animation_length': clip['animation_length'],
+               'bones': {b: v for b, v in clip['bones'].items() if b.startswith(keep)}}
+        if clip.get('loop'):
+            air['loop'] = True
+        clips['animation.king_ghidorah.%s_air' % name] = air
+    return {'format_version': '1.8.0', 'animations': clips}
 
 
 def main():

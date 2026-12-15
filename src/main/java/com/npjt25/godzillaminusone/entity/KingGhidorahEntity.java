@@ -290,8 +290,28 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.king_ghidorah.idle");
     private static final String WALK_NAME = "animation.king_ghidorah.walk";
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(WALK_NAME);
-    private static final RawAnimation FLY = RawAnimation.begin().thenLoop("animation.king_ghidorah.fly");
     private static final RawAnimation FLY_CARRY = RawAnimation.begin().thenLoop("animation.king_ghidorah.fly_carry");
+    private static final RawAnimation TAKEOFF = RawAnimation.begin().thenPlay("animation.king_ghidorah.takeoff")
+            .thenLoop("animation.king_ghidorah.fly_ascend");
+    private static final RawAnimation TOUCHDOWN = RawAnimation.begin().thenPlay("animation.king_ghidorah.touchdown")
+            .thenLoop("animation.king_ghidorah.idle");
+    /** His flight clips (FlightRhythm picks among them as he flies). */
+    private static final java.util.EnumMap<FlightRhythm.Clip, RawAnimation> FLIGHT = new java.util.EnumMap<>(FlightRhythm.Clip.class);
+
+    static {
+        for (FlightRhythm.Clip c : FlightRhythm.Clip.values()) {
+            FLIGHT.put(c, RawAnimation.begin().thenLoop("animation.king_ghidorah." + c.clip));
+        }
+    }
+
+    /** One wingbeat flying on (ticks: tools/make_ghidorah.py's FLAP_LEN), and how long one flight clip blends into the next. */
+    public static final int FLAP_TICKS = 80;
+    public static final int FLIGHT_TRANSITION = 10;
+    /** His takeoff (tools/make_ghidorah.py's TAKEOFF_LEN: the 18 ticks he goes straight up) and touchdown, ticks. */
+    public static final int TAKEOFF_TICKS = 18;
+    public static final int TOUCHDOWN_TICKS = 16;
+    /** The height of his middle above his feet, in his model's units over 16 (what he banks about: the renderer). */
+    public static final float BANK_PIVOT = 3.0F;
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.death");
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
@@ -336,6 +356,21 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private double walkClock;
     private double walkClockSpeed;
     private double groundSpeed;
+    /** (Client side) how his wings go flying (FlightRhythm), when he took off and landed (flightClock: his flight's own
+     * ticks, counted on this client), his bank. */
+    private final FlightRhythm rhythm = new FlightRhythm(FLAP_TICKS, FLIGHT_TRANSITION, getUUID().getMostSignificantBits());
+    private boolean flightSeen;
+    private boolean wasFlying;
+    private int flightClock;
+    private int tookOffAt = -1000;
+    private int landedAt = -1000;
+    private float bank;
+    private float bankO;
+    private long shapeFlightTick = Long.MIN_VALUE;
+    private double shapeX;
+    private double shapeY;
+    private double shapeZ;
+    private float shapeYaw;
     private int walkingFor = -1;
     /** Ticks till his flying sound plays again. */
     private int flyingSoundIn;
@@ -720,6 +755,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 this.deathTime = 0;
             }
             walkClockTick();
+            flightTick(getY() - this.yo, Math.sqrt((getX() - this.xo) * (getX() - this.xo) + (getZ() - this.zo) * (getZ() - this.zo)),
+                    -Mth.wrapDegrees(getYRot() - this.yRotO));
             EffectHooks.ghidorah.tick(this);
             return;
         }
@@ -2136,6 +2173,45 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /**
+     * (Client side) his flight, a tick of it: his wings' rhythm from how he moved (climb and speed, blocks; turnLeft,
+     * degrees: FlightRhythm), his bank into his turns (the renderer's roll), and when he took off or came down (his
+     * takeoff and touchdown clips: not for one already up when he's first seen).
+     */
+    private void flightTick(double climb, double speed, float turnLeft) {
+        boolean flying = isFlying();
+        this.flightClock++;
+        if (!this.flightSeen) {
+            this.flightSeen = true;
+            this.wasFlying = flying;
+        } else if (flying != this.wasFlying) {
+            this.wasFlying = flying;
+            if (flying) {
+                this.tookOffAt = this.flightClock;
+            } else {
+                this.landedAt = this.flightClock;
+            }
+        }
+        this.bankO = this.bank;
+        if (!flying) {
+            this.rhythm.reset();
+            this.bank += (0.0F - this.bank) * 0.15F;
+            return;
+        }
+        this.rhythm.tick(climb, speed, turnLeft, false);
+        this.bank += (FlightRhythm.bankFor(-this.rhythm.turn()) - this.bank) * 0.15F;
+    }
+
+    /** (Client side) his bank into a turn (degrees, his right wing down), between ticks. */
+    public float flightBank(float partialTick) {
+        return Mth.lerp(partialTick, this.bankO, this.bank);
+    }
+
+    /** (Client side) the flight clip he's playing (FlightRhythm), for the harness. */
+    public FlightRhythm.Clip flightClip() {
+        return this.rhythm.clip();
+    }
+
+    /**
      * On each client, every tick: his walk's own clock, which his walk animation (WalkClockController) and its footsteps
      * both go by, so each footstep comes as a hind foot comes down (WALK_FOOTFALLS), the next of his three in turn so no
      * two running sound the same. It runs whether he's being drawn or not (GeckoLib only animates what's drawn), so he's
@@ -2316,6 +2392,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (isFlying() != flying) {
             this.entityData.set(DATA_FLYING, flying);
         }
+        long now = player.level().getGameTime();
+        if (now != this.shapeFlightTick) {
+            // (once a tick, however often he's drawn: his flight from how the player moved since the last)
+            if (this.shapeFlightTick != Long.MIN_VALUE) {
+                flightTick(player.getY() - this.shapeY, Math.sqrt((player.getX() - this.shapeX) * (player.getX() - this.shapeX)
+                        + (player.getZ() - this.shapeZ) * (player.getZ() - this.shapeZ)), -Mth.wrapDegrees(player.getYRot() - this.shapeYaw));
+            }
+            this.shapeFlightTick = now;
+            this.shapeX = player.getX();
+            this.shapeY = player.getY();
+            this.shapeZ = player.getZ();
+            this.shapeYaw = player.getYRot();
+        }
         int action = getAction();
         if (action != ACTION_NONE && getActionTicks() >= shapeActionTicks(action)) {
             this.entityData.set(DATA_ACTION, ACTION_NONE);
@@ -2370,8 +2459,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }
-        if (isFlying()) {
-            return state.setAndContinue(isCarrying() ? FLY_CARRY : FLY);
+        boolean flying = isFlying();
+        state.getController().transitionLength(flying ? FLIGHT_TRANSITION : MAIN_TRANSITION);
+        if (flying) {
+            if (isCarrying()) {
+                return state.setAndContinue(FLY_CARRY);
+            }
+            if (this.flightClock - this.tookOffAt < TAKEOFF_TICKS) {
+                return state.setAndContinue(TAKEOFF);
+            }
+            return state.setAndContinue(FLIGHT.get(this.rhythm.clip()));
+        }
+        if (this.flightClock - this.landedAt < TOUCHDOWN_TICKS && !isBusy()) {
+            return state.setAndContinue(TOUCHDOWN);
         }
         return state.setAndContinue(state.isMoving() && !isBusy() ? WALK : IDLE);
     }
@@ -2387,6 +2487,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.king_ghidorah.tail_whip"),
             RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.entrance"),
             null, null, null, null};
+    /** His moves in the air: the same, his necks, heads and jaws (a stomp's legs, a whip's tails) but not his wings,
+     * which go on beating under them (tools/make_ghidorah.py's "_air" clips). */
+    private static final RawAnimation[] AIR_ACTIONS = {null,
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.roar_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.bite_c_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.bite_r_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.bite_l_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.gravity_beam_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.gravity_lift_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.stomp_air"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.tail_whip_air"),
+            RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.entrance"),
+            null, null, null, null};
 
     private int playing = ACTION_NONE;
 
@@ -2400,7 +2513,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.playing = action;
             state.getController().forceAnimationReset();
         }
-        return state.setAndContinue(ACTIONS[action]);
+        return state.setAndContinue(isFlying() ? AIR_ACTIONS[action] : ACTIONS[action]);
     }
 
     @Override

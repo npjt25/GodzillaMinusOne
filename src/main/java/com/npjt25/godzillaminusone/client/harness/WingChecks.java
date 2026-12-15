@@ -8,6 +8,10 @@ import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.function.Function;
+
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.during;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.find;
@@ -25,6 +29,10 @@ final class WingChecks {
 
     private WingChecks() {
     }
+
+    /** Flying on, how level its wings should lie on the whole (WingWebs.wingLevel: 1 flat, 0 on edge), and at their flattest. */
+    private static final double LEVEL = 0.6;
+    private static final double FLATTEST = 0.85;
 
     @Nullable
     private static GeoModel<?> model(Class<? extends Entity> type) {
@@ -65,5 +73,45 @@ final class WingChecks {
         }, () -> String.format("its membranes at most %.4f model units off the points they're pinned to, over %d ticks", worst[0], seen[0]));
         check(name + ": never torn free of its wings", () -> seen[0] == 0 ? "not drawn"
                 : worst[0] <= TORN ? null : String.format("a membrane %.2f model units off its wing", worst[0]));
+    }
+
+    /**
+     * For {@code ticks}, flying, how level its wings lay as drawn each tick (spread out on the air, beating up and down
+     * through level, gliding on them: not held up on edge, as they once were the whole flight), and which of its flight
+     * clips it played ({@code clipOf}); then that on the whole they lay level enough, and flat at times.
+     */
+    static <T extends Entity> void level(String name, Class<T> type, int ticks, Runnable eachTick, Function<T, String> clipOf) {
+        double[] sum = {0.0};
+        double[] flattest = {0.0};
+        double[] edge = {1.0};
+        int[] seen = {0};
+        Set<String> clips = new LinkedHashSet<>();
+        once(name + ": its wing bones' matrices kept", () -> {
+            GeoModel<?> model = model(type);
+            if (model != null) {
+                WingWebs.track(model);
+            }
+        });
+        waitTicks(3);
+        during(name, ticks, () -> {
+            eachTick.run();
+            T e = find(type);
+            if (e != null) {
+                clips.add(clipOf.apply(e));
+            }
+            GeoModel<?> model = model(type);
+            double level = model == null ? -1.0 : WingWebs.wingLevel(model);
+            if (level >= 0.0) {
+                sum[0] += level;
+                flattest[0] = Math.max(flattest[0], level);
+                edge[0] = Math.min(edge[0], level);
+                seen[0]++;
+            }
+            return null;
+        }, () -> String.format("its wings %.2f level on the whole (1 flat, 0 on edge), %.2f to %.2f, over %d ticks; its flight clips %s",
+                seen[0] == 0 ? -1.0 : sum[0] / seen[0], edge[0], flattest[0], seen[0], clips));
+        check(name + ": its wings spread out on the air, not held up on edge", () -> seen[0] == 0 ? "not drawn"
+                : sum[0] / seen[0] >= LEVEL && flattest[0] >= FLATTEST ? null
+                : String.format("its wings only %.2f level on the whole, %.2f at their flattest", sum[0] / seen[0], flattest[0]));
     }
 }
