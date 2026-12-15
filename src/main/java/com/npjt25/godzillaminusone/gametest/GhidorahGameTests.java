@@ -590,22 +590,39 @@ public class GhidorahGameTests {
         villager.moveTo(at.x - 10.0, at.y, at.z + 30.0);
         villager.setNoAi(true);
         level.addFreshEntity(villager);
-        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        // (helper.makeMockPlayer() is in creative mode, and it leaves creative players be)
+        net.minecraft.world.entity.player.Player player = survivalPlayer(helper);
         player.moveTo(at.x, at.y, at.z + 30.0);
-        helper.assertTrue(GhidorahEntity.isPrey(player) && GhidorahEntity.isPrey(villager), "it hunts players and villagers");
+        helper.assertTrue(GhidorahEntity.isPrey(player), "it hunts players");
+        helper.assertTrue(GhidorahEntity.isPrey(villager), "it hunts villagers");
         helper.assertFalse(GhidorahEntity.isPrey(pig), "not animals");
         IronGolem golem = EntityType.IRON_GOLEM.create(level);
         helper.assertFalse(GhidorahEntity.isPrey(golem), "not other mobs");
         com.npjt25.godzillaminusone.entity.GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
         helper.assertFalse(GhidorahEntity.isPrey(godzilla), "not Godzilla");
         net.minecraft.world.entity.player.Player creative = helper.makeMockPlayer();
-        creative.getAbilities().instabuild = true;
-        helper.assertFalse(GhidorahEntity.isPrey(creative) && !creative.isCreative(), "not a player in creative");
+        helper.assertFalse(GhidorahEntity.isPrey(creative), "not a player in creative");
         g.setTarget(villager);
         helper.assertTrue(g.hurt(level.damageSources().playerAttack(player), 2.0F), "the player's blow should land");
         helper.assertTrue(g.getTarget() == player && player.getUUID().equals(g.getFocus()), "hit by a player, it's after them now: "
                 + g.getTarget() + ", focus " + g.getFocus());
         done(helper, at, 4, g, pig, villager);
+    }
+
+    /** A player in survival (helper.makeMockPlayer() makes one in creative). */
+    static net.minecraft.world.entity.player.Player survivalPlayer(GameTestHelper helper) {
+        return new net.minecraft.world.entity.player.Player(helper.getLevel(), BlockPos.ZERO, 0.0F,
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "survival-player")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return false;
+            }
+        };
     }
 
     /**

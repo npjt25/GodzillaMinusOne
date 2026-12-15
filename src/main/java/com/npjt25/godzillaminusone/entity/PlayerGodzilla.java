@@ -204,18 +204,18 @@ public final class PlayerGodzilla {
         String animation = move.animation;
         switch (move) {
             case TAIL_WHIP -> {
-                later(state, player, 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F));
+                later(state, player, 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, 0.7F));
                 if (!shape.tailStrikes()) {
                     // (as Minus One, his tail attack cuts off King Ghidorah's left head; Minus Zero's tail strike does)
                     later(state, player, 17, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
                 }
-                later(state, player, 26, () -> tailSweep(player, 30.0 * s, 38.0 * s, 0.35F, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F));
+                later(state, player, 26, () -> tailSweep(player, 30.0 * s, 38.0 * s, 0.35F, 1.0F));
             }
             case TAIL_STRIKE -> {
                 float power = GodzillaEntity.TAIL_STRIKE_POWER;
-                later(state, player, 37, () -> tailStrike(player, 0.0, 30.0 * s, 0.4F * power, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F));
+                later(state, player, 37, () -> tailStrike(player, 0.0, 30.0 * s, 0.4F * power, 1.2F));
                 later(state, player, 37, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
-                later(state, player, 46, () -> tailStrike(player, 30.0 * s, 38.0 * s, 0.35F * power, SoundEvents.PLAYER_ATTACK_CRIT, 1.5F));
+                later(state, player, 46, () -> tailStrike(player, 30.0 * s, 38.0 * s, 0.35F * power, 1.5F));
             }
             case SCRATCH -> {
                 state.leftSwipe = !state.leftSwipe;
@@ -443,14 +443,13 @@ public final class PlayerGodzilla {
     }
 
     /** The tail comes round (out to {@code radius}), and what's built in its way, from {@code from} out, goes flying. */
-    private static void tailSweep(ServerPlayer player, double from, double radius, float share, SoundEvent sound, float shake) {
+    private static void tailSweep(ServerPlayer player, double from, double radius, float share, float shake) {
         hurtAround(player, player.position(), radius, damage() * share, null);
         if (mayDestroy(player)) {
             Destruction.tailSweep(player.serverLevel(), player, player.position(), Math.max(from, player.getBbWidth() / 2.0), radius,
                     (int) Math.round(TAIL_HEIGHT * scale(player)));
         }
-        player.level().playSound(null, player.getX(), player.getY() + 4.0 * scale(player), player.getZ(), sound, SoundSource.PLAYERS,
-                10.0F * (float) scale(player), 0.35F);
+        // (its sound, godzilla.tail_whip, is his animation's: spin_whip's, tail_strike's)
         ModNetwork.shake(player.serverLevel(), player.position(), 64.0, shake, 1.2F);
     }
 
@@ -458,7 +457,7 @@ public final class PlayerGodzilla {
      * Minus Zero's tail strike, from {@code from} out to {@code radius}: what's alive takes {@code share} of his blow and is
      * flung, anything else is destroyed (GodzillaEntity.strikeAround), and so is every block in its sweep.
      */
-    private static void tailStrike(ServerPlayer player, double from, double radius, float share, SoundEvent sound, float shake) {
+    private static void tailStrike(ServerPlayer player, double from, double radius, float share, float shake) {
         ServerLevel level = player.serverLevel();
         double inner = Math.max(from, player.getBbWidth() / 2.0);
         double height = TAIL_HEIGHT * scale(player);
@@ -467,8 +466,6 @@ public final class PlayerGodzilla {
         if (mayDestroy(player)) {
             Destruction.tailSweep(level, player, player.position(), inner, radius, (int) Math.round(height), true);
         }
-        level.playSound(null, player.getX(), player.getY() + 4.0 * scale(player), player.getZ(), sound, SoundSource.PLAYERS,
-                14.0F * (float) scale(player), 0.28F);
         ModNetwork.shake(level, player.position(), 128.0, shake, 1.3F);
     }
 

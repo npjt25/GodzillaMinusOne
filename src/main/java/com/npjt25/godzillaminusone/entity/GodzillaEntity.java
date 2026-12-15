@@ -226,6 +226,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final RawAnimation SWIPE_RIGHT = RawAnimation.begin().thenPlay("animation.gojira.swipe_right");
     private static final RawAnimation SWIPE_LEFT = RawAnimation.begin().thenPlay("animation.gojira.swipe_left");
     private static final RawAnimation SPIN_WHIP = RawAnimation.begin().thenPlay("animation.gojira.spin_whip");
+    /** His tail whip, round to his left and to his right (entity.TailWhip: on the main controller, on the whip's clock). */
+    private static final RawAnimation TAIL_WHIP_LEFT = RawAnimation.begin().thenPlayAndHold("animation.gojira.tail_whip_left");
+    private static final RawAnimation TAIL_WHIP_RIGHT = RawAnimation.begin().thenPlayAndHold("animation.gojira.tail_whip_right");
     private static final RawAnimation TAIL_STRIKE_ANIM = RawAnimation.begin().thenPlay("animation.gojira.tail_strike");
     private static final RawAnimation SWIM_PEEK = RawAnimation.begin().thenPlay("animation.gojira.swim_peek");
     /** While he swims, his head comes up out of the water every 10 seconds to glare around (for 4 of them). */
@@ -278,6 +281,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_MOUTH_MINE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Ticks until his upper jaw, blown off by a mine set off in his mouth, has grown back (0: whole). */
     private static final EntityDataAccessor<Integer> DATA_JAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    /**
+     * His tail whip (entity.TailWhip): 0 none, 1 round to his left, 2 round to his right; the game time its clock starts,
+     * how long it takes (ticks), which way he faced as it began, and where the foot he pivots on is planted. Every client
+     * turns him through it from these, as the server does, from the same clock.
+     */
+    private static final EntityDataAccessor<Integer> DATA_WHIP = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_WHIP_START = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_WHIP_TICKS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_WHIP_YAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_WHIP_FOOT = SynchedEntityData.defineId(GodzillaEntity.class,
+            EntityDataSerializers.VECTOR3);
 
     /** After the beam his mouth is left burnt raw: it smokes, blisters and heals over this many ticks. */
     public static final int BURN_TICKS = 40 * 20;
@@ -402,7 +416,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         SWIPE_RIGHT("swipe_right", 10, 22), SWIPE_LEFT("swipe_left", 10, 22), SPIN("spin_whip", 17, 44), TAIL_SNAP(null, 9, 0),
         // Minus Zero's tail strike: the plate at the tip of his tail punches up and glows (1 s), then the spin and whip,
         // twice as hard, destroying whatever it hits
-        TAIL_STRIKE("tail_strike", 37, 64), TAIL_STRIKE_SNAP(null, 9, 0);
+        TAIL_STRIKE("tail_strike", 37, 64), TAIL_STRIKE_SNAP(null, 9, 0),
+        // his tail whip (entity.TailWhip): his whole body turning to sweep his tail round through what's beside or behind
+        // him (its length is the config's; it's busy as long as it lasts)
+        TAIL_WHIP(null, 0, 0);
 
         final String anim;
         final int hitDelay;
@@ -470,6 +487,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_HELD, false);
         this.entityData.define(DATA_MOUTH_MINE, -1);
         this.entityData.define(DATA_JAW, 0);
+        this.entityData.define(DATA_WHIP, 0);
+        this.entityData.define(DATA_WHIP_START, 0);
+        this.entityData.define(DATA_WHIP_TICKS, 90);
+        this.entityData.define(DATA_WHIP_YAW, 0.0F);
+        this.entityData.define(DATA_WHIP_FOOT, new org.joml.Vector3f());
     }
 
     @Override
@@ -807,6 +829,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (getJawTicks() > 0) {
                 jawWoundEffects();
             }
+            float whipYaw = tailWhipYaw(1.0F);
+            if (!Float.isNaN(whipYaw)) {
+                // (his yaw kept on the whip's own on this client too, so he's facing as it left him when it ends)
+                setYRot(whipYaw);
+                this.yBodyRot = whipYaw;
+                this.yHeadRot = whipYaw;
+            }
             return;
         }
         this.phaseTicks++;
@@ -976,7 +1005,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tickJaw();
 
         if (this.pendingHitTicks >= 0) {
-            if (target != null) {
+            if (this.pendingAttack == Attack.TAIL_WHIP) {
+                // (his whip turns him itself)
+            } else if (target != null) {
                 faceTowards(target, 3.0F, 0.0F);
             } else if (getHuntedBoat() != null) {
                 faceTowards(getHuntedBoat(), 3.0F, 0.0F);
@@ -985,6 +1016,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 Attack attack = this.pendingAttack;
                 this.pendingAttack = null;
                 performAttack(level, attack, target); // (it may line up a follow-up hit)
+            }
+        }
+        if (this.whip != null) {
+            // (anything that cut it short, a charge, a mine in his mouth, a roar, being brought down, ends it here)
+            if (this.pendingAttack != Attack.TAIL_WHIP || this.pendingHitTicks < 0 || !isActive() || isPassenger()
+                    || !this.whip.tick(level)) {
+                endTailWhip();
             }
         }
 
@@ -2263,7 +2301,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final int TAIL_HEIGHT = 10;
 
     /** Whether his claws and tail tear down what's built (godzillaBreaksBlocks and mobGriefing). */
-    private boolean meleeBreaks(ServerLevel level) {
+    boolean meleeBreaks(ServerLevel level) {
         return Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this);
     }
 
@@ -2286,14 +2324,26 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             Vec3 facing = Vec3.directionFromRotation(0.0F, getYRot());
             if (heightAbove > 10.0 * bodyScale()) {
                 attack = Attack.BITE;           // up on a roof or a hill: he bites
-            } else if (offset.normalize().dot(facing) < -0.3) {
-                attack = Attack.SPIN;           // behind him: the tail comes round
-                this.comboStep = 0;
-                attack = spinOrStrike(attack);
             } else if (offset.length() < getBbWidth() * 0.5 + 4.0 * bodyScale()) {
                 attack = Attack.STOMP;          // right under his feet
+            } else if (canTailWhip(target)) {
+                // beside him or behind him: his tail whip, round on that side (his whole body turning to bring it round)
+                this.comboStep = 0;
+                Attack strike = spinOrStrike(Attack.SPIN);
+                if (strike == Attack.SPIN) {
+                    startTailWhip(whipsLeftAt(target));
+                    return;
+                }
+                attack = strike;                // (Minus Zero: every other time, his tail strike)
+            } else if (offset.normalize().dot(facing) < -0.3) {
+                attack = Attack.SPIN;           // behind him (the improved whip off, or not where it reaches): the spin
+                this.comboStep = 0;
+                attack = spinOrStrike(attack);
             } else {
                 attack = spinOrStrike(COMBO[this.comboStep]);
+                if (attack == Attack.SPIN && Config.TAIL_WHIP_IMPROVED.get()) {
+                    attack = Attack.BITE;       // (in front of him, the end of his combo: no spinning round like a top)
+                }
                 this.comboStep = (this.comboStep + 1) % COMBO.length;
             }
         }
@@ -2355,6 +2405,167 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         triggerAnim("action", Attack.TAIL_STRIKE.anim);
     }
 
+    // ------------------------------------------------------------------ the tail whip (entity.TailWhip)
+
+    /** The whip under way (server side), or null. */
+    @Nullable
+    private TailWhip whip;
+
+    /** How far round from his facing (degrees, clockwise: + to his right) {@code target} is. */
+    private float bearingOf(Entity target) {
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        float toward = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+        return Mth.wrapDegrees(toward - this.yBodyRot);
+    }
+
+    /** How far out his tail sweeps low enough to hit what's on the ground (blocks from where he stands). */
+    public double tailWhipReach() {
+        return TAIL_WHIP_REACH * bodyScale();
+    }
+
+    /** Blocks out his tail reaches, low, through its sweep (on Minus One: tools/make_tail_whip.py), and in from. */
+    private static final double TAIL_WHIP_REACH = 58.0;
+    private static final double TAIL_WHIP_NEAR = 10.0;
+
+    /**
+     * Whether {@code target} is where his tail whip goes: beside him or behind him (60 degrees or more round from where
+     * he faces), out where his tail sweeps low (not right under his feet, where he stomps), not high above the ground
+     * he stands on, and he's up on his feet on the ground (not swimming, not carried), with the whip on.
+     */
+    public boolean canTailWhip(LivingEntity target) {
+        if (!Config.TAIL_WHIP_IMPROVED.get() || isSwimmingAtSurface() || isPassenger() || !onGround() || !isActive()) {
+            return false;
+        }
+        double d = Math.sqrt(target.position().subtract(position()).horizontalDistanceSqr());
+        double s = bodyScale();
+        double dy = target.getY() - getY();
+        return Math.abs(bearingOf(target)) >= 60.0F && d >= TAIL_WHIP_NEAR * s && d <= tailWhipReach() && dy > -4.0 * s && dy < 12.0 * s;
+    }
+
+    /** The side his whip comes round on for {@code target}: to his left if it's on his left (and the config lets it). */
+    private boolean whipsLeftAt(LivingEntity target) {
+        return Config.TAIL_WHIP_LEFT_AND_RIGHT.get() && bearingOf(target) < 0.0F;
+    }
+
+    /** Starts his tail whip round to his left or his right (the harness and the game tests call it too). */
+    public void startTailWhip(boolean left) {
+        if (!(level() instanceof ServerLevel level) || this.whip != null) {
+            return;
+        }
+        int ticks = tailStrikes() ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+        this.whip = new TailWhip(this, left, ticks, level.getGameTime());
+        this.pendingAttack = Attack.TAIL_WHIP;
+        this.pendingHitTicks = TailWhip.LEAD_IN + ticks;
+        this.attackCooldown = TailWhip.LEAD_IN + ticks + 10;
+        getNavigation().stop();
+        this.entityData.set(DATA_WHIP_START, (int) this.whip.start);
+        this.entityData.set(DATA_WHIP_TICKS, ticks);
+        this.entityData.set(DATA_WHIP_YAW, this.whip.yaw0);
+        this.entityData.set(DATA_WHIP_FOOT, new org.joml.Vector3f((float) this.whip.planted.x, (float) this.whip.planted.y,
+                (float) this.whip.planted.z));
+        this.entityData.set(DATA_WHIP, left ? 1 : 2);
+    }
+
+    /** His whip over (or cut short): his normal stance again, facing as it left him. */
+    private void endTailWhip() {
+        this.whip = null;
+        if (this.pendingAttack == Attack.TAIL_WHIP) {
+            this.pendingAttack = null;
+            this.pendingHitTicks = -1;
+        }
+        this.entityData.set(DATA_WHIP, 0);
+    }
+
+    /** Server side, each tick of his whip: him where it puts him, turned as it turns him. */
+    void placeForTailWhip(Vec3 at, float yaw) {
+        setPos(at.x, getY(), at.z);
+        setDeltaMovement(0.0, getDeltaMovement().y, 0.0);
+        setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+    }
+
+    /** Whether he's in the middle of his tail whip. */
+    public boolean isTailWhipping() {
+        return this.entityData.get(DATA_WHIP) != 0;
+    }
+
+    /** His tail whip: 0 none, 1 to his left, 2 to his right. */
+    public int getTailWhip() {
+        return this.entityData.get(DATA_WHIP);
+    }
+
+    /** The whip under way, server side (for the game tests), or null. */
+    @Nullable
+    public TailWhip tailWhipUnderWay() {
+        return this.whip;
+    }
+
+    /** Game ticks since his whip's clock started (from the synced start; {@code partial} between ticks). */
+    private double tailWhipElapsed(float partial) {
+        int now = (int) level().getGameTime();
+        return (now - this.entityData.get(DATA_WHIP_START)) + partial;
+    }
+
+    @Nullable
+    private TailWhip.Path tailWhipPath() {
+        int side = getTailWhip();
+        return side == 0 ? null : TailWhip.path(this instanceof GodzillaMinusZeroEntity, side == 1);
+    }
+
+    /** Its own clock (its animation's ticks) for where his whip is, {@code partial} between ticks. */
+    public double tailWhipAnimTick(double partial) {
+        TailWhip.Path path = tailWhipPath();
+        if (path == null) {
+            return 0.0;
+        }
+        double elapsed = tailWhipElapsed((float) partial);
+        return Mth.clamp(elapsed * path.ticks / Math.max(1, this.entityData.get(DATA_WHIP_TICKS)), 0.0, path.ticks);
+    }
+
+    /** Which way his whip has him facing ({@code partial} between ticks), or NaN when he isn't whipping. */
+    public float tailWhipYaw(float partial) {
+        TailWhip.Path path = tailWhipPath();
+        if (path == null) {
+            return Float.NaN;
+        }
+        return this.entityData.get(DATA_WHIP_YAW) + path.turn(tailWhipAnimTick(partial));
+    }
+
+    /** Where his whip has him standing ({@code partial} between ticks; his height as it is), or null when he isn't whipping. */
+    @Nullable
+    public Vec3 tailWhipOrigin(float partial, double y) {
+        TailWhip.Path path = tailWhipPath();
+        if (path == null) {
+            return null;
+        }
+        org.joml.Vector3f foot = this.entityData.get(DATA_WHIP_FOOT);
+        return TailWhip.origin(new Vec3(foot.x(), foot.y(), foot.z()), path.pivot(), tailWhipYaw(partial), bodyScale(), y);
+    }
+
+    /** For the game tests: where his tail's joints are now, from his hips to the tip (world), or null when he isn't whipping. */
+    @Nullable
+    public Vec3[] tailWhipJoints() {
+        TailWhip.Path path = tailWhipPath();
+        if (path == null) {
+            return null;
+        }
+        double clock = tailWhipAnimTick(0.0);
+        Vec3[] out = new Vec3[TailWhip.JOINTS];
+        Vec3 at = position();
+        float yaw = tailWhipYaw(0.0F);
+        for (int j = 0; j < TailWhip.JOINTS; j++) {
+            out[j] = TailWhip.world(at, yaw, bodyScale(), path.joint(clock, j));
+        }
+        return out;
+    }
+
+    /** For the game tests: his attack at {@code target} (as his melee would start it). */
+    public void attackNow(@Nullable LivingEntity target) {
+        startAttack(target);
+    }
+
     /** For the game tests: where his claws rake in a swipe (right: 1, left: -1). */
     public Vec3 clawPosition(double side) {
         return locator(2.2 * side, 10.0, 16.5);
@@ -2362,7 +2573,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** For the game tests: the attack he makes next against a target in front of him. */
     public String nextComboAttack() {
-        return COMBO[this.comboStep].anim;
+        Attack next = COMBO[this.comboStep];
+        // (in front of him the improved whip has no spin: the end of his combo is a bite)
+        return next == Attack.SPIN && Config.TAIL_WHIP_IMPROVED.get() ? Attack.BITE.anim : next.anim;
     }
 
     private void performAttack(ServerLevel level, Attack attack, @Nullable LivingEntity target) {
@@ -2410,7 +2623,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 if (meleeBreaks(level)) {
                     Destruction.tailSweep(level, this, position(), getBbWidth() / 2.0, 30.0 * bodyScale(), (int) Math.round(TAIL_HEIGHT * bodyScale()));
                 }
-                level.playSound(null, getX(), getY() + 4.0 * bodyScale(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 10.0F * (float) bodyScale(), 0.3F);
                 ModNetwork.shake(level, position(), 64.0, 0.7F, 1.2F);
                 // ...and then snaps
                 this.pendingAttack = Attack.TAIL_SNAP;
@@ -2422,7 +2634,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     Destruction.tailSweep(level, this, position(), 30.0 * bodyScale(), 38.0 * bodyScale(),
                             (int) Math.round(TAIL_HEIGHT * bodyScale())); // (its tip, further out)
                 }
-                level.playSound(null, getX(), getY() + 4.0 * bodyScale(), getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 12.0F * (float) bodyScale(), 0.4F);
                 ModNetwork.shake(level, position(), 96.0, 1.0F, 1.0F);
             }
             case TAIL_STRIKE -> {
@@ -2430,7 +2641,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.4F * TAIL_STRIKE_POWER;
                 tailStrike(level, getBbWidth() / 2.0, 30.0 * bodyScale(), damage);
                 tailCutsHead(level, position(), 38.0 * bodyScale());
-                level.playSound(null, getX(), getY() + 4.0 * bodyScale(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 14.0F * (float) bodyScale(), 0.25F);
                 ModNetwork.shake(level, position(), 96.0, 1.2F, 1.4F);
                 this.pendingAttack = Attack.TAIL_STRIKE_SNAP;
                 this.pendingHitTicks = Attack.TAIL_STRIKE_SNAP.hitDelay;
@@ -2439,11 +2649,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // ...and then snaps, its tip as far out as his tail reaches
                 float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.35F * TAIL_STRIKE_POWER;
                 tailStrike(level, 30.0 * bodyScale(), 38.0 * bodyScale(), damage);
-                level.playSound(null, getX(), getY() + 4.0 * bodyScale(), getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 16.0F * (float) bodyScale(), 0.3F);
                 ModNetwork.shake(level, position(), 128.0, 1.5F, 1.2F);
                 this.entityData.set(DATA_TAIL_GLOW, false);
             }
             case SWIM_BITE -> swimBite(level, target);
+            case TAIL_WHIP -> endTailWhip();
         }
     }
 
@@ -3459,7 +3669,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", ANIM_TRANSITION, this::mainAnimation)
+        controllers.add(new MainController(this, "main", ANIM_TRANSITION, this::mainAnimation)
                 .setAnimationSpeedHandler(g -> g.isWalkAnimation() ? WALK_ANIM_SPEED : 1.0)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
@@ -3483,8 +3693,31 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                         ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
     }
 
+    /**
+     * His main controller: his tail whip played on the whip's own clock (from the synced game time it started: every
+     * client at the same point in it, a player who's only just come along too, however long the config makes it).
+     */
+    static final class MainController extends AnimationController<GodzillaEntity> {
+        MainController(GodzillaEntity animatable, String name, int transition, AnimationStateHandler<GodzillaEntity> handler) {
+            super(animatable, name, transition, handler);
+        }
+
+        @Override
+        protected double adjustTick(double tick) {
+            double t = super.adjustTick(tick);
+            if (getAnimationState() == State.RUNNING && this.currentAnimation != null && this.animatable.isTailWhipping()
+                    && this.currentAnimation.animation().name().startsWith("animation.gojira.tail_whip")) {
+                return this.animatable.tailWhipAnimTick(tick - Math.floor(tick));
+            }
+            return t;
+        }
+    }
+
     private PlayState mainAnimation(AnimationState<GodzillaEntity> state) {
         this.walkAnimation = false;
+        if (isTailWhipping() && getPhase() == Phase.ACTIVE) {
+            return state.setAndContinue(getTailWhip() == 1 ? TAIL_WHIP_LEFT : TAIL_WHIP_RIGHT);
+        }
         switch (getPhase()) {
             case EMERGING:
                 return state.setAndContinue(EMERGE);
@@ -3683,6 +3916,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 return;
             }
             this.godzilla.getLookControl().setLookAt(target, 10.0F, 10.0F);
+            if (this.godzilla.canTailWhip(target) && !this.godzilla.canReach(target, 0.0)) {
+                // beside or behind him, out where his tail reaches: no turning round to it, his tail comes round on it
+                if (this.godzilla.attackCooldown <= 0 && this.godzilla.roaringTicks <= 0 && this.godzilla.pendingHitTicks < 0) {
+                    this.godzilla.startAttack(target);
+                }
+                return;
+            }
             if (this.godzilla.canReach(target, 0.0)) {
                 if (this.godzilla.attackCooldown <= 0 && this.godzilla.roaringTicks <= 0) {
                     this.godzilla.startAttack(target);

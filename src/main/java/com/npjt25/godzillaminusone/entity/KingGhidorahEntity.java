@@ -225,7 +225,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** How high his lift hauls what it holds before it lets go. */
     public static final double LIFT_HEIGHT = 34.0;
     /** A bite lands within this far (blocks, across the ground) of the point below where its jaws close: close in. */
-    static final double BITE_RADIUS = 8.0;
+    public static final double BITE_RADIUS = 8.0;
     static final double STOMP_RADIUS = 16.0 * SIZE;
     static final double WHIP_INNER = 8.0 * SIZE;
     static final double WHIP_OUTER = 66.0 * SIZE;
@@ -834,7 +834,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             case ACTION_WHIP -> {
                 if (reached(WHIP_HIT_AT - 6)) {
-                    level.playSound(null, getX(), getY() + 10.0, getZ(), ModSounds.MINUS_ZERO_TAIL_SWING.get(), SoundSource.HOSTILE, 12.0F, 0.8F);
+                    level.playSound(null, getX(), getY() + 10.0, getZ(), ModSounds.GODZILLA_TAIL_WHIP.get(), SoundSource.HOSTILE, 12.0F, 0.8F);
                 }
                 if (reached(WHIP_HIT_AT)) {
                     whip(level);

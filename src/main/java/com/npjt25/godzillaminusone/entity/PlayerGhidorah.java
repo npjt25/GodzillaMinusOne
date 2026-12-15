@@ -268,7 +268,7 @@ public final class PlayerGhidorah {
             }
             case TAIL_WHIP -> {
                 if (t == KingGhidorahEntity.WHIP_HIT_AT - 6) {
-                    sound(player, player.position(), ModSounds.MINUS_ZERO_TAIL_SWING.get(), 12.0F);
+                    sound(player, player.position(), ModSounds.GODZILLA_TAIL_WHIP.get(), 12.0F);
                 }
                 if (t == KingGhidorahEntity.WHIP_HIT_AT) {
                     whip(player);

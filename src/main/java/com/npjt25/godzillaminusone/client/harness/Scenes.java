@@ -114,6 +114,7 @@ final class Scenes {
         RoarShakeScenes.script();
         TankScenes.script();
         WyvernScenes.script();
+        TailWhipScenes.script();
         ShapeScenes.script(); // (with Walkers installed: CI's client-shapes job)
     }
 
@@ -677,7 +678,7 @@ final class Scenes {
 
     /**
      * Godzilla Minus Zero: standing beside Minus One, each with a gold pillar his own height beside him (47 and 94
-     * blocks), twice his size on the client too; then Minus One brought down, and one Minus Zero (server and client)
+     * blocks), one and a half times his size on the client too; then Minus One brought down, and one Minus Zero (server and client)
      * getting up where he lay; his tail strike; his whole breath (both beams and both blasts, his plates dimmed and lit
      * again, the burns on his chest); his spawn egg.
      */
@@ -701,7 +702,7 @@ final class Scenes {
             }
         });
         waitTicks(60);
-        check("minus zero: twice Minus One's size on the client", () -> {
+        check("minus zero: one and a half times Minus One's size on the client", () -> {
             GodzillaEntity one = null;
             GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
             for (Entity e : mc().level == null ? List.<Entity>of() : mc().level.entitiesForRendering()) {
@@ -713,7 +714,9 @@ final class Scenes {
                 return "missing: " + (one == null ? "Minus One " : "") + (zero == null ? "Minus Zero" : "");
             }
             log(String.format("minus zero: hitboxes %.1f x %.1f and %.1f x %.1f", one.getBbWidth(), one.getBbHeight(), zero.getBbWidth(), zero.getBbHeight()));
-            return Math.abs(zero.getBbHeight() - 2.0F * one.getBbHeight()) < 1.0E-3 && zero.bodyScale() == 2.0 ? null : "not twice";
+            float k = (float) GodzillaMinusZeroEntity.SCALE;
+            return Math.abs(zero.getBbHeight() - k * one.getBbHeight()) < 1.0E-3 && zero.bodyScale() == GodzillaMinusZeroEntity.SCALE
+                    ? null : "not one and a half times";
         });
         shot("minus_zero_beside_minus_one");
         camera("minus zero: close", new Vec3(760.5, -12.0, 85.0), new Vec3(760.5, -14.0, 0.5), 70);
@@ -784,9 +787,9 @@ final class Scenes {
         shot("minus_zero_tail_strike_windup");
         waitTicks(26);
         shot("minus_zero_tail_strike_whip");
-        check("minus zero: his tail strike's sounds: the fin punching up, then the tail swinging round", () -> {
+        check("minus zero: his tail strike's sounds: the fin punching up, then the tail whip", () -> {
             int up = heard(strikeAt[0], "godzilla_minus_zero.dorsal_fin_punch_up").size();
-            int swing = heard(strikeAt[0], "godzilla_minus_zero.tail_swing").size();
+            int swing = heard(strikeAt[0], "godzilla.tail_whip").size();
             log("minus zero: tail strike sounds: " + heardSince(strikeAt[0]));
             return up >= 1 && swing >= 1 ? null : "fin punch up " + up + ", tail swing " + swing;
         });

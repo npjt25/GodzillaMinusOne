@@ -72,8 +72,8 @@ SECOND_FIRE_SOUND = 'godzilla_minus_zero.2nd_fire_beam'
 # --- the tail strike
 WINDUP = 1.0                # T22 up and glowing before the spin (Attack.TAIL_STRIKE: 20 ticks more than SPIN)
 TIP_UP_SOUND = 'godzilla_minus_zero.dorsal_fin_punch_up'   # as T22 punches up and lights
-SWING = 1.4                 # the tail swinging round: its whoosh loudest 0.45 s in, as it sweeps past (the hit, 1.85 s)
-SWING_SOUND = 'godzilla_minus_zero.tail_swing'
+SWING = 0.8                 # the tail whip's sound (godzilla_tail_whip.ogg): its crack 1.05 s in, on the blow (1.85 s)
+SWING_SOUND = 'godzilla.tail_whip'
 TIP_UP = [0.0, 5.25, 7.0]   # T22's punch: higher than the charge's
 TIP_OVERSHOOT = [0.0, 6.3, 8.4]
 

@@ -336,14 +336,6 @@
    }
   ]
  },
- "godzilla_minus_zero.tail_swing": {
-  "subtitle": "subtitles.godzillaminusone.godzilla_minus_zero.tail_swing",
-  "sounds": [
-   {
-    "name": "godzillaminusone:godzilla_minus_zero_tail_swing"
-   }
-  ]
- },
  "king_ghidorah.rumble": {
   "subtitle": "subtitles.godzillaminusone.king_ghidorah.rumble",
   "sounds": [
@@ -590,6 +582,14 @@
   "sounds": [
    {
     "name": "godzillaminusone:tank_fire"
+   }
+  ]
+ },
+ "godzilla.tail_whip": {
+  "subtitle": "subtitles.godzillaminusone.godzilla.tail_whip",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_tail_whip"
    }
   ]
  }

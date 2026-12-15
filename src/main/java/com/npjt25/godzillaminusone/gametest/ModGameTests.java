@@ -409,8 +409,9 @@ public final class ModGameTests {
                 helper.assertTrue(zero[0].getMaxHealth() == max && zero[0].getHealth() == max,
                         "at full health, Minus One's maximum " + max + ", was " + zero[0].getHealth() + " / " + zero[0].getMaxHealth());
                 helper.assertTrue(zero[0].getPhase() == GodzillaEntity.Phase.EMERGING, "getting up, was " + zero[0].getPhase());
-                helper.assertTrue(Math.abs(zero[0].getBbHeight() - 2.0 * godzilla.getBbHeight()) < 1.0E-3
-                        && Math.abs(zero[0].getBbWidth() - 2.0 * godzilla.getBbWidth()) < 1.0E-3, "twice his size (hitbox)");
+                double k = GodzillaMinusZeroEntity.SCALE;
+                helper.assertTrue(Math.abs(zero[0].getBbHeight() - k * godzilla.getBbHeight()) < 1.0E-3
+                        && Math.abs(zero[0].getBbWidth() - k * godzilla.getBbWidth()) < 1.0E-3, "one and a half times his size (hitbox)");
             }
         });
         helper.succeedWhen(() -> {
@@ -478,9 +479,11 @@ public final class ModGameTests {
         for (Vec3 point : new Vec3[] {new Vec3(-0.17, 35.80, 17.83), new Vec3(0.0, 35.6, 16.5), new Vec3(2.2, 10.0, 16.5)}) {
             Vec3 a = one.locator(point.x, point.y, point.z).subtract(at);
             Vec3 b = zero.locator(point.x, point.y, point.z).subtract(at);
-            helper.assertTrue(b.distanceTo(a.scale(2.0)) < 1.0E-6, "a point on him should be twice as far out on Minus Zero: " + a + " / " + b);
+            helper.assertTrue(b.distanceTo(a.scale(GodzillaMinusZeroEntity.SCALE)) < 1.0E-6,
+                    "a point on him should be one and a half times as far out on Minus Zero: " + a + " / " + b);
         }
-        helper.assertTrue(zero.facePosition().subtract(at).distanceTo(one.facePosition().subtract(at).scale(2.0)) < 1.0E-6, "his face, twice as high and far");
+        helper.assertTrue(zero.facePosition().subtract(at).distanceTo(one.facePosition().subtract(at).scale(GodzillaMinusZeroEntity.SCALE)) < 1.0E-6,
+                "his face, one and a half times as high and far");
         helper.assertTrue(zero.clawPosition(1.0).subtract(at).distanceTo(one.clawPosition(1.0).subtract(at).scale(2.0)) < 1.0E-6, "his claws");
         helper.assertTrue(zero.getMaxHealth() == one.getMaxHealth() && zero.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
                 == one.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), "his numbers are Minus One's");
@@ -1072,7 +1075,7 @@ public final class ModGameTests {
     }
 
     @GameTest(template = FLOOR, batch = "gmo_combo", timeoutTicks = 300)
-    public static void meleeComboIsTwoSwipesThenASpin(GameTestHelper helper) {
+    public static void meleeComboIsTwoSwipesThenABite(GameTestHelper helper) {
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
         godzilla.setBreathCooldown(100000);
         godzilla.setYRot(0.0F);
@@ -1090,8 +1093,9 @@ public final class ModGameTests {
                 seen.add(next);
             }
             helper.assertTrue(seen.size() >= 4, "waiting for three attacks, so far " + seen);
-            helper.assertTrue(seen.subList(0, 4).equals(List.of("swipe_right", "swipe_left", "spin_whip", "swipe_right")),
-                    "a swipe of each hand, then the spin: " + seen);
+            // (in front of him: no spinning round like a top; his tail whip is for what's beside or behind him)
+            helper.assertTrue(seen.subList(0, 4).equals(List.of("swipe_right", "swipe_left", "bite", "swipe_right")),
+                    "a swipe of each hand, then a bite: " + seen);
             remove(godzilla, pig);
         });
     }
@@ -1696,9 +1700,9 @@ public final class ModGameTests {
 
     /**
      * Minus Zero's own sounds are wired up: every sound his animations play (his charge's charged-again and second-beam
-     * sounds, his tail strike's fin punching up and tail swinging round) is registered, in sounds.json, and has its file,
+     * sounds, his tail strike's fin punching up and the tail whip) is registered, in sounds.json, and has its file,
      * mono (one channel: heard from where he is); at their moments (charged again 0.6 s before his second beam fires,
-     * the second beam's sound as it does; the fin's as the tail strike starts, the swing before its sweep lands).
+     * the second beam's sound as it does; the fin's as the tail strike starts, the whip's crack as its sweep lands).
      */
     @GameTest(template = FLOOR, batch = "gmo_minus_zero_sounds")
     public static void minusZerosSoundsAreWiredUp(GameTestHelper helper) {
@@ -1718,7 +1722,7 @@ public final class ModGameTests {
                     int header = indexOf(ogg, new byte[] {1, 'v', 'o', 'r', 'b', 'i', 's'});
                     helper.assertTrue(header >= 0 && ogg[header + 11] == 1, path + " should be mono Ogg Vorbis");
                 }
-                if (sound.startsWith("godzilla_minus_zero.")) {
+                if (sound.startsWith("godzilla_minus_zero.") || sound.equals("godzilla.tail_whip")) {
                     at.put(sound, Double.parseDouble(keyframe.getKey()));
                 }
             }
@@ -1730,8 +1734,10 @@ public final class ModGameTests {
                 "charged again 0.6 s before it, was " + at.get("godzilla_minus_zero.charged_2nd_time"));
         helper.assertTrue(at.getOrDefault("godzilla_minus_zero.dorsal_fin_punch_up", -9.0) < 0.05,
                 "the fin's sound as his tail strike starts, was " + at.get("godzilla_minus_zero.dorsal_fin_punch_up"));
-        double swing = at.getOrDefault("godzilla_minus_zero.tail_swing", -9.0);
-        helper.assertTrue(swing > 1.0 && swing < 1.85, "the swing's as the tail comes round, before its sweep lands (1.85 s), was " + swing);
+        // (the tail whip's sound, its crack ModSounds.TAIL_WHIP_CRACK into it, on the sweep's blow: 1.85 s)
+        double crack = at.getOrDefault("godzilla.tail_whip", -9.0) + ModSounds.TAIL_WHIP_CRACK;
+        helper.assertTrue(Math.abs(crack - 1.85) < 0.15, "the tail whip's crack as its sweep lands (1.85 s), was " + crack);
+        helper.assertFalse(sounds.has("godzilla_minus_zero.tail_swing"), "the old tail swing sound is gone");
         helper.succeed();
     }
 
@@ -2792,9 +2798,11 @@ public final class ModGameTests {
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         List<Runnable> release = new ArrayList<>();
         // (in front of him as he faces: the test's structure may be turned in the world)
-        Pig pig = cellPigAt(helper, ghidorah.locator(new Vec3(0.0, 0.0, 55.0)), release);
+        // (under where his middle head's jaws snap shut, at his size; and well to one side of that)
+        double ahead = KingGhidorahEntity.Head.MIDDLE.biteMouth.z;
+        Pig pig = cellPigAt(helper, ghidorah.locator(new Vec3(0.0, 0.0, ahead)), release);
         float health = pig.getHealth();
-        Pig aside = cellPigAt(helper, ghidorah.locator(new Vec3(13.0, 0.0, 55.0)), release);
+        Pig aside = cellPigAt(helper, ghidorah.locator(new Vec3(KingGhidorahEntity.BITE_RADIUS + 5.0, 0.0, ahead)), release);
         float asideHealth = aside.getHealth();
         long[] from = {-1};
         String[] atSnap = {"no tick at the snap"};

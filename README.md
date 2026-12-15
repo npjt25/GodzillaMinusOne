@@ -111,16 +111,42 @@ the blue one a player.*
   (`demolitionIntervalSeconds`) before he picks the next. Trees and hills don't count. A mob turning up sends him
   after it instead. (This is separate from what he breaks just by walking into it or treading on it.)
 - **He roars every 2 minutes** (stopping where he is to do it); set how often in the config screen.
-- Up close he attacks in a combo: a **claw swipe with each hand**, then a **heavy spin** of his whole body with
-  the tail sweeping round him and **snapping like a whip**. **His claws tear through what's built** where they rake
-  (7 blocks round them, through walls too), and **his tail knocks away what's built round him**, low down (up to 10
-  blocks above his feet, out to 30 blocks as it sweeps round and 38 as it snaps), the blocks flung outwards (needs
-  `breaksBlocks` and `mobGriefing`). **What his blows break** (Minus One's and Minus Zero's alike): everything built,
+- Up close he attacks in a combo: a **claw swipe with each hand**, then a **bite**. **His claws tear through what's
+  built** where they rake (7 blocks round them, through walls too).
+- **His tail whip**, for what's **beside him or behind him** (60 degrees or more round from where he faces), out where
+  his tail sweeps low (from 10 blocks out to 58, Minus One's size): no turning round to face it first, **his whole body
+  brings his tail round on that side**, to his left or to his right. It takes **4.5 seconds** (Minus Zero's 5.5), in
+  five phases running into each other:
+  1. **getting ready**: his weight onto the foot he'll pivot on, knees bent, chest lowered, his head round on what
+     he's after, the sway of his tail dying away as its thick base lifts;
+  2. **the windup**: hips, belly and shoulders twisted the other way (his shoulders furthest), his arms
+     counterbalancing, the supporting leg compressed, the other heel up, his tail cocked the same way in a broad S;
+  3. **letting go**: pushing off, his hips leading, chest and shoulders following, the sweep running down his tail
+     from its base to its tip like a wave;
+  4. **the sweep**: his body round through about 146 degrees (Minus Zero's 149), his tail out flat and low behind him,
+     round through about 181 degrees (Minus Zero's 193), its tip fastest of all, his other leg up and round;
+  5. **the follow-through**: his hips slowing first, the tail running on past and curling round, his arms out to
+     steady him, then back to his normal stance, **facing as the whip left him**.
+
+  He turns about the foot he pivots on (it stays planted), and every player sees him at the same point in it,
+  however late they come along. **What his tail breaks and whom it hits is where his tail actually goes**: each tick,
+  the space each of its six segments swept through since the last (as thick as the tail is there), worked out from the
+  same curves as the animation, so buildings break **as his tail gets to them**, one after another through its sweep,
+  and nothing before it comes round or where it never goes. Each thing it hits it hits **once** a whip
+  (four tenths of his attack damage), **flung on round the way the tail's going** (harder from further out along it).
+  Blocks it smashes through are thrown along its way; glass, wood and stone each make **one** sound at a time,
+  however many break. Dust is kicked up at his feet and where the tail skims the ground, and the view of whoever's
+  near the tail **shakes**: none 100 blocks or more from it, more and more from 75 in, heaviest within 10 (Minus
+  Zero's heavier). Its sound is the mod author's **tail whip** sound (`godzilla_tail_whip.ogg`), its crack at the
+  height of the sweep. Everything is in the config's `tail_whip` section (on or off, how long each takes, block
+  breaking, knockback, damage, shaking, dust, volume, both sides or only the right); with it off he spins round as
+  he used to. What his blows break (`breaksBlocks` and `mobGriefing`) is the same for it as for his claws.
+- **What his blows break** (Minus One's and Minus Zero's alike, claws and tail): everything built,
   and the rest of Minecraft's **Building Blocks** too, though the world makes them: **terracotta** of every colour
   (glazed too), **mud** (mud, packed mud, mud bricks, muddy mangrove roots), **andesite, granite, diorite, stone, tuff,
   deepslate**, **logs and wood, stripped or not**, sandstone, basalt, blackstone and end stone. The ground proper
   (dirt, grass, sand, gravel, clay, ores, ice) is left. He bites at things above him, stomps on things
-  under his feet, and swings the tail round at anything behind him. His **bite** is a real bite now (head rearing
+  under his feet, and whips his tail round at anything beside or behind him. His **bite** is a real bite now (head rearing
   back, jaws gaping, then a lunge and a snap), with its own sound as the jaws close, and only that (no roar over it:
   Minus One's and Minus Zero's bites alike, a little louder than before).
 - For the first **2 to 3 minutes after he appears** he can't use his atomic breath yet.
@@ -273,7 +299,7 @@ the blue one a player.*
   ordinary one. (Playing as him, the breath is his ordinary one.)
 - **His tail strike**: every other spin of his is his tail strike instead. The plate at the very end of his tail
   **punches up and blazes blue-white**, with its own sound, its glow spilling out round it in a broad pulsing halo, for a
-  second, then he spins and whips his tail round as in his spin (with the **whoosh of it swinging round**), **twice as hard**:
+  second, then he spins and whips his tail round as in his spin (with the **crack of his tail whip**), **twice as hard**:
   what's alive takes **double damage** and is flung away, and **anything else it hits is destroyed**: boats wrecked, a
   manned Shinden blown up, armor stands and any other thing gone, and **every block in its sweep**, from the ground he
   stands on up to as high as his tail goes (rock, earth and trees as well as what's built; not liquids or bedrock;
@@ -403,7 +429,7 @@ the blue one a player.*
 
   His **stomp** sounds as **Godzilla's stomp** does (`godzilla.stomp`, at Minus Zero's size). The entrance's rumble,
   cracking earth and wing rush (`king_ghidorah.rumble`, `.earth_crack`, `.wing_spread`, also on takeoff) aren't in the
-  pack and are synthesized by `tools/make_sounds.py`; his tail whip uses Minus Zero's tail swing.
+  pack and are synthesized by `tools/make_sounds.py`; his tail whip uses Godzilla's tail whip sound (`godzilla.tail_whip`).
 - **King Ghidorah and Godzilla Minus Zero are rivals.** Within 160 blocks of each other, **each makes the other his
   target before anything else**, mobs and players alike. **Minus Zero, seeing King Ghidorah, roars** and the moment
   the roar is over **charges his atomic breath** at him, however near or far, whatever his breath's cooldown. Between
@@ -1091,6 +1117,19 @@ mod's part:
   | `bossFlightSpeedPercent` | `ghidorah` | 100 | Boss Flight Speed: Ghidorah's flight, as a percent of its own speed (25 to 400), read every tick. |
   | `ghidorahMaxHealth` | `ghidorah` | 1000 | Ghidorah's health (half of it is where it's brought down). |
   | `ghidorahResurrectsAs` | `ghidorah` | `godzillaminusone:king_ghidorah` | What rises at the end of Ghidorah's ritual (an entity id; if it isn't one, the corpse waits). |
+  | `enableImprovedTailWhip` | `tail_whip` | true | Godzilla's (Minus One's and Minus Zero's) whole-body tail whip, left or right; off: his old spin. |
+  | `godzillaMinusOneTailWhipDuration` | `tail_whip` | 90 | How long Minus One's tail whip takes (ticks, 30 to 400); all of it keeps pace. |
+  | `godzillaMinusZeroTailWhipDuration` | `tail_whip` | 110 | How long Minus Zero's takes (ticks). |
+  | `tailWhipBlockDestruction` | `tail_whip` | true | Whether it breaks what's built where the tail goes through it (also needs `breaksBlocks` and mobGriefing). |
+  | `tailWhipDirectionalKnockback` | `tail_whip` | true | What it hits is flung the way the tail is going (off: straight away from him). |
+  | `tailWhipDamageMultiplier` | `tail_whip` | 1.0 | Its damage, times four tenths of his attack damage. |
+  | `tailWhipKnockbackMultiplier` | `tail_whip` | 1.0 | How hard it flings what it hits. |
+  | `tailWhipCameraShake` | `tail_whip` | true | Whether it shakes the view of players near the tail. |
+  | `tailWhipCameraShakeIntensity` | `tail_whip` | 1.0 | How hard (0 to 5). |
+  | `tailWhipDebrisParticles` | `tail_whip` | true | Dust and debris (blocks thrown off along the tail, dust at his feet). |
+  | `tailWhipParticleDensity` | `tail_whip` | 1.0 | How much (0 to 4). |
+  | `tailWhipSoundVolume` | `tail_whip` | 1.0 | How loud its sounds are (0 to 4). |
+  | `tailWhipLeftAndRightVariations` | `tail_whip` | true | He whips to whichever side it's on (off: always round to his right). |
   | `playerOdoBiteDamage` | `playable` | 30 | Playing as the Odo: bite damage. | (The crater, flattening
   and building settings have new names, so a config file from an earlier version picks up the new defaults; so does
   the Odo's speed: `playerOdoRunSpeed` (6) and then `playerOdoRunBlocksPerSecond`, a speed while a key was held, before.)
@@ -1163,6 +1202,7 @@ python3 tools/make_icons.py             # item icons of the new items
 python3 tools/make_tank.py path/to/t-90a.geo.json path/to/t90a.png   # the tank, from MCSP's T-90A (its jar's assets/mcsp/...)
 python3 tools/import_sounds.py "path/to/Ghidorah sound pack" path/to/tank_firing_sound.ogg   # Ghidorah's sounds, the tank's gunshot
 python3 tools/make_full_power_burns.py  # Minus Zero's Full Power burns and scars (--preview out.png: his head and chest with them)
+python3 tools/make_tail_whip.py         # Godzilla's tail whips, left and right, and the paths his tail takes in them (--preview DIR)
 ```
 
 ```
@@ -1200,8 +1240,9 @@ by the mod's owner; their original source and licence weren't given with them. T
 fade with distance in game), otherwise unchanged. The Shinsei Maru's motor is synthesized by `tools/make_sounds.py`
 (no recording: the supplied archives hold only creature sounds). Godzilla Minus Zero's charged-again, second-beam and
 tail-fin sounds were supplied by the mod's owner too (their source and licence weren't given either), converted to mono
-(the two channels averaged), otherwise unchanged; the whoosh of his tail swinging round is synthesized by
-`tools/make_sounds.py`.
+(the two channels averaged), otherwise unchanged. So was Godzilla's **tail whip** sound (`godzilla_tail_whip.ogg`, for
+Minus One and Minus Zero alike), converted to mono the same way and otherwise unchanged; it replaces the synthesized
+whoosh his tail used to make.
 
 King Ghidorah's model, texture and animations are the mod's own, generated by `tools/make_ghidorah.py`; his
 proportions and skeleton were studied from "King Ghidorah" by **I HATE YOU WINDOWS XP**

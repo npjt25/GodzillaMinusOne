@@ -395,7 +395,7 @@ def spin_whip(anims):
     return {
         "animation_length": length,
         "bones": bones,
-        "sound_effects": {"1.2000": {"effect": "godzilla.attack"}},
+        "sound_effects": {"0.0000": {"effect": "godzilla.tail_whip"}, "1.2000": {"effect": "godzilla.attack"}},
         "particle_effects": {"0.8500": {"effect": "tail_sweep", "locator": ""}, "1.3000": {"effect": "tail_snap", "locator": ""}},
     }
 

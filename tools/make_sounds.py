@@ -12,9 +12,6 @@
   * shinsei_maru_motor.ogg - her old diesel at a steady idle-to-cruise, 2 s that loop seamlessly (every part of it
                            repeats exactly every 2 s: the firing beat, its harmonics and the noise), for the motor
                            (client.ShinseiMaruSounds plays it on a loop, louder and higher as she speeds up).
-  * godzilla_minus_zero_tail_swing.ogg - Godzilla Minus Zero's tail strike swinging round (animation.gojira.tail_strike):
-                           a deep, heavy whoosh of a tail the size of a train through the air, rising to its loudest as it
-                           sweeps past (0.45 s in) and falling away, with the thud of the air it shoves at the peak.
   * king_ghidorah_rumble.ogg - the ground before his entrance: a deep underground rumble, swelling and grinding, 6 s.
   * king_ghidorah_earth_crack.ogg - the earth breaking open: splitting rock, a crack and the clatter of falling stones.
   * king_ghidorah_wing_spread.ogg - his wings spreading to their full span: a slow, huge rush of air and the snap of
@@ -22,7 +19,7 @@
   (King Ghidorah's other sounds, his roars, growl, hurt and death, bite, beam, flying and footsteps, are his sound pack's,
   not made here.)
 
-    python3 tools/make_sounds.py [name ...]   (only those, e.g. godzilla_minus_zero_tail_swing; all of them without)
+    python3 tools/make_sounds.py [name ...]   (only those, e.g. shinden_gun; all of them without)
 
 Needs numpy and ffmpeg (imageio-ffmpeg's, or one on the PATH) for the Vorbis encoder.
 """
@@ -196,29 +193,6 @@ def motor(rng, seconds=2.0):
     return out
 
 
-def tail_swing(rng, seconds=1.15, peak=0.45):
-    """A giant tail swung round through the air: a broad band of rushing air that rises in pitch and loudness as it
-    comes past (peak seconds in) and drops away after it (as a passing train's does), a low rumble under it, and a
-    soft thud of shoved air at the peak."""
-    t = np.arange(int(seconds * RATE)) / RATE
-
-    def air(time, freqs):
-        x = time - peak
-        centre = 150 + 520 * np.exp(-(x / 0.22) ** 2) + (60 if x < 0 else -40) * min(1.0, abs(x) / 0.4)
-        return band(freqs, centre, 0.9) + 0.25 * band(freqs, 1400 + 600 * np.exp(-(x / 0.15) ** 2), 0.45)
-
-    rush = shaped_noise(seconds, air, rng)
-    rush /= np.max(np.abs(rush))
-    swell = np.where(t < peak, smooth(t / peak) ** 1.6, np.exp(-(np.abs(t - peak) / 0.3) ** 1.3))
-    rush *= swell * (1 - smooth((t - (seconds - 0.08)) / 0.08))
-
-    rumble = np.sin(2 * np.pi * 38 * t) + 0.5 * np.sin(2 * np.pi * 57 * t + 0.7)
-    rumble *= np.exp(-((t - peak) / 0.25) ** 2) * 0.35
-
-    thud = np.sin(2 * np.pi * 52 * (t - peak)) * np.exp(-np.maximum(t - peak, 0) / 0.09) * (t >= peak) * 0.45
-    return rush + rumble + thud
-
-
 def ghidorah_rumble(rng, seconds=6.0):
     """Deep earth moving: low noise, grinding and swelling, with slow surges."""
     t = np.arange(int(seconds * RATE)) / RATE
@@ -284,7 +258,7 @@ def write_ogg(samples, name):
 
 def main():
     wanted = set(sys.argv[1:])
-    makers = ["godzilla_inhale", "nuke_alarm", "shinden_gun", "shinsei_maru_gun", "shinsei_maru_motor", "godzilla_minus_zero_tail_swing",
+    makers = ["godzilla_inhale", "nuke_alarm", "shinden_gun", "shinsei_maru_gun", "shinsei_maru_motor",
               "king_ghidorah_rumble", "king_ghidorah_earth_crack", "king_ghidorah_wing_spread"]
     if wanted - set(makers):
         sys.exit(__doc__)
@@ -295,7 +269,6 @@ def main():
         "shinden_gun": lambda: single_shot(rng),
         "shinsei_maru_gun": lambda: single_shot(rng, pitch=1.35, tail=0.18),
         "shinsei_maru_motor": lambda: motor(rng),
-        "godzilla_minus_zero_tail_swing": lambda: tail_swing(np.random.default_rng(1203)),
         "king_ghidorah_rumble": lambda: ghidorah_rumble(np.random.default_rng(2019)),
         "king_ghidorah_earth_crack": lambda: ghidorah_crack(np.random.default_rng(2020)),
         "king_ghidorah_wing_spread": lambda: ghidorah_wing_spread(np.random.default_rng(2021)),

@@ -83,6 +83,21 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue RADAR_RED_DISTANCE;
     public static final ForgeConfigSpec.IntValue RADAR_YELLOW_DISTANCE;
 
+    // Godzilla's tail whip (Minus One's and Minus Zero's: entity.TailWhip)
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_IMPROVED;
+    public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ONE_TICKS;
+    public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ZERO_TICKS;
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_BLOCK_DESTRUCTION;
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_DIRECTIONAL_KNOCKBACK;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DAMAGE_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_KNOCKBACK_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_CAMERA_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_CAMERA_SHAKE_INTENSITY;
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_DEBRIS;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_PARTICLE_DENSITY;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_SOUND_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_LEFT_AND_RIGHT;
+
     static {
         BUILDER.push("godzilla");
         GODZILLA_MAX_HEALTH = BUILDER
@@ -333,6 +348,52 @@ public final class Config {
         RADAR_YELLOW_DISTANCE = BUILDER
                 .comment("...and yellow with one this close (getting close); further off, or none about, it's green.")
                 .defineInRange("radarYellowDistance", 400, 16, 8192);
+        BUILDER.pop();
+
+        BUILDER.push("tail_whip");
+        TAIL_WHIP_IMPROVED = BUILDER
+                .comment("Godzilla's (Minus One's and Minus Zero's) tail whip: his whole body turning to sweep his tail round",
+                        "through what's beside or behind him, breaking what it actually passes through (left or right, whichever",
+                        "side it's on). Off: his old spin and whip instead.")
+                .define("enableImprovedTailWhip", true);
+        TAIL_WHIP_MINUS_ONE_TICKS = BUILDER
+                .comment("How long Minus One's tail whip takes (ticks; 20 a second). Everything in it, its blows, sounds and",
+                        "shaking, keeps pace.")
+                .defineInRange("godzillaMinusOneTailWhipDuration", 90, 30, 400);
+        TAIL_WHIP_MINUS_ZERO_TICKS = BUILDER
+                .comment("How long Minus Zero's tail whip takes (ticks).")
+                .defineInRange("godzillaMinusZeroTailWhipDuration", 110, 30, 400);
+        TAIL_WHIP_BLOCK_DESTRUCTION = BUILDER
+                .comment("Whether the tail whip breaks what's built where the tail goes through it (it also needs",
+                        "godzilla.breaksBlocks and the mobGriefing game rule).")
+                .define("tailWhipBlockDestruction", true);
+        TAIL_WHIP_DIRECTIONAL_KNOCKBACK = BUILDER
+                .comment("Whether what the tail hits is flung the way the tail is going (off: straight away from him).")
+                .define("tailWhipDirectionalKnockback", true);
+        TAIL_WHIP_DAMAGE_MULTIPLIER = BUILDER
+                .comment("The tail whip's damage, as many times his spin's (0.4 of his attack damage).")
+                .defineInRange("tailWhipDamageMultiplier", 1.0, 0.0, 100.0);
+        TAIL_WHIP_KNOCKBACK_MULTIPLIER = BUILDER
+                .comment("How hard the tail whip flings what it hits.")
+                .defineInRange("tailWhipKnockbackMultiplier", 1.0, 0.0, 10.0);
+        TAIL_WHIP_CAMERA_SHAKE = BUILDER
+                .comment("Whether the tail whip shakes the view of players near the tail (none 100 blocks or more from it).")
+                .define("tailWhipCameraShake", true);
+        TAIL_WHIP_CAMERA_SHAKE_INTENSITY = BUILDER
+                .comment("How hard it shakes it (1: as made).")
+                .defineInRange("tailWhipCameraShakeIntensity", 1.0, 0.0, 5.0);
+        TAIL_WHIP_DEBRIS = BUILDER
+                .comment("Whether the tail whip throws up dust and debris (blocks thrown off along the tail, dust at his feet).")
+                .define("tailWhipDebrisParticles", true);
+        TAIL_WHIP_PARTICLE_DENSITY = BUILDER
+                .comment("How much dust and debris (1: as made).")
+                .defineInRange("tailWhipParticleDensity", 1.0, 0.0, 4.0);
+        TAIL_WHIP_SOUND_VOLUME = BUILDER
+                .comment("How loud the tail whip's sounds are (1: as made).")
+                .defineInRange("tailWhipSoundVolume", 1.0, 0.0, 4.0);
+        TAIL_WHIP_LEFT_AND_RIGHT = BUILDER
+                .comment("Whether he whips to whichever side what he's after is on (off: always round to his right).")
+                .define("tailWhipLeftAndRightVariations", true);
         BUILDER.pop();
     }
 

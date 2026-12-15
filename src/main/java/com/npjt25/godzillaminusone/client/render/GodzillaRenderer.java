@@ -125,7 +125,19 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         this.upperJaw = entity.upperJaw(partialTick);
         getGeoModel().getBone(MOUTH_BONE).ifPresent(bone -> bone.setTrackingMatrices(true));
         this.mouthLocal = null;
+        // in his tail whip, drawn where it has him (turning about the foot he pivots on), from its own clock
+        double wx = Mth.lerp(partialTick, entity.xo, entity.getX());
+        double wz = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        net.minecraft.world.phys.Vec3 whipAt = entity.tailWhipOrigin(partialTick, 0.0);
+        boolean moved = whipAt != null;
+        if (moved) {
+            poseStack.pushPose();
+            poseStack.translate(whipAt.x - wx, 0.0, whipAt.z - wz);
+        }
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        if (moved) {
+            poseStack.popPose();
+        }
         this.upperJaw = 1.0F;
         // where his mouth was just drawn (relative to where he's drawn), for a mine held in it
         org.joml.Vector3d local = this.mouthLocal;
@@ -133,6 +145,13 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             entity.setDrawnMouth(new net.minecraft.world.phys.Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()) + local.x,
                     Mth.lerp(partialTick, entity.yo, entity.getY()) + local.y, Mth.lerp(partialTick, entity.zo, entity.getZ()) + local.z));
         }
+    }
+
+    /** In his tail whip, turned as it turns him (entity.TailWhip), between ticks too. */
+    @Override
+    protected void applyRotations(GodzillaEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick) {
+        float whip = entity.tailWhipYaw(partialTick);
+        super.applyRotations(entity, poseStack, ageInTicks, Float.isNaN(whip) ? rotationYaw : whip, partialTick);
     }
 
     /**
