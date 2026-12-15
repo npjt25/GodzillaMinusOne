@@ -517,6 +517,10 @@ def owners():
     img = Image.open(path).convert("RGBA")
     texels = owner_edits.apply_paint(img, "godzilla_minus_zero")
     img.save(path)
+    path = os.path.join(TEX, "godzilla_minus_zero_dead.png")
+    img = Image.open(path).convert("RGBA")
+    texels += owner_edits.apply_paint(img, "godzilla_minus_zero_dead")
+    img.save(path)
     print("the owner's edits: %d bones, %d texels" % (bones, texels))
 
 

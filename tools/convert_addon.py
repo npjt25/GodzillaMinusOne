@@ -108,7 +108,7 @@ def convert_textures(rp):
     no_powered = load(os.path.join(g2, "no_powered.png"))
     base, glow = split_emissive(no_powered)
     skin = Image.fromarray(base).convert("RGBA")
-    owner_edits.apply_paint(skin, "godzilla")              # (the owner's own: his eyes repainted)
+    owner_edits.apply_paint(skin, "godzilla")              # (the owner's own: his eyes, his mouth red inside)
     skin.save(out("textures", "entity", "godzilla.png"))
     save(glow, "textures", "entity", "godzilla_glow.png")
 
@@ -122,7 +122,9 @@ def convert_textures(rp):
     save(glow, "textures", "entity", "godzilla_charged_glow.png")
 
     dead, _ = split_emissive(load(os.path.join(g2, "dead.png")))
-    save(dead, "textures", "entity", "godzilla_dead.png")
+    corpse = Image.fromarray(dead).convert("RGBA")
+    owner_edits.apply_paint(corpse, "godzilla_dead")      # (the owner's own: his mouth, red inside, dead as he is)
+    corpse.save(out("textures", "entity", "godzilla_dead.png"))
 
     # Core colour of the atomic breath beam (bone "B"); not part of the add-on, which used a Bedrock material.
     Image.new("RGBA", (16, 16), (170, 235, 255, 255)).save(out("textures", "entity", "godzilla_beam.png"))
