@@ -519,23 +519,52 @@ public class GhidorahGameTests {
     }
 
     /** With ghidorahTransformation off, its ritual is as it was: no transformation, 5 to 10 strikes at random. */
-    @GameTest(template = FLOOR, batch = "gmo_wyvern_transformation_off", timeoutTicks = 100)
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_transformation_off", timeoutTicks = 4000)
     public static void withTransformationOffGhidorahsRitualIsAsItWas(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
         Vec3 at = g.position();
-        helper.runAfterDelay(2, () -> {
-            Config.GHIDORAH_TRANSFORMATION.set(false);
-            try {
-                execute(helper, g);
-            } finally {
-                Config.GHIDORAH_TRANSFORMATION.set(true);
+        g.setNoAi(true);
+        // (Forge saves the config file as a value is set and reads it back on a thread of its own when it changes: a
+        // reload set off by another test's setting can put the old value back. So it's set, let settle half a second by
+        // the clock and set again if it didn't hold, as in minusOneSetToGetUpStandsBackUpAsMinusOne; and put back so)
+        long[] setAt = {-1L};
+        long[] restoredAt = {-1L};
+        boolean[] executed = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 2) {
+                return;
             }
-            helper.assertTrue(!g.isTransforming(), "with ghidorahTransformation off, its corpse shouldn't turn into him");
-            int[] t = g.ritualStrikes();
-            helper.assertTrue(t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS,
-                    "its ritual should be its own: " + java.util.Arrays.toString(t));
+            if (!executed[0]) {
+                if (setAt[0] < 0L || Config.GHIDORAH_TRANSFORMATION.get()) {
+                    Config.GHIDORAH_TRANSFORMATION.set(false);
+                    setAt[0] = System.nanoTime();
+                    return;
+                }
+                if (System.nanoTime() - setAt[0] < 500_000_000L) {
+                    return;
+                }
+                executed[0] = true;
+                try {
+                    execute(helper, g);
+                } finally {
+                    Config.GHIDORAH_TRANSFORMATION.set(true);
+                    restoredAt[0] = System.nanoTime();
+                }
+                helper.assertTrue(!g.isTransforming(), "with ghidorahTransformation off, its corpse shouldn't turn into him");
+                int[] t = g.ritualStrikes();
+                helper.assertTrue(t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS,
+                        "its ritual should be its own: " + java.util.Arrays.toString(t));
+                return;
+            }
+            if (!Config.GHIDORAH_TRANSFORMATION.get()) {
+                Config.GHIDORAH_TRANSFORMATION.set(true);
+                restoredAt[0] = System.nanoTime();
+                return;
+            }
+            if (System.nanoTime() - restoredAt[0] >= 500_000_000L) {
+                done(helper, at, 1, g);
+            }
         });
-        helper.runAfterDelay(6, () -> done(helper, at, 1, g));
     }
 
     private static List<KingGhidorahEntity> kings(ServerLevel level, Vec3 at) {
