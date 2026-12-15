@@ -918,8 +918,8 @@ public final class Config {
                 .comment("Ghidorah comes as a meteor (off: his 0.1.0 entrance, his meteor breaking open on its own).")
                 .define("meteorEntrance", true);
         METEOR_SCALE = BUILDER
-                .comment("The meteor's size (1: about 48 by 48 blocks and 42 high, enough to hide him; it's never made smaller",
-                        "than he needs).")
+                .comment("The meteor's size. At 1 it's about 55 by 51 blocks and 68 high, the smallest that hides him curled up inside",
+                        "(48 by 48 by 42 at the least). It's never made smaller than he needs.")
                 .defineInRange("meteorScale", 1.0, 0.75, 2.0);
         METEOR_ENTRY_SECONDS = BUILDER
                 .comment("How long (seconds) it's seen falling before it lands.")

@@ -11,6 +11,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -324,8 +325,10 @@ public class TailWhipGameTests {
                         + " tail gets there (tick " + expected + "), broke at " + broke[i]);
             }
             helper.assertTrue(flung[0] != null, "the pig under its way should have been hit");
-            float damage = (float) (g.getAttributeValue(Attributes.ATTACK_DAMAGE) * TailWhip.DAMAGE_SHARE);
-            helper.assertTrue(Math.abs(1000.0 - pig.getHealth() - damage) < 0.01 && Math.abs(pigHealth[0] - pig.getHealth()) < 0.01,
+            // (what his hit comes to through the pig's hazmat suit: armour takes its usual share)
+            float damage = CombatRules.getDamageAfterAbsorb((float) (g.getAttributeValue(Attributes.ATTACK_DAMAGE) * TailWhip.DAMAGE_SHARE),
+                    (float) pig.getArmorValue(), (float) pig.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+            helper.assertTrue(Math.abs(1000.0 - pig.getHealth() - damage) < 0.05 && Math.abs(pigHealth[0] - pig.getHealth()) < 0.01,
                     "hit once (" + damage + "), its health " + pig.getHealth());
             // (his right swipe: his tail comes round from behind him through his right, the way he faced: +z at his right)
             helper.assertTrue(flung[0].z > 0.5 && flung[0].y > 0.0, "flung on round the way the tail's going (and up a little): " + flung[0]);

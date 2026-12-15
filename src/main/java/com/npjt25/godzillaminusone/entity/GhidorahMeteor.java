@@ -231,7 +231,7 @@ public final class GhidorahMeteor extends SavedData {
             this.ticks = 0;
         }
 
-        CompoundTag save() {
+        public CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putUUID("Id", this.id);
             t.putUUID("Encounter", this.encounterId);
@@ -283,7 +283,7 @@ public final class GhidorahMeteor extends SavedData {
             return t;
         }
 
-        static Meteor load(CompoundTag t) {
+        public static Meteor load(CompoundTag t) {
             Meteor m = new Meteor();
             m.id = t.getUUID("Id");
             m.encounterId = t.hasUUID("Encounter") ? t.getUUID("Encounter") : m.id;
@@ -1571,7 +1571,7 @@ public final class GhidorahMeteor extends SavedData {
     }
 
     @Nullable
-    private static GhidorahEntity ghidorah(ServerLevel level, Meteor m) {
+    public static GhidorahEntity ghidorah(ServerLevel level, Meteor m) {
         return m.ghidorah != null && level.getEntity(m.ghidorah) instanceof GhidorahEntity g ? g : null;
     }
 

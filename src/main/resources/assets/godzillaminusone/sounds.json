@@ -672,5 +672,15 @@
     "attenuation_distance": 112
    }
   ]
+ },
+ "siren.air_raid": {
+  "subtitle": "subtitles.godzillaminusone.siren.air_raid",
+  "sounds": [
+   {
+    "name": "godzillaminusone:nuke_alarm",
+    "stream": true,
+    "attenuation_distance": 180
+   }
+  ]
  }
 }

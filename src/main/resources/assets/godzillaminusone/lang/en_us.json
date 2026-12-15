@@ -249,5 +249,22 @@
   "key.godzillaminusone.godzilla_roar_2": "Godzilla Minus Zero: Roar 2 (Challenge)",
   "key.godzillaminusone.godzilla_roar_3": "Godzilla Minus Zero: Roar 3 (Dominance)",
   "hud.godzillaminusone.godzilla.roar_2": "Roar 2",
-  "hud.godzillaminusone.godzilla.roar_3": "Roar 3"
+  "hud.godzillaminusone.godzilla.roar_3": "Roar 3",
+  "block.godzillaminusone.air_raid_siren": "Air-Raid Siren",
+  "block.godzillaminusone.air_raid_siren.on": "Siren on",
+  "block.godzillaminusone.air_raid_siren.off": "Siren off",
+  "block.godzillaminusone.meteorite": "Meteorite",
+  "block.godzillaminusone.meteorite_vein": "Meteorite Vein",
+  "entity.godzillaminusone.ghidorah_meteor": "Ghidorah's Meteor",
+  "subtitles.godzillaminusone.siren.air_raid": "Air-raid siren wails",
+  "item.godzillaminusone.monster_radar.lost": "Radar: signal lost (interference)",
+  "item.godzillaminusone.monster_radar.last": "Radar: no contact. Last: %s near %s, %s, %s min ago",
+  "item.godzillaminusone.monster_radar.unknown": "unidentified kaiju",
+  "item.godzillaminusone.monster_radar.closing": "closing",
+  "item.godzillaminusone.monster_radar.going": "moving away",
+  "item.godzillaminusone.monster_radar.holding": "holding still",
+  "item.godzillaminusone.monster_radar.advanced": "Radar: %s %s blocks %s: %s, %s",
+  "item.godzillaminusone.monster_radar.underwater": " (submerged, uncertain)",
+  "item.godzillaminusone.monster_radar.more": " (+%s more)",
+  "item.godzillaminusone.monster_radar.tooltip_advanced": "Held, it tracks the nearest monster: red within %s blocks, orange within %s, yellow within %s, green further off (up to %s). Purple: unidentified. White: interference."
 }

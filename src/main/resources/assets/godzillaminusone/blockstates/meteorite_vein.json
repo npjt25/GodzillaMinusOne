@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "glow=0": {
+      "model": "godzillaminusone:block/meteorite_vein_0"
+    },
+    "glow=1": {
+      "model": "godzillaminusone:block/meteorite_vein_1"
+    },
+    "glow=2": {
+      "model": "godzillaminusone:block/meteorite_vein_2"
+    },
+    "glow=3": {
+      "model": "godzillaminusone:block/meteorite_vein_3"
+    }
+  }
+}
