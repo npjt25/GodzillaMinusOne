@@ -91,6 +91,7 @@ public final class ClientFx {
             case STOMP -> Fx.stomp(msg.pos(), Math.max(0.5F, msg.a()));
             case BOAT_GUN -> Fx.boatGun(msg.pos(), msg.a(), msg.b());
             case TANK_BLAST -> Fx.tankBlast(msg.pos(), Math.max(0.3F, msg.a()));
+            case TRENCH -> Fx.trench(msg.pos(), Math.max(1.0F, msg.a()), msg.b() > 0.5F);
             case BLACK_RAIN -> {
                 rainCenter = msg.pos();
                 rainRadius = msg.a();
@@ -100,19 +101,37 @@ public final class ClientFx {
     }
 
     public static void handle(CameraPacket msg) {
-        if (msg.shakeSeconds() > 0.0F && msg.shakeIntensity() > 0.0F) {
-            float current = shakeTotal > 0 ? shakeIntensity * shakeTicks / shakeTotal : 0.0F;
-            if (msg.shakeIntensity() >= current) {
-                shakeIntensity = msg.shakeIntensity();
-                shakeTotal = shakeTicks = Math.max(1, Math.round(msg.shakeSeconds() * 20.0F));
-            }
-        }
-        if (msg.blurStrength() > 0.0F && msg.blurIn() + msg.blurHold() + msg.blurOut() > 0.0F && msg.blurStrength() >= blur(0.0F)) {
+        shake(msg.shakeIntensity(), msg.shakeSeconds());
+        if (!ClientConfig.NO_SCREEN_DISTORTION.get() && msg.blurStrength() > 0.0F && msg.blurIn() + msg.blurHold() + msg.blurOut() > 0.0F && msg.blurStrength() >= blur(0.0F)) {
             blurStrength = Math.min(msg.blurStrength(), 1.0F);
             blurIn = msg.blurIn() * 20.0F;
             blurHold = msg.blurHold() * 20.0F;
             blurOut = msg.blurOut() * 20.0F;
             blurAge = 0;
+        }
+    }
+
+    /**
+     * Shakes the view {@code intensity} hard for {@code seconds} (unless it's shaking harder already), as this player's
+     * environment settings have it: none with cameraShake off, cameraShakeMultiplier times as hard, and with reduced
+     * motion a third as hard, a second at most.
+     */
+    public static void shake(float intensity, float seconds) {
+        if (!ClientConfig.CAMERA_SHAKE.get() || seconds <= 0.0F || intensity <= 0.0F) {
+            return;
+        }
+        intensity *= ClientConfig.CAMERA_SHAKE_MULTIPLIER.get().floatValue();
+        if (ClientConfig.REDUCED_MOTION.get()) {
+            intensity /= 3.0F;
+            seconds = Math.min(seconds, 1.0F);
+        }
+        if (intensity <= 0.0F) {
+            return;
+        }
+        float current = shakeTotal > 0 ? shakeIntensity * shakeTicks / shakeTotal : 0.0F;
+        if (intensity >= current) {
+            shakeIntensity = intensity;
+            shakeTotal = shakeTicks = Math.max(1, Math.round(seconds * 20.0F));
         }
     }
 

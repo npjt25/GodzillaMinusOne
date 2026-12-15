@@ -23,6 +23,39 @@ public final class ClientConfig {
             .comment("How hard the ground shakes your view during King Ghidorah's entrance (percent; 0 = not at all).")
             .defineInRange("ghidorahEntranceShake", 60, 0, 100);
 
+    // Accessibility and the world reacting round the monsters (client.ClientFx, client.particle.Fx, client.EnvironmentFx).
+    public static final ForgeConfigSpec.BooleanValue CAMERA_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue CAMERA_SHAKE_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue REDUCED_MOTION;
+    public static final ForgeConfigSpec.BooleanValue NO_FLASHING;
+    public static final ForgeConfigSpec.BooleanValue NO_SCREEN_DISTORTION;
+    public static final ForgeConfigSpec.DoubleValue ENV_PARTICLES;
+
+    static {
+        BUILDER.comment("Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.")
+                .push("environment");
+        CAMERA_SHAKE = BUILDER
+                .comment("Your view shakes with their footsteps, roars, stomps, tail and blasts. Off: never.")
+                .define("cameraShake", true);
+        CAMERA_SHAKE_MULTIPLIER = BUILDER
+                .comment("How hard it shakes (1.0: as the mod has it).")
+                .defineInRange("cameraShakeMultiplier", 1.0, 0.0, 3.0);
+        REDUCED_MOTION = BUILDER
+                .comment("Reduced motion: shakes a third as hard and no longer than a second.")
+                .define("reducedMotion", false);
+        NO_FLASHING = BUILDER
+                .comment("No flashes: the atomic blast doesn't white out the view, nor does lightning flash the sky.")
+                .define("disableFlashingEffects", false);
+        NO_SCREEN_DISTORTION = BUILDER
+                .comment("No blurring or warping of the view (after an atomic blast).")
+                .define("disableScreenDistortion", false);
+        ENV_PARTICLES = BUILDER
+                .comment("How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles",
+                        "setting lowers it further).")
+                .defineInRange("environmentalParticleMultiplier", 1.0, 0.0, 2.0);
+        BUILDER.pop();
+    }
+
     // The atomic blast (client.render.NuclearCloud, client.render.BlastTimeline). The defaults are a proposal for the
     // film's sequence at a playable pace, not timings measured from it.
     static {

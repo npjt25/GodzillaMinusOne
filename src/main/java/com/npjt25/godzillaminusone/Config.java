@@ -108,6 +108,14 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ZERO_ROARS;
     public static final ForgeConfigSpec.BooleanValue ANIM_CONTACT_EFFECTS;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DOWNWASH;
+    public static final ForgeConfigSpec.BooleanValue TRENCH;
+    public static final ForgeConfigSpec.BooleanValue TRENCH_SCORCH;
+    public static final ForgeConfigSpec.BooleanValue TRENCH_DEBRIS;
+    public static final ForgeConfigSpec.DoubleValue TRENCH_SCALE;
+    public static final ForgeConfigSpec.IntValue TRENCH_DEPTH;
+    public static final ForgeConfigSpec.IntValue TRENCH_BUDGET;
+    public static final ForgeConfigSpec.BooleanValue TRENCH_SPARES_BLOCK_ENTITIES;
+    public static final ForgeConfigSpec.BooleanValue TRENCH_SPARES_SETTLEMENTS;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION;
     public static final ForgeConfigSpec.IntValue INTIMIDATION_RANGE;
     public static final ForgeConfigSpec.IntValue INTIMIDATION_MIN_DISTANCE;
@@ -484,6 +492,40 @@ public final class Config {
         ANIM_CONTACT_EFFECTS = BUILDER
                 .comment("Dust where his feet come down in his stomps and where his claws rake across.")
                 .define("environmentalContactEffects", true);
+        BUILDER.pop();
+
+        BUILDER.comment("The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its",
+                "beam runs along or into the ground: a continuous, ragged trench following the beam, scorched black. A beam",
+                "fired into the sky, or passing high over a valley, leaves nothing. Never bedrock or anything unbreakable; it",
+                "follows mobGriefing and godzillaBreaksBlocks as his other destruction does.").push("atomic_trench");
+        TRENCH = BUILDER
+                .comment("His beam leaves a trench where it touches the ground.")
+                .define("atomicGroundTrench", true);
+        TRENCH_SCORCH = BUILDER
+                .comment("The trench's floor and broken edges are scorched (blackstone, basalt, smooth basalt, tuff, deepslate,",
+                        "cobbled deepslate). Off: it's only dug out.")
+                .define("scorchedTerrain", true);
+        TRENCH_DEBRIS = BUILDER
+                .comment("Dust, smoke, debris and steam where the beam tears up the ground (and boiling where it runs over water).")
+                .define("debrisParticles", true);
+        TRENCH_SCALE = BUILDER
+                .comment("How wide the trench is, times the beam's own width (1.0: as wide as the beam, the mod's own scale).",
+                        "Raise it for a cinematic gash (the add-on's own is about 3).")
+                .defineInRange("cinematicScale", 1.0, 0.25, 4.0);
+        TRENCH_DEPTH = BUILDER
+                .comment("How deep the trench is dug at its middle, in blocks, where the beam runs along the ground (shallower",
+                        "where it only skims it, and at its edges).")
+                .defineInRange("depth", 3, 1, 10);
+        TRENCH_BUDGET = BUILDER
+                .comment("At most this many blocks of trench are dug a tick, for every beam together (the rest wait for the next",
+                        "tick): lower it if digging lags a server.")
+                .defineInRange("terrainBudgetPerTick", 3000, 200, 50000);
+        TRENCH_SPARES_BLOCK_ENTITIES = BUILDER
+                .comment("Chests, furnaces, signs, command blocks and every other block with stored contents are left alone.")
+                .define("sparesBlockEntities", true);
+        TRENCH_SPARES_SETTLEMENTS = BUILDER
+                .comment("The ground inside settlements registered with /godzilla settlement register is left alone.")
+                .define("sparesSettlements", true);
         BUILDER.pop();
 
         BUILDER.push("intimidation");

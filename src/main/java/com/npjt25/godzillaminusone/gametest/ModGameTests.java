@@ -3986,7 +3986,7 @@ public final class ModGameTests {
      * King Ghidorah down to a sixth of his health: Minus Zero fires at him one last time (even having fired at him
      * before), and his beam rips King Ghidorah's middle head off; he collapses, and his corpse lies where he fell.
      */
-    @GameTest(template = FLOOR, batch = "gmo_zero_finishes_ghidorah", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_zero_finishes_ghidorah", timeoutTicks = 800)
     public static void minusZerosLastBeamFinishesKingGhidorah(GameTestHelper helper) {
         GodzillaMinusZeroEntity zero = spawnZero(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);

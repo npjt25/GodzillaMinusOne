@@ -161,7 +161,7 @@ public final class NuclearCloud {
         NuclearCloud cloud = new NuclearCloud(level.dimension(), zero, grounded, scale);
         CLOUDS.add(cloud);
         // the light of it (like lightning's: Minecraft's "Hide Lightning Flashes" option turns it off)
-        if (mc.gameRenderer.getMainCamera().getPosition().distanceTo(zero) < 6.0 * cloud.time.height) {
+        if (!ClientConfig.NO_FLASHING.get() && mc.gameRenderer.getMainCamera().getPosition().distanceTo(zero) < 6.0 * cloud.time.height) {
             level.setSkyFlashTime(3);
         }
     }
@@ -189,7 +189,7 @@ public final class NuclearCloud {
      */
     public static float whiteOut(Camera camera, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.options.hideLightningFlash().get()) {
+        if (mc.level == null || mc.options.hideLightningFlash().get() || ClientConfig.NO_FLASHING.get()) {
             return 0.0F;
         }
         float strength = ClientConfig.FLASH_STRENGTH.get() / 100.0F;

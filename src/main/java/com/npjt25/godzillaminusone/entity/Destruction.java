@@ -369,6 +369,7 @@ public final class Destruction {
         SWEEPS.removeIf(sweep -> sweep.level == level);
         DITCHES.removeIf(ditch -> ditch.level == level);
         SHATTERS.removeIf(shatter -> shatter.level == level);
+        BreathTrench.stop(level);       // (and the trench his breath was still digging)
     }
 
     // ------------------------------------------------------------------ a roar shatters glass

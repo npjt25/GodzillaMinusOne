@@ -674,6 +674,9 @@ public final class PlayerGodzilla {
                 Blasts.nuclearHit(entity, source, false);
             }
         }
+        // the trench it tears along the ground (BreathTrench), as the mob's does
+        boolean grief = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && Config.GODZILLA_BREAKS_BLOCKS.get();
+        BreathTrench.carve(level, player, start, end, radius, grief);
     }
 
     /** Where the beam lands: the nuclear blast, as the mob's (and on the ground, the flattening), {@code scale} times as big. */

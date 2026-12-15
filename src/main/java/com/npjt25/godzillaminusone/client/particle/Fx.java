@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.tags.FluidTags;
@@ -325,6 +326,86 @@ public final class Fx {
                 groundRing(pos, 26.0F, 10, 0xA3FFFFFF);
             }
         });
+    }
+
+    /**
+     * How many of the environment's particles to spawn ({@code n} as the mod has it): the environmentalParticleMultiplier
+     * setting, and Minecraft's own Particles setting (Decreased: half; Minimal: a fifth).
+     */
+    public static int envCount(int n) {
+        double k = com.npjt25.godzillaminusone.ClientConfig.ENV_PARTICLES.get();
+        switch (Minecraft.getInstance().options.particles().get()) {
+            case DECREASED -> k *= 0.5;
+            case MINIMAL -> k *= 0.2;
+            default -> {
+            }
+        }
+        double v = n * k;
+        int whole = (int) v;
+        return whole + (RANDOM.nextDouble() < v - whole ? 1 : 0);
+    }
+
+    /**
+     * Where his atomic breath's beam tears up the ground (entity.BreathTrench), {@code halfWidth} the trench's half
+     * width: a brief flash of its blue light on the ground, the ground thrown up (its own blocks' debris), brown dust
+     * rolling out across it and dark smoke rising off the scorched earth. Over water ({@code water}): the sea boils,
+     * steam billowing up off it, spray and bubbles.
+     */
+    public static void trench(Vec3 pos, float halfWidth, boolean water) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            return;
+        }
+        float s = Math.min(halfWidth / 4.0F, 3.0F);
+        if (!com.npjt25.godzillaminusone.ClientConfig.NO_FLASHING.get()) {
+            of(ModParticles.GLOW).at(pos.add(0, 0.8, 0)).life(4).size(10.0F * s, 6.0F * s).additive()
+                    .colors(0.0F, 0xC0E8F8FF, 1.0F, 0x0066CCFF).spawn();
+        }
+        if (water) {
+            for (int i = 0, n = envCount(14); i < n; i++) {
+                double x = pos.x + rand(-halfWidth, halfWidth);
+                double z = pos.z + rand(-halfWidth, halfWidth);
+                level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, x, pos.y + rand(0.2, 1.5), z,
+                        rand(-0.05, 0.05), rand(0.15, 0.45), rand(-0.05, 0.05));
+                if (i % 2 == 0) {
+                    level.addAlwaysVisibleParticle(ParticleTypes.SPLASH, true, x, pos.y + 0.2, z, 0.0, 0.4, 0.0);
+                    level.addAlwaysVisibleParticle(ParticleTypes.BUBBLE, true, x, pos.y - 0.6, z, 0.0, 0.2, 0.0);
+                }
+            }
+            for (int i = 0, n = envCount(3); i < n; i++) {
+                of(ModParticles.SMOKE).at(pos.add(rand(-halfWidth, halfWidth), 1.0, rand(-halfWidth, halfWidth)))
+                        .velocity(rand(-0.05, 0.05), rand(0.2, 0.4), rand(-0.05, 0.05)).life(60 + RANDOM.nextInt(40))
+                        .size(4.0F * s, 10.0F * s).friction(0.95F)
+                        .colors(0.0F, 0xB0F4F8FF, 0.5F, 0x70E0E8F0, 1.0F, 0x00E0E8F0).spawn();
+            }
+            return;
+        }
+        BlockState block = level.getBlockState(BlockPos.containing(pos).below());
+        if (!block.isAir()) {
+            for (int i = 0, n = envCount(10); i < n; i++) {
+                level.addAlwaysVisibleParticle(new BlockParticleOption(ParticleTypes.BLOCK, block), true,
+                        pos.x + rand(-halfWidth, halfWidth), pos.y + rand(0.2, 1.2), pos.z + rand(-halfWidth, halfWidth),
+                        rand(-0.6, 0.6), rand(0.4, 1.2), rand(-0.6, 0.6));
+            }
+        }
+        for (int i = 0, n = envCount(4); i < n; i++) {
+            double angle = rand(0, Math.PI * 2);
+            double speed = rand(0.2, 0.8) * s;
+            of(ModParticles.SMOKE).at(pos.add(0, 0.5, 0)).velocity(Math.cos(angle) * speed, rand(0.02, 0.1), Math.sin(angle) * speed)
+                    .life(60 + RANDOM.nextInt(40)).size(2.0F * s, 5.0F * s).friction(0.9F)
+                    .colors(0.0F, 0xC27D5333, 0.3F, 0xFF7F4827, 0.5F, 0x4AAB9769, 1.0F, 0x00F2F2F2).spawn();
+        }
+        for (int i = 0, n = envCount(3); i < n; i++) {
+            of(ModParticles.SMOKE).at(pos.add(rand(-halfWidth, halfWidth) * 0.6, 1.0, rand(-halfWidth, halfWidth) * 0.6))
+                    .velocity(rand(-0.04, 0.04), rand(0.15, 0.35), rand(-0.04, 0.04)).life(90 + RANDOM.nextInt(60))
+                    .size(3.0F * s, 9.0F * s).friction(0.97F)
+                    .colors(0.0F, 0xC0302822, 0.5F, 0x90282420, 1.0F, 0x00282420).spawn();
+        }
+        for (int i = 0, n = envCount(4); i < n; i++) {
+            of(ModParticles.BLUE_FLAME).at(pos.add(rand(-halfWidth, halfWidth) * 0.5, 0.4, rand(-halfWidth, halfWidth) * 0.5))
+                    .velocity(rand(-0.2, 0.2), rand(0.2, 0.6), rand(-0.2, 0.2)).life(8 + RANDOM.nextInt(8))
+                    .size(1.2F * s, 0.3F * s).additive().colors(0.0F, 0xFFFFFFFF, 0.3F, 0xFF66CCFF, 1.0F, 0x003399FF).spawn();
+        }
     }
 
     /** Stomps, tail slams, collapsing: a dust ring. */

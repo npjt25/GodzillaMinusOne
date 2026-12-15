@@ -1677,6 +1677,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (stopper != null && stopper.isAlive()) {
             beamStrikes(stopper, source);        // (what stopped it: King Ghidorah, struck where it meets him)
         }
+        // and where it runs along the ground or into it, the trench it tears (BreathTrench)
+        BreathTrench.carve(level, this, start, end, radius, meleeBreaks(level));
     }
 
     /** His beam strikes {@code entity} (on its way, or where it lands). */
