@@ -32,16 +32,16 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
 
 /**
  * Godzilla's tail whip in the game (CI's client job): the Godzilla -0.0 add-on's tail swipe, a whole turn round, Minus
- * One's to his right and Minus Zero's to his left, through three houses round him (behind him, beside him, on his other
- * side), out where his tail comes round low; each shot through its phases, and checked: the houses broken, the client
- * turning him as the server does, its sound heard.
+ * One's to his right and Minus Zero's to his left, through three houses round him (behind him, ahead of him, ahead on
+ * his other side), in close where the thick of his tail comes round low through them; each shot through its phases, and
+ * checked: the houses broken, the client turning him as the server does, its sound heard.
  */
 final class TailWhipScenes {
     private static final Vec3 ONE_AT = new Vec3(2400.5, -60.0, 1000.5);
     private static final Vec3 ZERO_AT = new Vec3(2700.5, -60.0, 1000.5);
     /** Houses: degrees round from where he faces (clockwise: + to his right), and how far out (as many times his size). */
-    private static final float[] HOUSE_BEARINGS = {150.0F, 105.0F, -60.0F};
-    private static final double[] HOUSE_OUT = {22.0, 22.0, 22.0};
+    private static final float[] HOUSE_BEARINGS = {-120.0F, -15.0F, 45.0F};
+    private static final double[] HOUSE_OUT = {16.0, 16.0, 14.0};
 
     private TailWhipScenes() {
     }

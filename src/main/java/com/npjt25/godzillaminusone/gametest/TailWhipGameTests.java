@@ -155,30 +155,48 @@ public class TailWhipGameTests {
 
     /**
      * Where his tail swipe's path (the same as its animation) says his tail reaches {@code column} (blocks {@code high} up
-     * from {@code at}): the first tick (on its own clock) it goes through any of it, while its blows are on; -1 never.
+     * from {@code at}): the first game tick of the swipe ({@code duration} long, its lead-in aside) its tail sweeps
+     * through any of it, while its blows are on; -1 never.
      */
-    private static int predictedContact(TailWhip.Path path, Vec3 at, BlockPos column, int high) {
+    private static int predictedContact(TailWhip.Path path, Vec3 at, BlockPos column, int high, int duration) {
+        // (as the swipe itself goes: each tick, the space the tail swept since the last one, in steps no further apart
+        // than its tip is thick; game ticks, its clock at the path's pace)
         Vec3 planted = TailWhip.world(at, 0.0F, 1.0, path.pivot());
-        for (int t = 1; t <= path.ticks; t++) {
-            double seconds = t / 20.0;
-            if (seconds <= path.phaseEnd(1) || seconds > path.phaseEnd(3) + 0.35 * (path.phaseEnd(4) - path.phaseEnd(3))) {
-                continue;
-            }
-            float yaw = path.turn(t);
+        Vec3[] last = null;
+        double thinnest = path.radius(TailWhip.JOINTS - 2) * 0.6;
+        for (int k = 0; k <= duration; k++) {
+            double clock = Mth.clamp(k * path.ticks / (double) duration, 0.0, path.ticks);
+            float yaw = path.turn(clock);
             Vec3 o = TailWhip.origin(planted, path.pivot(), yaw, 1.0, at.y);
-            for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
-                Vec3 a = TailWhip.world(o, yaw, 1.0, path.joint(t, i));
-                Vec3 b = TailWhip.world(o, yaw, 1.0, path.joint(t, i + 1));
-                double r = (i == TailWhip.JOINTS - 2 ? path.radius(i) * 0.8 : path.radius(i)) + 0.35;
-                for (int y = 0; y < high; y++) {
-                    Vec3 p = Vec3.atCenterOf(column.atY((int) at.y + y));
-                    Vec3 ab = b.subtract(a);
-                    double f = Mth.clamp(p.subtract(a).dot(ab) / Math.max(ab.lengthSqr(), 1.0E-6), 0.0, 1.0);
-                    if (a.add(ab.scale(f)).distanceTo(p) <= r) {
-                        return t;
+            Vec3[] now = new Vec3[TailWhip.JOINTS];
+            for (int j = 0; j < TailWhip.JOINTS; j++) {
+                now[j] = TailWhip.world(o, yaw, 1.0, path.joint(clock, j));
+            }
+            double seconds = clock / path.ticks * path.seconds;
+            if (last != null && seconds > path.phaseEnd(1) && seconds <= path.phaseEnd(3) + 0.35 * (path.phaseEnd(4) - path.phaseEnd(3))) {
+                double moved = 0.0;
+                for (int j = 0; j < TailWhip.JOINTS; j++) {
+                    moved = Math.max(moved, last[j].distanceTo(now[j]));
+                }
+                int steps = Mth.clamp(Mth.ceil(moved / Math.max(0.75, thinnest)), 1, 10);
+                for (int st = 1; st <= steps; st++) {
+                    double f = st / (double) steps;
+                    for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
+                        Vec3 a = last[i].lerp(now[i], f);
+                        Vec3 b = last[i + 1].lerp(now[i + 1], f);
+                        double r = (i == TailWhip.JOINTS - 2 ? path.radius(i) * 0.8 : path.radius(i)) + 0.35;
+                        Vec3 ab = b.subtract(a);
+                        for (int y = 0; y < high; y++) {
+                            Vec3 p = Vec3.atCenterOf(column.atY((int) at.y + y));
+                            double g = Mth.clamp(p.subtract(a).dot(ab) / Math.max(ab.lengthSqr(), 1.0E-6), 0.0, 1.0);
+                            if (a.add(ab.scale(g)).distanceTo(p) <= r) {
+                                return k;
+                            }
+                        }
                     }
                 }
             }
+            last = now;
         }
         return -1;
     }
@@ -227,7 +245,7 @@ public class TailWhipGameTests {
                 level.setBlock(c.atY((int) at.y + y), Blocks.OAK_PLANKS.defaultBlockState(), 2);
             }
             columns.add(c);
-            predicted[i] = predictedContact(path, at, c, high);
+            predicted[i] = predictedContact(path, at, c, high, Config.TAIL_WHIP_MINUS_ONE_TICKS.get());
             helper.assertTrue(predicted[i] > 0, "his tail should go through the column " + bearings[i] + " degrees round");
         }
         int[] broke = new int[bearings.length];
@@ -276,7 +294,7 @@ public class TailWhipGameTests {
                 if (broke[i] < 0 && !whole) {
                     broke[i] = (int) t;
                     GodzillaMinusOne.LOGGER.info("tail whip test: the column {} degrees round broke at tick {} (its path: {})", bearings[i], t,
-                            TailWhip.LEAD_IN + predicted[i] * duration / (double) path.ticks);
+                            TailWhip.LEAD_IN + predicted[i]);
                 }
             }
             if (whip != null && flung[0] == null && whip.hasStruck(pig)) {
@@ -291,7 +309,7 @@ public class TailWhipGameTests {
             // it's over
             double windupEnd = TailWhip.LEAD_IN + duration * path.phaseEnd(1) / path.seconds;
             for (int i = 0; i < bearings.length; i++) {
-                double expected = TailWhip.LEAD_IN + predicted[i] * duration / (double) path.ticks;
+                double expected = TailWhip.LEAD_IN + predicted[i];
                 helper.assertTrue(broke[i] > windupEnd, "nothing should break before the tail comes round (after tick " + windupEnd
                         + "): the column " + bearings[i] + " degrees round broke at " + broke[i]);
                 helper.assertTrue(Math.abs(broke[i] - expected) <= 4.0, "the column " + bearings[i] + " degrees round should break as the"
