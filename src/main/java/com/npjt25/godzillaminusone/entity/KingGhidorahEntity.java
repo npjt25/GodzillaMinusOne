@@ -132,6 +132,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_PURSUE = 12;
     /** Flying over to a player he's seen on the ground far off, to have a look at him, and down near him (Flight.VISIT). */
     public static final int ACTION_VISIT = 13;
+    /**
+     * Up off the ground as Godzilla Minus Zero breathes in for his opening breath at him, hanging there, wings beating,
+     * as he fires, and down again once the breath is done (Flight.HOVER).
+     */
+    public static final int ACTION_HOVER = 14;
+    /** How high he hangs as Minus Zero fires his opening breath at him (his feet, blocks above the ground). */
+    public static final double HOVER_ALTITUDE = 30.0;
 
     /**
      * A player he sees on the ground, he's curious about first: he comes over (walking, or flying over from further off
@@ -277,7 +284,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Where a flight is: up off the ground, after its prey, carrying it up, diving, landing; or fleeing. */
     private enum Flight {
-        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, LAND
+        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, HOVER, LAND
     }
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.king_ghidorah.idle");
@@ -851,7 +858,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
-            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT -> flightTick(level, action, target);
+            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER -> flightTick(level, action, target);
             default -> endAction();
         }
     }
@@ -1585,7 +1592,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 v = new Vec3(0.0, 1.1, 0.0);
                 if (this.flightTicks >= 18) {
                     next(action == ACTION_GRAB ? Flight.APPROACH : action == ACTION_PURSUE ? Flight.CHASE
-                            : action == ACTION_VISIT ? Flight.VISIT : Flight.FLEE);
+                            : action == ACTION_VISIT ? Flight.VISIT : action == ACTION_HOVER ? Flight.HOVER : Flight.FLEE);
                 }
             }
             case APPROACH -> {
@@ -1683,6 +1690,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (d.length() < 6.0) {
                     next(Flight.LAND);
                 }
+            }
+            case HOVER -> {
+                // up to HOVER_ALTITUDE, and there he stays, facing Minus Zero, as he breathes in and fires; down again
+                // once his breath is done and AFTER_BREATH_WAIT after (waitsOnBreath)
+                GodzillaEntity z = this.hoverFor;
+                if (z == null || !z.isAlive() || z.isRemoved() || !waitsOnBreath(z) || this.flightTicks > 600) {
+                    this.hoverFor = null;
+                    next(Flight.LAND);
+                    break;
+                }
+                double climb = Mth.clamp((ground + HOVER_ALTITUDE - getY()) * 0.2, -0.6, 1.0);
+                v = new Vec3(0.0, Math.abs(climb) < 0.02 ? 0.0 : climb, 0.0);
+                faceTowards(z.position());
             }
             case LAND -> {
                 v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
@@ -1823,6 +1843,24 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** For the game tests: how long he still waits after Godzilla's breath (ticks). */
     public int breathHold() {
         return this.breathHold;
+    }
+
+    /** The Godzilla whose opening breath he's up in the air for (Flight.HOVER). */
+    @Nullable
+    private GodzillaEntity hoverFor;
+
+    /**
+     * Up off the ground as {@code godzilla} (Minus Zero) breathes in for his opening breath at him, there to hang as he
+     * fires (Flight.HOVER).
+     */
+    public void startHover(GodzillaEntity godzilla) {
+        this.hoverFor = godzilla;
+        beginFlight(ACTION_HOVER);
+    }
+
+    /** Whether he's up in the air for Minus Zero's opening breath (taking off, hanging there, or coming down after). */
+    public boolean isHovering() {
+        return getAction() == ACTION_HOVER;
     }
 
     /** Off to have a look at a player he's seen far off on the ground: flying over (Flight.VISIT). */
@@ -2528,7 +2566,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             if (target instanceof GodzillaEntity godzilla && g.waitsOnBreath(godzilla)) {
                 // Godzilla charging and firing his breath: he holds where he is, facing him, and waits, and for
-                // AFTER_BREATH_WAIT after his beam's done; then he's at him again
+                // AFTER_BREATH_WAIT after his beam's done; then he's at him again. Minus Zero's opening breath at him:
+                // as he breathes in, up he goes, to hang in the air as he fires
+                if (godzilla.openingBreathAt(g) && godzilla.isInhaling() && !g.isFlying()) {
+                    g.startHover(godzilla);
+                    return;
+                }
                 g.getNavigation().stop();
                 g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
                 g.faceTowards(target.position());

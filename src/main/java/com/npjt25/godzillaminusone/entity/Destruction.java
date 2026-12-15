@@ -314,11 +314,17 @@ public final class Destruction {
      * ruins. It races outwards from the impact.
      */
     public static void atomicBlast(ServerLevel level, @Nullable LivingEntity breaker, Vec3 center, int crater, int radius, int ruins) {
+        atomicBlast(level, breaker, center, crater, radius, ruins, -1);
+    }
+
+    /** The same, its crater no deeper than {@code maxDepth} blocks below {@code center} (-1: its bowl as deep as it is). */
+    public static void atomicBlast(ServerLevel level, @Nullable LivingEntity breaker, Vec3 center, int crater, int radius, int ruins,
+                                   int maxDepth) {
         if (crater <= 0 && radius <= 0 && ruins <= 0) {
             return;
         }
         int scorch = Math.max(crater, radius);
-        WAVES.add(new BlastWave(level, breaker, BlockPos.containing(center), crater, scorch, Math.max(scorch, ruins)));
+        WAVES.add(new BlastWave(level, breaker, BlockPos.containing(center), crater, scorch, Math.max(scorch, ruins), maxDepth));
     }
 
     @SubscribeEvent
@@ -487,6 +493,8 @@ public final class Destruction {
         /** Out to here the wave knocks things down; beyond it, out to {@link #radius}, it leaves them in ruins. */
         final int scorch;
         final int radius;
+        /** The crater's floor goes no deeper than this below the center (-1: no limit but its bowl's). */
+        final int maxDepth;
         /** Columns sorted by distance from the center: (dx, dz) packed into an int, and their distances. */
         final int[] columns;
         final float[] distances;
@@ -494,8 +502,9 @@ public final class Destruction {
         int next;
         double front;
 
-        BlastWave(ServerLevel level, @Nullable LivingEntity breaker, BlockPos center, int crater, int scorch, int radius) {
+        BlastWave(ServerLevel level, @Nullable LivingEntity breaker, BlockPos center, int crater, int scorch, int radius, int maxDepth) {
             this.level = level;
+            this.maxDepth = maxDepth;
             this.breaker = breaker;
             this.center = center;
             this.crater = crater;
@@ -550,6 +559,9 @@ public final class Destruction {
             }
             double f = d / this.crater;
             int floor = this.center.getY() - (int) Math.round(this.crater * 0.45 * Math.sqrt(Math.max(0.0, 1.0 - f * f)));
+            if (this.maxDepth >= 0) {
+                floor = Math.max(floor, this.center.getY() - this.maxDepth);   // (a shallow crater: no deeper than that)
+            }
             // Everything inside the fireball goes (tall buildings and hills above it are left standing).
             int top = Math.min(surface, this.center.getY() + this.crater * 3 / 2);
             int work = 1;

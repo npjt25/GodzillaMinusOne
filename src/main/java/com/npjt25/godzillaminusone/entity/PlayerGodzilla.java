@@ -566,7 +566,7 @@ public final class PlayerGodzilla {
             ModNetwork.shake(level, player.position(), 220.0, 1.2F, 3.0F);
         }
         if (shape.blastsAt(t)) {
-            blast(player, beam(player)[1], shape.chargeBlastScale());
+            blast(player, beam(player)[1], shape.chargeBlastScale(), shape.chargeBlastDepth());
         }
         if (t == beamEnd) {
             // the roar as the beam dies out, as the mob's: he stays rooted until it's over (CHARGE_LENGTH)
@@ -620,7 +620,7 @@ public final class PlayerGodzilla {
     }
 
     /** Where the beam lands: the nuclear blast, as the mob's (and on the ground, the flattening), {@code scale} times as big. */
-    private static void blast(ServerPlayer player, Vec3 impact, double scale) {
+    private static void blast(ServerPlayer player, Vec3 impact, double scale, int depth) {
         ServerLevel level = player.serverLevel();
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(impact.x), Mth.floor(impact.z));
         boolean grounded = impact.y - ground < 20.0;
@@ -629,9 +629,9 @@ public final class PlayerGodzilla {
         }
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
         boolean grief = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && Config.GODZILLA_BREAKS_BLOCKS.get();
-        Blasts.nuclear(level, impact, grounded, source, player, player, grief, false, player.getYRot(), scale);
+        Blasts.nuclear(level, impact, grounded, source, player, player, grief, false, player.getYRot(), scale, depth);
         if (grief && grounded) {
-            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * scale), Config.ATOMIC_FLATTEN_LEVEL.get());
+            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * scale), GodzillaEntity.flattenTo(impact, depth));
         }
         State state = STATES.get(player.getUUID());
         if (state != null) {

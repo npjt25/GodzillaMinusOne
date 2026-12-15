@@ -1664,10 +1664,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         boolean grief = ForgeEventFactory.getMobGriefingEvent(level, this);
         double scale = chargeBlastScale();
-        Blasts.nuclear(level, impact, grounded, source, this, this, grief, false, getYRot(), scale);
+        int depth = chargeBlastDepth();
+        Vec3 zero = Blasts.nuclear(level, impact, grounded, source, this, this, grief, false, getYRot(), scale, depth);
         if (grief) {
-            // and for hundreds of blocks around, everything standing above the flatten level is swept away
-            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * scale), Config.ATOMIC_FLATTEN_LEVEL.get());
+            // and for hundreds of blocks around, everything standing above the flatten level is swept away (his Full
+            // Power blast: nothing more than FULL_POWER_DEPTH below where it went off)
+            Flattening.start(level, impact, (int) Math.round(Config.ATOMIC_FLATTEN_RADIUS.get() * scale), flattenTo(zero, depth));
         }
         ModNetwork.blur(level, position(), 120.0, 1.0F, 0.15F, 2.5F, 4.0F);
 
@@ -1694,13 +1696,16 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /**
      * Minus Zero's Full Power Atomic Breath: every dorsal fin he has lights up as he charges, and he fires one beam
-     * {@link #FULL_POWER_WIDTH} times as wide as his ordinary one, whose blast is {@link #FULL_POWER_BLAST} times as big;
+     * {@link #FULL_POWER_WIDTH} times as wide as his ordinary one, whose blast is {@link #FULL_POWER_BLAST} times as big
+     * and reaches no more than {@link #FULL_POWER_DEPTH} blocks down;
      * then not again for {@link #FULL_POWER_COOLDOWN} ticks (his ordinary breath, two lasers, meanwhile). His raw
      * burns and scars from it (mouth, lips, round his eyes and over his head, his chest) stay {@link #FULL_BURN_HOLD}
      * ticks, then heal slowly, over {@link #FULL_BURN_HEAL}.
      */
     public static final double FULL_POWER_WIDTH = 1.5;
-    public static final double FULL_POWER_BLAST = 2.5;
+    public static final double FULL_POWER_BLAST = 1.25;
+    /** How far down his Full Power blast reaches (blocks below where it goes off): its crater, and the land levelled round it. */
+    public static final int FULL_POWER_DEPTH = 10;
     public static final int FULL_POWER_COOLDOWN = 3 * 60 * 20;
     public static final int FULL_BURN_HOLD = 6 * 20;
     public static final int FULL_BURN_HEAL = 30 * 20;
@@ -1735,9 +1740,20 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return surges() && !isFullPower();
     }
 
-    /** How big this charge's blast is, as many times the config's (Minus Zero's Full Power: 2.5 times his own). */
+    /** How big this charge's blast is, as many times the config's (Minus Zero's Full Power: 1.25 times his own). */
     public double chargeBlastScale() {
         return blastScale() * (isFullPower() ? FULL_POWER_BLAST : 1.0);
+    }
+
+    /** How far down this charge's blast reaches, blocks below where it goes off (-1: as far as its crater's bowl goes). */
+    public int chargeBlastDepth() {
+        return isFullPower() ? FULL_POWER_DEPTH : -1;
+    }
+
+    /** The height a blast at {@code zero} levels the land round it down to: the config's, but no lower than {@code depth} below it. */
+    public static int flattenTo(Vec3 zero, int depth) {
+        int y = Config.ATOMIC_FLATTEN_LEVEL.get();
+        return depth >= 0 ? Math.max(y, Mth.floor(zero.y) - depth) : y;
     }
 
     /** Ticks until his Full Power burns have healed (0: none). */
@@ -3011,6 +3027,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /** Whether he's had his one breath at King Ghidorah. */
+    /**
+     * Whether this charge is his opening breath at {@code ghidorah}: his first at him (his Full Power breath, after
+     * his roar on first seeing him), before it fires. King Ghidorah takes to the air as he breathes in for it.
+     */
+    public boolean openingBreathAt(Entity ghidorah) {
+        return isCharging() && this.chargeTicks < BEAM_START_TICK && !this.breathedAtGhidorah && getTarget() == ghidorah;
+    }
+
     public boolean breathedAtGhidorah() {
         return this.breathedAtGhidorah;
     }

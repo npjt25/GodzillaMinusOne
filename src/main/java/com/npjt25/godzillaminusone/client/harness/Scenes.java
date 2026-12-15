@@ -1765,7 +1765,7 @@ final class Scenes {
 
     /**
      * Minus Zero's Full Power Atomic Breath, from the same place: every fin he has lit as he charges, one beam half as
-     * wide again as his ordinary first, its blast 2.5 times his ordinary one; then his raw burns and scars (all there
+     * wide again as his ordinary first, its blast 1.25 times his ordinary one; then his raw burns and scars (all there
      * for 6 s, then healing slowly), and 3 minutes before another.
      */
     private static void fullPower(Object[] beamCam, Object[] cloudCam, Object[] backCam) {
@@ -1784,7 +1784,7 @@ final class Scenes {
         zeroCam = null;
         zeroChargeShot("full_power_every_fin_lit", 290, backCam, false);
         zeroChargeShot("full_power_beam", 322, beamCam, false);
-        checkServer("minus zero: his Full Power beam half as wide again, its blast 2.5 times his own, no second beam", level -> {
+        checkServer("minus zero: his Full Power beam half as wide again, its blast 1.25 times his own, no second beam", level -> {
             List<GodzillaMinusZeroEntity> zs = level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ONE_AT, ONE_AT).inflate(50.0));
             if (zs.isEmpty()) {
                 return "no Minus Zero";
@@ -1793,7 +1793,7 @@ final class Scenes {
             log(String.format("minus zero: Full Power: beam radius %.2f, blast scale %.2f, two lasers %s, beam ends at %d",
                     z.beamRadius(z.getChargeTicks()), z.chargeBlastScale(), z.doubleBeam(), z.beamEndTick()));
             return z.isFullPower() && Math.abs(z.beamRadius(z.getChargeTicks()) - 4.0 * GodzillaMinusZeroEntity.SCALE * 1.5) < 1.0e-6
-                    && Math.abs(z.chargeBlastScale() - z.blastScale() * 2.5) < 1.0e-6 && !z.doubleBeam()
+                    && Math.abs(z.chargeBlastScale() - z.blastScale() * 1.25) < 1.0e-6 && !z.doubleBeam()
                     && z.beamEndTick() == GodzillaEntity.BEAM_END_TICK ? null : "not as it should be";
         });
         zeroChargeShot("full_power_blast_cloud", GodzillaEntity.CHARGE_BLAST_TICK + 40, cloudCam, true);

@@ -70,7 +70,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return isFullPower() ? super.chargeAnimation() : CHARGE;
     }
 
-    /** He has a Full Power Atomic Breath (GodzillaEntity#hasFullPower): every fin lit, a beam half as wide again, a blast 2.5 times his own. */
+    /** He has a Full Power Atomic Breath (GodzillaEntity#hasFullPower): every fin lit, a beam half as wide again, a blast 1.25 times his own, 10 blocks deep at most. */
     @Override
     public boolean hasFullPower() {
         return true;

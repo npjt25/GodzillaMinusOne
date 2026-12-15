@@ -291,7 +291,8 @@ the blue one a player.*
   row, the rows either side of it and the plates flanking his tail's, all at once in Minus One's order, then a sharper,
   colder blue over them all as he fires), and he fires **one beam half as wide again** as his ordinary first one (and
   as bright as his two lasers together), hitting a band half as wide again; 2 seconds after it lands, its explosion is
-  **2.5 times the size of his ordinary one** (every radius, and the mushroom cloud). **When he first meets King
+  **1.25 times the size of his ordinary one** (every radius, and the mushroom cloud), and it reaches **no more than 10
+  blocks down** from where it goes off: its crater's floor, and the land levelled round it. **When he first meets King
   Ghidorah**, the breath after his roar is his Full Power breath. (His finishing beam at King Ghidorah is his ordinary
   one.) Afterwards his **mouth and lips, round his eyes, over his brow and head, his throat and his chest** are left
   burnt raw, charred and ridged with pale scar tissue, glowing hot in the cracks at first; **all there for 6 seconds**,
@@ -344,7 +345,10 @@ the blue one a player.*
   to them, tilted, for **20 seconds**; then he goes for them. Once a player (and not at all for one who's hurt him).
 - **Godzilla's breath stops at his body**: aimed at him, the beam (its blast too) strikes him where it meets him,
   rather than going on through him into the ground at his feet. He **waits out Godzilla's breath** (its charge and
-  its beam) **and 3 seconds more** before he's at him again.
+  its beam) **and 3 seconds more** before he's at him again. **Minus Zero's opening breath at him** (his Full Power
+  one, after his roar on first seeing him): as Minus Zero **starts breathing in** for it, King Ghidorah **takes off**,
+  climbs 30 blocks and **hangs there in the air**, wings beating, facing him, **in place as the beam fires** and strikes
+  him (its blast going off on him up there); 3 seconds after the breath is done he comes down again.
 - **His attacks**:
   - **Bite**, with whichever of his three heads is nearest, lunging down from 50 blocks up while the other two rear
     back and snarl; it bites through what's built where its jaws close. **It lands only close in**: within 8 blocks
@@ -450,7 +454,8 @@ the blue one a player.*
   - **King Ghidorah retreating, Minus Zero goes after him**: as long as he's flying off (480 blocks), Minus Zero
     keeps him as his target, nothing else, and follows him.
   - **Minus Zero charging his breath, King Ghidorah waits**: he holds where he is, facing him, until the beam's fired;
-    then he's at him again.
+    then he's at him again. For Minus Zero's opening breath at him, he takes to the air as Minus Zero breathes in, and
+    hangs there as he fires.
   - **If King Ghidorah seizes Minus Zero in his talons, Minus Zero's breath is cancelled** (charging or firing: it's
     over, and comes back after its cooldown). Minus Zero only starts a breath with his feet on the ground (not carried,
     not in the air), so **his beam always comes from his mouth**, where he stands.
@@ -954,7 +959,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
     second, then the whip, **twice as hard** as his tail whip: whatever it hits is destroyed, every block in its sweep
     too.
   - **N: Full Power Atomic Breath** (as Godzilla Minus Zero): every dorsal fin lit as he charges, one beam half as
-    wide again, its blast 2.5 times his own, then his raw burns and scars (all there for 6 s, then healing); then
+    wide again, its blast 1.25 times his own (10 blocks deep at most), then his raw burns and scars (all there for 6 s, then healing); then
     **3 minutes** before another, counted down beside it (its own recharge: his ordinary breath, B, has its own).
     Rooted from the charge until the roar after the beam is over, as with B.
   - **M: Walk Through / Climb** (above).

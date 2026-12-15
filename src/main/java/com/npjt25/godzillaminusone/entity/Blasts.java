@@ -158,6 +158,16 @@ public final class Blasts {
     /** The same, its radii (kill, radiation, crater, scorch, ruins) {@code scale} times the config's (Minus Zero's: twice). */
     public static Vec3 nuclear(ServerLevel level, Vec3 impact, boolean grounded, DamageSource source, @Nullable Entity except,
                                @Nullable LivingEntity breaker, boolean destroyBlocks, boolean burnsOdo, float yaw, double scale) {
+        return nuclear(level, impact, grounded, source, except, breaker, destroyBlocks, burnsOdo, yaw, scale, -1);
+    }
+
+    /**
+     * The same, its crater no deeper than {@code maxDepth} blocks below ground zero (-1: as deep as its size makes it;
+     * Minus Zero's Full Power breath: 10).
+     */
+    public static Vec3 nuclear(ServerLevel level, Vec3 impact, boolean grounded, DamageSource source, @Nullable Entity except,
+                               @Nullable LivingEntity breaker, boolean destroyBlocks, boolean burnsOdo, float yaw, double scale,
+                               int maxDepth) {
         for (LivingEntity entity : livingNear(level, impact, Config.ATOMIC_BLAST_KILL_RADIUS.get() * scale, except)) {
             nuclearHit(entity, source, burnsOdo);
         }
@@ -174,7 +184,8 @@ public final class Blasts {
             zero = new Vec3(impact.x, Math.min(impact.y, ground), impact.z);
             if (destroyBlocks) {
                 Destruction.atomicBlast(level, breaker, zero, (int) Math.round(Config.ATOMIC_BLAST_CRATER_RADIUS.get() * scale),
-                        (int) Math.round(Config.ATOMIC_BLAST_DESTRUCTION_RADIUS.get() * scale), (int) Math.round(Config.ATOMIC_BLAST_RUIN_RADIUS.get() * scale));
+                        (int) Math.round(Config.ATOMIC_BLAST_DESTRUCTION_RADIUS.get() * scale), (int) Math.round(Config.ATOMIC_BLAST_RUIN_RADIUS.get() * scale),
+                        maxDepth);
             }
         }
         float cloud = (float) Math.max(1.0, scale);   // (its size: negative, in the air)
