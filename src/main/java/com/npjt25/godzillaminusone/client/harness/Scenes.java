@@ -233,6 +233,32 @@ final class Scenes {
             Config.GODZILLA_REGENERATES.set(true);
             Config.SPEC.save();
         });
+        // its second page, Pursuit & Encounters (0.2.0), from the button at the bottom
+        once("config: Pursuit & Encounters", () -> {
+            net.minecraft.client.gui.components.AbstractWidget button = configWidget("Pursuit & Encounters");
+            if (button != null) {
+                button.onClick(button.getX() + 2, button.getY() + 2);
+            }
+        });
+        waitTicks(10);
+        check("config: the Pursuit & Encounters page", () -> {
+            if (mc().screen == null) {
+                return "no screen";
+            }
+            List<String> labels = mc().screen.children().stream()
+                    .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractWidget)
+                    .map(w -> ((net.minecraft.client.gui.components.AbstractWidget) w).getMessage().getString()).toList();
+            log("config: " + labels);
+            List<String> missing = new java.util.ArrayList<>();
+            for (String want : new String[] {"Preset: ", "Natural Encounters: ", "Encounter Chance: ", "Ocean Stalking: ",
+                    "Settlement Invasions: ", "Advanced Radar: ", "Siren Hears Him At: ", "Ghidorah's Meteor: ", "Meteor Wakes At: "}) {
+                if (labels.stream().noneMatch(l -> l.startsWith(want))) {
+                    missing.add(want.trim());
+                }
+            }
+            return missing.isEmpty() ? null : "missing: " + missing;
+        });
+        shot("config_screen_encounters");
         once("config: close", () -> mc().setScreen(null));
         waitTicks(5);
     }

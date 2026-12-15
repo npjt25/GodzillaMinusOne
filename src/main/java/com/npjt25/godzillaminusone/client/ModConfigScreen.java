@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 /**
@@ -30,14 +31,25 @@ public class ModConfigScreen extends Screen {
 
     @Nullable
     private final Screen parent;
+    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor). */
+    private final int page;
 
     public ModConfigScreen(@Nullable Screen parent) {
-        super(Component.translatable(KEY + ".title"));
+        this(parent, 0);
+    }
+
+    public ModConfigScreen(@Nullable Screen parent, int page) {
+        super(Component.translatable(page == 1 ? KEY + ".encounters.title" : KEY + ".title"));
         this.parent = parent;
+        this.page = page;
     }
 
     @Override
     protected void init() {
+        if (this.page == 1) {
+            encounters();
+            return;
+        }
         // two columns of eight rows, clear of the Done button even on a small window
         int left = this.width / 2 - 155;
         int right = this.width / 2 + 5;
@@ -101,9 +113,87 @@ public class ModConfigScreen extends Screen {
                 .withInitialValue(Downed.current())
                 .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".minus_one_downed.tooltip")))
                 .create(right, y + 7 * row, WIDTH, 20, Component.translatable(KEY + ".minus_one_downed"), (button, value) -> value.apply()));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(this.width / 2 - 100, this.height - 40, 200, 20)
+        addRenderableWidget(Button.builder(Component.translatable(KEY + ".encounters.open"), button -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new ModConfigScreen(this.parent, 1));
+                    }
+                })
+                .tooltip(Tooltip.create(Component.translatable(KEY + ".encounters.open.tooltip")))
+                .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 5, this.height - 40, WIDTH, 20)
+                .build());
+    }
+
+    /**
+     * Pursuit &amp; Encounters: a preset, whether he comes on his own (and how likely, and how long between), at sea,
+     * and to settlements (and whether their buildings suffer), personalities, the signs of him (animals fleeing,
+     * villagers hiding), the radar's readout and its interference, the air raid siren's reach, cinematic mode, and
+     * Ghidorah's meteor (whether he comes as one, how near wakes him, whether creative players do).
+     */
+    private void encounters() {
+        int left = this.width / 2 - 155;
+        int right = this.width / 2 + 5;
+        int row = 22;
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        addRenderableWidget(CycleButton.builder((Config.Preset p) -> Component.translatable(KEY + ".preset." + p.name().toLowerCase(java.util.Locale.ROOT)))
+                .withValues(Config.Preset.values())
+                .withInitialValue(Config.PRESET.get())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".preset.tooltip")))
+                .create(left, y, WIDTH, 20, Component.translatable(KEY + ".preset"), (button, value) -> {
+                    if (value == Config.Preset.CUSTOM) {
+                        Config.PRESET.set(value);
+                        Config.SPEC.save();
+                    } else {
+                        com.npjt25.godzillaminusone.encounter.Presets.apply(value);
+                    }
+                    // (the rest of this page shows what the preset set)
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new ModConfigScreen(this.parent, 1));
+                    }
+                }));
+        toggle(right, y, Config.NATURAL_ENCOUNTERS, "natural_encounters");
+        addSlider(new NumberSlider(left, y + row, Config.SPEC, (int) Math.round(Config.ENCOUNTER_CHANCE.get() * 100.0),
+                percent -> Config.ENCOUNTER_CHANCE.set(percent / 100.0), 0, 100, 5, "encounter_chance",
+                percent -> percent == 0 ? CommonComponents.OPTION_OFF : Component.translatable(KEY + ".percent", percent)));
+        addSlider(new NumberSlider(right, y + row, Config.SPEC, Config.ENCOUNTER_COOLDOWN_MIN_DAYS, 0, 30, 1, "encounter_cooldown",
+                days -> Component.translatable(KEY + ".days", days)));
+        toggle(left, y + 2 * row, Config.OCEAN_ENCOUNTERS, "ocean_encounters");
+        toggle(right, y + 2 * row, Config.SETTLEMENT_INVASIONS, "settlement_invasions");
+        toggle(left, y + 3 * row, Config.SETTLEMENT_TERRAIN_DAMAGE, "settlement_damage");
+        toggle(right, y + 3 * row, Config.PERSONALITIES, "personalities");
+        toggle(left, y + 4 * row, Config.ENVIRONMENT_EFFECTS, "environment_effects");
+        toggle(right, y + 4 * row, Config.RADAR_ADVANCED, "advanced_radar");
+        toggle(left, y + 5 * row, Config.RADAR_INTERFERENCE, "radar_interference");
+        addSlider(new NumberSlider(right, y + 5 * row, Config.SPEC, Config.SIREN_DETECTION, 50, 500, 10, "siren_detection",
+                blocks -> Component.translatable(KEY + ".blocks", blocks)));
+        toggle(left, y + 6 * row, Config.CINEMATIC_MODE, "cinematic_mode");
+        toggle(right, y + 6 * row, Config.METEOR_ENTRANCE, "meteor_entrance");
+        addSlider(new NumberSlider(left, y + 7 * row, Config.SPEC, Config.METEOR_ACTIVATION_DISTANCE, 10, 120, 5, "meteor_wake_distance",
+                blocks -> Component.translatable(KEY + ".blocks", blocks)));
+        toggle(right, y + 7 * row, Config.METEOR_CREATIVE_WAKES, "meteor_creative_wakes");
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new ModConfigScreen(this.parent, 0));
+                    }
+                })
+                .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
+                .build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 5, this.height - 40, WIDTH, 20)
+                .build());
+    }
+
+    /** An on/off gameplay setting, saved as it's clicked (any change makes the preset CUSTOM). */
+    private void toggle(int x, int y, ForgeConfigSpec.BooleanValue setting, String name) {
+        addRenderableWidget(CycleButton.onOffBuilder(setting.get())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + "." + name + ".tooltip")))
+                .create(x, y, WIDTH, 20, Component.translatable(KEY + "." + name), (button, value) -> {
+                    setting.set(value);
+                    Config.PRESET.set(Config.Preset.CUSTOM);
+                    Config.SPEC.save();
+                }));
     }
 
     @Override
@@ -164,7 +254,7 @@ public class ModConfigScreen extends Screen {
      */
     private static final class NumberSlider extends AbstractSliderButton {
         private final ForgeConfigSpec spec;
-        private final ForgeConfigSpec.IntValue setting;
+        private final IntConsumer setting;
         private final int min;
         private final int max;
         private final int step;
@@ -173,7 +263,12 @@ public class ModConfigScreen extends Screen {
 
         NumberSlider(int x, int y, ForgeConfigSpec spec, ForgeConfigSpec.IntValue setting, int min, int max, int step, String name,
                      IntFunction<Component> format) {
-            super(x, y, WIDTH, 20, Component.empty(), Mth.clamp((setting.get() - min) / (double) (max - min), 0.0, 1.0));
+            this(x, y, spec, setting.get(), setting::set, min, max, step, name, format);
+        }
+
+        NumberSlider(int x, int y, ForgeConfigSpec spec, int current, IntConsumer setting, int min, int max, int step, String name,
+                     IntFunction<Component> format) {
+            super(x, y, WIDTH, 20, Component.empty(), Mth.clamp((current - min) / (double) (max - min), 0.0, 1.0));
             this.spec = spec;
             this.setting = setting;
             this.min = min;
@@ -198,7 +293,10 @@ public class ModConfigScreen extends Screen {
 
         @Override
         protected void applyValue() {
-            this.setting.set(number());
+            this.setting.accept(number());
+            if (this.spec == Config.SPEC && (this.name.startsWith("encounter") || this.name.startsWith("siren") || this.name.startsWith("meteor"))) {
+                Config.PRESET.set(Config.Preset.CUSTOM);
+            }
             this.spec.save();
         }
     }
