@@ -109,11 +109,78 @@ def remote_detonator():
     save_item("remote_detonator", a)
 
 
+RADAR_LIGHTS = {"": ((60, 220, 70), (170, 255, 170)), "_yellow": ((240, 200, 30), (255, 245, 170)),
+                "_red": ((230, 40, 30), (255, 170, 150))}
+
+
+def monster_radar():
+    """Drawn by hand: a hand-held radar in gunmetal, its round scope with a sweep and a blip, a stub antenna, and its
+    light on top: green, yellow or red (item.MonsterRadarItem; three textures, picked by its model's overrides)."""
+    for suffix, (lamp, glint) in RADAR_LIGHTS.items():
+        a = np.zeros((32, 32, 4), np.uint8)
+
+        def rect(x0, y0, x1, y1, rgb):
+            a[y0:y1 + 1, x0:x1 + 1] = list(rgb) + [255]
+
+        # stub antenna, up from its top left
+        for y in range(2, 9):
+            a[y, 9] = [170, 174, 178, 255]
+            a[y, 10] = [98, 102, 106, 255]
+        rect(8, 1, 11, 2, (60, 62, 66))
+        # the case
+        rect(5, 8, 26, 29, (62, 68, 72))
+        rect(5, 8, 26, 9, (92, 98, 104))                # lit top edge
+        rect(5, 8, 6, 29, (84, 90, 96))                 # lit left edge
+        rect(25, 10, 26, 29, (40, 44, 48))              # shaded right edge
+        rect(5, 28, 26, 29, (32, 34, 38))               # shaded bottom
+        # its light, on top to the right, in its bezel
+        rect(19, 4, 24, 8, (34, 36, 40))
+        rect(20, 5, 23, 7, lamp)
+        a[5, 20] = list(glint) + [255]
+        # the scope: a dark green disc ringed in grey, range rings, the sweep and a blip
+        cx, cy, r = 15.5, 17.5, 7.6
+        yy, xx = np.mgrid[0:32, 0:32]
+        d = np.hypot(xx - cx, yy - cy)
+        a[(d <= r + 1.0) & (d > r)] = [26, 28, 30, 255]
+        a[d <= r] = [16, 46, 24, 255]
+        for ring in (3.0, 5.6):
+            a[(np.abs(d - ring) < 0.45) & (d <= r)] = [40, 96, 52, 255]
+        ang = np.arctan2(yy - cy, xx - cx)
+        sweep = (d <= r) & (np.abs(((ang + 0.9 + np.pi) % (2 * np.pi)) - np.pi) < 0.32)
+        a[sweep] = [70, 190, 96, 255]
+        a[int(cy) - 4, int(cx) + 3] = list(lamp) + [255]
+        a[int(cy) - 4, int(cx) + 4] = list(lamp) + [255]
+        # three buttons under the scope
+        for x in (9, 14, 19):
+            rect(x, 26, x + 2, 26, (24, 26, 28))
+            a[26, x] = [120, 124, 128, 255]
+        # outline (no wrapping round the edges)
+        solid = np.pad(a[..., 3] > 0, 1)
+        edge = solid[:-2, 1:-1] | solid[2:, 1:-1] | solid[1:-1, :-2] | solid[1:-1, 2:]
+        edge &= ~solid[1:-1, 1:-1]
+        a[edge] = [18, 18, 20, 255]
+        Image.fromarray(a, "RGBA").save(os.path.join(ASSETS, "textures", "item", "monster_radar" + suffix + ".png"))
+    for suffix in ("_yellow", "_red"):
+        with open(os.path.join(ASSETS, "models", "item", "monster_radar" + suffix + ".json"), "w") as f:
+            json.dump({"parent": "minecraft:item/generated",
+                       "textures": {"layer0": "godzillaminusone:item/monster_radar" + suffix}}, f, indent=2)
+            f.write("\n")
+    # its light: the "radar" property (0 green, 0.5 yellow, 1 red)
+    with open(os.path.join(ASSETS, "models", "item", "monster_radar.json"), "w") as f:
+        json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "godzillaminusone:item/monster_radar"},
+                   "overrides": [{"predicate": {"godzillaminusone:radar": 0.5}, "model": "godzillaminusone:item/monster_radar_yellow"},
+                                 {"predicate": {"godzillaminusone:radar": 1.0}, "model": "godzillaminusone:item/monster_radar_red"}]},
+                  f, indent=2)
+        f.write("\n")
+
+
 def main():
     for item, args in ICONS.items():
         print(item, "ok" if icon(item, *args) else "skipped (no model yet)")
     remote_detonator()
     print("remote_detonator ok")
+    monster_radar()
+    print("monster_radar ok")
 
 
 if __name__ == "__main__":

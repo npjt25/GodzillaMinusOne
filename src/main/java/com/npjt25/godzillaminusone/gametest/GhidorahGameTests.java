@@ -509,22 +509,40 @@ public class GhidorahGameTests {
             hits += g.lightningTrue() ? 1 : 0;
         }
         helper.assertTrue(hits > 1440 && hits < 1760, "true at a player 40% of the time, not " + hits / 40.0 + "%");
-        // otherwise passing them well clear
+        // otherwise the ground beside them, 8 to 12 blocks off, the beam coming down past them; and the same from the air
         net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
-        Vec3 mouth = g.mouth();
-        for (Vec3 spot : List.of(at.add(0.0, 0.0, 60.0), at.add(25.0, 0.0, 40.0), at.add(0.0, 0.0, 150.0))) {
-            player.moveTo(spot.x, spot.y, spot.z);
-            Vec3 middle = player.getBoundingBox().getCenter();
-            helper.assertTrue(g.lightningAim(mouth, player, true).distanceTo(middle) < 1.0e-6, "aimed true, at their middle");
-            for (int i = 0; i < 40; i++) {
-                Vec3 aim = g.lightningAim(mouth, player, false);
-                Vec3 line = aim.subtract(mouth).normalize();
-                Vec3 to = middle.subtract(mouth);
-                double clear = to.subtract(line.scale(to.dot(line))).length();
-                helper.assertTrue(clear >= 11.0 && clear <= GhidorahEntity.LIGHTNING_MISS_MAX + 0.5,
-                        "aimed to miss, its beam should pass them 11 to 22 blocks off, not " + clear);
+        Pig beside = pig(level, at.add(30.0, 0.0, 30.0));
+        for (boolean flying : new boolean[] {false, true}) {
+            // (from the air: its mouth high over where it stood, as it comes over on an attack pass)
+            Vec3 mouth = flying ? g.position().add(0.0, 55.0, -20.0) : g.mouth();
+            for (Vec3 spot : List.of(at.add(0.0, 0.0, 60.0), at.add(25.0, 0.0, 40.0), at.add(0.0, 0.0, 150.0))) {
+                player.moveTo(spot.x, spot.y, spot.z);
+                Vec3 middle = player.getBoundingBox().getCenter();
+                helper.assertTrue(g.lightningAim(mouth, player, true).distanceTo(middle) < 1.0e-6, "aimed true, at their middle");
+                int trues = 0;
+                for (int i = 0; i < 400; i++) {
+                    Vec3 aim = g.aimAt(mouth, player);
+                    if (aim.distanceTo(middle) < 1.0e-6) {
+                        trues++;
+                        continue;
+                    }
+                    double off = aim.subtract(player.position()).horizontalDistance();
+                    helper.assertTrue(Math.abs(aim.y - player.getY()) < 1.0e-6 && off >= GhidorahEntity.LIGHTNING_MISS_MIN - 1.0e-6
+                            && off <= GhidorahEntity.LIGHTNING_MISS_MAX + 1.0e-6, "aimed to miss, the ground 8 to 12 blocks beside them, not " + off);
+                    Vec3 line = aim.subtract(mouth).normalize();
+                    Vec3 to = middle.subtract(mouth);
+                    double clear = to.subtract(line.scale(to.dot(line))).length();
+                    helper.assertTrue(clear >= 5.0, "aimed to miss, its beam should pass them well clear, not " + clear + " blocks off");
+                }
+                helper.assertTrue(trues > 120 && trues < 200, (flying ? "from the air" : "on the ground")
+                        + ": true at a player 40% of the time, not " + trues / 4.0 + "%");
+            }
+            // at anything that isn't a player, always true
+            for (int i = 0; i < 50; i++) {
+                helper.assertTrue(g.aimAt(mouth, beside).distanceTo(beside.getBoundingBox().getCenter()) < 1.0e-6, "true at a pig");
             }
         }
+        beside.discard();
         // its recharge, and its own attacks waiting for it
         Pig pig = pig(level, at.add(0.0, 0.0, 46.0));
         pig.setInvulnerable(true);      // (there to be after, all the while)
@@ -555,6 +573,154 @@ public class GhidorahGameTests {
             helper.assertTrue(g.getLightningCooldown() > 0 && !g.lightningReady(), "still recharging: " + g.getLightningCooldown());
             done(helper, at, 4, g, pig);
         });
+    }
+
+    /**
+     * What it hunts: players and villagers, nothing else (not animals, not other mobs, not Godzilla, not a player in
+     * creative); and a player who hurts it, it's after above all.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_prey", timeoutTicks = 40)
+    public static void ghidorahHuntsPlayersAndVillagersAndWhoeverHitsIt(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        Pig pig = pig(level, at.add(10.0, 0.0, 30.0));
+        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        villager.moveTo(at.x - 10.0, at.y, at.z + 30.0);
+        villager.setNoAi(true);
+        level.addFreshEntity(villager);
+        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        player.moveTo(at.x, at.y, at.z + 30.0);
+        helper.assertTrue(GhidorahEntity.isPrey(player) && GhidorahEntity.isPrey(villager), "it hunts players and villagers");
+        helper.assertFalse(GhidorahEntity.isPrey(pig), "not animals");
+        IronGolem golem = EntityType.IRON_GOLEM.create(level);
+        helper.assertFalse(GhidorahEntity.isPrey(golem), "not other mobs");
+        com.npjt25.godzillaminusone.entity.GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
+        helper.assertFalse(GhidorahEntity.isPrey(godzilla), "not Godzilla");
+        net.minecraft.world.entity.player.Player creative = helper.makeMockPlayer();
+        creative.getAbilities().instabuild = true;
+        helper.assertFalse(GhidorahEntity.isPrey(creative) && !creative.isCreative(), "not a player in creative");
+        g.setTarget(villager);
+        helper.assertTrue(g.hurt(level.damageSources().playerAttack(player), 2.0F), "the player's blow should land");
+        helper.assertTrue(g.getTarget() == player && player.getUUID().equals(g.getFocus()), "hit by a player, it's after them now: "
+                + g.getTarget() + ", focus " + g.getFocus());
+        done(helper, at, 4, g, pig, villager);
+    }
+
+    /**
+     * What it's after on the ground, it chases on foot; gone far off (or up in the air), it takes off after it.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_takes_off_after", timeoutTicks = 80)
+    public static void ghidorahTakesOffAfterWhatsGoneFarOff(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 8, true);
+        Pig near = pig(level, at.add(0.0, 0.0, 40.0));
+        near.setInvulnerable(true);
+        g.setScripted(false);
+        g.setTarget(near);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.GROUND, "what it's after near and on the ground: on foot after it, not " + g.phase());
+            near.moveTo(at.x, at.y, at.z + GhidorahEntity.GROUND_CHASE_RANGE + 30.0);
+            g.setTarget(near);
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.TAKEOFF || g.phase() == GhidorahEntity.Phase.AIR,
+                    "what it's after gone far off: up after it, not " + g.phase());
+            done(helper, at, 8, g, near);
+        });
+    }
+
+    /**
+     * Flying after what's on the ground, it gets in front of it and comes down there, LAND_AHEAD (8 blocks) in front of
+     * it, facing it, with a stomp.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_lands_ahead", timeoutTicks = 500)
+    public static void ghidorahComesDownInFrontOfWhatItsAfter(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 8, true);
+        Pig pig = pig(level, at.add(0.0, 0.0, 26.0));
+        pig.setYRot(0.0F);
+        pig.setYBodyRot(0.0F);
+        pig.setInvulnerable(true);      // (there all the while: a lightning on its way over isn't what's tested)
+        g.moveTo(at.x, at.y + 40.0, at.z - 60.0, 0.0F, 0.0F);
+        g.startFlying();
+        g.setScripted(false);
+        g.setTarget(pig);
+        Vec3[] spot = {null};
+        boolean[] landed = {false};
+        helper.onEachTick(() -> {
+            if (landed[0]) {
+                return;
+            }
+            if (g.phase() == GhidorahEntity.Phase.APPROACH) {
+                spot[0] = g.aheadOf(pig);
+            }
+            if (g.phase() == GhidorahEntity.Phase.LANDING) {
+                landed[0] = true;
+                Vec3 ahead = spot[0] != null ? spot[0] : g.aheadOf(pig);
+                double off = g.position().subtract(ahead).horizontalDistance();
+                double fromPig = g.position().subtract(pig.position()).horizontalDistance();
+                helper.assertTrue(off < 4.0, "it should come down in front of the pig (" + ahead + "), not " + off + " blocks off it");
+                helper.assertTrue(fromPig > GhidorahEntity.LAND_AHEAD - 4.0 && fromPig < GhidorahEntity.LAND_AHEAD + 4.0,
+                        "about 8 blocks from the pig, not " + fromPig);
+                float face = Math.abs(net.minecraft.util.Mth.wrapDegrees(g.getYRot()
+                        - (float) (Math.atan2(pig.getZ() - g.getZ(), pig.getX() - g.getX()) * 180.0 / Math.PI - 90.0)));
+                helper.assertTrue(face < 20.0F, "facing the pig, not " + face + " degrees off");
+            }
+        });
+        helper.runAfterDelay(470, () -> {
+            helper.assertTrue(landed[0], "it should have come down by now (" + g.phase() + ")");
+            done(helper, at, 8, g, pig);
+        });
+    }
+
+    /**
+     * No animation of either Ghidorah turns a bone round and round (once its walk and stomp had its wing-arms' shoulders
+     * at tens of thousands of degrees, whirling the wings about as it walked). (The membranes' bones aside: they're
+     * stretched over the wings as they're drawn.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_no_whirling", timeoutTicks = 20)
+    public static void noGhidorahAnimationWhirlsABone(GameTestHelper helper) {
+        for (String model : new String[] {"ghidorah", "king_ghidorah"}) {
+            String path = "/assets/godzillaminusone/animations/entity/" + model + ".animation.json";
+            com.google.gson.JsonObject anims;
+            try (java.io.InputStream in = GhidorahGameTests.class.getResourceAsStream(path)) {
+                anims = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("animations");
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(path, e);
+            }
+            for (String clip : anims.keySet()) {
+                com.google.gson.JsonObject bones = anims.getAsJsonObject(clip).getAsJsonObject("bones");
+                for (String bone : bones.keySet()) {
+                    if (bone.contains("web") || !bones.getAsJsonObject(bone).has("rotation")) {
+                        continue;
+                    }
+                    com.google.gson.JsonElement rot = bones.getAsJsonObject(bone).get("rotation");
+                    if (!rot.isJsonObject()) {
+                        continue;
+                    }
+                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> key : rot.getAsJsonObject().entrySet()) {
+                        com.google.gson.JsonElement v = key.getValue().isJsonObject() ? key.getValue().getAsJsonObject().get("post") : key.getValue();
+                        if (v == null || !v.isJsonArray()) {
+                            continue;
+                        }
+                        for (com.google.gson.JsonElement x : v.getAsJsonArray()) {
+                            if (x.isJsonPrimitive() && x.getAsJsonPrimitive().isNumber()) {
+                                helper.assertTrue(Math.abs(x.getAsDouble()) <= 400.0, model + " " + clip + ": " + bone + " turned " + x.getAsDouble()
+                                        + " degrees at " + key.getKey());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        helper.succeed();
     }
 
     /** Boss Flight Speed: twice the setting, twice as fast, at once (mid-flight). */

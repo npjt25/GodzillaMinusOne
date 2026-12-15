@@ -41,6 +41,9 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
             boolean severed = entity.isSevered(head);
             getBone("neck_" + head.bone + "_8").ifPresent(b -> b.setHidden(severed));
         }
+        // curious about a player: his left head bent down to him, looking him over (KingGhidorahEntity.curiousOf), its
+        // look coming on and going off smoothly
+        float[] stare = stare(entity, state.getPartialTick());
         for (int k = 0; k < 3; k++) {
             float[] m = MINDS[k];
             // its own glances about: a slow sweep, a quicker twitch, now and then a long look one way
@@ -53,10 +56,32 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
             String h = HEADS[k];
             float headYaw = yaw * 0.55F + followYaw * 0.6F;
             float headPitch = pitch * 0.6F + followPitch * 0.6F;
+            if (k == 2 && stare[0] > 0.0F) {
+                float w = stare[0];
+                headYaw = Mth.lerp(w, headYaw, stare[1] * 0.45F);
+                headPitch = Mth.lerp(w, headPitch, stare[2] * 0.5F);
+                tilt = Mth.lerp(w, tilt, 14.0F + 8.0F * Mth.sin(t * 0.7F));
+                yaw *= 1.0F - w;
+                pitch *= 1.0F - w;
+                followYaw *= 1.0F - w;
+                followPitch *= 1.0F - w;
+                for (int seg = 2; seg <= 8; seg++) {
+                    // (his neck lowering his head to him, turned his way down its top)
+                    float bend = (seg <= 4 ? 0.12F : 0.06F) * stare[2] * w;
+                    float turn = (seg >= 5 ? 0.1F : 0.0F) * stare[1] * w;
+                    getBone("neck_l_" + seg).ifPresent(b -> {
+                        b.setRotX(b.getRotX() + bend * Mth.DEG_TO_RAD);
+                        b.setRotY(b.getRotY() + turn * Mth.DEG_TO_RAD);
+                    });
+                }
+            }
+            float tiltFinal = tilt;
+            float yawFinal = headYaw;
+            float pitchFinal = headPitch;
             getBone("head_" + h).ifPresent(b -> {
-                b.setRotY(b.getRotY() + headYaw * Mth.DEG_TO_RAD);
-                b.setRotX(b.getRotX() + headPitch * Mth.DEG_TO_RAD);
-                b.setRotZ(b.getRotZ() + tilt * Mth.DEG_TO_RAD);
+                b.setRotY(b.getRotY() + yawFinal * Mth.DEG_TO_RAD);
+                b.setRotX(b.getRotX() + pitchFinal * Mth.DEG_TO_RAD);
+                b.setRotZ(b.getRotZ() + tiltFinal * Mth.DEG_TO_RAD);
             });
             // the rest of the turn spread down the top of its neck
             for (int seg = 5; seg <= 8; seg++) {
@@ -71,5 +96,31 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         }
         // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);
+    }
+
+    /**
+     * His left head's look at the player he's curious about: {how much (0 to 1), its turn to them (degrees, to his
+     * right +), how far down it looks (degrees)}. Smoothed (on him, for this client: it comes on and goes off over
+     * about a second).
+     */
+    private static float[] stare(KingGhidorahEntity entity, float partialTick) {
+        int id = entity.curiousOf();
+        net.minecraft.world.entity.Entity seen = id >= 0 ? entity.level().getEntity(id) : null;
+        float now = entity.tickCount + partialTick;
+        float dt = Mth.clamp(now - entity.stareTime, 0.0F, 10.0F);
+        entity.stareTime = now;
+        float want = seen != null ? 1.0F : 0.0F;
+        entity.stareBlend += (want - entity.stareBlend) * (1.0F - (float) Math.exp(-dt * 0.15F));
+        if (seen != null) {
+            net.minecraft.world.phys.Vec3 eye = seen.getEyePosition(partialTick);
+            double dx = eye.x - entity.getX();
+            double dz = eye.z - entity.getZ();
+            float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+            float to = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+            entity.stareYaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -80.0F, 80.0F);
+            double headY = entity.getY() + KingGhidorahEntity.REAL_HEIGHT * 0.8;
+            entity.starePitch = Mth.clamp((float) (Mth.atan2(headY - eye.y, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG), -20.0F, 70.0F);
+        }
+        return new float[] {entity.stareBlend, entity.stareYaw, entity.starePitch};
     }
 }

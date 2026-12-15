@@ -23860,11 +23860,6 @@
      }
     }
    },
-   "sound_effects": {
-    "0.3000": {
-     "effect": "godzilla.attack"
-    }
-   },
    "particle_effects": {
     "0.5500": {
      "effect": "splash",
@@ -27491,11 +27486,6 @@
        0
       ]
      }
-    }
-   },
-   "sound_effects": {
-    "0.1000": {
-     "effect": "godzilla.attack"
     }
    }
   },

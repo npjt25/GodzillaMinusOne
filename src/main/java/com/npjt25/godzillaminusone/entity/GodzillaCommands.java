@@ -30,7 +30,8 @@ public final class GodzillaCommands {
     /** Each command's word, and the move it makes. */
     private static final Object[][] MOVES = {
             {"tailwhip", PlayerGodzilla.Move.TAIL_WHIP}, {"scratch", PlayerGodzilla.Move.SCRATCH}, {"bite", PlayerGodzilla.Move.BITE},
-            {"roar", PlayerGodzilla.Move.ROAR}, {"breath", PlayerGodzilla.Move.ATOMIC_BREATH}, {"tailstrike", PlayerGodzilla.Move.TAIL_STRIKE}};
+            {"roar", PlayerGodzilla.Move.ROAR}, {"breath", PlayerGodzilla.Move.ATOMIC_BREATH}, {"tailstrike", PlayerGodzilla.Move.TAIL_STRIKE},
+            {"fullpower", PlayerGodzilla.Move.FULL_POWER}};
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -76,12 +77,14 @@ public final class GodzillaCommands {
             source.sendFailure(Component.translatable(KEY + "not_godzilla"));
             return 0;
         }
-        if (move == PlayerGodzilla.Move.TAIL_STRIKE && !PlayerGodzilla.canTailStrike(player)) {
+        if (move == PlayerGodzilla.Move.TAIL_STRIKE && !PlayerGodzilla.canTailStrike(player)
+                || move == PlayerGodzilla.Move.FULL_POWER && !PlayerGodzilla.canFullPower(player)) {
             source.sendFailure(Component.translatable(KEY + "minus_zero_only"));
             return 0;
         }
         if (!PlayerGodzilla.use(player, move)) {
-            if (move != PlayerGodzilla.Move.ATOMIC_BREATH || PlayerGodzilla.breathCooldown(player) <= 0) {
+            if ((move != PlayerGodzilla.Move.ATOMIC_BREATH || PlayerGodzilla.breathCooldown(player) <= 0)
+                    && (move != PlayerGodzilla.Move.FULL_POWER || PlayerGodzilla.fullPowerCooldown(player) <= 0)) {
                 source.sendFailure(Component.translatable(KEY + "busy")); // (the breath's recharge time it shows itself)
             }
             return 0;

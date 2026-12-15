@@ -79,6 +79,10 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue WYVERN_MAX_HEALTH;
     public static final ForgeConfigSpec.ConfigValue<String> WYVERN_RESURRECTS_AS;
 
+    // the monster radar
+    public static final ForgeConfigSpec.IntValue RADAR_RED_DISTANCE;
+    public static final ForgeConfigSpec.IntValue RADAR_YELLOW_DISTANCE;
+
     static {
         BUILDER.push("godzilla");
         GODZILLA_MAX_HEALTH = BUILDER
@@ -319,6 +323,16 @@ public final class Config {
                         "pending, the server log and nearby players are told) until it's set right.")
                 .define("ghidorahResurrectsAs", "godzillaminusone:king_ghidorah",
                         o -> o instanceof String str && net.minecraft.resources.ResourceLocation.tryParse(str) != null);
+        BUILDER.pop();
+
+        BUILDER.push("radar");
+        RADAR_RED_DISTANCE = BUILDER
+                .comment("The monster radar's light turns red with Godzilla (Minus One or Minus Zero) or Ghidorah (the wyvern or",
+                        "King Ghidorah) this close (blocks) to whoever holds it.")
+                .defineInRange("radarRedDistance", 150, 8, 4096);
+        RADAR_YELLOW_DISTANCE = BUILDER
+                .comment("...and yellow with one this close (getting close); further off, or none about, it's green.")
+                .defineInRange("radarYellowDistance", 400, 16, 8192);
         BUILDER.pop();
     }
 

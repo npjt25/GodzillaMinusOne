@@ -121,7 +121,8 @@ the blue one a player.*
   deepslate**, **logs and wood, stripped or not**, sandstone, basalt, blackstone and end stone. The ground proper
   (dirt, grass, sand, gravel, clay, ores, ice) is left. He bites at things above him, stomps on things
   under his feet, and swings the tail round at anything behind him. His **bite** is a real bite now (head rearing
-  back, jaws gaping, then a lunge and a snap), with its own sound as the jaws close.
+  back, jaws gaping, then a lunge and a snap), with its own sound as the jaws close, and only that (no roar over it:
+  Minus One's and Minus Zero's bites alike, a little louder than before).
 - For the first **2 to 3 minutes after he appears** he can't use his atomic breath yet.
 - **He only uses his atomic breath on a target 75 blocks away or more** (`minTargetDistance`); anything closer he
   walks up to and fights in melee. This is checked when he decides to start a charge: a charge under way is never
@@ -210,11 +211,11 @@ the blue one a player.*
   and his pending evolution is saved with him (the world saving, or his chunk unloading and loading, neither loses
   it nor makes two). It all happens on the server; everyone sees the one Minus Zero. `/kill` and the void just remove
   Minus One, no evolution. Bringing Minus One down still unlocks his shape with ReMorphed, once.
-- **Twice Minus One's standing height**: Minus One stands 45.37 blocks from the ground to his highest point (his
-  standing pose, plates included); Minus Zero 90.74. His whole body is scaled (not just stretched upwards), his
-  hitbox is twice Minus One's (20 wide, 80 tall), and every point on his body and every reach that comes from it is
-  twice as far out: his mouth (where the atomic breath's beam starts), his claws and their reach, his tail sweep (60
-  and 76 blocks), his feet and footprints, his stomp, his face (where a Shinden strikes), the depth of water he swims
+- **One and a half times Minus One's standing height**: Minus One stands 45.37 blocks from the ground to his highest
+  point (his standing pose, plates included); Minus Zero 68.06. His whole body is scaled (not just stretched
+  upwards), his hitbox is one and a half times Minus One's (15 wide, 60 tall), and every point on his body and every
+  reach that comes from it is one and a half times as far out: his mouth (where the atomic breath's beam starts), his
+  claws and their reach, his tail sweep, his feet and footprints, his stomp, his face (where a Shinden strikes), the depth of water he swims
   in, his bite's reach.
 - **Everything else is Minus One's**, unchanged: health, damage, speed, cooldowns, his moves (the claw swipes, the
   spin and tail whip, bite, stomp, the swimming bite), the atomic breath's charge (plates lighting up, the
@@ -279,13 +280,13 @@ the blue one a player.*
   with `breaksBlocks` and mobGriefing on, as all his block breaking).
 - Every bone is Minus One's, so all of Minus One's animations play on him (his second blast and tail strike are
   Minus One's charge and spin with his own parts added: `tools/make_minus_zero_animations.py`). None of the new parts
-  reaches above Minus One's highest point, so at exactly twice the scale he stands exactly twice as tall.
+  reaches above Minus One's highest point, so at one and a half times the scale he stands one and a half times as tall.
 
 ### King Ghidorah
 
 - **An enormous, ancient three-headed golden dragon**, the mod's own model (`tools/make_ghidorah.py`): **as tall as
-  Godzilla Minus Zero** (his heads 90.74 blocks up as he stands; his raised wings reach higher) with Minus Zero's
-  hitbox (20 x 80). A broad armoured chest and massive shoulders, three long segmented necks, a narrower waist,
+  Godzilla Minus Zero** (his heads 68.06 blocks up as he stands; his raised wings reach higher) with Minus Zero's
+  hitbox (15 x 60), one and a half times Ghidorah's height. A broad armoured chest and massive shoulders, three long segmented necks, a narrower waist,
   powerful hindquarters on two muscular legs with three-taloned feet, a cluster of tall spear spikes on his upper
   back, and two long tails, each ending in a spiked mace. His wings are his forelimbs (no arms): huge bat wings with
   armoured leading edges spurred with spikes, a hooked claw at each wrist, and dark brown-burgundy membranes, veined
@@ -312,6 +313,12 @@ the blue one a player.*
   creature with `targetsAllMobs`, else players, Shinden fighters, iron golems and hostile mobs) and **Godzilla too**,
   roars as often (`roarIntervalSeconds`), and tears through what's built as he walks (only at Y 60 and up:
   `walkBreaksFromY`). Brought down, he collapses and is gone.
+- **Curious first.** A **player he sees on the ground**, he comes over to (walking, or flying over from more than 150
+  blocks off and coming down near), **stops about 32 blocks off and looks them over with his left head**, bent down
+  to them, tilted, for **20 seconds**; then he goes for them. Once a player (and not at all for one who's hurt him).
+- **Godzilla's breath stops at his body**: aimed at him, the beam (its blast too) strikes him where it meets him,
+  rather than going on through him into the ground at his feet. He **waits out Godzilla's breath** (its charge and
+  its beam) **and 3 seconds more** before he's at him again.
 - **His attacks**:
   - **Bite**, with whichever of his three heads is nearest, lunging down from 50 blocks up while the other two rear
     back and snarl; it bites through what's built where its jaws close. **It lands only close in**: within 8 blocks
@@ -470,7 +477,8 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   **W** accelerates, **S** brakes, the mouse steers: look up to climb, down to dive.
   The plane noses up as it climbs and down as it dives, stays level in level flight, and banks into turns.
 - **Hold Left Control to look around** ("Shinden Free Look" in Options, Controls, Key Binds, Godzilla Minus One, to
-  rebind): the plane flies on the way it was heading while you look; let go and your view swings smoothly back to the
+  rebind): the plane flies on the way it was heading while you look, and **A and D still steer it** left and right;
+  let go and your view swings smoothly back to the
   nose before the mouse steers again (no snap, no sudden turn). It only counts while you're flying a Shinden, so the
   same key still sprints everywhere else. The cannons fire along the nose.
 - **Its engine is silent while it sits still on the ground**, even with you in it; you hear it once it's rolling or
@@ -694,6 +702,15 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   that fired; his breath, and its blast, wreck every tank they reach), whatever he was doing and however soon after his
   last breath. Once a life (again only once he's healed whole). Minus Zero doesn't do this.
 
+### Monster Radar
+
+- Crafted from a compass (middle), a glass pane (top), redstone either side and iron ingots round it. **Held** (either
+  hand), its light shows how close the nearest **Godzilla** (Minus One or Minus Zero) or **Ghidorah** (the wyvern or
+  King Ghidorah) is: **green** far off (or none about), **yellow** getting close (within 400 blocks), **red** within
+  **150 blocks**; which one and how many blocks off show over the hotbar, and it beeps as one comes into the red.
+  Worked out by the server from every monster in the loaded world, not only those in sight. Change the distances in
+  the config (`radarRedDistance`, `radarYellowDistance`).
+
 ### Nuclear Bomb
 
 - Crafted from netherite ingots in the corners, TNT on the sides and a nether star in the middle.
@@ -824,15 +841,23 @@ Flying, its wings span about 108 blocks.
   standing, wings thrown open, roaring with lightning in its jaws; then it takes off. It's held where it struck and
   can't be hurt meanwhile; your camera is yours throughout. Its progress is saved, so leaving and coming back neither
   restarts it nor brings a second.
-- **Flying.** It takes off, circles what it's after banking into the turn, makes attack passes (lightning from the
-  air), and comes down of its own accord to fight on the ground. How fast: **Boss Flight Speed** (config screen, or
-  `bossFlightSpeedPercent`), read by the server every tick, so a change takes hold mid-flight.
+- **What it hunts: players and villagers** it can see (not animals, not other mobs, not Godzilla, not players in
+  creative). **A player who hits it** (claws, arrows, the spear, anything) **it goes after above all**, for as long as
+  they're about.
+- **On the ground and in the air.** What it's after on the ground, it **chases on foot**; if they get far off (beyond 90
+  blocks, or up in the air), it **takes off after them**, flies to get **in front of them**, and **comes down there
+  with a stomp, 8 blocks in front of them, facing them** (the ground shakes and what's close is pushed back; only right
+  under it is anyone hurt). After someone in the air, it circles them banking into its turns and makes attack passes
+  (lightning from the air); with no one about, it comes down of its own accord. How fast: **Boss Flight Speed**
+  (config screen, or `bossFlightSpeedPercent`), read by the server every tick, so a change takes hold mid-flight.
 - **Its attacks**, each with its windup and cooldown: **lightning** from its mouth (a ray from its mouth the way its
   head is aimed, to the first thing or block in its way; an explosion there that breaks blocks only if `mobGriefing`
   is on; the beam drawn to it). Its lightning breath **recharges for 15 to 20 seconds** after each, on the ground and
   in the air alike (an attack pass made meanwhile is a fly-by), and **at a player it's aimed true 40% of the time**:
-  otherwise it's aimed to miss, off to one side of them across the line of fire, the beam passing them 11 to 22
-  blocks off and its blast further off still (other creatures it's aimed at, it aims true). Its **bite** (it lands as its jaws close, where they close: ahead of it, never round its
+  otherwise it's aimed to miss: the beam comes down past them, **striking the ground 8 to 12 blocks to one side of
+  them**, across the line of fire, clear of its blast (on the ground and from the air alike; other creatures it's
+  aimed at, it aims true). Walking, its wing-arms keep to their stride (it walks on them): its walk is the server's
+  say, so it never flickers between walking and standing. Its **bite** (it lands as its jaws close, where they close: ahead of it, never round its
   tail) and its **stomp** (round its right foot as it comes down: knocked flying, debris thrown up).
 - **Half its health.** The blow that takes it to half stops at exactly half. From then on **arrows and guns can't
   hurt it** (anything the game counts as a projectile, any Projectile entity, this mod's Torrid and machine guns, and
@@ -874,8 +899,8 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   `/remorphed addShape <player> godzillaminusone:godzilla`, then pick him from ReMorphed's menu.
 - **Godzilla Minus Zero** too: bringing him down unlocks his shape in ReMorphed, or use
   `/remorphed addShape <player> godzillaminusone:godzilla_minus_zero` (Walkers:
-  `/walkers change2ndShape <player> godzillaminusone:godzilla_minus_zero`). As him you're twice Minus One's size,
-  every move reaches twice as far, his breath is **his breath with its second blast** (both blasts twice as big), and
+  `/walkers change2ndShape <player> godzillaminusone:godzilla_minus_zero`). As him you're one and a half times Minus
+  One's size, every move reaches one and a half times as far, his breath is **his breath with its second blast** (both blasts twice as big), and
   you have his **tail strike** (below).
 - Walking as him, you **destroy everything in your way at Y 60 or above** and **nothing below it** (as he does:
   `walkBreaksFromY`), and **crush a footprint** where each foot comes down (`playerGodzillaBreaksBlocks`,
@@ -902,15 +927,20 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   - **X: Tail Strike** (as Godzilla Minus Zero): the plate at the tip of his tail punches up and blazes blue for a
     second, then the whip, **twice as hard** as his tail whip: whatever it hits is destroyed, every block in its sweep
     too.
+  - **N: Full Power Atomic Breath** (as Godzilla Minus Zero): every dorsal fin lit as he charges, one beam half as
+    wide again, its blast 2.5 times his own, then his raw burns and scars (all there for 6 s, then healing); then
+    **3 minutes** before another, counted down beside it (its own recharge: his ordinary breath, B, has its own).
+    Rooted from the charge until the roar after the beam is over, as with B.
   - **M: Walk Through / Climb** (above).
   His **tail whip and scratch tear down what's built** (and the rest of the Building Blocks), as the mob's do.
 - **Every move is also a command**, for whoever is playing as him: **`/godzilla tailstrike`** (Minus Zero's tail
   strike), **`/godzilla breath`** (the atomic breath: as Minus Zero, his special breath with its second blast),
+  **`/godzilla fullpower`** (Minus Zero's Full Power Atomic Breath),
   `/godzilla tailwhip`, `/godzilla scratch`, `/godzilla bite`, `/godzilla roar`. The same move as the key, with the
   same waits and recharge (and a message if you can't make it: not Godzilla, not Minus Zero, still busy, recharging).
-  These are the defaults. All six are ordinary key bindings: change them in **Options, Controls, Key Binds,
+  These are the defaults. All seven are ordinary key bindings: change them in **Options, Controls, Key Binds,
   Godzilla Minus One** ("Godzilla: Tail Whip", "Godzilla: Scratch", "Godzilla: Bite", "Godzilla: Roar",
-  "Godzilla: Atomic Breath", "Godzilla Minus Zero: Tail Strike"). They're saved with the rest of your controls (`options.txt`), there's no other key
+  "Godzilla: Atomic Breath", "Godzilla Minus Zero: Tail Strike", "Godzilla Minus Zero: Full Power Atomic Breath"). They're saved with the rest of your controls (`options.txt`), there's no other key
   setting anywhere, and the list on screen shows whatever they're bound to. They only count while you're playing as
   Godzilla (whether Walkers or ReMorphed made you him), so as yourself those keys are free for anything else; and
   Controls marks one red if it shares a key with one of the game's own. (Before this version these five, the

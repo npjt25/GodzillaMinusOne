@@ -72,11 +72,12 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * King Ghidorah: an enormous, ancient three-headed golden dragon, as tall as Godzilla Minus Zero (his heads 90.74
+ * King Ghidorah: an enormous, ancient three-headed golden dragon, as tall as Godzilla Minus Zero (his heads 68.06
  * blocks up as he stands: his model, tools/make_ghidorah.py, drawn at {@link #RENDER_SCALE}), with Minus Zero's
- * hitbox (20 x 80), his health (maxHealth) and his durability: only naval mines hurt him (each a tenth of his health:
+ * hitbox (15 x 60), his health (maxHealth) and his durability: only naval mines hurt him (each a tenth of his health:
  * onlyHurtByNavalMines, mineDamagePercent), nothing of a nuclear blast does, and while he has nothing to fight he heals
  * (calmRegenPercent). He hunts as Minus Zero does (every creature, or with targetsAllMobs off the dangerous ones), and
  * Godzilla too, roars as often (roarIntervalSeconds), and tears through what's built as he goes (walkBreaksFromY up).
@@ -104,12 +105,18 @@ import java.util.List;
 public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** His model's height standing (tools/make_ghidorah.py: the tops of his heads' horns, idling in his crouch). */
     public static final double MODEL_HEIGHT = 105.5;
-    /** As tall as Godzilla Minus Zero (twice Minus One's standing height). */
+    /** As tall as Godzilla Minus Zero (one and a half times Minus One's standing height, and Ghidorah's). */
     public static final double REAL_HEIGHT = GodzillaEntity.REAL_HEIGHT * GodzillaMinusZeroEntity.SCALE;
     /** How big his renderer draws him (sixteenths of a block per model unit). */
     public static final float RENDER_SCALE = (float) (REAL_HEIGHT * 16.0 / MODEL_HEIGHT);
     /** Blocks per model unit. */
     public static final double UNIT = RENDER_SCALE / 16.0;
+    /**
+     * His size against the size he was first made at (twice Minus One's height): his measures below in blocks were taken
+     * on him then (his ditches, his stomp's and his tail's reach, the pace his walk's stride is made for), so at any other
+     * size each is as much bigger or smaller.
+     */
+    static final double SIZE = GodzillaMinusZeroEntity.SCALE / 2.0;
 
     public static final int ACTION_NONE = 0;
     public static final int ACTION_ROAR = 1;
@@ -123,6 +130,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_RETREAT = 11;
     /** After a Shinden in the air: he flies after it and bites it out of the sky (Flight.CHASE). */
     public static final int ACTION_PURSUE = 12;
+    /** Flying over to a player he's seen on the ground far off, to have a look at him, and down near him (Flight.VISIT). */
+    public static final int ACTION_VISIT = 13;
+
+    /**
+     * A player he sees on the ground, he's curious about first: he comes over (walking, or flying over from further off
+     * than CURIOUS_FLY), stops this far from him (blocks), and looks him over with his left head, bent down to him, for
+     * CURIOUS_TICKS (20 s); then he goes for him. Once a player (and not at all for one who's hurt him).
+     */
+    public static final double CURIOUS_DISTANCE = 32.0;
+    public static final double CURIOUS_FLY = 150.0;
+    public static final int CURIOUS_TICKS = 20 * 20;
 
     /** Ticks each animation lasts (animation.king_ghidorah.*). */
     public static final int ROAR_TICKS = 64;
@@ -155,15 +173,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * radius, sloping up to the ground at its radius; blocks), and the hole he hauls himself out of at his entrance, dug
      * as he starts to (ENTRANCE_HOLE_AT, as the earth gives way with its loudest crack).
      */
-    public static final double LANDING_DITCH_FLOOR = 15.0;
-    public static final double LANDING_DITCH_RADIUS = 26.0;
-    public static final int LANDING_DITCH_DEPTH = 5;
-    public static final double ENTRANCE_HOLE_FLOOR = 24.0;
-    public static final double ENTRANCE_HOLE_RADIUS = 50.0;
-    public static final int ENTRANCE_HOLE_DEPTH = 13;
+    public static final double LANDING_DITCH_FLOOR = 15.0 * SIZE;
+    public static final double LANDING_DITCH_RADIUS = 26.0 * SIZE;
+    public static final int LANDING_DITCH_DEPTH = (int) Math.round(5 * SIZE);
+    public static final double ENTRANCE_HOLE_FLOOR = 24.0 * SIZE;
+    public static final double ENTRANCE_HOLE_RADIUS = 50.0 * SIZE;
+    public static final int ENTRANCE_HOLE_DEPTH = (int) Math.round(13 * SIZE);
     public static final int ENTRANCE_HOLE_AT = 160;
     /** How fast his walk animation carries him over the ground at its own pace (his planted feet, measured): blocks a tick. */
-    public static final double WALK_BLOCKS_PER_TICK = 0.35;
+    public static final double WALK_BLOCKS_PER_TICK = 0.35 * SIZE;
     /** How long his animations take to blend from one into the next (his main controller's transition). */
     private static final int MAIN_TRANSITION = 6;
     /** How long his flying sound (his wingbeats) lasts: it plays again as it ends while he's in the air. */
@@ -208,9 +226,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final double LIFT_HEIGHT = 34.0;
     /** A bite lands within this far (blocks, across the ground) of the point below where its jaws close: close in. */
     static final double BITE_RADIUS = 8.0;
-    static final double STOMP_RADIUS = 16.0;
-    static final double WHIP_INNER = 8.0;
-    static final double WHIP_OUTER = 66.0;
+    static final double STOMP_RADIUS = 16.0 * SIZE;
+    static final double WHIP_INNER = 8.0 * SIZE;
+    static final double WHIP_OUTER = 66.0 * SIZE;
     /** How high over the ground he carries what he's grabbed before he slams it down. */
     public static final double GRAB_ALTITUDE = 48.0;
     private static final double FLY_SPEED = 1.6;
@@ -259,7 +277,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Where a flight is: up off the ground, after its prey, carrying it up, diving, landing; or fleeing. */
     private enum Flight {
-        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, LAND
+        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, LAND
     }
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.king_ghidorah.idle");
@@ -277,6 +295,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_CARRYING = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     /** Which of his heads are cut off (a bit for each, by Head ordinal). */
     private static final EntityDataAccessor<Integer> DATA_SEVERED = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
+    /** The player his left head is looking over, curious (their entity id), or -1. */
+    private static final EntityDataAccessor<Integer> DATA_CURIOUS = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -394,6 +414,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_FLYING, false);
         this.entityData.define(DATA_CARRYING, false);
         this.entityData.define(DATA_SEVERED, 0);
+        this.entityData.define(DATA_CURIOUS, -1);
     }
 
     @Override
@@ -830,7 +851,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
-            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE -> flightTick(level, action, target);
+            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT -> flightTick(level, action, target);
             default -> endAction();
         }
     }
@@ -1563,7 +1584,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             case TAKEOFF -> {
                 v = new Vec3(0.0, 1.1, 0.0);
                 if (this.flightTicks >= 18) {
-                    next(action == ACTION_GRAB ? Flight.APPROACH : action == ACTION_PURSUE ? Flight.CHASE : Flight.FLEE);
+                    next(action == ACTION_GRAB ? Flight.APPROACH : action == ACTION_PURSUE ? Flight.CHASE
+                            : action == ACTION_VISIT ? Flight.VISIT : Flight.FLEE);
                 }
             }
             case APPROACH -> {
@@ -1644,6 +1666,24 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     next(Flight.LAND);
                 }
             }
+            case VISIT -> {
+                // over to a player he's seen on the ground, high up, and down CURIOUS_DISTANCE short of him
+                LivingEntity p = target;
+                if (p == null || !p.isAlive() || this.flightTicks > 600) {
+                    next(Flight.LAND);
+                    break;
+                }
+                Vec3 back = position().subtract(p.position()).multiply(1.0, 0.0, 1.0);
+                back = back.lengthSqr() > 1.0E-4 ? back.normalize() : Vec3.directionFromRotation(0.0F, getYRot()).reverse();
+                Vec3 spot = p.position().add(back.scale(CURIOUS_DISTANCE));
+                Vec3 d = spot.subtract(position()).multiply(1.0, 0.0, 1.0);
+                double climb = Mth.clamp((ground + 40.0 - getY()) * 0.05, -0.6, 0.9);
+                faceTowards(d.length() > 4.0 ? spot : p.position());
+                v = (d.length() > FLY_SPEED ? d.normalize().scale(FLY_SPEED) : d).add(0.0, climb, 0.0);
+                if (d.length() < 6.0) {
+                    next(Flight.LAND);
+                }
+            }
             case LAND -> {
                 v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
                 if (getY() + v.y <= ground) {
@@ -1716,6 +1756,78 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Whether his last dive slammed what he carried into the ground (game tests). */
     public boolean hasSlammed() {
         return this.slammed;
+    }
+
+    /** The players he's looked over already (or who've hurt him): he goes straight for them. (Saved.) */
+    private final java.util.Set<UUID> inspected = new java.util.HashSet<>();
+    @Nullable
+    private UUID curiousOf;
+    private int curiousTicks;
+
+    /** Whether he's curious about {@code player}: on the ground, not yet looked over, never having hurt him. */
+    public boolean curiousAbout(Player player) {
+        return !this.inspected.contains(player.getUUID()) && !player.isFallFlying() && !player.getAbilities().flying
+                && player.getY() - level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(player.getX()), Mth.floor(player.getZ())) < 6.0
+                && airbornePlane(player) == null;
+    }
+
+    /** His left head looking {@code player} over (null: not). */
+    void setCurious(@Nullable Player player) {
+        UUID id = player == null ? null : player.getUUID();
+        if (id == null || !id.equals(this.curiousOf)) {
+            this.curiousTicks = 0;
+        }
+        this.curiousOf = id;
+        this.entityData.set(DATA_CURIOUS, player == null ? -1 : player.getId());
+    }
+
+    /** (client: KingGhidorahModel's smoothing of his left head's curious look) */
+    public float stareBlend;
+    public float stareTime;
+    public float stareYaw;
+    public float starePitch;
+
+    /** The player his left head is looking over, curious (entity id), or -1 (the client: KingGhidorahModel). */
+    public int curiousOf() {
+        return this.entityData.get(DATA_CURIOUS);
+    }
+
+    /** For the game tests: whether he's looked {@code player} over already. */
+    public boolean hasInspected(Player player) {
+        return this.inspected.contains(player.getUUID());
+    }
+
+    /** For the game tests and the harness: how long his left head's been looking a player over (ticks). */
+    public int curiousTicks() {
+        return this.curiousTicks;
+    }
+
+    /** How long he still waits after Godzilla's breath is done (ticks) before he's at him again. */
+    public static final int AFTER_BREATH_WAIT = 3 * 20;
+    private int breathHold;
+
+    /** Whether he waits on {@code godzilla}'s breath: while it charges and fires, and AFTER_BREATH_WAIT after. */
+    public boolean waitsOnBreath(GodzillaEntity godzilla) {
+        int c = godzilla.getChargeTicks();
+        if (godzilla.isCharging() && c >= 0 && c < godzilla.beamEndTick()) {
+            this.breathHold = AFTER_BREATH_WAIT;
+            return true;
+        }
+        if (this.breathHold > 0) {
+            this.breathHold--;
+            return true;
+        }
+        return false;
+    }
+
+    /** For the game tests: how long he still waits after Godzilla's breath (ticks). */
+    public int breathHold() {
+        return this.breathHold;
+    }
+
+    /** Off to have a look at a player he's seen far off on the ground: flying over (Flight.VISIT). */
+    public void startVisit() {
+        beginFlight(ACTION_VISIT);
     }
 
     private void faceTowards(Vec3 point) {
@@ -1799,6 +1911,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (inEntrance() || source.getEntity() instanceof KingGhidorahEntity) {
             return false;
+        }
+        if (source.getEntity() instanceof Player attacker) {
+            this.inspected.add(attacker.getUUID());       // (hurt by him: no looking him over, he goes for him)
+            if (attacker.getUUID().equals(this.curiousOf)) {
+                setCurious(null);
+            }
         }
         // Godzilla Minus Zero's attacks take a share of his health (Rivals), once an attack
         Float rival = Rivals.blow(this, source);
@@ -2095,11 +2213,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.putInt("CorpseTicks", this.corpseTicks);
         // (the light blocks his beams lit, if he's saved as they blaze: taken away again when he's loaded)
         tag.putLongArray("BeamLights", this.beamLights.stream().mapToLong(BlockPos::asLong).toArray());
+        net.minecraft.nbt.ListTag seen = new net.minecraft.nbt.ListTag();
+        for (UUID id : this.inspected) {
+            seen.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        }
+        tag.put("Inspected", seen);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.inspected.clear();
+        for (net.minecraft.nbt.Tag id : tag.getList("Inspected", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+            this.inspected.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
+        }
         this.beamCooldown = tag.getInt("BeamCooldown");
         this.entranceDone = tag.getBoolean("EntranceDone");
         this.wantsEntrance = false;
@@ -2221,7 +2348,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.king_ghidorah.stomp"),
             RawAnimation.begin().thenPlay("animation.king_ghidorah.tail_whip"),
             RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.entrance"),
-            null, null, null};
+            null, null, null, null};
 
     private int playing = ACTION_NONE;
 
@@ -2373,9 +2500,35 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 g.startPursuit(plane);
                 return;
             }
-            if (target instanceof GodzillaEntity godzilla && godzilla.isBreathCharging()) {
-                // Godzilla charging his breath: he holds where he is, facing him, and waits; once the beam's out, he's at
-                // him again
+            if (target instanceof Player player && g.curiousAbout(player)) {
+                // a player on the ground he's not seen before: he comes over and looks him over first, with his left head
+                double dist = g.position().subtract(player.position()).horizontalDistance();
+                if (dist > CURIOUS_FLY && !g.isNoAi()) {
+                    g.setCurious(null);
+                    g.startVisit();
+                    return;
+                }
+                if (dist > CURIOUS_DISTANCE) {
+                    g.setCurious(null);
+                    g.getMoveControl().setWantedPosition(player.getX(), player.getY(), player.getZ(), 0.8);
+                    return;
+                }
+                g.getNavigation().stop();
+                g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
+                g.faceTowards(player.position());
+                g.setCurious(player);
+                if (++g.curiousTicks >= CURIOUS_TICKS) {
+                    g.inspected.add(player.getUUID());      // (seen enough: now he goes for him)
+                    g.setCurious(null);
+                }
+                return;
+            }
+            if (g.curiousOf != null) {
+                g.setCurious(null);
+            }
+            if (target instanceof GodzillaEntity godzilla && g.waitsOnBreath(godzilla)) {
+                // Godzilla charging and firing his breath: he holds where he is, facing him, and waits, and for
+                // AFTER_BREATH_WAIT after his beam's done; then he's at him again
                 g.getNavigation().stop();
                 g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
                 g.faceTowards(target.position());

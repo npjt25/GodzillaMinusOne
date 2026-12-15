@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "godzillaminusone:item/monster_radar"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "godzillaminusone:radar": 0.5
+      },
+      "model": "godzillaminusone:item/monster_radar_yellow"
+    },
+    {
+      "predicate": {
+        "godzillaminusone:radar": 1.0
+      },
+      "model": "godzillaminusone:item/monster_radar_red"
+    }
+  ]
+}

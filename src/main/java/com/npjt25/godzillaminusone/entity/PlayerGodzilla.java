@@ -77,7 +77,12 @@ public final class PlayerGodzilla {
         TAIL_WHIP("spin_whip", 44), SCRATCH("swipe_right", 22), BITE("bite", 20), ROAR("roar", 60),
         ATOMIC_BREATH(null, GodzillaEntity.CHARGE_LENGTH),
         /** Minus Zero's alone: the tip of his tail punched up and glowing for 1 s, then the whip, twice as hard. */
-        TAIL_STRIKE("tail_strike", 64);
+        TAIL_STRIKE("tail_strike", 64),
+        /**
+         * Minus Zero's alone: his Full Power Atomic Breath (every fin lit, one beam half as wide again, its blast 2.5
+         * times his own; then his burns), and not again for 3 minutes (its own recharge: his ordinary breath's is apart).
+         */
+        FULL_POWER(null, GodzillaEntity.BEAM_END_TICK + GodzillaEntity.ROAR_TICKS);
 
         /** The animation it plays (the scratch alternates with "swipe_left"; the bite is "swim_bite" in the water). */
         @Nullable
@@ -96,6 +101,7 @@ public final class PlayerGodzilla {
     private static final AttributeModifier ROOTED = new AttributeModifier(ROOTED_ID, "Godzilla charging his atomic breath", -1.0,
             AttributeModifier.Operation.MULTIPLY_TOTAL);
     private static final String BREATH_READY = GodzillaMinusOne.MODID + ":BreathReady";
+    private static final String FULL_POWER_READY = GodzillaMinusOne.MODID + ":FullPowerReady";
     private static final double BEAM_REACH = 220.0;
     /** How high above his feet the tail sweeping round takes buildings. */
     private static final int TAIL_HEIGHT = 10;
@@ -111,6 +117,8 @@ public final class PlayerGodzilla {
         int lastAt = -1;
         boolean leftSwipe;
         int charge = -1;
+        /** The charge under way is his Full Power breath. */
+        boolean fullPower;
         @Nullable
         Vec3 blastAt;
         final List<Pending> pending = new ArrayList<>();
@@ -129,6 +137,23 @@ public final class PlayerGodzilla {
     public static boolean canTailStrike(Player player) {
         GodzillaEntity shape = Shapes.godzillaOf(player);
         return shape != null && shape.tailStrikes();
+    }
+
+    /** Whether {@code player} plays as a Godzilla with a Full Power Atomic Breath (Minus Zero). */
+    public static boolean canFullPower(Player player) {
+        GodzillaEntity shape = Shapes.godzillaOf(player);
+        return shape != null && shape.hasFullPower();
+    }
+
+    /** Ticks until {@code player}'s Full Power breath is theirs again (3 minutes after the last). */
+    public static int fullPowerCooldown(ServerPlayer player) {
+        long ready = player.getPersistentData().getLong(FULL_POWER_READY);
+        return (int) Math.max(0L, ready - player.serverLevel().getGameTime());
+    }
+
+    /** For the in-game checks: {@code player}'s Full Power breath ready again now. */
+    public static void rechargeFullPower(ServerPlayer player) {
+        player.getPersistentData().remove(FULL_POWER_READY);
     }
 
     /** How much bigger than Minus One the Godzilla {@code player} plays as is (Minus Zero: twice). */
@@ -166,7 +191,8 @@ public final class PlayerGodzilla {
      */
     public static boolean use(ServerPlayer player, Move move) {
         GodzillaEntity shape = Shapes.godzillaOf(player);
-        if (!player.isAlive() || player.isSpectator() || shape == null || move == Move.TAIL_STRIKE && !shape.tailStrikes()) {
+        if (!player.isAlive() || player.isSpectator() || shape == null || move == Move.TAIL_STRIKE && !shape.tailStrikes()
+                || move == Move.FULL_POWER && !shape.hasFullPower()) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -213,16 +239,33 @@ public final class PlayerGodzilla {
                     return false;
                 }
                 state.charge = 0;
+                state.fullPower = false;
+                shape.setShapeFullPower(false);
+                root(player, true);
+            }
+            case FULL_POWER -> {
+                int wait = fullPowerCooldown(player);
+                if (wait > 0) {
+                    player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".full_power_recharging",
+                            wait / 1200, String.format("%02d", wait / 20 % 60)), true);
+                    return false;
+                }
+                state.charge = 0;
+                state.fullPower = true;
+                shape.setShapeFullPower(true);
                 root(player, true);
             }
         }
-        int length = move == Move.ATOMIC_BREATH ? shape.chargeLength() : move.length;
+        int length = move == Move.ATOMIC_BREATH || move == Move.FULL_POWER ? shape.chargeLength() : move.length;
         state.busyUntil = player.tickCount + length;
         state.last = move;
         state.lastAt = player.tickCount;
         int cooldown = move == Move.ATOMIC_BREATH ? Config.ATOMIC_BREATH_COOLDOWN.get() * 20 + length : breathCooldown(player);
         if (move == Move.ATOMIC_BREATH) {
             player.getPersistentData().putLong(BREATH_READY, level.getGameTime() + cooldown);
+        }
+        if (move == Move.FULL_POWER) {
+            player.getPersistentData().putLong(FULL_POWER_READY, level.getGameTime() + GodzillaEntity.FULL_POWER_COOLDOWN + length);
         }
         // everyone who can see him sees the move (and he gets his breath's recharge time)
         GodzillaMovePacket packet = new GodzillaMovePacket(player.getId(), move.ordinal(), cooldown, animation);
@@ -448,7 +491,7 @@ public final class PlayerGodzilla {
         if (player.isInWater()) {
             player.level().playSound(null, jaws.x, jaws.y, jaws.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 6.0F * (float) s, 0.5F);
         }
-        player.level().playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.PLAYERS, 6.0F * (float) s, 1.0F);
+        player.level().playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.PLAYERS, 8.0F * (float) s, 1.0F);
         ModNetwork.shake(player.serverLevel(), jaws, 48.0, 0.4F, 1.0F);
     }
 
@@ -510,8 +553,9 @@ public final class PlayerGodzilla {
         if (shape == null) {
             return;
         }
+        shape.setShapeFullPower(state.fullPower);       // (his shape's timeline: one beam or two, how wide, how big a blast)
         int beamEnd = shape.beamEndTick();
-        boolean surging = shape.surges() && t >= GodzillaEntity.SURGE_TICK;
+        boolean surging = shape.doubleBeam() && t >= GodzillaEntity.SURGE_TICK;
         if (t >= GodzillaEntity.BEAM_START_TICK && t < beamEnd && (t - GodzillaEntity.BEAM_START_TICK) % (surging ? 2 : 4) == 0) {
             Vec3[] beam = beam(player);
             beamHits(player, beam[0], beam[1], shape.beamRadius(t));
@@ -519,13 +563,13 @@ public final class PlayerGodzilla {
                 ModNetwork.shake(level, player.position(), 160.0, 1.0F, 4.0F);
             }
         }
-        if (shape.surges() && t == GodzillaEntity.SURGE_TICK) {
+        if (shape.doubleBeam() && t == GodzillaEntity.SURGE_TICK) {
             // his second beam: his plates punched down, and the ground shakes again as it fires (its sound is in his
             // charge animation, which plays on his shape)
             ModNetwork.shake(level, player.position(), 220.0, 1.2F, 3.0F);
         }
         if (shape.blastsAt(t)) {
-            blast(player, beam(player)[1], shape.blastScale());
+            blast(player, beam(player)[1], shape.chargeBlastScale());
         }
         if (t == beamEnd) {
             // the roar as the beam dies out, as the mob's: he stays rooted until it's over (CHARGE_LENGTH)
@@ -540,6 +584,8 @@ public final class PlayerGodzilla {
         }
         if (t >= shape.chargeLength()) {
             state.charge = -1;
+            state.fullPower = false;
+            shape.setShapeFullPower(false);
             root(player, false); // his roar is over: free to move again
         }
     }

@@ -268,7 +268,7 @@ def swim_bite(anims):
                                   "1.1": head0}},
             "Jew": {"rotation": {"0.0": [0, 0, 0], "0.3": [38, 0, 0], "0.5": [38, 0, 0], "0.58": [0, 0, 0], "1.1": [0, 0, 0]}},
         },
-        "sound_effects": {"0.3000": {"effect": "godzilla.attack"}},
+        # (no roar over it: his bite's own sound, GodzillaEntity's, is all that's heard)
         "particle_effects": {"0.5500": {"effect": "splash", "locator": "y"}},
     }
 
@@ -288,7 +288,7 @@ def bite():
             "Jew": {"rotation": keyed({0.0: [0, 0, 0], 0.25: [34, 0, 0], 0.42: [42, 0, 0], 0.5: [0, 0, 0], 0.62: [6, 0, 0],
                                        0.75: [0, 0, 0], 1.0: [0, 0, 0]})},
         },
-        "sound_effects": {"0.1000": {"effect": "godzilla.attack"}},
+        # (no roar over it: his bite's own sound, GodzillaEntity's, is all that's heard)
     }
 
 

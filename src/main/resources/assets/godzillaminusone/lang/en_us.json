@@ -173,7 +173,7 @@
   "hud.godzillaminusone.godzilla.stride_climb": "Godzilla: auto-climbing",
   "message.godzillaminusone.breath_recharging": "Atomic breath recharging: %s:%s",
   "commands.godzillaminusone.godzilla.not_godzilla": "You aren't playing as Godzilla (take his shape with Walkers or ReMorphed first)",
-  "commands.godzillaminusone.godzilla.minus_zero_only": "Only Godzilla Minus Zero has the tail strike",
+  "commands.godzillaminusone.godzilla.minus_zero_only": "Only Godzilla Minus Zero has that (the tail strike, the Full Power Atomic Breath)",
   "commands.godzillaminusone.godzilla.busy": "Godzilla is still busy with his last move",
   "key.categories.godzillaminusone": "Godzilla Minus One",
   "message.godzillaminusone.shinsei_maru.no_mines": "No naval mines aboard: sneak and right-click the Shinsei Maru to load some",
@@ -235,5 +235,12 @@
   "subtitles.godzillaminusone.ghidorah.roar": "Ghidorah roars",
   "subtitles.godzillaminusone.ghidorah.step": "Ghidorah walks",
   "subtitles.godzillaminusone.ghidorah.struggle": "Ghidorah struggles",
-  "subtitles.godzillaminusone.tank.fire": "Tank fires"
+  "subtitles.godzillaminusone.tank.fire": "Tank fires",
+  "item.godzillaminusone.monster_radar": "Monster Radar",
+  "item.godzillaminusone.monster_radar.none": "Radar: no Godzilla or Ghidorah about",
+  "item.godzillaminusone.monster_radar.reading": "Radar: %s, %s blocks away",
+  "item.godzillaminusone.monster_radar.tooltip": "Held, its light shows how close the nearest Godzilla or Ghidorah is: red within %s blocks, yellow within %s, green further off.",
+  "key.godzillaminusone.godzilla_full_power": "Godzilla Minus Zero: Full Power Atomic Breath",
+  "hud.godzillaminusone.godzilla.full_power": "Full Power Breath",
+  "message.godzillaminusone.full_power_recharging": "Full Power Atomic Breath recharging: %s:%s"
 }

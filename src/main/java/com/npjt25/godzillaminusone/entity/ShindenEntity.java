@@ -106,6 +106,8 @@ public class ShindenEntity extends Mob implements GeoEntity {
     private Player ejectedPilot;
     /** Client side, while the pilot holds Free Look: the heading it keeps (client.ShindenControls). */
     private boolean freeLook;
+    /** Free-looking, how fast A and D turn it (degrees a tick). */
+    public static final float FREE_LOOK_TURN = 3.5F;
     private float steerYaw;
     private float steerPitch;
     /** Server side: how far it moved over the last tick (its pilot's client flies it; the server only sees where to). */
@@ -262,7 +264,9 @@ public class ShindenEntity extends Mob implements GeoEntity {
     protected void tickRidden(Player player, Vec3 input) {
         super.tickRidden(player, input);
         if (this.freeLook) {
-            setRot(this.steerYaw, this.steerPitch); // the pilot is looking around: it flies on as it was
+            // the pilot is looking around: it flies on as it was, but A and D still steer it (left, right)
+            this.steerYaw = Mth.wrapDegrees(this.steerYaw - (float) input.x * FREE_LOOK_TURN);
+            setRot(this.steerYaw, this.steerPitch);
         } else {
             setRot(player.getYRot(), player.getXRot());
         }

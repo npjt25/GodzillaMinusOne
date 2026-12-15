@@ -64,14 +64,20 @@ public final class PlayerGodzillaControls {
     public static final KeyMapping TAIL_STRIKE = key("tail_strike", GLFW.GLFW_KEY_X);
     /** Walk through things, or climb them (entity.GodzillaStride; ClientConfig.PLAYER_GODZILLA_WALK_THROUGH). */
     public static final KeyMapping STRIDE = key("stride", GLFW.GLFW_KEY_M);
+    /** Godzilla Minus Zero's Full Power Atomic Breath (PlayerGodzilla.Move.FULL_POWER; as Minus One it does nothing). */
+    public static final KeyMapping FULL_POWER = key("full_power", GLFW.GLFW_KEY_N);
     /** In the order of PlayerGodzilla.Move (each key asks for the move of its place in it). */
-    private static final KeyMapping[] KEYS = {TAIL_WHIP, SCRATCH, BITE, ROAR, ATOMIC_BREATH, TAIL_STRIKE};
+    private static final KeyMapping[] KEYS = {TAIL_WHIP, SCRATCH, BITE, ROAR, ATOMIC_BREATH, TAIL_STRIKE, FULL_POWER};
     private static final String HUD = "hud." + GodzillaMinusOne.MODID + ".godzilla.";
     private static final float HUD_SCALE = 0.7F;
 
     private static int clientTicks;
     /** When this player's atomic breath is ready (client ticks), as the server last told us. */
     private static int breathReadyAt;
+    /** When this player's Full Power breath is theirs again (client ticks): 3 minutes after it was last over. */
+    private static int fullPowerReadyAt;
+    /** Players as Minus Zero whose Full Power burns are healing: when they came (client ticks). */
+    private static final Map<Integer, Integer> BURNING = new HashMap<>();
     /** Whether this player was one of the giants last tick (Godzilla, Minus Zero, King Ghidorah: seen in third person). */
     private static boolean wasBig;
     /**
@@ -148,11 +154,28 @@ public final class PlayerGodzillaControls {
                 it.remove();
             } else if (t >= shape.chargeLength()) {
                 shape.setShapeCharge(GodzillaEntity.CHARGE_NONE);
+                shape.setShapeFullPower(false);
                 it.remove();
             } else {
+                if (shape.isFullPower() && t == shape.beamEndTick()) {
+                    BURNING.put(charge.getKey(), clientTicks);      // (his Full Power breath's burns, from its end)
+                }
                 shape.setShapeCharge(t >= shape.beamEndTick() ? GodzillaEntity.CHARGE_COOLING : GodzillaEntity.CHARGE_GLOWING);
                 // (his beam stopped by what's in its way, as the mob's: Walkers never ticks him)
                 shape.updateBeamReach(t >= GodzillaEntity.BEAM_START_TICK && t < shape.beamEndTick());
+            }
+        }
+        // his Full Power burns: all there for 6 s, then healing (as the mob's)
+        for (Iterator<Map.Entry<Integer, Integer>> it = BURNING.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Integer> burn = it.next();
+            Entity entity = mc.level.getEntity(burn.getKey());
+            GodzillaEntity shape = entity instanceof Player player ? Shapes.godzillaOf(player) : null;
+            int left = GodzillaEntity.FULL_BURN_HOLD + GodzillaEntity.FULL_BURN_HEAL - (clientTicks - burn.getValue());
+            if (shape != null) {
+                shape.setShapeFullBurns(left);
+            }
+            if (shape == null || left <= 0) {
+                it.remove();
             }
         }
         // Minus Zero's tail strike: the tip of his tail glowing until the whip has snapped
@@ -257,8 +280,17 @@ public final class PlayerGodzillaControls {
             STRIKING.put(player.getId(), clientTicks);
             shape.setShapeTailGlow(true);
         }
+        if (msg.move() == PlayerGodzilla.Move.FULL_POWER.ordinal()) {
+            CHARGING.put(player.getId(), clientTicks);
+            shape.setShapeFullPower(true);
+            shape.setShapeCharge(GodzillaEntity.CHARGE_GLOWING);
+            if (player == mc.player) {
+                fullPowerReadyAt = clientTicks + shape.chargeLength() + GodzillaEntity.FULL_POWER_COOLDOWN;
+            }
+        }
         if (msg.move() == PlayerGodzilla.Move.ATOMIC_BREATH.ordinal()) {
             CHARGING.put(player.getId(), clientTicks);
+            shape.setShapeFullPower(false);
             shape.setShapeCharge(GodzillaEntity.CHARGE_GLOWING);
             if (player == mc.player) {
                 // (the recharge starts once the breath is over)
@@ -304,6 +336,20 @@ public final class PlayerGodzillaControls {
         }
         graphics.drawString(mc.font, line(ATOMIC_BREATH, Component.translatable(HUD + "atomic_breath").append(": ").append(breath)), 0, y, 0xFFFFFF);
         y += 10;
+        if (shape.hasFullPower()) {
+            Component full;
+            int wait = fullPowerReadyAt - clientTicks;
+            if (charging != null && shape.isFullPower() && clientTicks - charging < shape.beamEndTick()) {
+                full = Component.translatable(HUD + "charging").withStyle(ChatFormatting.AQUA);
+            } else if (wait > 0) {
+                int seconds = (wait + 19) / 20;
+                full = Component.translatable(HUD + "recharging", seconds / 60, String.format("%02d", seconds % 60)).withStyle(ChatFormatting.GRAY);
+            } else {
+                full = Component.translatable(HUD + "ready").withStyle(ChatFormatting.GREEN);
+            }
+            graphics.drawString(mc.font, line(FULL_POWER, Component.translatable(HUD + "full_power").append(": ").append(full)), 0, y, 0xFFFFFF);
+            y += 10;
+        }
         boolean through = ClientConfig.PLAYER_GODZILLA_WALK_THROUGH.get();
         graphics.drawString(mc.font, line(STRIDE, Component.translatable(HUD + "stride").append(": ")
                 .append(Component.translatable(HUD + (through ? "stride_through_short" : "stride_climb_short")).withStyle(ChatFormatting.AQUA))),
@@ -320,6 +366,8 @@ public final class PlayerGodzillaControls {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         CHARGING.clear();
         STRIKING.clear();
+        BURNING.clear();
+        fullPowerReadyAt = 0;
         wasBig = false;
         viewBefore = CameraType.FIRST_PERSON;
         breathReadyAt = 0;

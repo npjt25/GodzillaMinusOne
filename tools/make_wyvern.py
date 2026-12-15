@@ -921,7 +921,11 @@ def arm_jacobian(bones):
     base = tip((0.0, 0.0, 0.0))
     J = np.stack([(tip(np.eye(3)[i]) - base) for i in range(3)], 1)      # units per degree
     want = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]])                 # columns: back (+z), up (+y)
-    sol = np.linalg.pinv(J) @ want
+    # (a turn of the shoulder moves the claw only across its arm, never along it: J has rank 2, its third singular
+    # value nothing but rounding. Left in, the pseudo-inverse divides by it, and the turns come out in tens of
+    # thousands of degrees, the wing whirling round as it walks. So it's left out: of the claw's step, what a turn of
+    # the shoulder can do, with the least turning.)
+    sol = np.linalg.pinv(J, rcond=1e-2) @ want
     ARM_J = (sol[:, 0], sol[:, 1])
 
 

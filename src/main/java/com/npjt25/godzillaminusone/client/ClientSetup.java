@@ -39,6 +39,10 @@ public final class ClientSetup {
         EffectHooks.beamImpact = Fx::beamImpact;
         EffectHooks.ghidorah = GhidorahEffects::tick;
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHINSEI_MARU.get(), ShinseiMaruScreen::new));
+        // the monster radar's light (its model's overrides: 0 green, 0.5 yellow, 1 red)
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                com.npjt25.godzillaminusone.registry.ModItems.MONSTER_RADAR.get(), GodzillaMinusOne.id("radar"),
+                (stack, level, holder, seed) -> com.npjt25.godzillaminusone.item.MonsterRadarItem.light(stack) / 2.0F));
     }
 
     @SubscribeEvent

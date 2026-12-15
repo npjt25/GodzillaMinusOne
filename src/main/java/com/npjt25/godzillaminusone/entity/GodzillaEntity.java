@@ -65,6 +65,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ForgeEventFactory;
@@ -1515,6 +1516,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         Vec3[] line = beamLine(getAimPitch(1.0F));
         BlockHitResult hit = level().clip(new ClipContext(line[0], line[1], ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
         double full = line[0].distanceTo(line[1]);
+        EntityHitResult body = bodyInBeam(level(), line[0], hit.getType() == HitResult.Type.MISS ? line[1] : hit.getLocation());
+        if (body != null && full > 1.0E-3) {
+            // (stopped on King Ghidorah's body, as the server stops it)
+            this.beamReach = (float) Mth.clamp(line[0].distanceTo(body.getLocation()) / full, 0.005, 1.0);
+            if (this.beamReachO >= 0.999F) {
+                this.beamReachO = this.beamReach;
+            }
+            return;
+        }
         if (hit.getType() == HitResult.Type.MISS || full < 1.0E-3) {
             this.beamReach = 1.0F;
             return;
@@ -1531,22 +1541,49 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Where the beam currently ends: the first block it hits, or its far end. */
     private HitResult beamHit(ServerLevel level, Vec3[] line) {
-        return level.clip(new ClipContext(line[0], line[1], ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        BlockHitResult block = level.clip(new ClipContext(line[0], line[1], ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+        EntityHitResult body = bodyInBeam(level, line[0], block.getType() == HitResult.Type.MISS ? line[1] : block.getLocation());
+        return body != null ? body : block;
+    }
+
+    /**
+     * King Ghidorah's body in the way of a beam from {@code start} to {@code end}: where it meets him (the nearest of
+     * them), or null. His body stops a beam (it's struck there, and its blast goes off there, on him, not at the ground
+     * past him); anything smaller it goes through. (Both sides: the client draws it stopping there too.)
+     */
+    @Nullable
+    public static EntityHitResult bodyInBeam(Level level, Vec3 start, Vec3 end) {
+        EntityHitResult best = null;
+        double bestD = Double.MAX_VALUE;
+        for (KingGhidorahEntity ghidorah : level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(start, end).inflate(8.0),
+                g -> g.isAlive() && !g.isRemoved())) {
+            java.util.Optional<Vec3> at = ghidorah.getBoundingBox().clip(start, end);
+            if (at.isPresent() && at.get().distanceToSqr(start) < bestD) {
+                bestD = at.get().distanceToSqr(start);
+                best = new EntityHitResult(ghidorah, at.get());
+            }
+        }
+        return best;
     }
 
     /** Anything caught in the beam itself is vaporised; a plane it touches blows up (its pilot bails out). */
     private void beamHits(ServerLevel level) {
         Vec3[] line = beamLine(this.entityData.get(DATA_AIM));
         Vec3 start = line[0];
-        Vec3 end = beamHit(level, line).getLocation();
+        HitResult stop = beamHit(level, line);
+        Vec3 end = stop.getLocation();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         double radius = beamRadius(this.chargeTicks);
         AABB box = new AABB(start, end).inflate(radius);
+        LivingEntity stopper = stop instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity living ? living : null;
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive())) {
-            if (distanceSqrToSegment(entity.getBoundingBox().getCenter(), start, end) > radius * radius) {
+            if (entity == stopper || distanceSqrToSegment(entity.getBoundingBox().getCenter(), start, end) > radius * radius) {
                 continue;
             }
             beamStrikes(entity, source);
+        }
+        if (stopper != null && stopper.isAlive()) {
+            beamStrikes(stopper, source);        // (what stopped it: King Ghidorah, struck where it meets him)
         }
     }
 
@@ -1577,8 +1614,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         Vec3[] line = beamLine(this.entityData.get(DATA_AIM));
         HitResult hit = beamHit(level, line);
         Vec3 impact = hit.getLocation();
-        boolean grounded = hit.getType() != HitResult.Type.MISS;
-        if (!grounded) {
+        boolean grounded = hit.getType() == HitResult.Type.BLOCK;
+        if (hit.getType() == HitResult.Type.MISS) {
             int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(impact.x), Mth.floor(impact.z));
             if (impact.y - ground < 20.0) {
                 impact = new Vec3(impact.x, ground, impact.z);
@@ -2336,7 +2373,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     doHurtTarget(target);
                 }
                 Vec3 jaws = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
-                level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 6.0F * (float) bodyScale(), 1.0F);
+                level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
                 ModNetwork.shake(level, position(), 48.0, 0.4F, 1.0F);
             }
             case STOMP -> {
@@ -2507,7 +2544,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         }
         level.playSound(null, jaws.x, jaws.y, jaws.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 6.0F * (float) bodyScale(), 0.5F);
-        level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 6.0F * (float) bodyScale(), 1.0F);
+        level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
         ModNetwork.shake(level, jaws, 48.0, 0.4F, 1.0F);
     }
 
@@ -3520,6 +3557,21 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Client side, as a player's shape: one of the moves (an animation of the "action" controller). */
     public void playShapeMove(String animation) {
         triggerAnim("action", animation);
+    }
+
+    /** As a player's shape (either side): whether the breath he's charging is his Full Power breath (Minus Zero's). */
+    public void setShapeFullPower(boolean on) {
+        boolean full = on && hasFullPower();
+        if (isFullPower() != full) {
+            this.entityData.set(DATA_FULL_POWER, full);
+        }
+    }
+
+    /** Client side, as a player's shape: his Full Power burns, this many ticks from healed (Walkers never ticks him). */
+    public void setShapeFullBurns(int ticks) {
+        if (getFullBurnTicks() != ticks) {
+            this.entityData.set(DATA_FULL_BURNS, Math.max(0, ticks));
+        }
     }
 
     /** Client side, as a player's shape: the atomic breath's charge (CHARGE_GLOWING, CHARGE_COOLING or CHARGE_NONE). */

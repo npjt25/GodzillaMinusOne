@@ -1,6 +1,7 @@
 package com.npjt25.godzillaminusone.registry;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.item.MonsterRadarItem;
 import com.npjt25.godzillaminusone.item.HazmatSuitItem;
 import com.npjt25.godzillaminusone.item.LightningRodSpearItem;
 import com.npjt25.godzillaminusone.item.NuclearBombItem;
@@ -31,6 +32,9 @@ public final class ModItems {
             () -> new NuclearBombItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> REMOTE_DETONATOR = ITEMS.register("remote_detonator",
             () -> new RemoteDetonatorItem(new Item.Properties().stacksTo(1)));
+    /** The monster radar: how close the nearest Godzilla or Ghidorah is (item.MonsterRadarItem). */
+    public static final RegistryObject<Item> MONSTER_RADAR = ITEMS.register("monster_radar",
+            () -> new MonsterRadarItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> SHINSEI_MARU = ITEMS.register("shinsei_maru",
             () -> new ShinseiMaruItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> HAZMAT_HOOD = ITEMS.register("hazmat_hood",

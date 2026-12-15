@@ -8,15 +8,18 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 
 /**
  * Godzilla Minus Zero: what Godzilla Minus One becomes when he's brought down (GodzillaEntity's evolve, once per Minus
- * One), or what his own spawn egg brings. He is Minus One in every way but his size, twice Minus One's standing
- * height ({@link #SCALE}: his whole body, and with it every point on it and every reach that comes from it: his mouth
- * and beam, his claws, tail, feet, face; his hitbox is twice Minus One's), and his end: brought down, he collapses and
+ * One), or what his own spawn egg brings. He is Minus One in every way but his size, one and a half times Minus One's
+ * standing height ({@link #SCALE}: his whole body, and with it every point on it and every reach that comes from it: his
+ * mouth and beam, his claws, tail, feet, face; his hitbox is one and a half times Minus One's), and his end: brought down, he collapses and
  * never gets up again (no evolving, no regenerating). His numbers (health, damage, speed, cooldowns) and every move,
  * sound and rule are Minus One's.
  */
 public class GodzillaMinusZeroEntity extends GodzillaEntity {
-    /** Twice Minus One's standing height (the same model, client.render.GodzillaMinusZeroRenderer, scaled by it). */
-    public static final double SCALE = 2.0;
+    /**
+     * One and a half times Minus One's standing height (the same model, client.render.GodzillaMinusZeroRenderer, scaled
+     * by it); King Ghidorah stands as much taller than Ghidorah (KingGhidorahEntity.REAL_HEIGHT).
+     */
+    public static final double SCALE = 1.5;
 
     public GodzillaMinusZeroEntity(EntityType<? extends GodzillaMinusZeroEntity> type, Level level) {
         super(type, level);

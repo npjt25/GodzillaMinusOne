@@ -29,7 +29,8 @@ import org.lwjgl.glfw.GLFW;
  * The Shinden's pilot, client side: holding right-click keeps the plane's guns firing (whatever is in your hand; the
  * plane sets the rate of fire), and the pilot's model leans and pitches with the plane so they stay sat in the
  * cockpit. Holding Free Look (Left Control by default, in Controls, Godzilla Minus One; it only counts while flying a
- * Shinden) lets the pilot look around while the plane flies on as it was heading; let go, and the view swings smoothly
+ * Shinden) lets the pilot look around while the plane flies on as it was heading (A and D still steer it, left and
+ * right: ShindenEntity.FREE_LOOK_TURN); let go, and the view swings smoothly
  * back to the nose before the plane answers to the mouse again, so it never jerks round. Piloting it, you see it from
  * behind (third person, forced; the camera pulled back far enough for its 13-block wingspan), back to first person
  * when you get out.

@@ -2470,14 +2470,134 @@ public final class ModGameTests {
     }
 
     /**
+     * A player he's seen on the ground, King Ghidorah comes over to, stops CURIOUS_DISTANCE short of, and looks over with
+     * his left head for 20 s (CURIOUS_TICKS); then he's done looking, and goes for him. Not at all for one who's hurt him.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_curious", timeoutTicks = 700)
+    public static void kingGhidorahLooksAPlayerOverBeforeHeGoesForHim(GameTestHelper helper) {
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        Vec3 at = ghidorah.position().add(0.0, 0.0, 26.0);
+        player.moveTo(at.x, at.y, at.z);
+        player.setOnGround(true);
+        helper.assertTrue(ghidorah.curiousAbout(player), "a player on the ground he's not seen before: he's curious about him");
+        ghidorah.setNoAi(false);
+        ghidorah.setTarget(player);
+        long[] looked = {-1L};
+        int[] seen = {-1};
+        helper.onEachTick(() -> {
+            if (ghidorah.getTarget() != player) {
+                ghidorah.setTarget(player);      // (a mock player, not in the world: his own looking about wouldn't find him)
+            }
+            if (looked[0] < 0 && ghidorah.curiousOf() == player.getId()) {
+                looked[0] = helper.getTick();
+            }
+            seen[0] = Math.max(seen[0], ghidorah.curiousTicks());
+        });
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(looked[0] >= 0, "within reach of his left head, he should be looking him over (curious of " + ghidorah.curiousOf() + ")");
+            helper.assertFalse(ghidorah.hasInspected(player), "not done looking yet");
+        });
+        helper.runAfterDelay(80 + KingGhidorahEntity.CURIOUS_TICKS + 20, () -> {
+            helper.assertTrue(ghidorah.hasInspected(player) && ghidorah.curiousOf() == -1,
+                    "20 s on he's seen enough, and goes for him (looked over for " + seen[0] + " ticks)");
+            helper.assertFalse(ghidorah.curiousAbout(player), "and isn't curious about him again");
+            net.minecraft.world.entity.player.Player attacker = helper.makeMockPlayer();
+            attacker.moveTo(at.x + 4.0, at.y, at.z);
+            helper.assertTrue(ghidorah.curiousAbout(attacker), "a new player: curious");
+            ghidorah.hurt(helper.getLevel().damageSources().playerAttack(attacker), 1.0F);
+            helper.assertFalse(ghidorah.curiousAbout(attacker), "one who's hurt him: no looking him over");
+            ghidorah.setNoAi(true);
+            remove(ghidorah);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Godzilla's beam stops at King Ghidorah's body (struck there, its blast going off there, on him), not going on
+     * through him to the ground at his feet; past anything smaller, it goes on.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_beam_stops_at_ghidorah", timeoutTicks = 20)
+    public static void godzillasBeamStopsAtKingGhidorahsBody(GameTestHelper helper) {
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        Vec3 c = ghidorah.getBoundingBox().getCenter();
+        Vec3 start = c.add(0.0, 30.0, -90.0);
+        Vec3 end = c.add(0.0, -40.0, 60.0);           // (aimed down at him: on through him, it'd hit the ground behind his feet)
+        net.minecraft.world.phys.EntityHitResult hit = GodzillaEntity.bodyInBeam(helper.getLevel(), start, end);
+        helper.assertTrue(hit != null && hit.getEntity() == ghidorah, "the beam should stop at King Ghidorah");
+        helper.assertTrue(ghidorah.getBoundingBox().inflate(0.01).contains(hit.getLocation())
+                        && hit.getLocation().distanceTo(start) < c.distanceTo(start),
+                "where it meets him, on his near side: " + hit.getLocation());
+        helper.assertTrue(hit.getLocation().y > ghidorah.getY() + 10.0, "on his body, well up off the ground: " + hit.getLocation());
+        helper.assertTrue(GodzillaEntity.bodyInBeam(helper.getLevel(), start.add(200.0, 0.0, 0.0), end.add(200.0, 0.0, 0.0)) == null,
+                "with him not in the way, nothing stops it");
+        remove(ghidorah);
+        helper.succeed();
+    }
+
+    /**
+     * King Ghidorah waits out Godzilla's breath (its charge and its beam), and AFTER_BREATH_WAIT (3 s) more after it's
+     * done, before he's at him again.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_waits_after", timeoutTicks = 20)
+    public static void kingGhidorahWaitsThreeSecondsAfterTheBreath(GameTestHelper helper) {
+        GodzillaMinusZeroEntity zero = spawnZero(helper);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        helper.assertFalse(ghidorah.waitsOnBreath(zero), "no breath: no waiting");
+        zero.startCharging();
+        helper.assertTrue(ghidorah.waitsOnBreath(zero), "charging: he waits");
+        zero.setChargeTicks(GodzillaEntity.BEAM_START_TICK + 10);
+        helper.assertTrue(ghidorah.waitsOnBreath(zero), "firing: he waits");
+        zero.cancelBreath();
+        for (int i = 0; i < KingGhidorahEntity.AFTER_BREATH_WAIT; i++) {
+            helper.assertTrue(ghidorah.waitsOnBreath(zero), "the breath done, he still waits, " + i + " ticks on");
+        }
+        helper.assertFalse(ghidorah.waitsOnBreath(zero), "3 s on, he's at him again");
+        remove(ghidorah, zero);
+        helper.succeed();
+    }
+
+    /** The monster radar: red within 150 blocks of a Godzilla or Ghidorah, yellow within 400, else (or none) green. */
+    @GameTest(template = FLOOR, batch = "gmo_radar", timeoutTicks = 20)
+    public static void theMonsterRadarsLight(GameTestHelper helper) {
+        helper.assertTrue(com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(100.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.RED
+                && com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(150.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.RED, "red within 150");
+        helper.assertTrue(com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(151.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.YELLOW
+                && com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(399.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.YELLOW, "yellow getting close");
+        helper.assertTrue(com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(401.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.GREEN
+                && com.npjt25.godzillaminusone.item.MonsterRadarItem.lightFor(-1.0) == com.npjt25.godzillaminusone.item.MonsterRadarItem.GREEN, "green far off, or none");
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        Vec3 from = ghidorah.position().add(0.0, 0.0, 120.0);
+        net.minecraft.world.entity.LivingEntity found = com.npjt25.godzillaminusone.item.MonsterRadarItem.nearest(helper.getLevel(), from);
+        helper.assertTrue(found != null && com.npjt25.godzillaminusone.item.MonsterRadarItem.isMonster(found), "it should find the nearest monster, not " + found);
+        helper.assertTrue(com.npjt25.godzillaminusone.item.MonsterRadarItem.isMonster(ghidorah)
+                && !com.npjt25.godzillaminusone.item.MonsterRadarItem.isMonster(EntityType.PIG.create(helper.getLevel())), "Godzilla or Ghidorah only");
+        remove(ghidorah);
+        helper.succeed();
+    }
+
+    /** Godzilla's bites (on land and swimming, Minus One's and Minus Zero's) sound only as his bite: no roar over it. */
+    @GameTest(template = FLOOR, batch = "gmo_bite_sound", timeoutTicks = 20)
+    public static void godzillasBiteIsOnlyHisBite(GameTestHelper helper) {
+        for (String model : new String[] {"godzilla", "godzilla_minus_zero"}) {
+            com.google.gson.JsonObject anims = resourceJson("/assets/godzillaminusone/animations/entity/" + model + ".animation.json")
+                    .getAsJsonObject("animations");
+            for (String bite : new String[] {"animation.gojira.bite", "animation.gojira.swim_bite"}) {
+                helper.assertTrue(!anims.getAsJsonObject(bite).has("sound_effects"), model + "'s " + bite + " should have no sound of its own over the bite");
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
      * King Ghidorah stands as tall as Godzilla Minus Zero (his model, 105.5 units to the tips of his heads' horns as he
-     * stands, drawn at his renderer's scale: 90.74 blocks), with Minus Zero's hitbox, health and blows.
+     * stands, drawn at his renderer's scale: 68.06 blocks), with Minus Zero's hitbox, health and blows.
      */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_size", timeoutTicks = 20)
     public static void kingGhidorahIsAsTallAsMinusZero(GameTestHelper helper) {
         double zero = GodzillaEntity.REAL_HEIGHT * GodzillaMinusZeroEntity.SCALE;
         double him = KingGhidorahEntity.MODEL_HEIGHT * KingGhidorahEntity.RENDER_SCALE / 16.0;
-        helper.assertTrue(Math.abs(him - zero) < 0.01 && Math.abs(him - 90.74) < 0.05, "his height " + him + " vs Minus Zero's " + zero);
+        helper.assertTrue(Math.abs(him - zero) < 0.01 && Math.abs(him - 68.06) < 0.05, "his height " + him + " vs Minus Zero's " + zero);
         EntityType<?> ghidorah = ModEntities.KING_GHIDORAH.get();
         EntityType<?> minusZero = ModEntities.GODZILLA_MINUS_ZERO.get();
         helper.assertTrue(ghidorah.getWidth() == minusZero.getWidth() && ghidorah.getHeight() == minusZero.getHeight(),
