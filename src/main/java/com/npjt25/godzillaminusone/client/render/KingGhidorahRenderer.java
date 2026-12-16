@@ -21,6 +21,7 @@ import org.joml.Vector3d;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
  * King Ghidorah (entity.KingGhidorahEntity): his model, drawn as tall as Godzilla Minus Zero, and his gravity beams:
@@ -52,11 +53,26 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             {2.0F, 1.0F, 0.8F, 0.22F, 0.9F, 0.0F},
             {0.9F, 1.0F, 1.0F, 0.88F, 1.0F, 1.0F}};
     private static final ResourceLocation BEAM_GLOW = GodzillaMinusOne.id("textures/entity/king_ghidorah_beam.png");
+    /** (0.2.0) His six eyes, lit (the rest of it clear): drawn emissive over him while he lives. */
+    private static final ResourceLocation EYES = GodzillaMinusOne.id("textures/entity/king_ghidorah_glow.png");
 
     public KingGhidorahRenderer(EntityRendererProvider.Context context) {
         super(context, new KingGhidorahModel());
         withScale(KingGhidorahEntity.RENDER_SCALE);
         this.shadowRadius = 10.0F;
+        addRenderLayer(new EyesLayer(this));
+    }
+
+    /** Drawing his eyes' glow (only his heads' cubes: the rest of the glow texture is clear). */
+    private boolean eyesPass;
+
+    @Override
+    public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        if (this.eyesPass && !bone.getName().startsWith("head_")) {
+            return;
+        }
+        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     @Override
@@ -77,7 +93,8 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                           float red, float green, float blue, float alpha) {
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
-            model.getBone("mouth_" + head.bone).ifPresent(bone -> bone.setTrackingMatrices(true));
+            // (kept from his own pass only, not the glow layer's: that draws him again inside his scaled pose)
+            model.getBone("mouth_" + head.bone).ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
         }
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
                 red, green, blue, alpha);
@@ -273,5 +290,32 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     public int getPackedOverlay(KingGhidorahEntity animatable, float u, float partialTick) {
         boolean red = animatable.hurtTime > 0 || animatable.deathTime > 0 && animatable.deathTime <= 20;
         return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(red));
+    }
+
+    /** His eyes glowing while he lives, brighter as his beams blaze. */
+    private static class EyesLayer extends GeoRenderLayer<KingGhidorahEntity> {
+        private final KingGhidorahRenderer king;
+
+        EyesLayer(KingGhidorahRenderer renderer) {
+            super(renderer);
+            this.king = renderer;
+        }
+
+        @Override
+        public void render(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                           VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (entity.isDeadOrDying()) {
+                return;
+            }
+            float k = entity.isFiringAny() ? 1.0F : 0.8F;
+            RenderType eyes = RenderType.eyes(EYES);
+            this.king.eyesPass = true;
+            try {
+                getRenderer().reRender(model, poseStack, buffers, entity, eyes, buffers.getBuffer(eyes), partialTick,
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, k, k, k, 1.0F);
+            } finally {
+                this.king.eyesPass = false;
+            }
+        }
     }
 }

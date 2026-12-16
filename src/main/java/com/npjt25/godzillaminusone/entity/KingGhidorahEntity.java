@@ -103,7 +103,10 @@ import java.util.UUID;
  * where the server is in them, for a player who starts watching halfway through as for one who saw it begin.
  */
 public class KingGhidorahEntity extends Monster implements GeoEntity {
-    /** His model's height standing (tools/make_ghidorah.py: the tops of his heads' horns, idling in his crouch). */
+    /**
+     * His model's height standing (tools/make_ghidorah.py: the tops of his heads' horns, idling in his crouch). (0.2.0:
+     * his redesigned crowns reach 105.0; kept at 105.5, so he's drawn exactly as large as he was.)
+     */
     public static final double MODEL_HEIGHT = 105.5;
     /** As tall as Godzilla Minus Zero (one and a half times Minus One's standing height, and Ghidorah's). */
     public static final double REAL_HEIGHT = GodzillaEntity.REAL_HEIGHT * GodzillaMinusZeroEntity.SCALE;
@@ -250,9 +253,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * beams fire (animation seconds).
      */
     public enum Head {
-        MIDDLE("c", 0.0, 70.1, 55.4, 0.0, 49.1, 65.2, 1.2, 0.0, 96.6, 11.8),
-        RIGHT("r", 19.4, 66.6, 51.2, 25.7, 47.5, 57.7, 1.35, 18.4, 91.4, 9.7),
-        LEFT("l", -19.4, 66.9, 51.4, -25.7, 47.5, 57.7, 1.5, -18.4, 91.4, 9.7);
+        // (0.2.0: a fifth of a unit lower than they were, his model set down that much onto his new talons)
+        MIDDLE("c", 0.0, 69.9, 55.4, 0.0, 48.9, 65.2, 1.2, 0.0, 96.3, 11.8),
+        RIGHT("r", 19.4, 66.4, 51.2, 25.7, 47.3, 57.7, 1.35, 18.4, 91.1, 9.7),
+        LEFT("l", -19.4, 66.7, 51.4, -25.7, 47.3, 57.7, 1.5, -18.4, 91.1, 9.7);
 
         public final String bone;
         final Vec3 beamMouth;

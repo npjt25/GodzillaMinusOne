@@ -70,7 +70,9 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
     public void preRender(PoseStack poseStack, GhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                           float red, float green, float blue, float alpha) {
-        model.getBone("mouth").ifPresent(bone -> bone.setTrackingMatrices(true));
+        // (where its mouth is kept from its own pass only: the glow pass draws it again inside its scaled pose, which
+        // would leave its mouth's place 1/RENDER_SCALE of where it is)
+        model.getBone("mouth").ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
                 red, green, blue, alpha);
     }
@@ -136,7 +138,15 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
         if (this.pass == Pass.FLASH && !flashes(bone.getName())) {
             return;
         }
+        if (this.pass == Pass.GLOW && !glows(bone.getName())) {
+            return;     // (the glow texture's clear there: not drawn twice for nothing)
+        }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    /** What its glow texture lights: its eyes (on its head) and its meteor. */
+    private static boolean glows(String bone) {
+        return bone.equals("head") || bone.startsWith("meteor_");
     }
 
     /** What the flash over its corpse lights: its wings (membranes and all) and its neck and head. */

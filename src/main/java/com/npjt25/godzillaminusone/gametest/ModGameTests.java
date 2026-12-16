@@ -3624,7 +3624,7 @@ public final class ModGameTests {
     /**
      * The models are the game's own geo.json files (GeckoLib reads no other kind: a jar with Blockbench projects in their
      * place can't find them and crashes), and they carry the mod owner's own Blockbench edits (tools/owner_edits):
-     * Minus Zero's taller plates and tilted jaw, King Ghidorah without his knee spurs.
+     * Minus Zero's taller plates and tilted jaw, King Ghidorah without his knee spurs (nothing sticking out from his knees).
      */
     @GameTest(template = FLOOR, batch = "gmo_owner_edits", timeoutTicks = 20)
     public static void theModelsCarryTheOwnersEdits(GameTestHelper helper) {
@@ -3641,8 +3641,15 @@ public final class ModGameTests {
                 for (com.google.gson.JsonElement b : geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
                     com.google.gson.JsonObject bone = b.getAsJsonObject();
                     if (bone.get("name").getAsString().startsWith("leg_shin_")) {
-                        helper.assertTrue(bone.getAsJsonArray("cubes").size() == 3, "King Ghidorah's shins shouldn't have their spurs: "
-                                + bone.getAsJsonArray("cubes").size() + " cubes");
+                        // (0.2.0: his shins have a kneecap, a calf and plates down them now, but nothing sticks out
+                        // from his knee: every cube within the knee's armour, 3.5 units either side of it)
+                        double knee = bone.getAsJsonArray("pivot").get(0).getAsDouble();
+                        for (com.google.gson.JsonElement c : bone.getAsJsonArray("cubes")) {
+                            double x0 = c.getAsJsonObject().getAsJsonArray("origin").get(0).getAsDouble() - knee;
+                            double x1 = x0 + c.getAsJsonObject().getAsJsonArray("size").get(0).getAsDouble();
+                            helper.assertTrue(Math.max(Math.abs(x0), Math.abs(x1)) <= 3.6, "King Ghidorah's shins shouldn't have their spurs: "
+                                    + bone.get("name").getAsString() + " has a cube " + Math.max(Math.abs(x0), Math.abs(x1)) + " out from his knee");
+                        }
                     }
                 }
             }
