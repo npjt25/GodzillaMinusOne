@@ -105,12 +105,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     /**
      * His three roars from the add-on (Config minusZeroRoarVariants), by why he roars: roar_1 his territory, roar_2 a
-     * challenge, roar_3 to cow someone; each its own length (ticks, the 3-tick blend in) and its roar's sound as its
+     * challenge, roar_3 to cow someone; each its own length (ticks, the action blend in) and its roar's sound as its
      * jaws open (ticks in).
      */
     public static final String[] ROARS = {"roar_1", "roar_2", "roar_3"};
-    public static final int[] ROAR_LENGTHS = {3 + 313, 3 + 353, 3 + 208};
-    public static final int[] ROAR_SOUND_AT = {3 + 23, 3 + 26, 3 + 32};
+    public static final int[] ROAR_LENGTHS = {ACTION_BLEND + 313, ACTION_BLEND + 353, ACTION_BLEND + 208};
+    public static final int[] ROAR_SOUND_AT = {ACTION_BLEND + 23, ACTION_BLEND + 26, ACTION_BLEND + 32};
     /** The last of them he let out (never the same one twice running), -1 none yet. */
     private int lastRoar = -1;
 

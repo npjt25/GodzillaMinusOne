@@ -121,8 +121,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final double METEOR_SUNK = -12.0;
 
     // ------------------------------------------------------------------ its timings (ticks: its clips')
-    // (Its lightning, bite and stomp land 4 ticks after their moment in the clip, at 20 ticks a second: the client blends
-    // 4 ticks into a clip before playing it, so that is when the jaws close or the foot comes down on screen.)
+    // (Its lightning, bite and stomp land at their moment in the clip, at 20 ticks a second: each move cuts in at once,
+    // no blend before it, so that is when the jaws close or the foot comes down on screen.)
     public static final int ENTRANCE_TICKS = 280;
     public static final int ENTRANCE_IMPACT = 80;
     public static final int ENTRANCE_BREAKOUT = 120;
@@ -135,12 +135,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int TAKEOFF_LIFT = 14;
     public static final int LAND_TICKS = 36;
     public static final int LIGHTNING_TICKS = 44;
-    public static final int LIGHTNING_FIRE_TICK = 19;
+    public static final int LIGHTNING_FIRE_TICK = 15;
     public static final int LIGHTNING_FIRE_TICKS = 18;
     public static final int BITE_TICKS = 26;
-    public static final int BITE_TICK = 17;
+    public static final int BITE_TICK = 13;
     public static final int STOMP_TICKS = 34;
-    public static final int STOMP_TICK = 24;
+    public static final int STOMP_TICK = 20;
     public static final int ROAR_TICKS = 64;
     public static final int STRUGGLE_TICKS = 800;
     public static final int RECOVER_TICKS = 52;
@@ -331,6 +331,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private int targetScan;
     /** (client: the phase and action its animation was last started for) */
     private int animStamp = Integer.MIN_VALUE;
+    /** (client side) The move its clip was last reset for. */
+    private int animAction = ACTION_NONE;
     /** (Client side) how its wings go flying: a few beats, a long glide, banking, climbing... (tools/make_wyvern.py's clips) */
     private final FlightRhythm rhythm = new FlightRhythm(FLAP_TICKS, FLIGHT_TRANSITION, getUUID().getLeastSignificantBits());
     /** One wingbeat flying on (ticks: tools/make_wyvern.py's FLY_LEN), and how long one flight clip blends into the next. */
@@ -2151,12 +2153,16 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             int action = getAction();
             int stamp = phase.ordinal() * 31 + action * 7 + this.entityData.get(DATA_ACTION_START) * 131
                     + this.entityData.get(DATA_PHASE_START) * 17;
+            boolean cut = false;
             if (stamp != this.animStamp) {
                 this.animStamp = stamp;
                 state.getController().forceAnimationReset();
+                // (a move started, or over: it cuts in at once, as does what comes after it; no blend either way)
+                cut = action != ACTION_NONE || this.animAction != ACTION_NONE;
+                this.animAction = action;
             }
             boolean airborne = phase == Phase.AIR || phase == Phase.APPROACH;
-            state.getController().transitionLength(airborne ? FLIGHT_TRANSITION : GROUND_TRANSITION);
+            state.getController().transitionLength(cut ? 0 : airborne ? FLIGHT_TRANSITION : GROUND_TRANSITION);
             RawAnimation anim = switch (phase) {
                 case ENTRANCE -> ENTRANCE;
                 case BREAKOUT -> BREAKOUT;

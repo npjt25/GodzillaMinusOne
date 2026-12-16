@@ -44,3 +44,20 @@ offline renders of the actual files (`tools/render_preview.py`), not game screen
 **Not checked:**
 - the fins and their glow in the game;
 - how the formations clip against each other and his body through every animation (14 to 17 are offline poses).
+
+## Third round: 15% smaller, straight tops
+
+At the owner's request every formation and the tail crown is 15% smaller: heights, widths and depths, scaled about
+each one's foot, which stays where it was (`SCALE = 0.85` in `tools/make_minus_zero_dorsals.py`). His upper back is
+now 46.75 units, the middle of his back 42.5, and the crown's tallest prong 22.1.
+
+The crooked tops are fixed. Each central spike's upper half used to start wider than the top of its lower half and
+bend off at a random angle (up to about 6 degrees), which put a kinked step near the top. Now it starts as wide as
+the lower half ends and carries straight on along the same line to its point, so it tapers in one line. The crown's
+prongs are straight the same way. The branches are where they were (the same random draws).
+
+- 19: side view, before (left) and after (right).
+- 20: from the front, the straight tops.
+- 21: the upper back from above and to the side.
+
+**Not checked:** the smaller fins and their glow in the game itself (these are offline renders).

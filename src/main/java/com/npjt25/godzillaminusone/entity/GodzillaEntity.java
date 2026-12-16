@@ -116,6 +116,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public static final int CHARGE_GLOWING = 1;
     public static final int CHARGE_COOLING = 2;
 
+    /**
+     * Ticks GeckoLib blends into a move (the "action" controller's transition length, and the mouth's): none, each
+     * move cutting in at once over whatever he was doing (or over the move it cuts short), its first frame straight away.
+     */
+    public static final int ACTION_BLEND = 0;
     /** Ticks GeckoLib blends into a new looping animation (the "main" controller's transition length). */
     public static final int ANIM_TRANSITION = 5;
 
@@ -167,9 +172,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /**
      * Where his foot comes down in his stomps from the Godzilla -0.0 add-on (stomp_1 his right, stomp_2 his left: blocks
      * to the side, ahead of where he stands; tools/retarget_bedrock.py's contacts), when (ticks into its animation, as
-     * triggered: the action controller's 3-tick blend, then 1.6 s), and how long it is (4.17 s).
+     * triggered: the action controller's blend, ACTION_BLEND, then 1.6 s), and how long it is (4.17 s).
      */
     public static final double STOMP_FOOT_SIDE = 6.8;
+    /** Ticks into the add-on's stomps (as triggered) his foot comes down: 1.6 s, after the action blend. */
+    public static final int STOMP_HIT = 32 + ACTION_BLEND;
+    /** Ticks into the add-on's scratches (as triggered) his claws cross in front of him: 1.0 s, after the action blend. */
+    public static final int SCRATCH_HIT = 20 + ACTION_BLEND;
     public static final double STOMP_FOOT_FORWARD = 9.0;
     /**
      * His claws in his scratches (scratch_1 his left hand raking across to his right, scratch_2 his right to his left), as
@@ -464,8 +473,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private enum Attack {
         BITE("bite", 10, 20), STOMP("stomp", 25, 65), SWIM_BITE("swim_bite", 14, 26),
         // the add-on's stomps (his right foot, his left) and scratches (his left hand, his right): each blow as the foot
-        // comes down (1.6 s in) or the claws cross in front of him (1.0 s in), the 3-tick blend before it
-        STOMP_1("stomp_1", 35, 86), STOMP_2("stomp_2", 35, 86), SCRATCH_1("scratch_1", 23, 61), SCRATCH_2("scratch_2", 23, 61),
+        // comes down (1.6 s in) or the claws cross in front of him (1.0 s in), the action blend (none) before it
+        STOMP_1("stomp_1", STOMP_HIT, 83 + ACTION_BLEND), STOMP_2("stomp_2", STOMP_HIT, 83 + ACTION_BLEND),
+        SCRATCH_1("scratch_1", SCRATCH_HIT, 58 + ACTION_BLEND), SCRATCH_2("scratch_2", SCRATCH_HIT, 58 + ACTION_BLEND),
         // the melee combo: two claw swipes, then a heavy spin whose tail sweeps round him and then snaps
         SWIPE_RIGHT("swipe_right", 10, 22), SWIPE_LEFT("swipe_left", 10, 22), SPIN("spin_whip", 17, 44), TAIL_SNAP(null, 9, 0),
         // Minus Zero's tail strike: the plate at the tip of his tail punches up and glows (1 s), then the spin and whip,
@@ -4415,7 +4425,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .setAnimationSpeedHandler(g -> g.isWalkAnimation() ? WALK_ANIM_SPEED : 1.0)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
-        controllers.add(new AnimationController<>(this, "action", 3, state -> PlayState.STOP)
+        controllers.add(new AnimationController<>(this, "action", ACTION_BLEND, state -> PlayState.STOP)
                 .triggerableAnim("attack", ATTACK)
                 .triggerableAnim("bite", BITE_ANIM)
                 .triggerableAnim("stomp", STOMP)
@@ -4441,7 +4451,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
         // (last: over the others' neck, head and jaw while he has a mine in his mouth, and, swimming, while his upper jaw
         // is blown off and grows back: his head up out of the water, the wound in the air)
-        controllers.add(new AnimationController<>(this, "mouth", 3,
+        controllers.add(new AnimationController<>(this, "mouth", ACTION_BLEND,
                 state -> holdsMine() || getJawTicks() > 0 && isSwimmingAtSurface() && !isReared()
                         ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
     }

@@ -273,7 +273,7 @@ public final class PlayerGodzilla {
                 if (Config.ANIM_SCRATCHES.get()) {
                     // the add-on's scratches: his right hand's (scratch_2), then his left's (scratch_1)
                     animation = state.leftSwipe ? "scratch_2" : "scratch_1";
-                    later(state, player, 23, () -> scratch(player, side, true));
+                    later(state, player, GodzillaEntity.SCRATCH_HIT, () -> scratch(player, side, true));
                 } else {
                     animation = state.leftSwipe ? "swipe_right" : "swipe_left";
                     later(state, player, 10, () -> scratch(player, side, false));
@@ -284,7 +284,7 @@ public final class PlayerGodzilla {
                 double side = state.rightFoot ? 1.0 : -1.0;
                 if (Config.ANIM_STOMPS.get()) {
                     animation = state.rightFoot ? "stomp_1" : "stomp_2";
-                    later(state, player, 35, () -> stompDown(player, at(player, side * GodzillaEntity.STOMP_FOOT_SIDE * s, 0.4 * s,
+                    later(state, player, GodzillaEntity.STOMP_HIT, () -> stompDown(player, at(player, side * GodzillaEntity.STOMP_FOOT_SIDE * s, 0.4 * s,
                             GodzillaEntity.STOMP_FOOT_FORWARD * s)));
                 } else {
                     animation = "stomp";

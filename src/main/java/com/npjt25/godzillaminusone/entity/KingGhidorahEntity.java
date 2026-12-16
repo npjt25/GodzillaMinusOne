@@ -2497,7 +2497,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new WalkClockController(this, "main", MAIN_TRANSITION, this::mainAnimation));
-        controllers.add(new ServerClockController(this, "action", 4, this::actionAnimation));
+        // (his moves cut in at once, no blend: each from its first frame, on the server's clock)
+        controllers.add(new ServerClockController(this, "action", 0, this::actionAnimation));
     }
 
     /**

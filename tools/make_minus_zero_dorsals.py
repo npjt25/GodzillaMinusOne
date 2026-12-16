@@ -68,6 +68,9 @@ HEIGHT = {
 SIDE_SHARE = 0.55     # the flanking plates' (T12_side ...) of their middle one
 CROWN = "T22"
 CROWN_HEIGHT = 26.0   # its tallest prong (twice the last of his tail's plates before it)
+# (0.2.0, third round) every formation and the crown 15% smaller than the sizes above (heights, widths and depths all,
+# about its foot, where it stays)
+SCALE = 0.85
 
 
 def unit(v):
@@ -142,13 +145,15 @@ def formation(m, name, fr, base, H, W, D, seed, lean=22.0, branches=4, smalls=5,
         c = m.rod(name, g - fr.up * 1.5, g + fr.up * (0.06 * H + 1.2) + fr.back * rng.uniform(-1.0, 1.0),
                   W * 1.15, D * 0.28, "dorsal", across=fr.out)
         c["swatch"] = "root"
-    # the central spike: thick at its foot, bent a little half way, to a narrow point
+    # the central spike: thick at its foot, tapering straight to a narrow point (its upper half as wide where it starts
+    # as the lower half's top: no step out, no kink, at the top)
     foot = base + axis * (0.08 * H)
-    bend = unit(axis + fr.back * rng.uniform(-0.06, 0.1) + fr.out * rng.uniform(-0.04, 0.04))
+    bend = axis
     mid = foot + axis * (0.5 * H)
     tip = mid + bend * (0.47 * H)
     spike(m, name, foot, mid + axis * 0.4, W * 1.1, D * (0.68 if not tail else 0.55), "mid", steps=2)
-    spike(m, name, mid - axis * 0.6, tip, W * 0.8, D * (0.4 if not tail else 0.32), "mid", steps=3)
+    spike(m, name, mid - axis * 0.6, tip, W * 0.5, D * (0.3 if not tail else 0.24), "mid", steps=3)
+    rng.uniform(-0.06, 0.1), rng.uniform(-0.04, 0.04)   # (as many draws as when it bent: the branches as they were)
     # its branches: forward and back off it, a little out, each to its point
     picks = sorted(rng.choice([0.26, 0.36, 0.46, 0.56, 0.66], size=branches, replace=False))
     for k, f in enumerate(picks):
@@ -193,9 +198,9 @@ def crown(m, name, fr, base, seed, side=None):
         foot = base + a * z + u * 0.6
         L = H * k
         mid = foot + d * (0.5 * L)
-        bend = unit(d + a * 0.08)
+        bend = d                 # (straight, its upper half no wider than the lower half's top)
         spike(m, name, foot, mid + d * 0.3, 3.4 if label == "central" else 2.8, 4.6 if label == "central" else 3.8, "mid", steps=2)
-        spike(m, name, mid - d * 0.4, mid + bend * (0.5 * L), 2.1, 2.6, "mid", steps=3)
+        spike(m, name, mid - d * 0.4, mid + bend * (0.5 * L), 1.5, 1.9, "mid", steps=3)
     # smaller spikes round it, and lateral points on its foundation
     for k, (z, deg, L) in enumerate(((-1.8, 74.0, 6.0), (1.8, 45.0, 5.5), (5.2, 18.0, 4.5), (-5.5, 95.0, 4.0))):
         ang = math.radians(deg)
@@ -209,6 +214,32 @@ def crown(m, name, fr, base, seed, side=None):
             at = base + a * z + u * 0.2 + fr.out * s * 1.2
             d = unit(fr.out * s + u * 0.5 + a * 0.3)
             spike(m, side or name, at, at + d * 3.2, 0.9, 1.1, "mid", steps=2)
+
+
+def shrink(cubes, base, s):
+    """Cubes made smaller by s about base (each point of them: origins, sizes and pivots; rotations as they are)."""
+    base = np.asarray(base, float)
+    for c in cubes:
+        c["origin"] = list(base + (np.asarray(c["origin"], float) - base) * s)
+        c["size"] = list(np.asarray(c["size"], float) * s)
+        if "pivot" in c:
+            c["pivot"] = list(base + (np.asarray(c["pivot"], float) - base) * s)
+        if "inflate" in c:
+            c["inflate"] = c["inflate"] * s
+
+
+class Scaled:
+    """Whatever's made on these bones between entering and leaving: SCALE smaller, about base."""
+
+    def __init__(self, m, names, base):
+        self.m, self.names, self.base = m, [n for n in names if n in m.by_name], base
+
+    def __enter__(self):
+        self.before = {n: len(self.m.by_name[n]["cubes"]) for n in self.names}
+
+    def __exit__(self, *exc):
+        for n in self.names:
+            shrink(self.m.by_name[n]["cubes"][self.before[n]:], self.base, SCALE)
 
 
 def per_face_uv(c, rng):
@@ -249,7 +280,8 @@ def build(data):
             fr = Frame(bones, mats, name, use_parent=True)
             # (its foot: on the top of the tail where the plate stood, a little forward of the end)
             base = np.array([(lo[0] + hi[0]) / 2.0, lo[1] + 2.0, (lo[2] + hi[2]) / 2.0 - 2.0])
-            crown(m, name, fr, base, seed, CROWN + "_side" if CROWN + "_side" in bones else None)
+            with Scaled(m, [CROWN, CROWN + "_side"], base):
+                crown(m, name, fr, base, seed, CROWN + "_side" if CROWN + "_side" in bones else None)
             if CROWN + "_side" in bones:
                 made[CROWN + "_side"] = m.by_name[CROWN + "_side"]["cubes"]
         elif name == CROWN + "_side":
@@ -259,8 +291,9 @@ def build(data):
             mid_h = HEIGHT[name[:-len("_side")]] * SIDE_SHARE
             for s in (-1.0, 1.0):
                 base = np.array([s * 2.6, lo[1] + 1.0, (lo[2] + hi[2]) / 2.0])
-                formation(m, name, fr, base, mid_h, 1.4, (hi[2] - lo[2]) * 0.8, seed + (5 if s > 0 else 0), lean=14.0,
-                          branches=2, smalls=2, tilt=s * 25.0, tail=True)
+                with Scaled(m, [name], base):
+                    formation(m, name, fr, base, mid_h, 1.4, (hi[2] - lo[2]) * 0.8, seed + (5 if s > 0 else 0), lean=14.0,
+                              branches=2, smalls=2, tilt=s * 25.0, tail=True)
         else:
             fr = Frame(bones, mats, name)
             tail = name in ("T15", "T16", "T17", "T18", "T19", "T20", "T21")
@@ -269,8 +302,9 @@ def build(data):
             D = (hi[2] - lo[2]) * 0.85
             base = np.array([(lo[0] + hi[0]) / 2.0, lo[1] + 1.0, (lo[2] + hi[2]) / 2.0])
             big = H >= 30
-            formation(m, name, fr, base, H, W, D, seed, lean=(14.0 if tail else 9.0), branches=(5 if big else 4 if H >= 20 else 3),
-                      smalls=(7 if big else 4), tail=tail)
+            with Scaled(m, [name], base):
+                formation(m, name, fr, base, H, W, D, seed, lean=(14.0 if tail else 9.0), branches=(5 if big else 4 if H >= 20 else 3),
+                          smalls=(7 if big else 4), tail=tail)
         made[name] = m.by_name[name]["cubes"]
     rng = np.random.default_rng(42)
     count = 0

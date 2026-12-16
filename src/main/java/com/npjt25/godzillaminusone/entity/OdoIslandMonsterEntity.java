@@ -1217,7 +1217,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         controllers.add(new AnimationController<>(this, "main", 5, this::mainAnimation)
                 .setAnimationSpeedHandler(OdoIslandMonsterEntity::strideSpeed)
                 .setSoundKeyframeHandler(this::onSoundKeyframe));
-        controllers.add(new AnimationController<>(this, "action", 3, state -> PlayState.STOP)
+        // (his moves cut in at once, no blend: his jaws shut and his foot comes down on their ticks, BITE_HIT, STOMP_HIT)
+        controllers.add(new AnimationController<>(this, "action", 0, state -> PlayState.STOP)
                 .triggerableAnim("bite", BITE)
                 .triggerableAnim("bite2", BITE2)
                 .triggerableAnim("stomp", STOMP)
