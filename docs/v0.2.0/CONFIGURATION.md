@@ -1,0 +1,253 @@
+# Godzilla Minus One 0.2.0: configuration
+
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (204 gameplay settings, 18 client settings; 101 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+
+## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
+
+Sections:
+
+- `atomic_trench`: The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its beam runs along or into the ground: a continuous, ragged trench following the beam, scorched black. A beam fired into the sky, or passing high over a valley, leaves nothing. Never bedrock or anything unbreakable; it follows mobGriefing and godzillaBreaksBlocks as his other destruction does.
+- `natural_encounters`: Natural encounters: now and then (days apart) Godzilla comes on his own, near a player: first the signs of him (rumbling, footsteps far off, the sea stirring, animals running), then himself. Not every encounter comes to a fight: he may only look, or follow, and go. Only in a world old enough, never near its spawn. Spawn eggs, commands and playing as him are unaffected by all of this.
+- `personalities`: What Godzilla is like: his state (calm, curious, alert, territorial, intimidating, stalking, aggressive, enraged, exhausted, retreating, dormant) moved by his meters (aggression, curiosity, awareness, territorial interest, exhaustion, interest in a target). Minus One: animal, territorial, quick to anger, loud. Minus Zero: patient, watchful, under the water, still for long spells, then not. Only a Godzilla from an encounter (or one put in a state by /godzilla behavior set) acts on it; never one a player plays as.
+- `ocean_encounters`: At sea: a player on a boat (or out on the water) is stalked from under it: the water stirs, then he watches, circles, perhaps shows himself, comes after them, and sinks out of sight. Perhaps only to come back.
+- `settlement_invasions`: Villages (villagers, beds and a bell) and registered settlements (/godzilla settlement register): the sirens and the bell, the villagers taking shelter and the animals running, then him, for minutes, then away to the sea; afterwards everyone comes back out.
+- `environmental_effects`: The signs of him, near and far: footsteps and rumbling, dust and leaves shaken loose, the water rippling, animals running, villagers hiding. (How much you see and feel of it: the client settings, accessibility.)
+- `air_raid_siren`: The air-raid siren (a block): it sounds when Godzilla or Ghidorah comes near on his own, when a settlement's warning starts, when it's powered by redstone, or when used.
+- `advanced_radar`: The monster radar's advanced readout (over the hotbar): roughly which way and how far, what it is (if it can tell), whether it's coming or going, under the water, more than one, where it was last. Off: the plain radar (green, yellow, red at the radar settings above).
+- `cinematic_controls`: For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.
+- `ghidorah_meteor`: Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)
+
+| Section | Setting | Default | Range | New in 0.2.0 | What it does |
+|---|---|---|---|---|---|
+| godzilla | `maxHealth` | `1000.0` | 1.0 to 1_000_000.0 |  | Godzilla's max health. Values above 1024 need the AttributeFix mod (the add-on used 2,500,000). His health bar works the same either way because naval mines deal a percentage of it. |
+| godzilla | `attackDamage` | `2000.0` | 0.0 to 1_000_000.0 |  | Melee damage (add-on: 15000; vanilla caps attack damage at 2048 without AttributeFix). |
+| godzilla | `onlyHurtByNavalMines` | `true` |  |  | Like the add-on, Godzilla ignores swords, arrows, fire, lava, explosions... and can only be hurt by naval mine blasts (including a Shinden crashing into him) or /kill. Set false to make him mortal. |
+| godzilla | `mineDamagePercent` | `10.0` | 0.0 to 100.0 |  | Percent of Godzilla's max health removed by one naval mine blast (add-on: ~10%, i.e. 10 mines). |
+| godzilla | `regenerates` | `true` |  |  | When his health reaches zero he collapses, lies dead, then regenerates and rises again (add-on behaviour). Set false to let him die for good. |
+| godzilla | `evolvesIntoMinusZero` | `true` |  |  | When Godzilla Minus One's health reaches zero he collapses, lies there for downedSeconds, and then rises as Godzilla Minus Zero (twice his height; every move and number his), once, in his place. Minus Zero brought down falls for good. Set false for Minus One to regenerate (or die, with regenerates = false) as before. In game: Mods, Godzilla Minus One, Config, Minus One Downed (Minus Zero / Gets Up / Dies). |
+| godzilla | `calmRegenPercent` | `0.5` | 0.0 to 100.0 |  | Percent of max health healed every 5 seconds while he has no target. |
+| godzilla | `breaksBlocks` | `true` |  |  | Godzilla smashes through blocks in his way (also needs the mobGriefing gamerule). |
+| godzilla | `targetsAllMobs` | `true` |  |  | Add-on behaviour: Godzilla attacks every creature he sees. If false he only targets players, Shinden fighters, iron golems and hostile mobs. |
+| godzilla | `auraRadius` | `16` | 0 to 256 |  | Radius of his radiation aura: everything in it gets Radiation (a whole hazmat suit keeps it off). Add-on: 16. |
+| godzilla | `auraWitherAmplifier` | `3` | 0 to 255 |  | Strength of the aura's Radiation (0 = Radiation I, which hurts like Wither I). Add-on: 25, which kills in seconds. |
+| godzilla | `stepDamage` | `150.0` | 0.0 to 1_000_000.0 |  | Damage dealt every second to everything near him while he walks. Add-on: 150. |
+| godzilla | `stepRadius` | `20` | 0 to 128 |  | Radius of the walking shockwave. Add-on: 20. |
+| godzilla | `footprints` | `true` |  |  | Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing). |
+| godzilla | `walkBreaksFromY` | `60` | -2048 to 2048 |  | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys everything in his path at this Y level or above (buildings, trees, the hillside: anything but liquids and bedrock) and stamps footprints there; below it he destroys nothing as he walks (his blows and his breath are another matter). Also needs breaksBlocks and mobGriefing. |
+| godzilla | `knocksDownTallBuildings` | `true` |  |  | When there's nothing for him to kill and he sees a building (or anything else built) standing demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight, then leaves it alone (also needs breaksBlocks and mobGriefing). |
+| godzilla | `demolishFromHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) a building must be for him to go and knock it down. -1 = half his real height (he stands ~45 blocks tall: 23). |
+| godzilla | `demolishDownToHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) he leaves a building he knocks down. -1 = a quarter of his real height (11). Always kept below demolishFromHeight. |
+| godzilla | `demolitionIntervalSeconds` | `20` | 0 to 3600 |  | How often he picks a building to demolish: after he's done with one (or given up on it) he waits this many seconds before he looks for the next (0 = straight away). Only buildings, and only with nothing to kill about; what he walks into or treads on is broken regardless (breaksBlocks, footprints). |
+| godzilla | `roarIntervalSeconds` | `120` | 0 to 3600 |  | Seconds between the roars he lets out on his own (0 = only when he fires or is hit). Also in the config menu: Mods, Godzilla Minus One, Config. |
+| godzilla | `roarShattersGlassRadius` | `70` | 0 to 256 |  | Blocks round Godzilla (Minus One, Minus Zero) and King Ghidorah, played or not, in which their roar shatters every block and pane of glass (also needs breaksBlocks and the mobGriefing gamerule; 0 = never). |
+| godzilla | `downedSeconds` | `15` | 0 to 3600 |  | Resting time, in seconds: when his health reaches zero he plays his collapse (5 s), then lies defeated for this many seconds before he regenerates and gets back up (the timer starts once the collapse is over and he lies still; his get-up animation follows it as usual). 0 = he gets up as soon as he's down. Kept by the server (or the single-player world): only its copy of this file counts. Only used when regenerates = true. |
+| atomic_breath | `rechargeSeconds` | `180` | 0 to 3600 |  | Seconds he needs to recharge after an atomic breath before he can charge the next one (add-on: ~18). |
+| atomic_breath | `firstBreathMinSeconds` | `120` | 0 to 3600 |  | After he appears, he waits between firstBreathMinSeconds and firstBreathMaxSeconds (picked at random) before he can use his atomic breath for the first time. |
+| atomic_breath | `firstBreathMaxSeconds` | `180` | 0 to 3600 |  | See firstBreathMinSeconds. |
+| atomic_breath | `minTargetDistance` | `75` | 0 to 1000 |  | While he's after a target, he only starts an atomic breath at one at least this many blocks away (measured from him to it, horizontally and vertically); anything closer he walks up to and attacks in melee. Checked only when he decides to start charging: a charge already under way is never called off. |
+| atomic_breath | `killRadius` | `64` | 0 to 2000 |  | Everything within this many blocks of the blast is killed, except Shinden pilots (add-on: 2000 around Godzilla). |
+| atomic_breath | `radiationRadius` | `96` | 0 to 2000 |  | Radius of the fallout after the blast: everything in it gets Radiation (a whole hazmat suit keeps it off; add-on: 300). |
+| atomic_breath | `radiationAmplifier` | `3` | 0 to 255 |  | Strength of the fallout's Radiation (0 = Radiation I; add-on: 25). |
+| atomic_breath | `craterRadius` | `48` | 0 to 96 |  | Radius of the crater blasted out where the atomic breath lands: a bowl about half as deep as it is wide, floored with scorched rubble (0 = no block damage; also needs mobGriefing). |
+| atomic_breath | `scorchRadius` | `60` | 0 to 160 |  | Around the crater the blast wave flattens trees and buildings and scorches the ground out to this radius. |
+| atomic_breath | `ruinRadius` | `100` | 0 to 200 |  | Out to this radius, whatever the blast wave leaves standing is left in ruins: trees burnt to bare, charred trunks, windows blown in, holed walls and roofs, cracked stone, dead crops and grass, scattered fires (fewer further out). 0 = off; also needs mobGriefing. |
+| atomic_breath | `flattenRadius` | `60` | 0 to 2000 |  | Everything above flattenDownToY within this many blocks of where the atomic breath lands (trees, grass, buildings, hills) is erased, leaving the land flat; nothing drops. Chunks loaded later are flattened as they load. 0 = off; also needs mobGriefing. |
+| atomic_breath | `flattenDownToY` | `65` | -64 to 320 |  | The height (Y) the atomic breath flattens the land down to: anything above it is obliterated. |
+| atomic_breath | `freezeRadius` | `128` | 0 to 2000 |  | While he charges, mobs within this radius are frozen in place (add-on: 2000). |
+| weapons | `shindenMaxSpeed` | `1.6` | 0.1 to 5.0 |  | Top speed of the Kyushu J7W1 Shinden in blocks per tick. |
+| weapons | `shindenKamikazeDistance` | `15` | 0 to 128 |  | A Shinden flown this close to Godzilla detonates like a naval mine; its pilot bails out (add-on: 15). |
+| weapons | `shindenInhaleKnockout` | `true` |  |  | While Godzilla takes his deep breath in just before the atomic breath's beam (from when his plates are all lit and his mouth opens: the last 5 s), a piloted Shinden brings him down in one hit: crashed into him (or blown up as it closes in, or flying on into him after its pilot ejected) or a Torrid burst into him takes all his health, and he collapses (and rests for downedSeconds). |
+| weapons | `torridDamage` | `400.0` | 0.0 to 1_000_000.0 |  | Damage of each Torrid (Shinden cannon) burst (add-on: 400). |
+| weapons | `torridRange` | `48` | 1 to 256 |  | Range of the Torrid in blocks (add-on: 40, in every direction; here it fires forward). |
+| weapons | `mineBlastRadius` | `30` | 1 to 128 |  | Naval mine blast radius (add-on: 30). |
+| weapons | `mineBlastDamage` | `255000.0` | 0.0 to Double.MAX_VALUE |  | Naval mine blast damage to everything except Godzilla and Shinden pilots (add-on: 255000). |
+| weapons | `pilotBlastDamage` | `30.0` | 0.0 to Double.MAX_VALUE |  | Blast damage taken by Shinden pilots ('plot armour' in the add-on: 30). |
+| playable | `playerGodzillaBreaksBlocks` | `true` |  |  | Playing as Godzilla (Walkers / ReMorphed): walking through buildings breaks them, each stride crushes a footprint, and his claws and jaws tear through what's built. Also needs breaksBlocks, the mobGriefing gamerule, and the player being allowed to build there. |
+| playable | `playerGodzillaFootprints` | `true` |  |  | Playing as Godzilla: his strides crush footprints (with playerGodzillaBreaksBlocks). |
+| playable | `playerGodzillaStepHeight` | `20` | 1 to 64 |  | Playing as Godzilla and climbing (not walking through things: each player picks with a key, M by default, or in the config screen): he steps straight up onto anything up to this many blocks high. |
+| playable | `playerOdoBlocksPerSecond` | `12.0` | 1.0 to 20.0 |  | Playing as the Odo Island Monster: how fast he moves, in blocks per second on level ground, whenever he moves (no key to hold; sprinting doesn't add to it). Only the player playing as him. (Replaces playerOdoRunBlocksPerSecond, his speed while a Run key was held, in earlier versions.) |
+| playable | `playerOdoBiteDamage` | `30.0` | 0.0 to 1000.0 |  | Playing as the Odo Island Monster: damage of his bite (left click). |
+| king_ghidorah | `retreats` | `true` |  |  | When his health runs low (retreatHealthPercent), King Ghidorah takes to the air and flies away from whatever he's fighting, lands far off and lets it go (healing as Godzilla does while he has no target), and comes back to fight another day. Set false and he fights on to the end. (Also on the in-game config screen.) |
+| king_ghidorah | `retreatHealthPercent` | `20` | 1 to 99 |  | How low his health (percent of its max) must fall before he retreats. |
+| king_ghidorah | `ghidorahCorpseSeconds` | `60` | 0 to 36000 |  | When King Ghidorah dies he collapses and his corpse lies where he fell for this many seconds; then he gets up again or disintegrates (ghidorahGetsUp). Also on the in-game config screen. |
+| king_ghidorah | `ghidorahGetsUp` | `false` |  |  | true: once ghidorahCorpseSeconds are up, King Ghidorah gets up again (his heads all back, his health whole). false: his corpse disintegrates, crumbling away into golden dust, and he's gone for good. Also on the in-game config screen. |
+| king_ghidorah | `entranceStormDelayTicks` | `60` | 0 to 12000 |  | Ticks (20 a second) after his entrance has finished that his weather comes over the dimension he rose in (no rain, the sky overcast, lightning twice as often as in a thunderstorm; only where there's a sky: not the Nether or the End). Counted from the end of the entrance, not from his spawning. |
+| king_ghidorah | `entranceStormDurationTicks` | `6000` | 0 to 1_000_000 |  | How long (ticks) his weather after his entrance lasts. 0: none. |
+| ghidorah | `bossFlightSpeedPercent` | `100` | 25 to 400 |  | Boss Flight Speed: how fast Ghidorah (the one-headed wyvern) flies, as a percent of its own speed (100: 26 blocks a second). Its takeoff, circling, banking, attack passes and landing all go by it. Read by the server every tick, so a change takes hold at once, mid-flight. Also on the in-game config screen. |
+| ghidorah | `ghidorahMaxHealth` | `1000.0` | 2.0 to 1_000_000.0 |  | Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the Lightning Rod Spear still can). |
+| ghidorah | `ghidorahResurrectsAs` | `"godzillaminusone:king_ghidorah"` |  |  | What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays pending, the server log and nearby players are told) until it's set right. |
+| ghidorah | `ghidorahTransformation` | `true` |  |  | When what rises is King Ghidorah: Ghidorah's corpse turns into him through the ritual's minute, in sight (two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing in its place at its end. |
+| ghidorah | `ghidorahTransformationCameraShake` | `true` |  |  | The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars. |
+| ghidorah | `ghidorahTransformationCameraShakeIntensity` | `1.0` | 0.0 to 5.0 |  | How hard it shakes (1: as set; 0: not at all). |
+| radar | `radarRedDistance` | `150` | 8 to 4096 |  | The monster radar's light turns red with Godzilla (Minus One or Minus Zero) or Ghidorah (the wyvern or King Ghidorah) this close (blocks) to whoever holds it. |
+| radar | `radarYellowDistance` | `400` | 16 to 8192 |  | ...and yellow with one this close (getting close); further off, or none about, it's green. |
+| tail_whip | `enableImprovedTailWhip` | `true` |  |  | Godzilla's (Minus One's and Minus Zero's) tail whip: his whole body turning to sweep his tail round through what's beside or behind him, breaking what it actually passes through (left or right, whichever side it's on). Off: his old spin and whip instead. |
+| tail_whip | `godzillaMinusOneTailWhipDuration` | `110` | 30 to 400 |  | How long Minus One's tail whip takes (ticks; 20 a second). Everything in it, its blows, sounds and shaking, keeps pace. |
+| tail_whip | `godzillaMinusZeroTailWhipDuration` | `110` | 30 to 400 |  | How long Minus Zero's tail whip takes (ticks). (The tail swipe from the Godzilla -0.0 add-on takes 110: 5.5 s, both of them. A world made before 0.2.0 keeps the length it had: 90 for Minus One.) |
+| tail_whip | `tailWhipBlockDestruction` | `true` |  |  | Whether the tail whip breaks what's built where the tail goes through it (it also needs godzilla.breaksBlocks and the mobGriefing game rule). |
+| tail_whip | `tailWhipDirectionalKnockback` | `true` |  |  | Whether what the tail hits is flung the way the tail is going (off: straight away from him). |
+| tail_whip | `tailWhipDamageMultiplier` | `1.0` | 0.0 to 100.0 |  | The tail whip's damage, as many times his spin's (0.4 of his attack damage). |
+| tail_whip | `tailWhipKnockbackMultiplier` | `1.0` | 0.0 to 10.0 |  | How hard the tail whip flings what it hits. |
+| tail_whip | `tailWhipCameraShake` | `true` |  |  | Whether the tail whip shakes the view of players near the tail (none 100 blocks or more from it). |
+| tail_whip | `tailWhipCameraShakeIntensity` | `1.0` | 0.0 to 5.0 |  | How hard it shakes it (1: as made). |
+| tail_whip | `tailWhipDebrisParticles` | `true` |  |  | Whether the tail whip throws up dust and debris (blocks thrown off along the tail, dust at his feet). |
+| tail_whip | `tailWhipParticleDensity` | `1.0` | 0.0 to 4.0 |  | How much dust and debris (1: as made). |
+| tail_whip | `tailWhipSoundVolume` | `1.0` | 0.0 to 4.0 |  | How loud the tail whip's sounds are (1: as made). |
+| tail_whip | `tailWhipLeftAndRightVariations` | `true` |  |  | Whether he whips to whichever side what he's after is on (off: always round to his right). |
+| tail_whip | `tailWhipDownwash` | `10.0` | 0.0 to 40.0 | yes | How far (blocks, at Minus One's size) below his tail what's under it is still hit as it sweeps round over it (the tail swipe from the add-on goes round at knee height, over people on the ground; 0: only what the tail itself goes through). Blocks break only where the tail itself goes. |
+| combat_animations | `updatedMinusOneTailSwipe` | `true` |  | yes | Minus One's tail whip as the tail swipe of the Godzilla -0.0 add-on (GojiDraw and Wan Mine), on his own model: a whole turn round on the foot he pivots on, his tail swung round with it. Off: his tail whip of 0.1.0 (the legacy one, a sweep of 110-150 degrees). |
+| combat_animations | `updatedMinusZeroTailSwipe` | `true` |  | yes | The same for Minus Zero's. |
+| combat_animations | `updatedStomps` | `true` |  | yes | Godzilla's stomp (Minus One's and Minus Zero's) as the add-on's two (stomp_1 with his right foot, stomp_2 with his left, whichever side what he's after is on), its blow where and when that foot comes down. Off: his old stomp. |
+| combat_animations | `updatedScratches` | `true` |  | yes | His claw swipes as the add-on's two scratches (scratch_1 with his left hand, scratch_2 with his right), his whole upper body in them, the blow as the claws go across in front of him. Off: his old swipes. |
+| combat_animations | `minusZeroChargeAnimation` | `true` |  | yes | Minus Zero's atomic breath charge as the add-on's heat ray (charging, firing, the recoil and the recovery), his plates lighting from his tail's tip to his neck as its twenty stages do. Off: his charge of 0.1.0. (Minus One's charge is never changed.) |
+| combat_animations | `minusZeroRoarVariants` | `true` |  | yes | Minus Zero's three roars from the add-on (roar_1 territorial, roar_2 aggressive, roar_3 dominance), each as it fits what he's roaring at, never the same one twice running. Off: his one old roar. |
+| combat_animations | `environmentalContactEffects` | `true` |  | yes | Dust where his feet come down in his stomps and where his claws rake across. |
+| atomic_trench | `atomicGroundTrench` | `true` |  | yes | His beam leaves a trench where it touches the ground. |
+| atomic_trench | `scorchedTerrain` | `true` |  | yes | The trench's floor and broken edges are scorched (blackstone, basalt, smooth basalt, tuff, deepslate, cobbled deepslate). Off: it's only dug out. |
+| atomic_trench | `debrisParticles` | `true` |  | yes | Dust, smoke, debris and steam where the beam tears up the ground (and boiling where it runs over water). |
+| atomic_trench | `cinematicScale` | `1.0` | 0.25 to 4.0 | yes | How wide the trench is, times the beam's own width (1.0: as wide as the beam, the mod's own scale). Raise it for a cinematic gash (the add-on's own is about 3). |
+| atomic_trench | `depth` | `3` | 1 to 10 | yes | How deep the trench is dug at its middle, in blocks, where the beam runs along the ground (shallower where it only skims it, and at its edges). |
+| atomic_trench | `terrainBudgetPerTick` | `3000` | 200 to 50000 | yes | At most this many blocks of trench are dug a tick, for every beam together (the rest wait for the next tick): lower it if digging lags a server. |
+| atomic_trench | `sparesBlockEntities` | `true` |  | yes | Chests, furnaces, signs, command blocks and every other block with stored contents are left alone. |
+| atomic_trench | `sparesSettlements` | `true` |  | yes | The ground inside settlements registered with /godzilla settlement register is left alone. |
+| intimidation | `enableUnderwaterIntimidation` | `true` |  |  | Godzilla Minus Zero's underwater intimidation display: a player under water (eyes and all) near him, in his sight, and he slows, keeps his distance, and his plates and eyes pulse with the owner's recording, as loud as it is. Only Minus Zero; only for a player under water. |
+| intimidation | `underwaterIntimidationDetectionRange` | `100` | 8 to 256 |  | How near (blocks) a player under water has to be for him to start it; further than this, it ends. |
+| intimidation | `underwaterIntimidationMinimumDistance` | `20` | 0 to 200 |  | He never comes closer than this (blocks) to the player while it lasts. |
+| intimidation | `underwaterIntimidationPreferredDistance` | `40` | 4 to 200 |  | How far off (blocks) he keeps, circling the player (30 to 60 about it as he goes). |
+| intimidation | `underwaterIntimidationActivationChance` | `1.0` | 0.0 to 1.0 |  | The chance he starts it when everything's right for it (1: every time). |
+| intimidation | `underwaterIntimidationCooldown` | `2400` | 0 to 72000 |  | Ticks (20 a second) after one display ends or is broken off before he starts another (120 s). |
+| intimidation | `underwaterIntimidationSwimmingSpeedMultiplier` | `0.35` | 0.0 to 2.0 |  | How fast he swims during it, as many times his usual speed. |
+| intimidation | `underwaterIntimidationRequiresLineOfSight` | `true` |  |  | Whether he has to be able to see the player to start it (water doesn't hide him; rock does). |
+| intimidation | `underwaterIntimidationEndingRecording` | `true` |  |  | Whether, once the recording is over, the owner's closing recording (...intimidation_end) follows, his glow following it too, before he turns away. Off: he turns away when the first is over. |
+| intimidation | `enableAudioReactiveGlow` | `true` |  |  | Whether his plates and eyes glow with the recording (off: he only slows and circles, and it plays). |
+| intimidation | `intimidationAudioThresholdDbFS` | `-12.0` | -60.0 to 0.0 |  | The recording's level (dBFS, its loudest sample in each 10 ms) above which his plates and eyes start to glow. |
+| intimidation | `intimidationFullBrightnessDbFS` | `-2.0` | -60.0 to 0.0 |  | The level (dBFS) at which they're as bright as they get. |
+| intimidation | `intimidationDorsalAttackMilliseconds` | `40` | 1 to 2000 |  | How quickly his plates brighten as it gets louder (ms). |
+| intimidation | `intimidationDorsalPeakHoldMilliseconds` | `60` | 0 to 2000 |  | How long his plates hold their brightest at a peak (ms). |
+| intimidation | `intimidationDorsalReleaseMilliseconds` | `300` | 1 to 5000 |  | How long his plates take to fade as it gets quieter (ms). |
+| intimidation | `intimidationEyeAttackMilliseconds` | `30` | 1 to 2000 |  | The same for his eyes (ms). |
+| intimidation | `intimidationEyePeakHoldMilliseconds` | `80` | 0 to 2000 |  |  |
+| intimidation | `intimidationEyeReleaseMilliseconds` | `450` | 1 to 5000 |  |  |
+| intimidation | `intimidationAudioVisualOffsetMilliseconds` | `0` | -2000 to 2000 |  | Shifts the glow against the sound (ms; more: the glow later), if your sound comes late or early. |
+| intimidation | `underwaterIntimidationGlowIntensity` | `1.0` | 0.0 to 4.0 |  | How bright his plates' glow is (1: as made). |
+| intimidation | `underwaterIntimidationEyeGlowIntensity` | `1.0` | 0.0 to 4.0 |  | How bright his eyes' glow is (1: as made). |
+| intimidation | `underwaterIntimidationSoundVolume` | `1.0` | 0.0 to 1.0 |  | How loud the recording is (1: as recorded). Only the sound: the glow follows the recording, whatever this is. |
+| intimidation | `underwaterIntimidationEnvironmentalGlowRadius` | `25` | 0 to 100 |  | How far round his back the water lights up blue with the loudest of it (blocks). |
+| intimidation | `underwaterIntimidationCameraShake` | `true` |  |  | Whether the loudest of it gently shakes your view (more the nearer him you are). |
+| intimidation | `intimidationCameraShakeThresholdDbFS` | `-6.0` | -60.0 to 0.0 |  | The level (dBFS) above which it shakes your view. |
+| intimidation | `underwaterIntimidationCameraShakeIntensity` | `0.25` | 0.0 to 2.0 |  | How hard (0 to 2). |
+| intimidation | `underwaterIntimidationParticles` | `true` |  |  | Whether specks and bubbles in the water round him show up as he glows. |
+| intimidation | `underwaterIntimidationDebugDisplay` | `false` |  |  | A readout on screen while a display is on: the recording's time and level, his glow, its state. |
+| natural_encounters | `preset` | `Preset.CUSTOM` |  | yes | The last preset applied (/godzilla preset <name>, or the settings screen): SURVIVAL, HORROR, CINEMATIC, PERFORMANCE, or CUSTOM. Changing it here does nothing by itself; applying one sets the settings it's for. |
+| natural_encounters | `naturalEncountersEnabled` | `true` |  | yes | Godzilla comes on his own, now and then. |
+| natural_encounters | `minimumWorldAgeDays` | `3` | 0 to 1000 | yes | Not until the world is this many days old (Minecraft days, 20 minutes each). |
+| natural_encounters | `minimumCooldownDays` | `3` | 0 to 1000 | yes | At least this many days between one natural encounter and the next... |
+| natural_encounters | `maximumCooldownDays` | `5` | 0 to 1000 | yes | ...and at most this many (a random time between the two). |
+| natural_encounters | `encounterCheckIntervalSeconds` | `120` | 5 to 3600 | yes | How often (seconds) the server considers starting one, once the cooldown's over. |
+| natural_encounters | `encounterProbability` | `0.15` | 0.0 to 1.0 | yes | The chance, each time it considers it, that one starts. |
+| natural_encounters | `maximumNaturalGodzillasPerDimension` | `1` | 1 to 4 | yes | At most this many natural Godzillas in a dimension at once (the encounter system's own; any others aren't counted). |
+| natural_encounters | `protectedWorldSpawnRadius` | `300` | 0 to 10000 | yes | None comes within this many blocks of the world's spawn. |
+| natural_encounters | `minimumSpawnDistance` | `150` | 32 to 1000 | yes | He comes from at least this far (blocks) from the player he comes for... |
+| natural_encounters | `maximumSpawnDistance` | `300` | 48 to 2000 | yes | ...and at most this far. Out at sea, an island or a coastline first. |
+| natural_encounters | `overworldSpawning` | `true` |  | yes |  |
+| natural_encounters | `netherSpawning` | `false` |  | yes |  |
+| natural_encounters | `endSpawning` | `false` |  | yes |  |
+| natural_encounters | `otherDimensionSpawning` | `false` |  | yes | Any other mod's dimensions. |
+| natural_encounters | `minusOneSelectionWeight` | `80` | 0 to 1000 | yes | How often it's Minus One that comes, against Minus Zero (out of the two weights together). |
+| natural_encounters | `minusZeroSelectionWeight` | `20` | 0 to 1000 | yes |  |
+| natural_encounters | `warningMinimumSeconds` | `20` | 0 to 600 | yes | How long (seconds) the signs of him last before he comes (a random time between the two). |
+| natural_encounters | `warningMaximumSeconds` | `60` | 0 to 600 | yes |  |
+| natural_encounters | `peacefulSightingChance` | `0.35` | 0.0 to 1.0 | yes | The chance (before his personality has its say) that, having looked, he only goes: a sighting, no fight. |
+| natural_encounters | `rampageMinimumSeconds` | `60` | 10 to 3600 | yes | How long (seconds) a rampage lasts out in the open, before he loses interest (a village's is set below). |
+| natural_encounters | `rampageMaximumSeconds` | `180` | 10 to 3600 | yes |  |
+| natural_encounters | `maximumHistoryEntries` | `50` | 1 to 1000 | yes | How many past encounters are remembered (/godzilla encounter history; it steers who's chosen next). |
+| personalities | `personalitiesEnabled` | `true` |  | yes | Encounter Godzillas act on their personality (off: they behave as any other Godzilla does). |
+| personalities | `aggressionMultiplier` | `1.0` | 0.0 to 5.0 | yes | How quickly his aggression rises (1: as made). |
+| personalities | `curiosityMultiplier` | `1.0` | 0.0 to 5.0 | yes | How quickly his curiosity rises (1: as made). |
+| ocean_encounters | `oceanEncountersEnabled` | `true` |  | yes |  |
+| ocean_encounters | `minimumEncounterDistance` | `100` | 32 to 1000 | yes | He comes from at least this far (blocks) off... |
+| ocean_encounters | `maximumEncounterDistance` | `200` | 48 to 2000 | yes | ...and at most this far. |
+| ocean_encounters | `circlingMinimumDistance` | `35` | 8 to 200 | yes | How far off (blocks) he circles them (somewhere between the two, changing as he goes). |
+| ocean_encounters | `circlingMaximumDistance` | `75` | 8 to 300 | yes |  |
+| ocean_encounters | `minusOneIntimidationChance` | `0.25` | 0.0 to 1.0 | yes | The chance he shows himself (his intimidation) before he comes after them: Minus One... |
+| ocean_encounters | `minusZeroIntimidationChance` | `0.65` | 0.0 to 1.0 | yes | ...Minus Zero. |
+| ocean_encounters | `minusOneFalseDepartureChance` | `0.10` | 0.0 to 1.0 | yes | The chance that, gone, he isn't: he comes back. Minus One... |
+| ocean_encounters | `minusZeroFalseDepartureChance` | `0.35` | 0.0 to 1.0 | yes | ...Minus Zero. |
+| ocean_encounters | `minimumReappearanceDelaySeconds` | `30` | 0 to 3600 | yes | How long (seconds) he stays away before he's back (a random time between the two). |
+| ocean_encounters | `maximumReappearanceDelaySeconds` | `120` | 0 to 3600 | yes |  |
+| ocean_encounters | `maximumFalseDepartures` | `1` | 0 to 10 | yes | At most this many times an encounter. |
+| settlement_invasions | `settlementInvasionsEnabled` | `true` |  | yes |  |
+| settlement_invasions | `minimumVillagers` | `4` | 0 to 100 | yes | A village counts with at least this many villagers... |
+| settlement_invasions | `minimumBeds` | `3` | 0 to 100 | yes | ...this many beds... |
+| settlement_invasions | `requireBell` | `true` |  | yes | ...and a bell. |
+| settlement_invasions | `minimumApproachDistance` | `175` | 48 to 2000 | yes | He comes from at least this far (blocks) off... |
+| settlement_invasions | `maximumApproachDistance` | `300` | 48 to 2000 | yes | ...at most this far. |
+| settlement_invasions | `warningDurationSeconds` | `45` | 0 to 600 | yes | How long (seconds) the warning (sirens, the bell, footsteps) lasts before he's on his way in. |
+| settlement_invasions | `minimumInvasionMinutes` | `5` | 1 to 120 | yes | How long (minutes) he stays (a random time between the two). |
+| settlement_invasions | `maximumInvasionMinutes` | `10` | 1 to 120 | yes |  |
+| settlement_invasions | `settlementCooldownDays` | `5` | 0 to 1000 | yes | A settlement isn't invaded again for this many days. |
+| settlement_invasions | `manualSettlementRegistration` | `true` |  | yes | Settlements registered by hand (/godzilla settlement register; your own builds, a city map) can be invaded. |
+| settlement_invasions | `naturalSettlementTerrainDamage` | `false` |  | yes | In a natural invasion, he breaks the settlement's blocks (off: he fights and roars there, but its buildings stand). A fight you start yourself, or a command's, is unaffected. |
+| environmental_effects | `environmentalEffectsEnabled` | `true` |  | yes |  |
+| environmental_effects | `animalsFlee` | `true` |  | yes | Animals run from him. |
+| environmental_effects | `villagersHide` | `true` |  | yes | Villagers take shelter (as at a rung bell) when he's near. |
+| environmental_effects | `environmentalRange` | `180` | 16 to 512 | yes | How far (blocks) from him his footsteps, rumbling and shaking reach (less the further off). |
+| air_raid_siren | `detectionRadius` | `250` | 8 to 1024 | yes | It sounds with a monster (not one a player plays as) this near (blocks). |
+| air_raid_siren | `audibleRadius` | `180` | 16 to 512 | yes | How far (blocks) it's heard. |
+| air_raid_siren | `volume` | `1.0` | 0.0 to 4.0 | yes | How loud (1: as recorded). |
+| air_raid_siren | `automaticDeactivationSeconds` | `30` | 5 to 3600 | yes | How long (seconds) it keeps sounding once nothing's keeping it on (switched on by hand: this long). |
+| advanced_radar | `advancedRadar` | `true` |  | yes |  |
+| advanced_radar | `maximumDetectionDistance` | `600` | 32 to 8192 | yes | It picks up nothing further than this (blocks). |
+| advanced_radar | `orangeDistance` | `200` | 8 to 8192 | yes | Orange (coming closer): one this near, or nearer than yellow and closing in. |
+| advanced_radar | `redDistance` | `100` | 4 to 4096 | yes | Red (immediate danger) this near. (Yellow: radarYellowDistance; the plain radar's red: radarRedDistance.) |
+| advanced_radar | `signalInterference` | `true` |  | yes | Interference (white): near an atomic blast or deep radiation it loses the signal for a while. |
+| advanced_radar | `certainty` | `0.8` | 0.0 to 1.0 | yes | How sure it is (1: exact; less, its direction and distance wander more, deep under water most). |
+| cinematic_controls | `cinematicMode` | `false` |  | yes |  |
+| cinematic_controls | `stageTimeMultiplier` | `1.0` | 0.1 to 10.0 | yes | An encounter's timed stages last this many times as long (1: as usual). |
+| cinematic_controls | `randomSeed` | `0L` | Long.MIN_VALUE to Long.MAX_VALUE | yes | A seed for an encounter's random choices, so a scene can be done again the same (0: random every time). |
+| ghidorah_meteor | `meteorEntrance` | `true` |  | yes | Ghidorah comes as a meteor (off: his 0.1.0 entrance, his meteor breaking open on its own). |
+| ghidorah_meteor | `meteorScale` | `1.0` | 0.75 to 2.0 | yes | The meteor's size. At 1 it's about 55 by 51 blocks and 68 high, the smallest that hides him curled up inside (48 by 48 by 42 at the least). It's never made smaller than he needs. |
+| ghidorah_meteor | `atmosphericEntrySeconds` | `12` | 5 to 60 | yes | How long (seconds) it's seen falling before it lands. |
+| ghidorah_meteor | `activationDistance` | `35` | 4 to 256 | yes | A player this near (blocks) the meteor's outside wakes him... |
+| ghidorah_meteor | `activationDwellSeconds` | `2` | 0 to 60 | yes | ...having stayed that near this long (seconds). |
+| ghidorah_meteor | `settlingSeconds` | `15` | 0 to 600 | yes | Nothing wakes him until this long (seconds) after it lands. |
+| ghidorah_meteor | `creativePlayersActivate` | `false` |  | yes | A player in creative mode wakes him too (spectators never do). |
+| ghidorah_meteor | `dormantEffects` | `true` |  | yes | Now and then, while he sleeps: smoke from its cracks, pebbles falling, rumbling inside, a flicker of gold. |
+| ghidorah_meteor | `remnantFraction` | `0.4` | 0.0 to 1.0 | yes | How much of the meteor is left standing once he's out (its broken shell, about). |
+| ghidorah_meteor | `blocksPerTick` | `2500` | 100 to 50000 | yes | At most this many of its blocks are placed or broken a tick (lower it if it lags a server). |
+| ghidorah_meteor | `useOhMyMeteorsRock` | `true` |  | yes | With Oh My Meteors installed, its meteoric rock goes into the meteor's crust (without it, the mod's own). |
+| ghidorah_meteor | `dormantRadarSignal` | `true` |  | yes | While he sleeps, a monster radar near the meteor now and then picks up something it can't name (purple). |
+| ghidorah_meteor | `villageSearchDistance` | `2000` | 64 to 10000 | yes | Out of it, he flies to the nearest village or settlement within this many blocks. |
+| ghidorah_meteor | `cruiseAltitudeMinimum` | `60` | 16 to 256 | yes | He flies there this high (blocks above the ground beneath him: between the two)... |
+| ghidorah_meteor | `cruiseAltitudeMaximum` | `100` | 16 to 256 | yes |  |
+| ghidorah_meteor | `invasionMinimumMinutes` | `5` | 1 to 120 | yes | ...and stays there this long (minutes, between the two). |
+| ghidorah_meteor | `invasionMaximumMinutes` | `10` | 1 to 120 | yes |  |
+| ghidorah_meteor | `invasionUntilAbandoned` | `false` |  | yes | He stays until the village is empty, or he's beaten, however long that takes. |
+
+## This computer (client) (`config/godzillaminusone-client.toml`)
+
+Sections:
+
+- `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
+- `atomicBlast`: What the atomic blast looks like (Godzilla's atomic breath landing, or a nuclear bomb). Only the look: the damage, crater and flattening happen at the moment of impact whatever these say. Times are counted from the impact.
+
+| Section | Setting | Default | Range | New in 0.2.0 | What it does |
+|---|---|---|---|---|---|
+| (top) | `showGodzillaHealthBar` | `true` |  |  | Show Godzilla's health bar at the top of the screen. |
+| (top) | `playerGodzillaWalkThrough` | `false` |  |  | Playing as Godzilla (Walkers / ReMorphed): true, you walk through anything (buildings, hills); false, you climb straight up onto whatever is in your way (up to playerGodzillaStepHeight, in the common config). Also switched in game with the "Godzilla: Walk Through / Climb" key (M by default). |
+| (top) | `ghidorahEntranceShake` | `60` | 0 to 100 |  | How hard the ground shakes your view during King Ghidorah's entrance (percent; 0 = not at all). |
+| environment | `cameraShake` | `true` |  | yes | Your view shakes with their footsteps, roars, stomps, tail and blasts. Off: never. |
+| environment | `cameraShakeMultiplier` | `1.0` | 0.0 to 3.0 | yes | How hard it shakes (1.0: as the mod has it). |
+| environment | `reducedMotion` | `false` |  | yes | Reduced motion: shakes a third as hard and no longer than a second. |
+| environment | `disableFlashingEffects` | `false` |  | yes | No flashes: the atomic blast doesn't white out the view, nor does lightning flash the sky. |
+| environment | `disableScreenDistortion` | `false` |  | yes | No blurring or warping of the view (after an atomic blast). |
+| environment | `environmentalParticleMultiplier` | `1.0` | 0.0 to 2.0 | yes | How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles setting lowers it further). |
+| atomicBlast | `cloudHeight` | `240` | 20 to 1000 |  | How tall the mushroom cloud grows, in blocks above ground zero (the top of its cap). Everything else is in proportion: at 240 its cap is about 290 blocks across and 80 deep, its stem about 70 thick, the fireball about 70 across, and the dust wave rolls out about 230 blocks. |
+| atomicBlast | `flashStrength` | `100` | 0 to 100 |  | How strongly the flash whites out your view, in percent (0 = not at all). The flash in the world stays, dimmed at 0. Minecraft's "Hide Lightning Flashes" accessibility option also turns the white-out off. |
+| atomicBlast | `flashSeconds` | `1.5` | 0.2 to 5.0 |  | How long the blinding flash lasts: white-hot at once, then dying away. |
+| atomicBlast | `fireballSeconds` | `4.0` | 1.0 to 20.0 |  | How long the fireball blazes (expanding and rising) before it cools from the outside in. |
+| atomicBlast | `shockwaveSeconds` | `8.0` | 1.0 to 30.0 |  | How long the ground-level dust wave takes to roll out to its full reach (fast at first, then slowing). |
+| atomicBlast | `riseSeconds` | `30` | 5 to 300 |  | How long the column takes to rise and the cap to spread to their full size. |
+| atomicBlast | `coolingSeconds` | `30` | 2 to 300 |  | When the fire glowing inside the cloud has died out (before its smoke goes). |
+| atomicBlast | `matureSeconds` | `60` | 0 to 600 |  | How long the full-grown cloud then towers over ground zero, slowly rising, spreading and rolling over. |
+| atomicBlast | `dissipateSeconds` | `90` | 5 to 600 |  | How long it then takes to break up: the cap broadens and thins from its edges, then the stem and its heart go, leaving scattered smoke and a haze over the ground that fade last. |
