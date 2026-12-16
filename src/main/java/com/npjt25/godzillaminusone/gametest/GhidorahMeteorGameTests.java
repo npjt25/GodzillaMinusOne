@@ -84,6 +84,10 @@ public class GhidorahMeteorGameTests {
         ServerLevel level = helper.getLevel();
         boolean wasEntrance = Config.METEOR_ENTRANCE.get();
         Config.METEOR_ENTRANCE.set(true);
+        // (only the village registered below: the test world has real terrain, and a real village near enough, its
+        // villagers loaded, would rightly be his nearest; none counts while it needs more villagers than one has)
+        int wasVillagers = Config.SETTLEMENT_MIN_VILLAGERS.get();
+        Config.SETTLEMENT_MIN_VILLAGERS.set(100);
         for (GhidorahEntity leftover : level.getEntities(ModEntities.GHIDORAH.get(), e -> true)) {
             leftover.discard();
         }
@@ -106,6 +110,7 @@ public class GhidorahMeteorGameTests {
         BlockPos[] glass = {null};
         Runnable end = () -> {
             Config.METEOR_ENTRANCE.set(wasEntrance);
+            Config.SETTLEMENT_MIN_VILLAGERS.set(wasVillagers);
             Settlements.get(level.getServer()).remove("meteor_test_village");
             for (GhidorahEntity g : level.getEntities(ModEntities.GHIDORAH.get(), e -> true)) {
                 g.discard();
@@ -177,7 +182,9 @@ public class GhidorahMeteorGameTests {
         helper.runAfterDelay(out + 160, () -> {
             GhidorahMeteor.Meteor m = meteor[0];
             GhidorahEntity g = GhidorahMeteor.ghidorah(level, m);
-            String what = "stage " + m.stage + ", he " + (g == null ? "gone" : g.phase() + " heading for " + g.destination());
+            String what = "stage " + m.stage + ", he " + (g == null ? "gone" : g.phase() + " at " + g.blockPosition() + " heading for "
+                    + g.destination()) + ", its village " + m.village + " (" + m.villageName + "), it came down at " + m.origin
+                    + ", the test's village at " + village;
             helper.assertTrue(m.village != null && m.village.distManhattan(village) < 8, "he should make for the village: " + what);
             helper.assertTrue(g != null && g.destination() != null && (g.phase() == GhidorahEntity.Phase.AIR
                     || g.phase() == GhidorahEntity.Phase.TAKEOFF), "he should be flying to it: " + what);

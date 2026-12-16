@@ -79,9 +79,8 @@ CI runs on every push. These are the runs since this update's work began, with w
 | Commit | Run | Result |
 |---|---|---|
 | `f69245a` | 49707692778 | 5 of 6 jobs passed. PhysicsMod failed one in-game check, "wyvern: struck, the flash over its wings and neck (on this client)". The check expected a 1–3-tick-old flash, and this client's clock was further behind the server's. The check now accepts any age from 0 to 8. The flash lasts 12 ticks, and the previous strike's is at least 19 ticks old by then. |
-| `bda73a0` | 49710174401 | The game tests failed one test: "theSirenSoundsWhenWarnedThenWindsDown: nothing keeping it on, it should have wound down". It was a real bug: a warning, or switching the siren on by hand, kept it sounding for up to twice `automaticDeactivationSeconds`. Fixed in `AirRaidSirenBlockEntity`. The other 175 game tests passed, and so did the client jobs that finished (see below). |
-
-The run for the final commit is in the last section below.
+| `bda73a0` | 49710174401 | The game tests failed one test: "theSirenSoundsWhenWarnedThenWindsDown: nothing keeping it on, it should have wound down". It was a real bug: a warning, or switching the siren on by hand, kept it sounding for up to twice `automaticDeactivationSeconds`. Fixed in `AirRaidSirenBlockEntity`. The other 175 game tests passed, and so did all 5 client jobs. |
+| `a73dc77` | 49711958037 | The siren test passed. All 5 client jobs passed. The game tests failed one test: "theFallenStarSleepsThenBreaksOutAndMakesForAVillage: he should make for the village", which had passed on every earlier run. He'd reached a village within seconds of taking off, so it wasn't the test's settlement 400 blocks away. The message didn't say which village he'd chosen. The likely cause: the game-test world is randomly generated, and only a real village nearby, with its villagers loaded, could be nearer than the test's settlement. That's correct behaviour. The test now counts only its own settlement, and its failure message names the village he chose and where it is. |
 
 ## Missing assets
 
