@@ -10,12 +10,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -106,12 +108,14 @@ public class MeteorRenderer extends EntityRenderer<MeteorEntity> {
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normals = poseStack.last().normal();
 
-        // its rock: burning, lit by its own fire while it falls; as the world lights it once it's down
+        // its rock: black, scorched, lit by its own fire while it falls (its leading side molten, a dull red-orange);
+        // as the world lights it once it's down
         int light = landed ? packedLight : LightTexture.FULL_BRIGHT;
         float hx = (float) heading.x, hy = (float) heading.y, hz = (float) heading.z;
         VertexConsumer rock = buffers.getBuffer(RenderType.entitySolid(TextureAtlas.LOCATION_BLOCKS));
         float[] p = mesh.pos;
         float[] uv = mesh.uv;
+        float heat = (float) (0.45 + 0.55 * progress);
         for (int f = 0; f < mesh.faces; f++) {
             int o = f * 15;
             float nx = p[o + 12], ny = p[o + 13], nz = p[o + 14];
@@ -119,15 +123,15 @@ public class MeteorRenderer extends EntityRenderer<MeteorEntity> {
             float r, g, b;
             if (landed) {
                 r = g = b = 1.0F;
-            } else if (lead > 0.3F) {
-                r = 1.0F;
-                g = 0.78F;
-                b = 0.55F;
+            } else if (lead > 0.25F) {
+                float k = heat * Math.min(1.0F, (lead - 0.25F) * 2.0F);
+                r = 0.22F + 0.78F * k;
+                g = 0.14F + 0.30F * k;
+                b = 0.10F + 0.04F * k;
             } else {
-                float k = 0.55F + 0.25F * Math.max(0.0F, ny);
-                r = k;
-                g = k * 0.85F;
-                b = k * 0.75F;
+                r = 0.16F;
+                g = 0.14F;
+                b = 0.13F;
             }
             int t = f * 4;
             corner(rock, pose, normals, p, o, 0, r, g, b, uv[t], uv[t + 2], light, nx, ny, nz);
@@ -135,28 +139,81 @@ public class MeteorRenderer extends EntityRenderer<MeteorEntity> {
             corner(rock, pose, normals, p, o, 2, r, g, b, uv[t + 1], uv[t + 3], light, nx, ny, nz);
             corner(rock, pose, normals, p, o, 3, r, g, b, uv[t + 1], uv[t + 2], light, nx, ny, nz);
         }
-
-        // the heat on its leading face, brighter the lower it comes
-        if (!landed) {
-            float heat = (float) (0.35 + 0.65 * progress);
-            VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
-            for (int f = 0; f < mesh.faces; f++) {
-                int o = f * 15;
-                float nx = p[o + 12], ny = p[o + 13], nz = p[o + 14];
-                float lead = nx * hx + ny * hy + nz * hz;
-                if (lead <= 0.05F) {
-                    continue;
-                }
-                float k = heat * Math.min(1.0F, lead * 1.4F);
-                float r = 1.0F, g = 0.55F + 0.35F * k, b = 0.2F + 0.4F * k * k;
-                for (int c = 0; c < 4; c++) {
-                    int q = o + c * 3;
-                    glow.vertex(pose, p[q] + nx * 0.05F, p[q + 1] + ny * 0.05F, p[q + 2] + nz * 0.05F).color(r, g, b, 0.55F * k).endVertex();
-                }
-            }
-        }
         poseStack.popPose();
+
+        // on fire: flames licking up all over its leading side and streaming off behind it (the game's own fire,
+        // drawn as it draws a burning mob's, only meteor-sized)
+        if (!landed) {
+            double size = Math.max(shape.ox, shape.oz);
+            Vec3 center = offset.add(cx, cy, cz);
+            Vec3 camLocal = cam.subtract(entity.getPosition(partialTick));
+            flames(entity, poseStack, buffers.getBuffer(Sheets.cutoutBlockSheet()), center, heading, size, camLocal,
+                    entity.tickCount + partialTick, progress);
+        }
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+    }
+
+    /**
+     * Its fire: tongues of the game's fire sprite, upright and turned to face the camera, over its leading side (where
+     * it's hottest), and smaller ones streaming off behind it, flickering. Each is placed from the meteor's own seed,
+     * so the same ones burn on it from frame to frame.
+     */
+    private static void flames(MeteorEntity entity, PoseStack poseStack, VertexConsumer out, Vec3 center, Vec3 heading, double size,
+                               Vec3 cam, float time, double progress) {
+        TextureAtlasSprite[] fire = {ModelBakery.FIRE_0.sprite(), ModelBakery.FIRE_1.sprite()};
+        Matrix4f pose = poseStack.last().pose();
+        Matrix3f normals = poseStack.last().normal();
+        java.util.Random random = new java.util.Random(entity.seed() * 31L + 7L);
+        float grow = (float) (0.7 + 0.5 * progress);
+        // over it, mostly on its leading side
+        for (int i = 0; i < 22; i++) {
+            Vec3 dir = new Vec3(random.nextGaussian(), random.nextGaussian() * 0.7, random.nextGaussian()).normalize()
+                    .add(heading.scale(0.9)).normalize();
+            Vec3 at = center.add(dir.scale(size * (0.55 + 0.25 * random.nextDouble())));
+            double w = size * (0.45 + 0.35 * random.nextDouble()) * grow;
+            double flicker = 1.0 + 0.18 * Math.sin(time * (0.9 + random.nextDouble()) + i * 1.7);
+            tongue(out, pose, normals, fire[i & 1], at, w, w * 1.7 * flicker, cam);
+        }
+        // streaming off behind it, smaller as they go
+        for (int j = 0; j < 10; j++) {
+            double back = size * (0.9 + j * 0.55);
+            Vec3 at = center.subtract(heading.scale(back)).add((random.nextDouble() - 0.5) * size * 0.9,
+                    (random.nextDouble() - 0.5) * size * 0.5, (random.nextDouble() - 0.5) * size * 0.9);
+            double w = size * (0.7 - j * 0.055) * grow;
+            if (w <= 0.5) {
+                break;
+            }
+            double flicker = 1.0 + 0.25 * Math.sin(time * 1.3 + j * 2.3);
+            tongue(out, pose, normals, fire[j & 1], at, w, w * 1.9 * flicker, cam);
+        }
+    }
+
+    /** One upright tongue of fire, {@code w} wide and {@code h} tall, its foot at {@code at}, turned to the camera. */
+    private static void tongue(VertexConsumer out, Matrix4f pose, Matrix3f normals, TextureAtlasSprite sprite, Vec3 at, double w, double h,
+                               Vec3 cam) {
+        double dx = cam.x - at.x;
+        double dz = cam.z - at.z;
+        double d = Math.sqrt(dx * dx + dz * dz);
+        if (d < 1.0E-3) {
+            return;
+        }
+        // (across the line to the camera, on the level)
+        float rx = (float) (-dz / d * w * 0.5);
+        float rz = (float) (dx / d * w * 0.5);
+        float nx = (float) (dx / d), nz = (float) (dz / d);
+        float x = (float) at.x, y = (float) at.y, z = (float) at.z, top = (float) (at.y + h);
+        float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
+        int light = LightTexture.FULL_BRIGHT;
+        flameCorner(out, pose, normals, x - rx, y, z - rz, u1, v1, light, nx, nz);
+        flameCorner(out, pose, normals, x + rx, y, z + rz, u0, v1, light, nx, nz);
+        flameCorner(out, pose, normals, x + rx, top, z + rz, u0, v0, light, nx, nz);
+        flameCorner(out, pose, normals, x - rx, top, z - rz, u1, v0, light, nx, nz);
+    }
+
+    private static void flameCorner(VertexConsumer out, Matrix4f pose, Matrix3f normals, float x, float y, float z, float u, float v,
+                                    int light, float nx, float nz) {
+        out.vertex(pose, x, y, z).color(1.0F, 1.0F, 1.0F, 1.0F).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(light).normal(normals, nx, 0.0F, nz).endVertex();
     }
 
     private static void corner(VertexConsumer out, Matrix4f pose, Matrix3f normals, float[] p, int o, int c, float r, float g, float b,

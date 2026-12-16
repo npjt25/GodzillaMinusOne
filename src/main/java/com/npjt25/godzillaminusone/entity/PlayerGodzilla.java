@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -154,6 +155,19 @@ public final class PlayerGodzilla {
         return Shapes.godzillaOf(player) instanceof GodzillaMinusZeroEntity && Config.ANIM_MINUS_ZERO_ROARS.get();
     }
 
+    /**
+     * Whether {@code player} has a second roar: Minus Zero's challenge (as above), or as Minus One his entrance roar (the
+     * one he rises out of the ground with, animation.gojira.roar2).
+     */
+    public static boolean canRoar2(Player player) {
+        GodzillaEntity shape = Shapes.godzillaOf(player);
+        return shape != null && (!(shape instanceof GodzillaMinusZeroEntity) || Config.ANIM_MINUS_ZERO_ROARS.get());
+    }
+
+    /** Minus One's entrance roar, played by a player as him (its length: the animation's 4.8 s). */
+    public static final String ENTRANCE_ROAR = "entrance_roar";
+    private static final int ENTRANCE_ROAR_TICKS = 96;
+
     public static boolean canFullPower(Player player) {
         GodzillaEntity shape = Shapes.godzillaOf(player);
         return shape != null && shape.hasFullPower();
@@ -208,7 +222,7 @@ public final class PlayerGodzilla {
         boolean zero = shape instanceof GodzillaMinusZeroEntity;
         boolean roars = zero && Config.ANIM_MINUS_ZERO_ROARS.get();
         if (!player.isAlive() || player.isSpectator() || shape == null || move == Move.TAIL_STRIKE && !shape.tailStrikes()
-                || move == Move.FULL_POWER && !shape.hasFullPower() || (move == Move.ROAR_2 || move == Move.ROAR_3) && !roars) {
+                || move == Move.FULL_POWER && !shape.hasFullPower() || move == Move.ROAR_3 && !roars || move == Move.ROAR_2 && zero && !roars) {
             return false;
         }
         ServerLevel level = player.serverLevel();
@@ -218,8 +232,25 @@ public final class PlayerGodzilla {
         }
         double s = shape.bodyScale();
         String animation = move.animation;
+        int swipeLength = -1;
         switch (move) {
             case TAIL_WHIP -> {
+                if (zero ? Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get() : Config.ANIM_MINUS_ONE_TAIL_SWIPE.get()) {
+                    // the Godzilla -0.0 add-on's tail swipe, as the mob's: his body round on the foot he pivots on
+                    // (drawn so on every client; the player's own view stays put), his tail hitting where it goes
+                    state.leftSwipe = !state.leftSwipe;
+                    boolean left = state.leftSwipe;
+                    int ticks = zero ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+                    Swipe swipe = new Swipe(TailWhip.path(zero, left), player, s, ticks, player.tickCount + TailWhip.LEAD_IN);
+                    for (int k = 0; k <= ticks; k++) {
+                        later(state, player, TailWhip.LEAD_IN + k, () -> swipe.tick(player));
+                    }
+                    root(player, true);
+                    later(state, player, TailWhip.LEAD_IN + ticks + 1, () -> root(player, false));
+                    animation = left ? SWIPE_LEFT : SWIPE_RIGHT;
+                    swipeLength = TailWhip.LEAD_IN + ticks + 4;
+                    break;
+                }
                 later(state, player, 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, 0.7F));
                 if (!shape.tailStrikes()) {
                     // (as Minus One, his tail attack cuts off King Ghidorah's left head; Minus Zero's tail strike does)
@@ -265,7 +296,12 @@ public final class PlayerGodzilla {
                 later(state, player, 10, () -> bite(player));
             }
             case ROAR, ROAR_2, ROAR_3 -> {
-                if (roars) {
+                if (move == Move.ROAR_2 && !zero) {
+                    // Minus One's entrance roar: rising up, his head thrown back (animation.gojira.roar2), its own roar
+                    animation = ENTRANCE_ROAR;
+                    swipeLength = ENTRANCE_ROAR_TICKS;
+                    roar(player, ModSounds.GODZILLA_ROAR2.get());
+                } else if (roars) {
                     // Minus Zero's roars from the add-on: their sound as their jaws open
                     int i = move == Move.ROAR ? 0 : move == Move.ROAR_2 ? 1 : 2;
                     animation = GodzillaMinusZeroEntity.ROARS[i];
@@ -301,7 +337,7 @@ public final class PlayerGodzilla {
                 root(player, true);
             }
         }
-        int length = move == Move.ATOMIC_BREATH || move == Move.FULL_POWER ? shape.chargeLength() : move.length;
+        int length = move == Move.ATOMIC_BREATH || move == Move.FULL_POWER ? shape.chargeLength() : swipeLength > 0 ? swipeLength : move.length;
         state.busyUntil = player.tickCount + length;
         state.last = move;
         state.lastAt = player.tickCount;
@@ -328,6 +364,11 @@ public final class PlayerGodzilla {
             return;
         }
         if (player.isAlive() && isGodzilla(player)) {
+            if (player.tickCount % 10 == 0) {
+                // (his radiation: fish, squid and the like close to him die, as near the mob)
+                GodzillaEntity.irradiateSeaLife(player.serverLevel(), player, player.position().add(0.0, 4.0 * scale(player), 0.0),
+                        GodzillaEntity.SEA_LIFE_RADIUS * scale(player));
+            }
             stomp(player);
         }
         State state = STATES.get(player.getUUID());
@@ -484,6 +525,126 @@ public final class PlayerGodzilla {
         }
         for (ShinseiMaruEntity boat : level.getEntitiesOfClass(ShinseiMaruEntity.class, new AABB(center, center).inflate(radius))) {
             boat.hurt(source, 1000.0F);
+        }
+    }
+
+    /** The animation names a player's swipe is sent as (client.PlayerGodzillaControls sets his shape's whip from them). */
+    public static final String SWIPE_LEFT = "tail_whip_left";
+    public static final String SWIPE_RIGHT = "tail_whip_right";
+
+    /**
+     * A player's tail swipe (the add-on's, as the mob's: entity.TailWhip): his body turned round on the foot he pivots
+     * on, from the same table as it's drawn by (TailWhip.Path), so his tail hits what it's drawn going through. Each
+     * thing it hits, it hits once; what's built where it goes low goes flying; its crack as it comes round fastest.
+     */
+    private static final class Swipe {
+        final TailWhip.Path path;
+        final double scale;
+        final int ticks;
+        final int start;
+        final float yaw0;
+        final Vec3 planted;
+        final it.unimi.dsi.fastutil.ints.IntOpenHashSet struck = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+        @Nullable
+        Vec3[] last;
+        boolean cracked;
+        boolean cutHead;
+
+        Swipe(TailWhip.Path path, ServerPlayer player, double scale, int ticks, int start) {
+            this.path = path;
+            this.scale = scale;
+            this.ticks = Math.max(1, ticks);
+            this.start = start;
+            this.yaw0 = player.yBodyRot;
+            this.planted = TailWhip.world(player.position(), this.yaw0, scale, path.pivot());
+        }
+
+        void tick(ServerPlayer player) {
+            if (!player.isAlive()) {
+                return;
+            }
+            ServerLevel level = player.serverLevel();
+            double clock = Mth.clamp((player.tickCount - this.start) * this.path.ticks / (double) this.ticks, 0.0, this.path.ticks);
+            float yaw = this.yaw0 + this.path.turn(clock);
+            Vec3 at = TailWhip.origin(this.planted, this.path.pivot(), yaw, this.scale, player.getY());
+            Vec3[] joints = new Vec3[TailWhip.JOINTS];
+            for (int j = 0; j < TailWhip.JOINTS; j++) {
+                joints[j] = TailWhip.world(at, yaw, this.scale, this.path.joint(clock, j));
+            }
+            double seconds = clock / this.path.ticks * this.path.seconds;
+            double p1 = this.path.phaseEnd(1);
+            double p2 = this.path.phaseEnd(2);
+            double p3 = this.path.phaseEnd(3);
+            double p4 = this.path.phaseEnd(4);
+            if (!this.cracked && seconds >= p2 + 0.4 * (p3 - p2) - ModSounds.TAIL_WHIP_CRACK) {
+                this.cracked = true;
+                level.playSound(null, joints[3].x, joints[3].y, joints[3].z, ModSounds.GODZILLA_TAIL_WHIP.get(), SoundSource.PLAYERS,
+                        12.0F * (float) this.scale, 1.0F);
+            }
+            if (this.last != null && seconds > p1 && seconds <= p3 + 0.35 * (p4 - p3)) {
+                blows(player, level, this.last, joints);
+            }
+            this.last = joints;
+        }
+
+        private void blows(ServerPlayer player, ServerLevel level, Vec3[] from, Vec3[] to) {
+            double downwash = Config.TAIL_WHIP_DOWNWASH.get() * this.scale;
+            AABB all = new AABB(to[0], to[0]);
+            double reach = 0.0;
+            for (int j = 0; j < TailWhip.JOINTS; j++) {
+                all = all.minmax(new AABB(from[j], to[j]));
+            }
+            for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
+                reach = Math.max(reach, this.path.radius(i) * this.scale);
+            }
+            all = all.inflate(reach + 1.0).expandTowards(0.0, -downwash, 0.0);
+            DamageSource source = level.damageSources().playerAttack(player);
+            float damage = (float) (damage() * TailWhip.DAMAGE_SHARE * Config.TAIL_WHIP_DAMAGE_MULTIPLIER.get());
+            for (Entity e : level.getEntities(player, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity)
+                    && !this.struck.contains(e.getId()) && e != player.getVehicle())) {
+                for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
+                    double r = (i == TailWhip.JOINTS - 2 ? this.path.radius(i) * 0.8 : this.path.radius(i)) * this.scale;
+                    // (between where it was and where it is, so nothing slips through as it comes round fast)
+                    Vec3 a = from[i].lerp(to[i], 0.5);
+                    Vec3 b = from[i + 1].lerp(to[i + 1], 0.5);
+                    AABB box = e.getBoundingBox().expandTowards(0.0, downwash, 0.0);
+                    if (TailWhip.touches(from[i], from[i + 1], r, box) || TailWhip.touches(a, b, r, box)
+                            || TailWhip.touches(to[i], to[i + 1], r, box)) {
+                        this.struck.add(e.getId());
+                        if (e instanceof ShinseiMaruEntity || e instanceof net.minecraft.world.entity.vehicle.Boat) {
+                            e.hurt(source, 1000.0F);
+                        } else if (e instanceof LivingEntity living) {
+                            if (living instanceof KingGhidorahEntity ghidorah && !this.cutHead && !(Shapes.godzillaOf(player) != null
+                                    && Shapes.godzillaOf(player).tailStrikes())) {
+                                // (as Minus One, his tail attack cuts off King Ghidorah's left head)
+                                this.cutHead = true;
+                                ghidorah.severHead(KingGhidorahEntity.Head.LEFT, KingGhidorahEntity.HEAD_REGROW_TICKS);
+                            }
+                            if (damage > 0.0F) {
+                                living.hurt(source, damage);
+                            }
+                            Vec3 motion = to[i + 1].subtract(from[i + 1]).multiply(1.0, 0.0, 1.0);
+                            double outer = (i + 1) / (double) (TailWhip.JOINTS - 1);
+                            Vec3 push = motion.lengthSqr() > 1.0E-6 ? motion.normalize().scale(1.6 + 2.6 * outer) : Vec3.ZERO;
+                            living.setDeltaMovement(living.getDeltaMovement().add(push.add(0.0, 0.5 + 0.4 * outer, 0.0)));
+                            living.hurtMarked = true;
+                        }
+                        break;
+                    }
+                }
+            }
+            // what's built where it goes low: a column round each segment's middle, every other tick
+            if (Config.TAIL_WHIP_BLOCK_DESTRUCTION.get() && mayDestroy(player) && (player.tickCount & 1) == 0) {
+                for (int i = 1; i < TailWhip.JOINTS - 1; i++) {
+                    Vec3 mid = to[i].lerp(to[i + 1], 0.5);
+                    double r = this.path.radius(i) * this.scale;
+                    int height = (int) Math.ceil(mid.y + r - player.getY());
+                    if (mid.y - r < player.getY() + TAIL_HEIGHT * this.scale && height > 0) {
+                        Destruction.tailSweep(level, player, new Vec3(mid.x, player.getY(), mid.z), 0.0, r, height);
+                    }
+                }
+            }
+            ModNetwork.shake(level, player.position(), 64.0, 0.6F, 0.3F);
         }
     }
 

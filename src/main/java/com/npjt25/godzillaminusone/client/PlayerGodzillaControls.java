@@ -278,7 +278,10 @@ public final class PlayerGodzillaControls {
             return;
         }
         shape.prepareAsShape(player);
-        if (!msg.animation().isEmpty()) {
+        if (msg.animation().equals(PlayerGodzilla.SWIPE_LEFT) || msg.animation().equals(PlayerGodzilla.SWIPE_RIGHT)) {
+            // (the add-on's tail swipe: played from its own clock, his body turning through it)
+            shape.startShapeWhip(player, msg.animation().equals(PlayerGodzilla.SWIPE_LEFT));
+        } else if (!msg.animation().isEmpty()) {
             shape.playShapeMove(msg.animation());
         }
         if (msg.move() == PlayerGodzilla.Move.TAIL_STRIKE.ordinal()) {
@@ -326,6 +329,11 @@ public final class PlayerGodzillaControls {
         graphics.drawString(mc.font, line(STOMP, Component.translatable(HUD + "stomp")), 0, y, 0xFFFFFF);
         y += 10;
         GodzillaEntity shape = Shapes.godzillaOf(mc.player);
+        if (!shape.tailStrikes()) {
+            // (Minus One: his entrance roar)
+            graphics.drawString(mc.font, line(ROAR_2, Component.translatable(HUD + "entrance_roar")), 0, y, 0xFFFFFF);
+            y += 10;
+        }
         if (shape.tailStrikes()) {
             graphics.drawString(mc.font, line(TAIL_STRIKE, Component.translatable(HUD + "tail_strike")), 0, y, 0xFFFFFF);
             y += 10;

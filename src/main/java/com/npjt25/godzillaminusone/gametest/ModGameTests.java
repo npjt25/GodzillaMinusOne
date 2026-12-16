@@ -1410,14 +1410,39 @@ public final class ModGameTests {
             helper.assertTrue(odo.getHuntedLight() == light, "caught in the beam he should go for the searchlight first");
             helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_ANGRY, "he should be enraged");
             helper.assertTrue(odo.isFrenzied(), "a searchlight should send him into a frenzy");
+            helper.assertTrue(odo.isStridingRoar(), "caught in the beam he should roar at once, striding at the light");
             helper.assertTrue(light.getLights().size() >= 2, "the beam should light up a pool around where it lands, lights "
                     + light.getLights());
-            // his jaws come down on it: it's smashed, and he turns on whoever was working it
+            // his jaws come down on it: it's smashed, and he goes looking for whoever was working it (he doesn't know
+            // where they are: he searches round where they were)
+            Vec3 was = operator.position();
             odo.smashLight();
             helper.assertTrue(light.isRemoved(), "he should smash the searchlight");
-            helper.assertTrue(odo.getTarget() == operator, "then he should go for its operator, target " + odo.getTarget());
+            helper.assertFalse(odo.getTarget() == operator, "he shouldn't know straight away where its operator is");
+            helper.assertTrue(odo.isSearching() && odo.searchingAt() != null && odo.searchingAt().distanceTo(was) < 15.0,
+                    "he should search round where they were, at " + odo.searchingAt());
             remove(odo, operator);
         });
+    }
+
+    /** As hard to kill as the Wither; once he's killed a player he calms down; down to a quarter of his health he flees. */
+    @GameTest(template = FLOOR, batch = "gmo_odo_wither", timeoutTicks = 60)
+    public static void theOdoMonsterIsTheWithersMatchCalmsAfterAKillAndFleesHurt(GameTestHelper helper) {
+        int floor = floorY(helper);
+        OdoIslandMonsterEntity odo = spawnOdo(helper, floor, 8);
+        helper.assertTrue(odo.getMaxHealth() == 300.0F && odo.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) == 4.0,
+                "the Wither's health and armour, not " + odo.getMaxHealth() + " and " + odo.getAttributeValue(
+                        net.minecraft.world.entity.ai.attributes.Attributes.ARMOR));
+        odo.calmDown();
+        helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_CALM && !odo.isFrenzied() && odo.getTarget() == null,
+                "having killed a player he should calm down and wander");
+        odo.hurt(helper.getLevel().damageSources().generic(), odo.getHealth() - odo.getMaxHealth() * 0.2F);
+        helper.assertTrue(odo.isAlive() && odo.isFleeing(), "down to a quarter of his health he should flee, health " + odo.getHealth());
+        Pig pig = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 1, 4.5));
+        odo.setTarget(pig);
+        helper.assertTrue(odo.getTarget() == null, "fleeing, he shouldn't go after anything");
+        remove(odo, pig);
+        helper.succeed();
     }
 
     /**
@@ -2337,9 +2362,32 @@ public final class ModGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(sunk[0], "waiting for him to go after her, and her to go down");
-            godzilla.setTarget(cod);
-            helper.assertTrue(godzilla.getTarget() == cod, "with her gone, the fish is fair game again, his target " + godzilla.getTarget());
+            godzilla.setTarget(pig);
+            helper.assertTrue(godzilla.getTarget() == pig, "with her gone, the pig is fair game again, his target " + godzilla.getTarget());
+            // (fish, squid and the like never are: his radiation sees to them)
+            helper.assertFalse(godzilla.isValidTarget(cod), "a fish is never worth his while");
             remove(godzilla, cod, pig);
+            fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /**
+     * Fish and squid near him die of his radiation at once (never his targets); out of its reach they live on.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_sea_life", timeoutTicks = 200)
+    public static void fishAndSquidNearHimDieOfHisRadiation(GameTestHelper helper) {
+        int depth = 20;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
+        Cod cod = helper.spawn(EntityType.COD, new Vec3(1.5, floor + depth - 2, 1.5));
+        net.minecraft.world.entity.animal.Squid squid = helper.spawn(EntityType.SQUID, new Vec3(7.5, floor + 6, 7.5));
+        helper.assertFalse(godzilla.isValidTarget(cod) || godzilla.isValidTarget(squid), "fish and squid are never his targets");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!cod.isAlive() && !squid.isAlive(), "the fish and the squid by him should have died of his radiation");
+            remove(godzilla);
             fillPool(helper, floor, depth, true);
         });
     }

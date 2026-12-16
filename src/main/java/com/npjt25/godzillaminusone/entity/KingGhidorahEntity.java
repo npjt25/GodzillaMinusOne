@@ -179,6 +179,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final double WALK_FOOT_HALF_WIDTH = 5.2;
     public static final double WALK_FOOT_HALF_LENGTH = 8.1;
     /**
+     * The small craters his feet leave (blocks): as he walks, {@link #WALK_CRATER_RADIUS} round and
+     * {@link #WALK_CRATER_DEPTH} deep at the middle; his stomp's a little bigger. Godzilla's footprints are bigger still.
+     */
+    public static final double WALK_CRATER_RADIUS = 3.5;
+    public static final int WALK_CRATER_DEPTH = 2;
+    public static final double STOMP_CRATER_RADIUS = 5.0;
+    public static final int STOMP_CRATER_DEPTH = 3;
+    /**
      * The ditch he drives into the ground coming down out of the sky (Destruction.ditch: flat-bottomed out to its floor
      * radius, sloping up to the ground at its radius; blocks), and the hole he hauls himself out of at his entrance, dug
      * as he starts to (ENTRANCE_HOLE_AT, as the earth gives way with its loudest crack).
@@ -1167,7 +1175,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
         }
         if (breaksBlocks(level) && Config.FOOTPRINTS.get()) {
-            Destruction.footprint(level, this, foot, this.yBodyRot, 9.0, 12.0);
+            Destruction.crater(level, this, foot, STOMP_CRATER_RADIUS, STOMP_CRATER_DEPTH);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, foot.x, foot.y + 1.0, foot.z, 2, 4.0, 0.5, 4.0, 0.0);
     }
@@ -2268,7 +2276,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /**
      * One of his hind feet comes down as he walks (WALK_TOUCHDOWNS), as Godzilla's do: the ground shakes, what's close
      * by is hurt (stepDamage, within stepRadius; not Minus Zero: Rivals), and what he stepped on is crushed into a
-     * footprint, its ground sunk into a hole.
+     * small crater (WALK_CRATER_RADIUS), its ground sunk into a bowl.
      */
     private void walkFootfall(ServerLevel level, double side) {
         Vec3 foot = walkFoot(side);
@@ -2285,7 +2293,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
         }
         if (Config.FOOTPRINTS.get() && breaksBlocks(level)) {
-            Destruction.footprint(level, this, foot, this.yBodyRot, WALK_FOOT_HALF_WIDTH * UNIT, WALK_FOOT_HALF_LENGTH * UNIT);
+            // (a small crater: his feet come down hard, but he's no Godzilla)
+            Destruction.crater(level, this, foot, WALK_CRATER_RADIUS, WALK_CRATER_DEPTH);
         }
     }
 

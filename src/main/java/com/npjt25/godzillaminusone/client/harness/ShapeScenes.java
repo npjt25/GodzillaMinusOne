@@ -206,11 +206,24 @@ final class ShapeScenes {
         // each of his other keys makes its own move (each waited out before the next)
         check("shapes: as Godzilla, his keys count", () -> ModKeyContexts.GODZILLA_SHAPE.isActive() ? null : "their context isn't active");
         godzillaKey("shapes: Z makes his tail whip", GLFW.GLFW_KEY_Z, PlayerGodzilla.Move.TAIL_WHIP, true);
-        waitTicks(PlayerGodzilla.Move.TAIL_WHIP.length);
+        // (the Godzilla -0.0 add-on's swipe, as the mob's: his shape turned through it on this client, then himself again)
+        check("shapes: Z: his shape swipes (the add-on's tail swipe, turning him round)", () -> {
+            GodzillaEntity shape = mc().player == null ? null : Shapes.godzillaOf(mc().player);
+            return shape != null && shape.isTailWhipping() && !Float.isNaN(shape.tailWhipYaw(0.0F)) ? null : "his shape isn't swiping";
+        });
+        waitTicks(com.npjt25.godzillaminusone.entity.TailWhip.LEAD_IN + Math.max(com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ONE_TICKS.get(),
+                com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ZERO_TICKS.get()) + 6);
+        check("shapes: Z: his swipe played out, he turns with you again", () -> {
+            GodzillaEntity shape = mc().player == null ? null : Shapes.godzillaOf(mc().player);
+            return shape != null && !shape.isTailWhipping() ? null : "still swiping";
+        });
         godzillaKey("shapes: H makes his scratch", GLFW.GLFW_KEY_H, PlayerGodzilla.Move.SCRATCH, true);
         waitTicks(PlayerGodzilla.Move.SCRATCH.length);
         godzillaKey("shapes: K makes his roar", GLFW.GLFW_KEY_K, PlayerGodzilla.Move.ROAR, true);
         waitTicks(PlayerGodzilla.Move.ROAR.length);
+        // (as Minus One, I is his entrance roar: the one he rises out of the ground with)
+        godzillaKey("shapes: I makes Minus One's entrance roar", GLFW.GLFW_KEY_I, PlayerGodzilla.Move.ROAR_2, true);
+        waitTicks(100);
 
         // his roar rebound from K to N, as Controls does it: N roars, K doesn't any more; saved with the game's options
         once("shapes: Roar rebound to N", () -> ShotsHarness.rebind(PlayerGodzillaControls.ROAR, InputConstants.getKey(GLFW.GLFW_KEY_N, 0)));

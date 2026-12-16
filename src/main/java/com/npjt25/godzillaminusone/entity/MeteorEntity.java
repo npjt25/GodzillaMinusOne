@@ -148,17 +148,19 @@ public class MeteorEntity extends Entity implements IEntityAdditionalSpawnData {
             Vec3 at = c.add(back.scale(size * 0.6 + this.random.nextDouble() * size * 2.5))
                     .add((this.random.nextDouble() - 0.5) * size, (this.random.nextDouble() - 0.5) * size * 0.8,
                             (this.random.nextDouble() - 0.5) * size);
-            int kind = i % 5;
+            // (black smoke above all: the burning rock's)
+            int kind = i % 6;
             ParticleOptions type = kind == 0 ? ParticleTypes.LAVA : kind == 1 ? ParticleTypes.FLAME
-                    : kind == 2 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.LARGE_SMOKE;
+                    : kind == 2 ? ParticleTypes.SMOKE : ParticleTypes.LARGE_SMOKE;
             level().addAlwaysVisibleParticle(type, true, at.x, at.y, at.z, back.x * 0.5, back.y * 0.5 + 0.05, back.z * 0.5);
         }
-        // its leading face, white-hot
+        // its leading face, burning: flames and sparks of lava (never a white flash: it's a black rock on fire)
         Vec3 ahead = back.reverse();
-        for (int i = 0; i < 6; i++) {
-            Vec3 at = c.add(ahead.scale(size * 0.85)).add((this.random.nextDouble() - 0.5) * size, (this.random.nextDouble() - 0.5) * size * 0.6,
+        for (int i = 0; i < 8; i++) {
+            Vec3 at = c.add(ahead.scale(size * 0.8)).add((this.random.nextDouble() - 0.5) * size, (this.random.nextDouble() - 0.5) * size * 0.6,
                     (this.random.nextDouble() - 0.5) * size);
-            level().addAlwaysVisibleParticle(ParticleTypes.FLASH, true, at.x, at.y, at.z, 0.0, 0.0, 0.0);
+            level().addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, true, at.x, at.y, at.z,
+                    back.x * 0.3, back.y * 0.3 + 0.1, back.z * 0.3);
         }
         // burning bits breaking off it, falling behind
         if (this.random.nextInt(3) == 0) {

@@ -236,6 +236,9 @@ public final class PlayerGhidorah {
         }
         boolean ghidorah = player.isAlive() && isGhidorah(player);
         flight(player, ghidorah);
+        if (ghidorah) {
+            walkCraters(player);
+        }
         State state = STATES.get(player.getUUID());
         if (state == null || state.move == null) {
             root(player, false);
@@ -344,6 +347,7 @@ public final class PlayerGhidorah {
                 stop(player, state);
             }
             FLIGHT_GIVEN.remove(player.getUUID());
+            WALKED.remove(player.getUUID());
         }
     }
 
@@ -427,9 +431,39 @@ public final class PlayerGhidorah {
             }
         }
         if (PlayerGodzilla.mayDestroy(player) && Config.FOOTPRINTS.get()) {
-            Destruction.footprint(level, player, foot, player.yBodyRot, 9.0, 12.0);
+            Destruction.crater(level, player, foot, KingGhidorahEntity.STOMP_CRATER_RADIUS, KingGhidorahEntity.STOMP_CRATER_DEPTH);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, foot.x, foot.y + 1.0, foot.z, 2, 4.0, 0.5, 4.0, 0.0);
+    }
+
+    /** How far each player as King Ghidorah has walked since his last footfall (blocks), and which foot is next. */
+    private static final Map<UUID, double[]> WALKED = new HashMap<>();
+    /** A footfall every this many blocks walked (his stride). */
+    private static final double STRIDE = 9.0;
+
+    /**
+     * Walking as him on the ground, his feet come down by turns as the mob's do, each leaving a small crater
+     * (KingGhidorahEntity.WALK_CRATER_RADIUS; playerGodzillaFootprints and footprints on, and the player may build).
+     */
+    private static void walkCraters(ServerPlayer player) {
+        double[] walked = WALKED.computeIfAbsent(player.getUUID(), id -> new double[2]);
+        Vec3 v = new Vec3(player.getX() - player.xo, 0.0, player.getZ() - player.zo);
+        if (!player.onGround() || player.getAbilities().flying || player.isInWater() || v.lengthSqr() < 1.0E-4) {
+            return;
+        }
+        walked[0] += v.length();
+        if (walked[0] < STRIDE) {
+            return;
+        }
+        walked[0] = 0.0;
+        walked[1] = walked[1] > 0.0 ? -1.0 : 1.0;
+        ServerLevel level = player.serverLevel();
+        Vec3 foot = at(player, new Vec3(walked[1] * KingGhidorahEntity.WALK_FOOT.x * KingGhidorahEntity.UNIT, 0.0,
+                KingGhidorahEntity.WALK_FOOT.z * KingGhidorahEntity.UNIT));
+        ModNetwork.shake(level, foot, 100.0, 0.3F, 1.2F);
+        if (Config.FOOTPRINTS.get() && Config.PLAYER_GODZILLA_FOOTPRINTS.get() && PlayerGodzilla.mayDestroy(player)) {
+            Destruction.crater(level, player, foot, KingGhidorahEntity.WALK_CRATER_RADIUS, KingGhidorahEntity.WALK_CRATER_DEPTH);
+        }
     }
 
     private static void whip(ServerPlayer player) {

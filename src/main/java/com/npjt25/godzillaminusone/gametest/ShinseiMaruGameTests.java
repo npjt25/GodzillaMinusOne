@@ -308,6 +308,68 @@ public class ShinseiMaruGameTests {
      * press) goes into the water behind her stern, on her centreline as she then lies, and stays there clear of her as
      * she swings away; with a gunner at the gun as well as without.
      */
+    /**
+     * Full ahead with nobody at the wheel (her cruise: what the helmsman letting go of the wheel flat out sets going, so
+     * he can man the gun): she holds her course flat out, saved as cruising; with nobody aboard her at all she gives it
+     * up after ShinseiMaruEntity.CRUISE_ALONE ticks. (No player can be at her wheel here: it's started as letting go of
+     * it starts it.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_cruise", timeoutTicks = 700)
+    public static void fullAheadSheHoldsHerCourseWithNobodyAtTheWheel(GameTestHelper helper) {
+        int depth = 6;
+        Runnable undo = water(helper, -6, -8, 6, 200, depth);
+        clearOver(helper, -6, -8, 6, 200, depth, 14);
+        double surface = surface(helper, depth);
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper);
+        List<BlockPos> chunks = new ArrayList<>();
+        for (int cx = (base.getX() - 7) >> 4; cx <= (base.getX() + 7) >> 4; cx++) {
+            for (int cz = (base.getZ() - 9) >> 4; cz <= (base.getZ() + 201) >> 4; cz++) {
+                chunks.add(new BlockPos(cx * 16 + 8, base.getY() + depth, cz * 16 + 8));
+            }
+        }
+        long[] go = {-1L};
+        ShinseiMaruEntity[] her = {null};
+        Vec3[] start = {null};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (go[0] < 0) {
+                if (!ChunkWaits.notTicking(level, chunks).isEmpty()) {
+                    helper.assertTrue(now < 400, "the chunks along her water should be up and running");
+                    return;
+                }
+                go[0] = now;
+                ShinseiMaruEntity boat = boat(helper, 0.0, surface - ShinseiMaruEntity.DRAFT, 6.0, 0.0F);
+                boat.startCruise();
+                her[0] = boat;
+                start[0] = boat.position();
+                return;
+            }
+            ShinseiMaruEntity boat = her[0];
+            long t = now - go[0];
+            if (t == 60) {
+                double run = boat.position().subtract(start[0]).horizontalDistance();
+                helper.assertTrue(boat.isCruising(), "she should still be holding her course");
+                helper.assertTrue(run > ShinseiMaruEntity.MAX_SPEED * 60 * 0.7, "flat out she'd have run some "
+                        + Math.round(ShinseiMaruEntity.MAX_SPEED * 60) + " blocks in 3 s, not " + Math.round(run));
+                helper.assertTrue(Math.abs(boat.position().x - start[0].x) < 1.5, "on her course, not off it by "
+                        + (boat.position().x - start[0].x));
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                boat.saveWithoutId(tag);
+                ShinseiMaruEntity copy = ModEntities.SHINSEI_MARU.get().create(level);
+                copy.load(tag);
+                helper.assertTrue(copy.isCruising(), "saved and loaded, she should still be cruising");
+            }
+            if (t == ShinseiMaruEntity.CRUISE_ALONE + 40) {
+                helper.assertFalse(boat.isCruising(), "with nobody aboard her for " + ShinseiMaruEntity.CRUISE_ALONE
+                        + " ticks she should have given up her course");
+                boat.discard();
+                undo.run();
+                helper.succeed();
+            }
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "gmo_boat_mines_turning", timeoutTicks = 600)
     public static void herMinesGoInBehindHerTurningWithNobodyAtTheGun(GameTestHelper helper) {
         minesWhileTurning(helper, false);

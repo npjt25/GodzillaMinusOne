@@ -80,7 +80,8 @@ public final class GodzillaCommands {
         }
         if (move == PlayerGodzilla.Move.TAIL_STRIKE && !PlayerGodzilla.canTailStrike(player)
                 || move == PlayerGodzilla.Move.FULL_POWER && !PlayerGodzilla.canFullPower(player)
-                || (move == PlayerGodzilla.Move.ROAR_2 || move == PlayerGodzilla.Move.ROAR_3) && !PlayerGodzilla.canRoarVariants(player)) {
+                || move == PlayerGodzilla.Move.ROAR_3 && !PlayerGodzilla.canRoarVariants(player)
+                || move == PlayerGodzilla.Move.ROAR_2 && !PlayerGodzilla.canRoar2(player)) {
             source.sendFailure(Component.translatable(KEY + "minus_zero_only"));
             return 0;
         }

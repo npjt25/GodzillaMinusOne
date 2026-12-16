@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.entity;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -77,6 +78,44 @@ public final class Destruction {
                 }
             }
         }
+    }
+
+    /**
+     * A small crater (King Ghidorah's footfalls: smaller than Godzilla's footprints) at {@code foot}: a round bowl
+     * {@code radius} across, {@code depth} deep at its middle and shallower out to its edge, what stood there flattened
+     * and its floor broken to rubble, a low broken rim of rubble round it, and its dust (nothing below
+     * {@link #walkFloorY}; under water the ground is left alone).
+     */
+    public static void crater(ServerLevel level, LivingEntity breaker, Vec3 foot, double radius, int depth) {
+        int floorY = walkFloorY(breaker);
+        RandomSource random = level.getRandom();
+        int footY = Mth.floor(breaker.getY() + 0.01);
+        int reach = Mth.ceil(radius + 1.5);
+        int cx = Mth.floor(foot.x);
+        int cz = Mth.floor(foot.z);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = cx - reach; x <= cx + reach; x++) {
+            for (int z = cz - reach; z <= cz + reach; z++) {
+                double d = Math.sqrt(Mth.square(x + 0.5 - foot.x) + Mth.square(z + 0.5 - foot.z));
+                if (d <= radius) {
+                    double k = 1.0 - Mth.square(d / radius);
+                    crushColumn(level, breaker, x, z, footY, Math.max(1, (int) Math.round(depth * k)), random, floorY);
+                } else if (d <= radius + 1.5 && random.nextFloat() < 0.55) {
+                    // its rim: the ground thrown up round it, broken
+                    for (int y = footY + 1; y >= footY - 2; y--) {
+                        BlockState under = level.getBlockState(pos.set(x, y - 1, z));
+                        BlockState at = level.getBlockState(pos.set(x, y, z));
+                        if (at.isAir() && under.isCollisionShapeFullBlock(level, pos.set(x, y - 1, z)) && under.getFluidState().isEmpty()
+                                && y >= floorY) {
+                            level.setBlock(pos.set(x, y, z), rubble(random), FLAGS);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, foot.x, footY + 0.5, foot.z, 6, radius * 0.5, 0.3, radius * 0.5, 0.01);
+        level.sendParticles(ParticleTypes.POOF, foot.x, footY + 0.5, foot.z, 16, radius * 0.6, 0.4, radius * 0.6, 0.05);
     }
 
     private static void crushColumn(ServerLevel level, LivingEntity breaker, int x, int z, int footY, int depth, RandomSource random, int floorY) {

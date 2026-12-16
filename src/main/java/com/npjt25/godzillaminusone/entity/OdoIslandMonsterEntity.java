@@ -23,6 +23,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -68,9 +72,14 @@ import java.util.UUID;
  *       or one in his own sight within {@link #SIGHT_RANGE}), he roars, then runs down whoever spotted him, faster,
  *       biting and stomping harder and twice as often, and doesn't let up for {@link #FRENZY_TICKS} ticks, crashing
  *       through whatever is in his way.</li>
- *   <li>Caught in the beam of a searchlight someone is working, he turns and stares into the light and roars, then
- *       charges the searchlight and smashes it, and then goes after whoever was working it. (A searchlight sweeping
- *       on its own, with nobody at it, doesn't bother him.)</li>
+ *   <li>Caught in the beam of a searchlight someone is working, he roars at once and strides at the light as he roars
+ *       (animation.odo.roar_stride: tools/make_odo_roar_stride.py), then charges the searchlight and smashes it. Then
+ *       he hunts whoever was working it: he doesn't know where they are, he searches round where they were
+ *       ({@link #SEARCH_TICKS}) until he sees them. (A searchlight sweeping on its own, with nobody at it, doesn't
+ *       bother him.)</li>
+ *   <li>Once he's killed a player he calms down and goes back to wandering.</li>
+ *   <li>As hard to kill as the Wither (its 300 health, its armour). Down to a quarter of it, he gives up: he runs for
+ *       the sea, goes under and is gone (no sea near: he runs from whoever's about and is gone once nobody's near).</li>
  *   <li>Caught in a nuclear bomb's blast he doesn't die: he collapses, burnt to a crisp, and three minutes later he
  *       rises again as Godzilla.</li>
  * </ul>
@@ -82,6 +91,22 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     /** How close you can get before he charges. */
     public static final double PROXIMITY = 16.0;
+    /** The Wither's health and armour. */
+    public static final double MAX_HEALTH = 300.0;
+    public static final double ARMOR = 4.0;
+    /** After the searchlight's smashed, he searches for whoever was working it this long (unless he sees them first). */
+    public static final int SEARCH_TICKS = 45 * 20;
+    /** How far off where they were that he starts looking (he doesn't know where they are). */
+    private static final double SEARCH_GUESS = 14.0;
+    /** The roar he strides at a searchlight with (animation.odo.roar_stride: 4.8 s). */
+    public static final int STRIDE_ROAR_TICKS = 96;
+    /** Having killed a player, this long before anyone else catches his eye. */
+    private static final int SATED_TICKS = 100;
+    /** How far (blocks) he looks for the sea to flee to. */
+    private static final int SEA_SEARCH = 192;
+    /** Fleeing with no sea to make for: he's gone once nobody's within this, or after this long. */
+    private static final double FLEE_UNSEEN = 64.0;
+    private static final int FLEE_GIVE_UP = 60 * 20;
     /** Three minutes lying burnt before he becomes Godzilla. */
     public static final int BURNT_TICKS = 3 * 60 * 20;
     private static final int SPOTLIGHT_RAGE = 60 * 20;
@@ -133,6 +158,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private static final RawAnimation BITE2 = RawAnimation.begin().thenPlay("animation.odo.bite2");
     private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("animation.odo.stomp");
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.odo.roar");
+    private static final RawAnimation ROAR_STRIDE = RawAnimation.begin().thenPlay("animation.odo.roar_stride");
 
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(OdoIslandMonsterEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_RUNNING = SynchedEntityData.defineId(OdoIslandMonsterEntity.class, EntityDataSerializers.BOOLEAN);
@@ -168,6 +194,20 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** Whoever was working it: he goes after them next. */
     @Nullable
     private LivingEntity lightOperator;
+    /** His roar is the stride at the searchlight (he moves as he roars). */
+    private boolean striding;
+    /** Searching for whoever worked the searchlight: where he's looking, and for how much longer. */
+    @Nullable
+    private Vec3 searchAt;
+    private int searchTicks;
+    /** Having killed a player: how long till anyone else catches his eye. */
+    private int satedTicks;
+    /** Down to a quarter of his health: running for the sea (where he's making for, if he's found it). */
+    private boolean fleeing;
+    @Nullable
+    private Vec3 sea;
+    private int fleeTicks;
+    private int inSeaTicks;
     // client side: when he was burnt (for the embers cooling)
     private int burntSinceTick = -1;
 
@@ -182,13 +222,13 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 600.0D)
+                .add(Attributes.MAX_HEALTH, MAX_HEALTH)
                 .add(Attributes.ATTACK_DAMAGE, 30.0D)
                 .add(Attributes.ATTACK_KNOCKBACK, 2.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.27D)
                 .add(Attributes.FOLLOW_RANGE, 96.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.ARMOR, 16.0D);
+                .add(Attributes.ARMOR, ARMOR);
     }
 
     @Override
@@ -208,8 +248,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FleeGoal(this));
         this.goalSelector.addGoal(0, new LightGoal(this));
         this.goalSelector.addGoal(1, new ChargeGoal(this));
+        this.goalSelector.addGoal(3, new SearchGoal(this));
         this.goalSelector.addGoal(5, new WanderGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 24.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -283,9 +325,163 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.huntedLight = light;
         this.lightBest = Double.MAX_VALUE;
         this.lightStuckTicks = 0;
+        this.searchAt = null;
+        this.searchTicks = 0;
         setTarget(null);
         lookAtLight(light, 180.0F);
-        startRoar(ModSounds.ODO_SPOTTED.get()); // caught in the light: once, as he turns on it
+        // caught in the light: a jumpscare, his roar at once, striding at the light as he roars
+        this.roarTicks = STRIDE_ROAR_TICKS;
+        this.roarCooldown = 200;
+        this.roarSound = null;
+        this.striding = true;
+        triggerAnim("action", "roar_stride");
+        if (level() instanceof ServerLevel level) {
+            roarOut(level, ModSounds.ODO_SPOTTED.get());
+            ModNetwork.shake(level, position(), 48.0, 0.8F, 0.6F);
+        }
+    }
+
+    /** Whether he's roaring as he strides at a searchlight (for the game tests). */
+    public boolean isStridingRoar() {
+        return this.striding && this.roarTicks > 0;
+    }
+
+    /** Whether he's searching for whoever worked the searchlight (for the game tests). */
+    public boolean isSearching() {
+        return this.searchTicks > 0 && this.searchAt != null;
+    }
+
+    /** Where he's searching, or null (for the game tests). */
+    @Nullable
+    public Vec3 searchingAt() {
+        return isSearching() ? this.searchAt : null;
+    }
+
+    /** Whether he's running for the sea (down to a quarter of his health). */
+    public boolean isFleeing() {
+        return this.fleeing;
+    }
+
+    /**
+     * After the searchlight: he goes looking for whoever worked it round where they were (a guess: he doesn't know where
+     * they are), until he sees them or gives up.
+     */
+    private void searchFor(@Nullable LivingEntity who) {
+        this.lightOperator = null;
+        if (who == null || !who.isAlive()) {
+            return;
+        }
+        double a = this.random.nextDouble() * Math.PI * 2.0;
+        double r = this.random.nextDouble() * SEARCH_GUESS;
+        this.searchAt = who.position().add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
+        this.searchTicks = SEARCH_TICKS;
+        enrage(SEARCH_TICKS);
+    }
+
+    /** He's killed a player: his frenzy's over, and he goes back to wandering. */
+    public void calmDown() {
+        this.frenzyTicks = 0;
+        this.frenzyTarget = null;
+        setFrenzyModifiers(false);
+        this.rageTicks = 0;
+        this.lightOperator = null;
+        this.huntedLight = null;
+        this.searchAt = null;
+        this.searchTicks = 0;
+        this.satedTicks = SATED_TICKS;
+        super.setTarget(null);
+        setState(STATE_CALM);
+        this.entityData.set(DATA_RUNNING, false);
+    }
+
+    /** Down to a quarter of his health: he gives up, and runs for the sea. */
+    private void startFleeing() {
+        this.fleeing = true;
+        this.fleeTicks = 0;
+        this.inSeaTicks = 0;
+        this.frenzyTicks = 0;
+        this.frenzyTarget = null;
+        setFrenzyModifiers(false);
+        this.lightOperator = null;
+        this.huntedLight = null;
+        this.searchAt = null;
+        this.searchTicks = 0;
+        this.pendingHitTicks = -1;
+        super.setTarget(null);
+        if (level() instanceof ServerLevel level) {
+            this.sea = findSea(level);
+        }
+    }
+
+    /**
+     * The nearest open water deep enough to go under in (4 blocks or more), within {@link #SEA_SEARCH} blocks where it's
+     * loaded, the sea's above all; or null.
+     */
+    @Nullable
+    private Vec3 findSea(ServerLevel level) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Vec3 best = null;
+        double bestD = Double.MAX_VALUE;
+        int cx = getBlockX();
+        int cz = getBlockZ();
+        for (int dx = -SEA_SEARCH; dx <= SEA_SEARCH; dx += 8) {
+            for (int dz = -SEA_SEARCH; dz <= SEA_SEARCH; dz += 8) {
+                int x = cx + dx;
+                int z = cz + dz;
+                double d = (double) dx * dx + (double) dz * dz;
+                if (d > (double) SEA_SEARCH * SEA_SEARCH || !level.hasChunk(x >> 4, z >> 4)) {
+                    continue;
+                }
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                if (!level.getFluidState(pos.set(x, top, z)).is(net.minecraft.tags.FluidTags.WATER)
+                        || !level.getFluidState(pos.set(x, top - 4, z)).is(net.minecraft.tags.FluidTags.WATER)) {
+                    continue;
+                }
+                // (the sea before a pond)
+                if (!level.getBiome(pos.set(x, top, z)).is(net.minecraft.tags.BiomeTags.IS_OCEAN)) {
+                    d *= 4.0;
+                }
+                if (d < bestD) {
+                    bestD = d;
+                    best = new Vec3(x + 0.5, top, z + 0.5);
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Fleeing: on for the sea, under it, and gone; or (no sea) from whoever's about, and gone once nobody's near. */
+    private void tickFleeing(ServerLevel level) {
+        this.fleeTicks++;
+        if (this.sea == null && this.fleeTicks % 100 == 0) {
+            this.sea = findSea(level);
+        }
+        if (this.sea != null) {
+            if (isInWater()) {
+                this.inSeaTicks++;
+                // going under: down he goes, and is gone
+                setDeltaMovement(getDeltaMovement().multiply(0.8, 1.0, 0.8).add(0.0, -0.08, 0.0));
+                if (this.inSeaTicks % 5 == 0) {
+                    level.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + getBbHeight() * 0.6, getZ(), 30,
+                            getBbWidth() * 0.5, 1.0, getBbWidth() * 0.5, 0.1);
+                }
+                if (isUnderWater() || this.inSeaTicks > 100) {
+                    vanish(level);
+                }
+            }
+            return;
+        }
+        Player near = level.getNearestPlayer(this, FLEE_UNSEEN);
+        if (near == null && this.fleeTicks > 100 || this.fleeTicks > FLEE_GIVE_UP) {
+            vanish(level);
+        }
+    }
+
+    /** Gone (fled: under the sea, or away from everyone). */
+    private void vanish(ServerLevel level) {
+        level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 2.0, getZ(), 60, getBbWidth() * 0.5, 2.0, getBbWidth() * 0.5, 0.2);
+        GodzillaMinusOne.LOGGER.debug("The Odo Island Monster fled at {}", blockPosition());
+        discard();
     }
 
     /**
@@ -366,11 +562,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         if (light != null) {
             light.smash(this);
         }
-        LivingEntity operator = this.lightOperator;
-        this.lightOperator = null;
-        if (operator != null && operator.isAlive()) {
-            frenzy(operator, true);
-        }
+        // (he doesn't know where whoever was working it is: he goes looking)
+        searchFor(this.lightOperator);
     }
 
     public boolean isFrenzied() {
@@ -380,7 +573,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** Whether {@code player} has spotted him (looking at him from within {@link #SPOT_RANGE}) or he has spotted them
      * (within {@link #SIGHT_RANGE}), with nothing in between; if so, he goes into a frenzy after them. */
     public boolean noticePlayer(Player player) {
-        if (isBurnt() || !isAlive() || !player.isAlive() || player.isCreative() || player.isSpectator()) {
+        if (isBurnt() || !isAlive() || !player.isAlive() || player.isCreative() || player.isSpectator() || this.fleeing
+                || this.satedTicks > 0) {
             return false;
         }
         double distance = distanceTo(player);
@@ -404,9 +598,12 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** Starts (or renews) his frenzy after {@code who}; he only turns on them if {@code retarget}, or if whoever set
      * him off before is gone. */
     private void frenzy(@Nullable LivingEntity who, boolean retarget) {
-        if (isBurnt() || level().isClientSide) {
+        if (isBurnt() || level().isClientSide || this.fleeing) {
             return;
         }
+        // (found: his search is over)
+        this.searchAt = null;
+        this.searchTicks = 0;
         this.frenzyTicks = FRENZY_TICKS;
         boolean busy = this.frenzyTarget != null && this.frenzyTarget.isAlive() && this.frenzyTarget != who;
         if (who != null && (retarget || !busy) && who.isAlive() && !(who instanceof Player p && (p.isSpectator() || p.isCreative()))) {
@@ -489,6 +686,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     @Override
     public void setTarget(@Nullable LivingEntity target) {
+        if (target != null && (this.fleeing || this.satedTicks > 0 && !(target == getLastHurtByMob()))) {
+            return; // (running for the sea; or just killed someone: nobody else catches his eye yet)
+        }
         LivingEntity old = getTarget();
         super.setTarget(target);
         if (target != null && target != old && !level().isClientSide && !isBurnt()) {
@@ -498,7 +698,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || isBurnt() || this.roarTicks > 0 || (this.pendingHitTicks >= 0 && this.pendingStomp);
+        return super.isImmobile() || isBurnt() || this.roarTicks > 0 && !this.striding || (this.pendingHitTicks >= 0 && this.pendingStomp);
     }
 
     // ------------------------------------------------------------------ ticking
@@ -530,6 +730,23 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 roarOut(level, this.roarSound);
                 this.roarSound = null;
             }
+        }
+        if (this.roarTicks <= 0) {
+            this.striding = false;
+        }
+        if (this.satedTicks > 0) {
+            this.satedTicks--;
+        }
+        if (this.searchTicks > 0 && --this.searchTicks <= 0) {
+            this.searchAt = null;
+        }
+        if (this.fleeing) {
+            tickFleeing(level);
+            boolean run = !isRemoved();
+            if (run != isRunning()) {
+                this.entityData.set(DATA_RUNNING, run);
+            }
+            return;
         }
         if (this.roarCooldown > 0) {
             this.roarCooldown--;
@@ -591,15 +808,12 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             }
             stuck = this.lightStuckTicks >= STUCK_TICKS || this.horizontalCollision;
             if (this.lightStuckTicks >= GIVE_UP_TICKS) {
-                // nothing he can break gets him to it (it's up a cliff, say): on to whoever was working it
+                // nothing he can break gets him to it (it's up a cliff, say): he goes looking for whoever was working it
                 LivingEntity operator = this.lightOperator;
                 this.huntedLight = null;
-                this.lightOperator = null;
                 this.lightStuckTicks = 0;
                 hunted = null;
-                if (operator != null && operator.isAlive()) {
-                    frenzy(operator, true);
-                }
+                searchFor(operator);
             }
         }
         if (hunted != null && this.tickCount % 5 == 0 && !inReachOfLight(hunted) && ForgeEventFactory.getMobGriefingEvent(level, this)
@@ -630,12 +844,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             this.chaseId = -1;
         }
         if (this.huntedLight != null && !this.huntedLight.isAlive()) {
-            // someone else broke it (or knocked it back into its item): straight on to whoever was working it
+            // someone else broke it (or knocked it back into its item): he goes looking for whoever was working it
             this.huntedLight = null;
-            if (this.lightOperator != null && this.lightOperator.isAlive()) {
-                frenzy(this.lightOperator, true);
-            }
-            this.lightOperator = null;
+            searchFor(this.lightOperator);
         }
         if (this.pendingHitTicks >= 0 && --this.pendingHitTicks < 0) {
             SearchlightEntity light = getHuntedLight();
@@ -879,6 +1090,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             return false;
         }
         boolean hurt = super.hurt(source, amount);
+        if (hurt && isAlive() && !this.fleeing && getHealth() <= getMaxHealth() * 0.25F && !level().isClientSide) {
+            startFleeing();
+            return hurt;
+        }
         if (hurt && isAlive() && source.getEntity() instanceof Player player) {
             frenzy(player, false);
         }
@@ -969,6 +1184,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         tag.putInt("BurntTicks", this.burntTicks);
         tag.putInt("RageTicks", this.rageTicks);
         tag.putInt("FrenzyTicks", this.frenzyTicks);
+        tag.putBoolean("Fleeing", this.fleeing);
     }
 
     @Override
@@ -980,6 +1196,17 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.frenzyTicks = tag.getInt("FrenzyTicks");
         if (this.frenzyTicks > 0) {
             setFrenzyModifiers(true);
+        }
+        this.fleeing = tag.getBoolean("Fleeing");
+        // (one from before 0.2.0 had 600 health and armour 16: the Wither's now)
+        AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
+        if (health != null && health.getBaseValue() != MAX_HEALTH) {
+            health.setBaseValue(MAX_HEALTH);
+            setHealth(Math.min(getHealth(), (float) MAX_HEALTH));
+        }
+        AttributeInstance armor = getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.setBaseValue(ARMOR);
         }
     }
 
@@ -995,6 +1222,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 .triggerableAnim("bite2", BITE2)
                 .triggerableAnim("stomp", STOMP)
                 .triggerableAnim("roar", ROAR)
+                .triggerableAnim("roar_stride", ROAR_STRIDE)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
     }
@@ -1115,7 +1343,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return !this.odo.isBurnt() && this.odo.getHuntedLight() != null;
+            return !this.odo.isBurnt() && !this.odo.fleeing && this.odo.getHuntedLight() != null;
         }
 
         @Override
@@ -1131,6 +1359,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             }
             if (this.odo.roarTicks > 0) {
                 this.odo.lookAtLight(light, 12.0F); // roaring into the glare
+                if (this.odo.striding && !this.odo.inReachOfLight(light)) {
+                    // (striding at it as he roars)
+                    this.odo.getMoveControl().setWantedPosition(light.getX(), light.getY(), light.getZ(), 0.9);
+                }
                 return;
             }
             if (this.odo.inReachOfLight(light)) {
@@ -1153,6 +1385,118 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * After the searchlight: looking for whoever was working it round where they were, from one spot to the next, now
+     * and then stopping to look about him (he finds them when he sees them: noticePlayer).
+     */
+    static class SearchGoal extends Goal {
+        private final OdoIslandMonsterEntity odo;
+        @Nullable
+        private Vec3 spot;
+        private int pause;
+
+        SearchGoal(OdoIslandMonsterEntity odo) {
+            this.odo = odo;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.odo.isSearching() && !this.odo.isBurnt() && !this.odo.fleeing && this.odo.getTarget() == null
+                    && this.odo.getHuntedLight() == null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            this.spot = null;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 at = this.odo.searchingAt();
+            if (at == null) {
+                return;
+            }
+            if (this.pause > 0) {
+                this.pause--;
+                // (stopped, sniffing the air, looking about him)
+                if (this.pause % 20 == 0) {
+                    double a = this.odo.getRandom().nextDouble() * Math.PI * 2.0;
+                    this.odo.getLookControl().setLookAt(this.odo.getX() + Math.cos(a) * 16.0, this.odo.getEyeY(),
+                            this.odo.getZ() + Math.sin(a) * 16.0, 20.0F, 20.0F);
+                }
+                return;
+            }
+            if (this.spot == null || this.odo.position().subtract(this.spot).horizontalDistanceSqr() < 9.0) {
+                if (this.spot != null) {
+                    this.pause = 30 + this.odo.getRandom().nextInt(40);
+                }
+                double a = this.odo.getRandom().nextDouble() * Math.PI * 2.0;
+                double r = 4.0 + this.odo.getRandom().nextDouble() * SEARCH_GUESS;
+                this.spot = at.add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
+            }
+            this.odo.getMoveControl().setWantedPosition(this.spot.x, this.odo.getY(), this.spot.z, 1.0);
+        }
+    }
+
+    /** Down to a quarter of his health: he runs for the sea (or, with none, away from whoever's about). */
+    static class FleeGoal extends Goal {
+        private final OdoIslandMonsterEntity odo;
+
+        FleeGoal(OdoIslandMonsterEntity odo) {
+            this.odo = odo;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.odo.fleeing && !this.odo.isBurnt();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 goal = this.odo.sea;
+            if (goal == null) {
+                Player near = this.odo.level().getNearestPlayer(this.odo, FLEE_UNSEEN);
+                if (near == null) {
+                    return;
+                }
+                Vec3 away = this.odo.position().subtract(near.position()).multiply(1.0, 0.0, 1.0);
+                away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);
+                goal = this.odo.position().add(away.scale(16.0));
+            }
+            // (into it, and on out where it's deep: under it he goes)
+            double y = this.odo.isInWater() ? goal.y - 6.0 : this.odo.getY();
+            this.odo.getMoveControl().setWantedPosition(goal.x, y, goal.z, RUN_SPEED);
+            this.odo.getLookControl().setLookAt(goal.x, this.odo.getEyeY(), goal.z, 10.0F, 10.0F);
+        }
+    }
+
+    /** A player he's killed: his frenzy's over (calmDown). */
+    @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+    public static final class Kills {
+        private Kills() {
+        }
+
+        @SubscribeEvent
+        public static void onDeath(LivingDeathEvent event) {
+            if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof OdoIslandMonsterEntity odo
+                    && !odo.level().isClientSide && odo.isAlive()) {
+                odo.calmDown();
+            }
+        }
+    }
+
     /** Calm: now and then strolls somewhere nearby. */
     static class WanderGoal extends Goal {
         private final OdoIslandMonsterEntity odo;
@@ -1167,7 +1511,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            if (this.odo.isBurnt() || this.odo.getTarget() != null || this.odo.getRandom().nextInt(120) != 0) {
+            if (this.odo.isBurnt() || this.odo.fleeing || this.odo.isSearching() || this.odo.getTarget() != null
+                    || this.odo.getRandom().nextInt(120) != 0) {
                 return false;
             }
             double angle = this.odo.getRandom().nextDouble() * Math.PI * 2.0;

@@ -82,6 +82,10 @@ import java.util.List;
  *       swim) into one to climb it, sneak to hold on.</li>
  *   <li>Her crew stand at their stations: the helmsman at the wheel, the gunner behind the gun. Getting off, the
  *       helmsman steps out of the wheelhouse door onto her starboard side deck; the gunner stays where he stood.</li>
+ *   <li>Full ahead: once she's been flat out for a second with the helm holding W, the helmsman letting go of the wheel
+ *       (sneaking) goes straight to the gun (if it's free) and she holds her course, full ahead, with nobody at the
+ *       wheel ({@link #isCruising}), so he can man the gun as she runs. Taking the wheel again ends it; so does her
+ *       running aground or into something, or nobody being aboard her for {@link #CRUISE_ALONE} ticks.</li>
  *   <li>Afloat she sits steady at the surface: no bobbing of her own. (Physics Mod moves every entity it draws on its
  *       own waves, client side: its EntityOcean, mixed into all entities, applied as they're drawn. So where its ocean
  *       runs she's carried on them as a vanilla boat is, on screen, and nothing here fights it; her decks stay level.)</li>
@@ -171,6 +175,8 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Vector3f> DATA_MOTION = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.VECTOR3);
     /** Whether her engine is running: the helm (or the autopilot) asking for way, ahead or astern. */
     private static final EntityDataAccessor<Boolean> DATA_ENGINE = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Holding her course full ahead with nobody at the wheel. */
+    private static final EntityDataAccessor<Boolean> DATA_CRUISE = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.BOOLEAN);
     /** A click this far astern of her middle (or from there: the gun platform and the stern) takes the gun. */
     public static final double GUN_STATION = -2.6;
 
@@ -188,6 +194,20 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     // with nobody at the wheel: a throttle and wheel set by the game tests and the in-game checks (0, 0: none)
     private float autoThrottle;
     private float autoTurn;
+    /** (Server) how long she's been flat out with the helm holding her so (more than {@link #FULL_AHEAD}: full ahead). */
+    private int fullAheadTicks;
+    /** (Server) cruising: how long nobody's been aboard her, and how long she's been stopped by something. */
+    private int cruiseAlone;
+    private int cruiseStuck;
+    /** (Server) the helmsman who let go of the wheel full ahead, to go to the gun next tick. */
+    @Nullable
+    private java.util.UUID toGun;
+    /** (Client) whether this side was steering her last tick (taking the wheel of her cruising: flat out at once). */
+    private boolean steeredLast;
+    /** Ticks flat out before she'll hold her course without a helmsman. */
+    private static final int FULL_AHEAD = 20;
+    /** Cruising, nobody aboard her this long: she slows to a stop. */
+    public static final int CRUISE_ALONE = 200;
     private int lastShot = -GUN_COOLDOWN;
 
     // where the server last said she was (everyone but the helmsman: see tickLerp)
@@ -275,6 +295,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         this.entityData.define(DATA_TURN, 0.0F);
         this.entityData.define(DATA_MOTION, new Vector3f());
         this.entityData.define(DATA_ENGINE, false);
+        this.entityData.define(DATA_CRUISE, false);
     }
 
     @Override
@@ -419,9 +440,82 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
 
     @Override
     protected void removePassenger(Entity passenger) {
+        boolean helmsman = passenger == getControllingPassenger();
         super.removePassenger(passenger);
         if (passenger.getId() == this.entityData.get(DATA_GUNNER)) {
             this.entityData.set(DATA_GUNNER, -1);
+        }
+        // the helmsman letting go of the wheel full ahead: she holds her course, and he goes to the gun
+        if (helmsman && !level().isClientSide && this.fullAheadTicks >= FULL_AHEAD && isAfloat() && passenger instanceof Player player
+                && player.isAlive() && !player.isSpectator() && !isRemoved()) {
+            startCruise();
+            if (gunStation() == null) {
+                this.toGun = player.getUUID();
+            }
+        }
+        if (helmsman) {
+            this.fullAheadTicks = 0;
+        }
+    }
+
+    /** (Server) she holds her course full ahead with nobody at the wheel (see the class notes). */
+    public void startCruise() {
+        this.speed = MAX_SPEED;
+        this.autoThrottle = 1.0F;
+        this.autoTurn = 0.0F;
+        this.cruiseAlone = 0;
+        this.cruiseStuck = 0;
+        this.entityData.set(DATA_CRUISE, true);
+    }
+
+    /** (Server) her cruise over: the autopilot off, and she slows to a stop. */
+    private void endCruise() {
+        if (this.entityData.get(DATA_CRUISE)) {
+            this.entityData.set(DATA_CRUISE, false);
+            this.autoThrottle = 0.0F;
+            this.autoTurn = 0.0F;
+        }
+    }
+
+    /** Whether she's holding her course full ahead with nobody at the wheel. */
+    public boolean isCruising() {
+        return this.entityData.get(DATA_CRUISE);
+    }
+
+    /** For the game tests: how long she's been flat out under the helm (ticks). */
+    public int fullAheadTicks() {
+        return this.fullAheadTicks;
+    }
+
+    /** (Server) a tick of full ahead: whether she's flat out under the helm, her cruise, and the helmsman off to the gun. */
+    private void tickCruise(Vec3 moved) {
+        LivingEntity helmsman = getControllingPassenger();
+        if (helmsman != null) {
+            endCruise();
+            boolean flatOut = helmsman.zza > 0.0F && moved.horizontalDistance() >= MAX_SPEED * 0.85;
+            int was = this.fullAheadTicks;
+            this.fullAheadTicks = flatOut ? this.fullAheadTicks + 1 : Math.max(0, this.fullAheadTicks - 2);
+            if (was < FULL_AHEAD && this.fullAheadTicks >= FULL_AHEAD && helmsman instanceof Player player) {
+                player.displayClientMessage(Component.translatable("message.godzillaminusone.shinsei_maru.full_ahead"), true);
+            }
+        }
+        if (this.toGun != null) {
+            Player player = level().getPlayerByUUID(this.toGun);
+            this.toGun = null;
+            if (player != null && player.isAlive() && !player.isPassenger() && player.distanceToSqr(this) < 16.0 * 16.0
+                    && gunStation() == null && player.startRiding(this)) {
+                this.entityData.set(DATA_GUNNER, player.getId());
+                player.displayClientMessage(Component.translatable("message.godzillaminusone.shinsei_maru.cruising"), true);
+            }
+        }
+        if (!isCruising() || helmsman != null) {
+            return;
+        }
+        boolean aboard = !getPassengers().isEmpty() || !standingOnDeck().isEmpty();
+        this.cruiseAlone = aboard ? 0 : this.cruiseAlone + 1;
+        this.cruiseStuck = moved.horizontalDistance() < MAX_SPEED * 0.25 ? this.cruiseStuck + 1 : 0;
+        if (this.cruiseAlone > CRUISE_ALONE || this.cruiseStuck > 40 || !isAfloat()) {
+            endCruise();
         }
     }
 
@@ -650,6 +744,9 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         List<Entity> standing = standingOnDeck();
         tickLerp();
         this.deltaRotation = 0.0F;
+        if (!isControlledByLocalInstance()) {
+            this.steeredLast = false;
+        }
         if (isControlledByLocalInstance()) {
             steer();
             stayAfloat();
@@ -693,6 +790,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             if (gunner != null) {
                 aimGun(gunner);
             }
+            tickCruise(moved);
         }
     }
 
@@ -939,6 +1037,13 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     /** The helmsman's throttle (W/S) and wheel (A/D). */
     private void steer() {
         LivingEntity helmsman = getControllingPassenger();
+        if (level().isClientSide) {
+            // (taking the wheel of her as she cruises: she's flat out already)
+            if (!this.steeredLast && helmsman != null && isCruising()) {
+                this.speed = MAX_SPEED;
+            }
+            this.steeredLast = true;
+        }
         float forward = throttle();
         float turn = helmsman != null ? helmsman.xxa : this.autoTurn;
         double wanted = forward > 0.0F ? MAX_SPEED : forward < 0.0F ? -REVERSE_SPEED : 0.0;
@@ -1100,11 +1205,15 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         this.mines.fromTag(tag.getList("Mines", CompoundTag.TAG_COMPOUND));
         this.entityData.set(DATA_MINES, countMines());
+        if (tag.getBoolean("Cruising")) {
+            startCruise();
+        }
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.put("Mines", this.mines.createTag());
+        tag.putBoolean("Cruising", isCruising());
     }
 
     @Override

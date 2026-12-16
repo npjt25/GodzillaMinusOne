@@ -303,12 +303,23 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         }
     }
 
-    /** Under water himself: swimming (his back awash, the rest of him under), or his eyes under. */
+    /**
+     * Under water himself: swimming (his back awash, the rest of him under), his eyes under, or wading the sea floor with
+     * the water up to a quarter of his height or more (his head above it: in most seas he's too tall for it to close
+     * over him, and he'd never get to show himself to a diver there).
+     */
     public boolean submerged() {
         if (this.submergedForTests != null) {
             return this.submergedForTests;
         }
-        return isInWater() && (isSwimmingAtSurface() || isUnderWater());
+        if (!isInWater()) {
+            return false;
+        }
+        if (isSwimmingAtSurface() || isUnderWater()) {
+            return true;
+        }
+        BlockPos waist = BlockPos.containing(getX(), getY() + getBbHeight() * 0.25, getZ());
+        return level().getFluidState(waist).is(FluidTags.WATER);
     }
 
     /** Whether {@code entity}'s eyes are under water (all the way: not in a pocket of air, not at the surface). */

@@ -236,6 +236,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.gojira.charge");
     private static final RawAnimation EMERGE = RawAnimation.begin().thenPlayAndHold("animation.gojira.spawn");
     private static final RawAnimation RISE = RawAnimation.begin().thenPlayAndHold("animation.gojira.roar2");
+    /** His entrance roar played on its own (by a player as Minus One: PlayerGodzilla's Roar 2). */
+    private static final RawAnimation ENTRANCE_ROAR = RawAnimation.begin().thenPlay("animation.gojira.roar2");
     private static final RawAnimation COLLAPSE = RawAnimation.begin().thenPlayAndHold("animation.gojira.dead2");
     private static final RawAnimation LIE_DEAD = RawAnimation.begin().thenLoop("animation.gojira.dead");
     private static final RawAnimation ATTACK = RawAnimation.begin().thenPlay("animation.gojira.attack");
@@ -982,6 +984,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void activeTick(ServerLevel level) {
         if ((this.tickCount + getId()) % 20 == 0) {
             tickPersonality(level); // (once a second, each Godzilla on his own tick of it)
+        }
+        if ((this.tickCount + getId()) % 10 == 0) {
+            irradiateSeaLife(level, this, position().add(0.0, 4.0 * bodyScale(), 0.0), SEA_LIFE_RADIUS * bodyScale());
         }
         tickPreview();
         if (this.tickCount % 5 == 0 && !preferRival(level) && this.tickCount % 10 == 0 && !huntBoats(level)) {
@@ -3454,9 +3459,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ targeting helpers
 
-    boolean isValidTarget(LivingEntity entity) {
+    public boolean isValidTarget(LivingEntity entity) {
         if (entity instanceof GodzillaEntity || entity instanceof NavalMineEntity || entity instanceof ArmorStand) {
             return false;
+        }
+        if (isSeaLife(entity)) {
+            return false; // (fish, squid and the like: not worth his while; his radiation sees to them: irradiateSeaLife)
         }
         if (entity instanceof ShindenEntity shinden && !shinden.isVehicle()) {
             return false;
@@ -3472,6 +3480,32 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
                 || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof TankEntity;
+    }
+
+    /** How close (blocks, times his size) fish, squid and the like die of his radiation. */
+    public static final double SEA_LIFE_RADIUS = 24.0;
+
+    /** Fish, squid, dolphins, axolotls, turtles, frogs and tadpoles: what he never goes after, and his radiation kills. */
+    public static boolean isSeaLife(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.animal.WaterAnimal || entity instanceof net.minecraft.world.entity.animal.axolotl.Axolotl
+                || entity instanceof net.minecraft.world.entity.animal.Turtle || entity instanceof net.minecraft.world.entity.animal.frog.Frog;
+    }
+
+    /**
+     * Godzilla's radiation (the mob's, or a player's as him): the sea life within {@code radius} of {@code at} dies at once,
+     * a puff of its last breath rising.
+     */
+    public static void irradiateSeaLife(ServerLevel level, @Nullable Entity source, Vec3 at, double radius) {
+        AABB box = new AABB(at, at).inflate(radius);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && isSeaLife(e)
+                && e.position().distanceToSqr(at) <= radius * radius)) {
+            e.hurt(com.npjt25.godzillaminusone.registry.ModDamageTypes.source(level,
+                    com.npjt25.godzillaminusone.registry.ModDamageTypes.RADIATION, source), Float.MAX_VALUE);
+            if (e.isAlive()) {
+                e.kill();
+            }
+            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, e.getX(), e.getY() + 0.3, e.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
+        }
     }
 
     /** Living entities whose hitbox is within {@code radius} blocks of his hitbox. */
@@ -4347,6 +4381,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("roar_1", ROAR_1)
                 .triggerableAnim("roar_2", ROAR_2)
                 .triggerableAnim("roar_3", ROAR_3)
+                .triggerableAnim("entrance_roar", ENTRANCE_ROAR)
                 .triggerableAnim("rest", REST)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
@@ -4441,6 +4476,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         setPosRaw(player.getX(), player.getY(), player.getZ());
         this.shapeSwimming = player.isInWater() && !player.onGround();
+        // (his tail swipe played out: turning with the player again)
+        if (getTailWhip() != 0 && tailWhipElapsed(0.0F) > this.entityData.get(DATA_WHIP_TICKS) + 2) {
+            this.entityData.set(DATA_WHIP, 0);
+        }
         // charging, his head follows where the player looks (the beam goes where they look)
         float pitch = 0.0F;
         float yaw = 0.0F;
@@ -4458,6 +4497,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Client side, as a player's shape: one of the moves (an animation of the "action" controller). */
     public void playShapeMove(String animation) {
         triggerAnim("action", animation);
+    }
+
+    /**
+     * Client side, as {@code player}'s shape: his tail swipe (the add-on's, as the mob's: entity.TailWhip), round to his
+     * left or right from now, his body turned through it about the foot he pivots on (the main controller plays it from
+     * this clock; GodzillaRenderer turns and places him), the player's own view staying put. Over once it's played out
+     * ({@link #prepareAsShape}).
+     */
+    public void startShapeWhip(Player player, boolean left) {
+        int ticks = tailStrikes() ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+        TailWhip.Path path = TailWhip.path(this instanceof GodzillaMinusZeroEntity, left, false);
+        float yaw0 = player.yBodyRot;
+        Vec3 planted = TailWhip.world(player.position(), yaw0, bodyScale(), path.pivot());
+        setStyle(STYLE_LEGACY_WHIP, false);
+        this.entityData.set(DATA_WHIP_START, (int) (level().getGameTime() + TailWhip.LEAD_IN));
+        this.entityData.set(DATA_WHIP_TICKS, ticks);
+        this.entityData.set(DATA_WHIP_YAW, yaw0);
+        this.entityData.set(DATA_WHIP_FOOT, new org.joml.Vector3f((float) planted.x, (float) planted.y, (float) planted.z));
+        this.entityData.set(DATA_WHIP, left ? 1 : 2);
     }
 
     /** As a player's shape (either side): whether the breath he's charging is his Full Power breath (Minus Zero's). */
