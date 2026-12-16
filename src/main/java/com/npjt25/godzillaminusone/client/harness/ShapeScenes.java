@@ -211,8 +211,8 @@ final class ShapeScenes {
             GodzillaEntity shape = mc().player == null ? null : Shapes.godzillaOf(mc().player);
             return shape != null && shape.isTailWhipping() && !Float.isNaN(shape.tailWhipYaw(0.0F)) ? null : "his shape isn't swiping";
         });
-        waitTicks(com.npjt25.godzillaminusone.entity.TailWhip.LEAD_IN + Math.max(com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ONE_TICKS.get(),
-                com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ZERO_TICKS.get()) + 6);
+        waitTicks(com.npjt25.godzillaminusone.entity.TailWhip.LEAD_IN + Math.max(com.npjt25.godzillaminusone.entity.TailWhip.ticks(false),
+                com.npjt25.godzillaminusone.entity.TailWhip.ticks(true)) + 6);
         check("shapes: Z: his swipe played out, he turns with you again", () -> {
             GodzillaEntity shape = mc().player == null ? null : Shapes.godzillaOf(mc().player);
             return shape != null && !shape.isTailWhipping() ? null : "still swiping";
@@ -428,7 +428,7 @@ final class ShapeScenes {
         waitTicks(3);
         shot("shape_minus_zero_tail_strike");
         once("shapes: his own camera again", () -> ShotsHarness.view(null, null));
-        waitTicks(PlayerGodzilla.Move.TAIL_STRIKE.length);
+        waitTicks(PlayerGodzilla.tailStrikeLength());
         int[] before = {-1};
         server("shapes: /godzilla tailstrike", level -> {
             ServerPlayer player = serverPlayer(level);
@@ -438,7 +438,7 @@ final class ShapeScenes {
         waitTicks(4);
         checkServer("shapes: /godzilla tailstrike makes it too", level -> PlayerGodzilla.lastMove(serverPlayer(level)) == PlayerGodzilla.Move.TAIL_STRIKE
                 && PlayerGodzilla.lastMoveAt(serverPlayer(level)) != before[0] ? null : "last move " + PlayerGodzilla.lastMove(serverPlayer(level)));
-        waitTicks(PlayerGodzilla.Move.TAIL_STRIKE.length);
+        waitTicks(PlayerGodzilla.tailStrikeLength());
 
         once("shapes: Minus Zero looks up", () -> {
             if (mc().player != null) {

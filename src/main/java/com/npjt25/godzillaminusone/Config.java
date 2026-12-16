@@ -90,6 +90,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_IMPROVED;
     public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ONE_TICKS;
     public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ZERO_TICKS;
+    public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_SPEED;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_BLOCK_DESTRUCTION;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_DIRECTIONAL_KNOCKBACK;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DAMAGE_MULTIPLIER;
@@ -523,6 +524,10 @@ public final class Config {
                 .comment("How long Minus Zero's tail whip takes (ticks). (The tail swipe from the Godzilla -0.0 add-on takes",
                         "110: 5.5 s, both of them. A world made before 0.2.0 keeps the length it had: 90 for Minus One.)")
                 .defineInRange("godzillaMinusZeroTailWhipDuration", 110, 30, 400);
+        TAIL_WHIP_SPEED = BUILDER
+                .comment("How much faster than its duration above the tail whip plays (both of them): 1.5 is half as fast again",
+                        "(110 ticks in 73). 1.0: as long as its duration says.")
+                .defineInRange("tailWhipSpeed", 1.5, 0.25, 4.0);
         TAIL_WHIP_BLOCK_DESTRUCTION = BUILDER
                 .comment("Whether the tail whip breaks what's built where the tail goes through it (it also needs",
                         "godzilla.breaksBlocks and the mobGriefing game rule).")

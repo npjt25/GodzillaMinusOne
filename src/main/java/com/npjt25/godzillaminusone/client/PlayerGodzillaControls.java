@@ -188,7 +188,8 @@ public final class PlayerGodzillaControls {
             Map.Entry<Integer, Integer> strike = it.next();
             Entity entity = mc.level.getEntity(strike.getKey());
             GodzillaEntity shape = entity instanceof Player player ? Shapes.godzillaOf(player) : null;
-            boolean over = clientTicks - strike.getValue() >= TAIL_GLOW_TICKS;
+            // (with the add-on's tail swipe as its blow: lit until the swipe has come round)
+            boolean over = clientTicks - strike.getValue() >= TAIL_GLOW_TICKS && (shape == null || !shape.isTailWhipping());
             if (shape != null) {
                 shape.setShapeTailGlow(!over);
             }

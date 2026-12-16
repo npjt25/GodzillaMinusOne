@@ -249,7 +249,7 @@ public class TailWhipGameTests {
                 level.setBlock(c.atY((int) at.y + y), Blocks.OAK_PLANKS.defaultBlockState(), 2);
             }
             columns.add(c);
-            predicted[i] = predictedContact(path, at, c, high, Config.TAIL_WHIP_MINUS_ONE_TICKS.get());
+            predicted[i] = predictedContact(path, at, c, high, com.npjt25.godzillaminusone.entity.TailWhip.ticks(false));
             helper.assertTrue(predicted[i] > 0, "his tail should go through the column " + bearings[i] + " degrees round");
         }
         int[] broke = new int[bearings.length];
@@ -277,7 +277,7 @@ public class TailWhipGameTests {
         Vec3[] planted = {null};
         Vec3[] flung = {null};
         double[] pigHealth = {Double.NaN};
-        int duration = Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+        int duration = com.npjt25.godzillaminusone.entity.TailWhip.ticks(false);
         helper.onEachTick(() -> {
             if (started[0] < 0) {
                 if (!ChunkWaits.notTicking(level, spots).isEmpty()) {
@@ -341,6 +341,59 @@ public class TailWhipGameTests {
             g.discard();
             pig.discard();
             release.run();
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Minus Zero's tail strike (the add-on's tail swipe on): the plate at the tip of his tail punches up and lights
+     * (1 s, GodzillaEntity.STRIKE_GLOW_TICKS), then his tail swipe comes round as the strike (TailWhip's strike: twice
+     * as hard), the plate lit all through it, and dark again once it's over. Minus One has no tail strike.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_tail_strike_swipe", timeoutTicks = 400)
+    public static void minusZerosTailStrikeLightsThenSwipes(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5));
+        GodzillaEntity g = spawn(helper, com.npjt25.godzillaminusone.registry.ModEntities.GODZILLA_MINUS_ZERO.get(), at);
+        helper.assertTrue(g.tailStrikes(), "Minus Zero has the tail strike");
+        boolean swipeOn = com.npjt25.godzillaminusone.Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get();
+        int glow = GodzillaEntity.STRIKE_GLOW_TICKS;
+        int duration = TailWhip.ticks(true);
+        long[] started = {-1};
+        boolean[] swiped = {false};
+        helper.onEachTick(() -> {
+            if (started[0] < 0) {
+                g.startTailStrike();
+                helper.assertTrue(g.isTailGlowing(), "the plate at the tip of his tail should light as his tail strike starts");
+                started[0] = helper.getTick();
+                return;
+            }
+            long t = helper.getTick() - started[0];
+            if (!swipeOn) {
+                helper.succeed(); // (his 0.1.0 tail strike: its own game test)
+                return;
+            }
+            if (t < glow) {
+                helper.assertTrue(g.isTailGlowing() && !g.isTailWhipping(), "lit, his tail not yet swung, at tick " + t);
+                return;
+            }
+            if (g.isTailWhipping()) {
+                swiped[0] = true;
+                helper.assertTrue(g.isStrikeWhip(), "his swipe should be his tail strike's");
+                helper.assertTrue(g.isTailGlowing(), "the plate lit through his swipe, at tick " + t);
+                helper.assertTrue(t <= glow + TailWhip.LEAD_IN + duration + 3, "his swipe should be over by tick "
+                        + (glow + TailWhip.LEAD_IN + duration) + ", tick " + t);
+                return;
+            }
+            if (t <= glow + 1) {
+                return; // (the swipe starting)
+            }
+            helper.assertTrue(swiped[0], "his tail swipe should have come round after the plate lit");
+            if (g.isTailGlowing()) {
+                helper.assertTrue(t <= glow + TailWhip.LEAD_IN + duration + 6, "the plate should go dark once his swipe's over, tick " + t);
+                return;
+            }
+            g.discard();
             helper.succeed();
         });
     }

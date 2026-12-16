@@ -135,8 +135,8 @@ final class TailWhipScenes {
                 g.startTailWhip(left);
             }
         });
-        double length = left ? com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ZERO_TICKS.get()
-                : com.npjt25.godzillaminusone.Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+        double length = left ? com.npjt25.godzillaminusone.entity.TailWhip.ticks(true)
+                : com.npjt25.godzillaminusone.entity.TailWhip.ticks(false);
         TailWhip.Path path = TailWhip.path(scale > 1.0, left);
         // a shot in each phase: getting ready, wound up, letting go, the sweep, the follow-through, settled
         String file = name.replace(' ', '_') + "_tail_whip_";

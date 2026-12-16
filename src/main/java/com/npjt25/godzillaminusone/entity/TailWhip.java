@@ -67,6 +67,15 @@ public final class TailWhip {
      * controller's transition), so its preparation plays from its start.
      */
     public static final int LEAD_IN = GodzillaEntity.ANIM_TRANSITION;
+    /**
+     * How long his tail whip takes (ticks): its duration in the config (Minus Zero's or Minus One's), played tailWhipSpeed
+     * times as fast (1.5 by default). Everything in it keeps pace: its animation, blows, sounds and shaking.
+     */
+    public static int ticks(boolean minusZero) {
+        int base = minusZero ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
+        return Math.max(15, (int) Math.round(base / Config.TAIL_WHIP_SPEED.get()));
+    }
+
     /** Its joints: each of his six tail bones' pivots, then the tip. */
     public static final int JOINTS = 7;
     /** His tail's blow, as many times his attack damage (his old spin's: GodzillaEntity's SPIN). */
@@ -220,6 +229,12 @@ public final class TailWhip {
     final GodzillaEntity godzilla;
     final Path path;
     final boolean left;
+    /**
+     * Minus Zero's tail strike (the plate at the tip of his tail lit first): its blows GodzillaEntity.TAIL_STRIKE_POWER
+     * times as hard, whatever else it hits destroyed (as the strike's: GodzillaEntity.strikeAround), every block it goes
+     * through broken (not only what's built), and King Ghidorah's left head cut off.
+     */
+    final boolean strike;
     /** Its length here (ticks: the config's), its own clock run that much faster or slower. */
     final int duration;
     final float yaw0;
@@ -236,8 +251,13 @@ public final class TailWhip {
     private long lastImpact = Long.MIN_VALUE;
 
     TailWhip(GodzillaEntity godzilla, boolean left, boolean legacy, int duration, long now) {
+        this(godzilla, left, legacy, duration, now, false);
+    }
+
+    TailWhip(GodzillaEntity godzilla, boolean left, boolean legacy, int duration, long now, boolean strike) {
         this.godzilla = godzilla;
         this.left = left;
+        this.strike = strike;
         this.path = path(godzilla instanceof GodzillaMinusZeroEntity, left, legacy);
         this.duration = Math.max(1, duration);
         this.yaw0 = godzilla.yBodyRot;
@@ -430,7 +450,9 @@ public final class TailWhip {
                     }
                     pos.set(x, y, z);
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir() || !Destruction.godzillaBreaks(state) || !Destruction.canBreak(level, pos, state, this.godzilla)) {
+                    // (the strike: whatever's there, built or not; liquids aside)
+                    boolean breaks = this.strike ? state.getFluidState().isEmpty() : Destruction.godzillaBreaks(state);
+                    if (state.isAir() || !breaks || !Destruction.canBreak(level, pos, state, this.godzilla)) {
                         continue;
                     }
                     hits.add(new Hit(pos.immutable(), state, push));
@@ -530,15 +552,19 @@ public final class TailWhip {
             boat.hurt(source, 1000.0F);
             return;
         }
+        if (this.strike && (!(e instanceof LivingEntity) || e instanceof net.minecraft.world.entity.decoration.ArmorStand)) {
+            GodzillaEntity.destroyStruck(e, this.godzilla); // (the strike: whatever else it hits, gone)
+            return;
+        }
         if (!(e instanceof LivingEntity living) || Blasts.isPilot(living)) {
             return;
         }
-        if (living instanceof KingGhidorahEntity ghidorah && !this.godzilla.tailStrikes()) {
-            // (Minus One's tail attack cuts off King Ghidorah's left head, as his spin did)
+        if (living instanceof KingGhidorahEntity ghidorah && (this.strike || !this.godzilla.tailStrikes())) {
+            // (Minus One's tail attack cuts off King Ghidorah's left head, as his spin did; Minus Zero's tail strike too)
             ghidorah.severHead(KingGhidorahEntity.Head.LEFT, KingGhidorahEntity.HEAD_REGROW_TICKS);
         }
         float damage = (float) (this.godzilla.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_SHARE
-                * Config.TAIL_WHIP_DAMAGE_MULTIPLIER.get());
+                * Config.TAIL_WHIP_DAMAGE_MULTIPLIER.get() * (this.strike ? GodzillaEntity.TAIL_STRIKE_POWER : 1.0F));
         if (damage > 0.0F) {
             living.hurt(source, damage);
         }
@@ -578,7 +604,8 @@ public final class TailWhip {
             }
             // the whip itself: its rush as the tail comes round, its crack at the height of the sweep
             double crack = p2 + 0.4 * (p3 - p2);
-            if (crossed(crack - ModSounds.TAIL_WHIP_CRACK, seconds)) {
+            // (the sound's crack 1.05 s into it, in real time: as many of the animation's seconds as it's played faster)
+            if (crossed(crack - ModSounds.TAIL_WHIP_CRACK * (this.path.ticks / (double) this.duration), seconds)) {
                 sound(level, joints[3], ModSounds.GODZILLA_TAIL_WHIP.get(), 12.0F * volume, 1.0F);
             }
             if (crossed(p3 + 0.15 * (p4 - p3), seconds) || crossed(p4 - 0.3 * (p4 - p3), seconds)) {

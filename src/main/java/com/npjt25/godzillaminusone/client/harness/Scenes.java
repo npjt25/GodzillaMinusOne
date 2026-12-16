@@ -815,16 +815,20 @@ final class Scenes {
         shot("minus_zero_tail_strike_windup");
         waitTicks(26);
         shot("minus_zero_tail_strike_whip");
-        check("minus zero: his tail strike's sounds: the fin punching up, then the tail whip", () -> {
-            int up = heard(strikeAt[0], "godzilla_minus_zero.dorsal_fin_punch_up").size();
-            int swing = heard(strikeAt[0], "godzilla.tail_whip").size();
-            log("minus zero: tail strike sounds: " + heardSince(strikeAt[0]));
-            return up >= 1 && swing >= 1 ? null : "fin punch up " + up + ", tail swing " + swing;
+        // (with the add-on's tail swipe as its blow: the plate lit, then the swipe round, its crack partway through it)
+        until("minus zero: his tail strike's sounds: the fin punching up, then the tail whip", () ->
+                heard(strikeAt[0], "godzilla_minus_zero.dorsal_fin_punch_up").size() >= 1
+                        && heard(strikeAt[0], "godzilla.tail_whip").size() >= 1, 120);
+        once("minus zero: his tail strike's sounds", () -> log("minus zero: tail strike sounds: " + heardSince(strikeAt[0])));
+        check("minus zero: his tail tip lit through his tail swipe", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            return z == null || !Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get() || !z.isTailWhipping() || z.isTailGlowing() ? null
+                    : "lit " + z.isTailGlowing() + ", swiping " + z.isTailWhipping();
         });
         until("minus zero: his tail tip dark again (client)", () -> {
             GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
             return z != null && !z.isTailGlowing();
-        }, 80);
+        }, 240);
         waitTicks(40);
 
         // his whole breath (each shot logged with how far into his charge he was: the client's and the server's): his

@@ -332,8 +332,21 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     /** Whether he's free to start his display: on, under water, nothing else on, not waiting after the last. */
     public boolean readyToIntimidate() {
+        return readyButBusy() && !inScriptedAction();
+    }
+
+    /** Whether he'd start his display but for something he's in the middle of (a bite, a roar, a charge). */
+    private boolean readyButBusy() {
         return Config.INTIMIDATION.get() && isActive() && !intimidationOn() && this.turnAwayTicks <= 0
-                && this.intimidationCooldown <= 0 && submerged() && !inScriptedAction() && !isReared();
+                && this.intimidationCooldown <= 0 && submerged() && !isReared();
+    }
+
+    /** A diver he'd show himself to is in his sight, under water as he is (checked twice a second). */
+    private boolean diverSeen;
+
+    @Override
+    protected boolean displayDue() {
+        return this.diverSeen && !intimidationOn();
     }
 
     /**
@@ -446,6 +459,15 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
             this.turnAwayTicks--;
         }
         if (!intimidationOn()) {
+            if (this.tickCount % 10 == 0) {
+                // (a diver in his sight, under water as he is: his display comes before anything else; a breath he
+                // hasn't fired yet is given up for it; whatever else he's in the middle of, he finishes first)
+                this.diverSeen = !isNoAi() && readyButBusy() && intimidationCandidate(level.players()) != null
+                        && this.random.nextDouble() < Config.INTIMIDATION_CHANCE.get() + 1.0E-9;
+                if (this.diverSeen && isBreathCharging()) {
+                    cancelBreath();
+                }
+            }
             if (this.tickCount % 10 == 0 && !isNoAi() && readyToIntimidate()) {
                 Player player = intimidationCandidate(level.players());
                 if (player != null) {

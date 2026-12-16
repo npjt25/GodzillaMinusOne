@@ -17,15 +17,27 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
     private static final ResourceLocation ANIMATIONS = GodzillaMinusOne.id("animations/entity/godzilla_minus_zero.animation.json");
     private static final ResourceLocation NORMAL = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero.png");
     private static final ResourceLocation DEAD = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_dead.png");
+    /** T22's punch in his tail strike (tools/make_minus_zero_animations.py TIP_UP). */
+    private static final float TIP_UP_Y = 5.25F;
+    private static final float TIP_UP_Z = 7.0F;
 
     /**
-     * As in Minus One's, his head aimed at what he's breathing at; and once he fires his second beam
+     * As in Minus One's, his head aimed at what he's breathing at; his tail strike's plate held up through its tail swipe;
+     * and once he fires his second beam
      * (GodzillaMinusZeroRenderer.SURGE seconds into his charge), the beam (bone "B") as much wider as it then hits
      * (GodzillaEntity.SURGE_WIDTH), growing out over 0.15 s.
      */
     @Override
     public void setCustomAnimations(GodzillaEntity entity, long instanceId, AnimationState<GodzillaEntity> animationState) {
         super.setCustomAnimations(entity, instanceId, animationState);
+        if (entity.isTailGlowing() && entity.isTailWhipping()) {
+            // his tail strike's tail swipe: the plate at the tip of his tail held up and lit through it, as it punched up
+            // (animation.gojira.tail_strike_glow's TIP_UP, tools/make_minus_zero_animations.py)
+            getBone("T22").ifPresent(tip -> {
+                tip.setPosY(TIP_UP_Y);
+                tip.setPosZ(TIP_UP_Z);
+            });
+        }
         if (entity.getChargeState() != GodzillaEntity.CHARGE_GLOWING) {
             return;
         }

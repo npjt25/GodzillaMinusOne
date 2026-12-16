@@ -23,6 +23,11 @@ animation.gojira.tail_strike -- the tail strike: the tip of his tail's plate (T2
     tail-tip glow, GodzillaEntity's DATA_TAIL_GLOW) for 1 s, then spin_whip as Minus One does it, 1 s later; the plate
     goes back down once the whip is over. His sounds: the plate punching up, then his tail swinging round.
 
+animation.gojira.tail_strike_glow -- the tail strike's start when it ends in the add-on's tail swipe (Config
+    minusZeroTailSwipe): only T22, punched up (as in tail_strike) and held for STRIKE_GLOW s (GodzillaEntity.
+    STRIKE_GLOW_TICKS), his body as it was; then the tail swipe (TailWhip) comes round, the plate held up and lit through
+    it (GodzillaMinusZeroModel, while DATA_TAIL_GLOW is on). Its sound: the plate punching up.
+
 animation.gojira.lifted -- held up off the ground by King Ghidorah (seized in his talons, or hauled up by his lift's
     beams): a suspended, backward-arched struggle. His upper body is what's held up: his torso tilted back, chest and
     belly pushed up and bared; his head tipped back, jaws open; his arms flung out from his chest, elbows bent, claws
@@ -227,6 +232,19 @@ def tail_strike(spin):
     return anim
 
 
+STRIKE_GLOW = 1.0           # GodzillaEntity.STRIKE_GLOW_TICKS / 20
+
+
+def tail_strike_glow():
+    """The plate at the tip of his tail punched up and lit, held, before the tail swipe of his tail strike."""
+    return {'animation_length': STRIKE_GLOW, 'bones': {'T22': {'position': {
+        t(0.0): [0.0, 0.0, 0.0],
+        t(0.1667): list(TIP_OVERSHOOT),
+        t(0.2917): list(TIP_UP),
+        t(STRIKE_GLOW): list(TIP_UP),
+    }}}, 'sound_effects': {t(0.0): {'effect': TIP_UP_SOUND}}}
+
+
 # --- held up by King Ghidorah: his struggle (a loop)
 STRUGGLE_LENGTH = 1.6
 # bone: (rest of the pose, its swing either way, how far out of step: a fraction of the loop) -- rotations, degrees
@@ -301,6 +319,7 @@ def main():
     animations = data['animations']
     animations['animation.gojira.charge_zero'] = charge_zero(animations['animation.gojira.charge'])
     animations['animation.gojira.tail_strike'] = tail_strike(animations['animation.gojira.spin_whip'])
+    animations['animation.gojira.tail_strike_glow'] = tail_strike_glow()
     animations['animation.gojira.lifted'] = lifted()
     animations['animation.gojira.pose_grapple'] = pose_grapple()
     with open(TARGET, 'w') as f:
