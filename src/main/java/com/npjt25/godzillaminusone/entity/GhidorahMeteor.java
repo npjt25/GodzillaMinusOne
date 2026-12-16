@@ -731,7 +731,8 @@ public final class GhidorahMeteor extends SavedData {
         MeteorShape s = m.shape();
         int placed = 0;
         int looked = 0;
-        int lookLimit = budget * 16;
+        // (as long: a budget of Integer.MAX_VALUE, everything at once, would overflow)
+        long lookLimit = (long) budget * 16L;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         if (m.phase == 0) {
             int[] b = box(m, true);
@@ -1076,8 +1077,12 @@ public final class GhidorahMeteor extends SavedData {
 
     /** Whether {@code p} may wake him: alive, not a spectator or a fake player, and in creative only if so set. */
     public static boolean eligible(ServerPlayer p) {
-        return p.isAlive() && !p.isSpectator() && !(p instanceof FakePlayer)
-                && (!p.isCreative() || Config.METEOR_CREATIVE_WAKES.get());
+        return eligible(p.isAlive(), p.isSpectator(), p instanceof FakePlayer, p.isCreative());
+    }
+
+    /** The same, from what's known of a player: alive, a spectator, a fake player (a machine's), in creative. */
+    public static boolean eligible(boolean alive, boolean spectator, boolean fake, boolean creative) {
+        return alive && !spectator && !fake && (!creative || Config.METEOR_CREATIVE_WAKES.get());
     }
 
     /**

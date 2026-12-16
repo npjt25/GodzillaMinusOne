@@ -188,19 +188,25 @@ public class GhidorahMeteorGameTests {
         });
     }
 
-    /** Who may wake him: not a creative player (unless so set). A mock player is creative. */
+    /**
+     * Who may wake him: a survival or adventure player; not a spectator, a machine's fake player, or a creative player
+     * (unless so set). (From what's known of a player: a mock player can't be made on this server.)
+     */
     @GameTest(template = FLOOR, batch = "gmo_meteor_creative", timeoutTicks = 40)
     public static void creativePlayersDontWakeItUnlessSet(GameTestHelper helper) {
         boolean was = Config.METEOR_CREATIVE_WAKES.get();
-        net.minecraft.server.level.ServerPlayer p = helper.makeMockServerPlayerInLevel();
         try {
             Config.METEOR_CREATIVE_WAKES.set(false);
-            helper.assertTrue(p.isCreative() && !GhidorahMeteor.eligible(p), "a creative player shouldn't wake him");
+            helper.assertTrue(GhidorahMeteor.eligible(true, false, false, false), "a survival player should wake him");
+            helper.assertFalse(GhidorahMeteor.eligible(true, false, false, true), "a creative player shouldn't wake him");
+            helper.assertFalse(GhidorahMeteor.eligible(true, true, false, false), "a spectator never should");
+            helper.assertFalse(GhidorahMeteor.eligible(true, false, true, false), "nor a machine's fake player");
+            helper.assertFalse(GhidorahMeteor.eligible(false, false, false, false), "nor a dead one");
             Config.METEOR_CREATIVE_WAKES.set(true);
-            helper.assertTrue(GhidorahMeteor.eligible(p), "with creative players allowed, one should");
+            helper.assertTrue(GhidorahMeteor.eligible(true, false, false, true), "with creative players allowed, one should");
+            helper.assertFalse(GhidorahMeteor.eligible(true, true, false, false), "a spectator still shouldn't");
         } finally {
             Config.METEOR_CREATIVE_WAKES.set(was);
-            helper.getLevel().getServer().getPlayerList().remove(p);
         }
         helper.succeed();
     }
