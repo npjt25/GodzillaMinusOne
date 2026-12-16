@@ -16,6 +16,9 @@
 - **[`ghidorah/`](ghidorah/):** Ghidorah before and after the redesign, and the new model alone.
 - **[`king_ghidorah/`](king_ghidorah/):** King Ghidorah before and after, the new model alone, and his
   [README](king_ghidorah/README.md) with the statistics.
+- **[`king_ghidorah_face/`](king_ghidorah_face/README.md):** his faces reworked, before and after, and Roar 2.
+- **[`minus_zero_dorsals/`](minus_zero_dorsals/README.md):** Minus Zero's remodelled dorsal fins and tail crown,
+  against Minus One's and as they were.
 
 **Backups** of the replaced animations, models and textures are in [`backups/`](../../backups/). They're not packaged
 in the mod.

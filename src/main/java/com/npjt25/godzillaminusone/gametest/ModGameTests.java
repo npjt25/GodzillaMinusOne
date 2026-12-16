@@ -3720,7 +3720,8 @@ public final class ModGameTests {
     /**
      * The models are the game's own geo.json files (GeckoLib reads no other kind: a jar with Blockbench projects in their
      * place can't find them and crashes), and they carry the mod owner's own Blockbench edits (tools/owner_edits):
-     * Minus Zero's taller plates and tilted jaw, King Ghidorah without his knee spurs (nothing sticking out from his knees).
+     * Minus Zero's tilted jaw (his plates remodelled since: 0.2.0's dorsal fins), King Ghidorah without his knee spurs
+     * (nothing sticking out from his knees).
      */
     @GameTest(template = FLOOR, batch = "gmo_owner_edits", timeoutTicks = 20)
     public static void theModelsCarryTheOwnersEdits(GameTestHelper helper) {
@@ -3753,11 +3754,24 @@ public final class ModGameTests {
         com.google.gson.JsonObject jaw = zero.get("Jew");
         helper.assertTrue(jaw != null && jaw.has("rotation") && Math.abs(jaw.getAsJsonArray("rotation").get(0).getAsDouble() - 5.0) < 1e-6,
                 "Minus Zero's jaw should be tilted 5 degrees, as the owner set it");
-        boolean tall = false;
-        for (com.google.gson.JsonElement c : zero.get("T12").getAsJsonArray("cubes")) {
-            tall |= Math.abs(c.getAsJsonObject().getAsJsonArray("size").get(1).getAsDouble() - 12.0) < 1e-6;
+        // (0.2.0: his dorsal fins remodelled over the owner's plates, tools/make_minus_zero_dorsals.py: branching
+        // formations, each cube's faces on the dorsal swatches, and a three-pronged crown near the end of his tail;
+        // Minus One's plates as they were)
+        com.google.gson.JsonObject one = resourceJson("/assets/godzillaminusone/geo/entity/godzilla.geo.json");
+        java.util.Map<String, com.google.gson.JsonObject> oneBones = new java.util.HashMap<>();
+        for (com.google.gson.JsonElement b : one.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            oneBones.put(b.getAsJsonObject().get("name").getAsString(), b.getAsJsonObject());
         }
-        helper.assertTrue(tall, "Minus Zero's plates should be the owner's taller ones");
+        for (String plate : new String[] {"T", "T4", "T12", "T22"}) {
+            com.google.gson.JsonArray cubes = zero.get(plate).getAsJsonArray("cubes");
+            helper.assertTrue(cubes.size() > oneBones.get(plate).getAsJsonArray("cubes").size() + 8,
+                    "Minus Zero's " + plate + " should be a branching formation, not Minus One's plate (" + cubes.size() + " cubes)");
+            for (com.google.gson.JsonElement c : cubes) {
+                helper.assertTrue(c.getAsJsonObject().get("uv").isJsonObject(), "Minus Zero's " + plate + " cubes should be on the dorsal swatches");
+            }
+        }
+        helper.assertTrue(zero.get("T22").getAsJsonArray("cubes").size() >= 20, "Minus Zero's tail should have its three-pronged crown");
+        helper.assertTrue(oneBones.get("T12").getAsJsonArray("cubes").size() == 14, "Minus One's plates should be as they were");
         helper.succeed();
     }
 

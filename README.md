@@ -372,8 +372,10 @@ the blue one a player.*
   **His hind feet step on the ground, not over it**: each comes down flat and stays put where it landed while he
   walks on over it (his legs are worked out frame by frame for where each foot must be), then lifts and swings
   forward. **Every footfall is like Godzilla's**: the ground shakes, everything close by is hurt (`stepDamage`,
-  `stepRadius`; not Minus Zero), and **a footprint is crushed into the ground**, a hole of rubble the shape of his
-  foot (`footprints`; from Y 60 up, `walkBreaksFromY`, as Godzilla's; needs `breaksBlocks` and `mobGriefing`). **Each head has a mind of its own**: it looks about at its own pace, out of step with the
+  `stepRadius`; not Minus Zero), and **a small crater is left where it came down**: a bowl 7 blocks across and 2
+  deep at its middle, its floor rubble and a broken rim round it, smaller than Godzilla's footprints (his stomp's: 10
+  across and 3 deep; `footprints`; from Y 60 up, `walkBreaksFromY`; needs `breaksBlocks` and `mobGriefing`). A player
+  as him leaves them as they walk, too. **Each head has a mind of its own**: it looks about at its own pace, out of step with the
   others, turning towards what he's looking at but never quite all together.
 - **Minus Zero's health and durability, and his ways**: Minus Zero's `maxHealth` and `attackDamage`; only naval
   mines hurt him (a tenth of his health each, `mineDamagePercent`; `onlyHurtByNavalMines`), a nuclear blast does
@@ -635,19 +637,26 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
   seconds he tears it down towards them, and **up against a wall he bites into it: his bite bites through whatever is
   built where his jaws close.** (Before, polished stone and deepslate counted as rock to him, and harder blocks such as
   deepslate bricks didn't give at all, so he stood stuck behind them.)
-- **Lit by a searchlight someone is working, he goes for the light**: he turns to stare straight into it and
-  roars, then charges it, bites or stomps it to pieces (glass shattering, the iron frame clanging down), and
-  comes straight for whoever was working it, in a frenzy. If the searchlight is up on or inside a building, he
+- **Lit by a searchlight someone is working, he goes for the light**: a jumpscare, his shriek at once and a thud, and
+  he **strides at the light as he roars** (his roar with his legs walking: `animation.odo.roar_stride`), then charges
+  it, bites or stomps it to pieces (glass shattering, the iron frame clanging down). Then **he hunts whoever was
+  working it, but he doesn't know where they are**: he searches round where they were (for 45 seconds), stopping to
+  look about him, until he sees them (or they hit him). If the searchlight is up on or inside a building, he
   **tears through the building** to get at it (whatever it's made of), and brings down what it stands on, the light
   coming down with it. Blocked short of it (a wall, a building, a cliff), he **tears through whatever's in the way**
   from wherever he's stuck; if after 30 seconds nothing he can break gets him to it (up a natural cliff, say), he
-  gives up on the light and goes for whoever was working it instead, so he never stands stuck. A player who comes
+  gives up on the light and goes looking for whoever was working it instead, so he never stands stuck. A player who comes
   close (12 blocks) while he's after the light draws him off it, onto them. A searchlight sweeping on its own
   doesn't bother him.
 - **Spotted, he goes into a frenzy**: seen by a player (a player looking at him
   from up to 64 blocks away, or one he can see within 32), or hurt by one, he roars and comes for them: a third
   faster, biting and stomping 60% harder and twice as often, crashing through wooden doors too, and he
-  doesn't let up for 90 seconds, even when they're out of sight.
+  doesn't let up for 90 seconds, even when they're out of sight. **Once he's killed a player, he calms down** and
+  goes back to wandering.
+- **As hard to kill as the Wither**: its 300 health and armour 4 (0.1.0's 600 and 16 gone). **Down to a quarter of
+  his health he gives up**: he runs for the sea (the nearest open water 4 blocks deep or more, the sea before a
+  pond), wades in, goes under and is gone; with no sea near, he runs from whoever's about and is gone once nobody's
+  within 64 blocks (a minute at most).
 - **His sounds** (each played once per event, from the server so everyone in range hears the right one): his roar
   (`odo.roar`), his shriek when a searchlight catches him (`odo.spotted`, in place of that roar), his arrival cry when
   he spawns (`odo.spawn`, heard ~64 blocks round, on its own: the old vanilla-timed growl straight after spawning is
@@ -742,6 +751,10 @@ not his raised wing tips: his body stands as tall as Minus Zero's, his wings ris
 - **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking (the rounds come from its
   muzzle wherever it points, across her own decks too), and it's **automatic**: hold right-click and it keeps firing
   (five rounds a second), the helmsman steering at full speed meanwhile. A round **sets off a naval mine** it hits.
+- **Full ahead**: once she's been flat out for a second (holding W), **sneak to let go of the wheel and she holds her
+  course full ahead** with nobody at the wheel, and **you go straight to the gun** (if it's free) to fire as she
+  runs. Take the wheel again to steer her; she gives up her course if she runs aground or into something, or if
+  nobody's aboard her for 10 seconds.
 - **Naval mines**: sneak and right-click her to open her **hold** (9 slots, naval mines only), or right-click her
   with a naval mine in hand to load it. Up to three show on her stern deck. The helmsman presses **R** ("Vehicle
   Action" in Controls) to **drop one over the stern**, one a press, with the gun manned or not: it goes into the
@@ -931,7 +944,7 @@ Flying, its wings span about 104 blocks.
 ![Ghidorah beside Godzilla Minus One](docs/ghidorah_scale.png)
 
 - **Its meteor.** The first Ghidorah spawned in a world arrives in a meteor, once a world (the world remembers): 4 s
-  falling at a slant from high behind it, white-hot along its leading edge, its seams glowing; 2 s struck and
+  falling at a slant from high behind it, its seams glowing; 2 s struck and
   embedded (a ring of dust, a thud, a crack of light, what's close flung back); 5 s breaking out (its claw through
   the front, a slab pulled away, its head, its throat, a foot, dragging itself free, its tail last); 3 s revealed,
   standing, wings thrown open, roaring with lightning in its jaws; then it takes off. It's held where it struck and
@@ -1052,7 +1065,8 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   It's also on the config screen (**Played Godzilla: Auto-Climb / Walk Through**), and the list of moves in the corner
   shows which you're on. Your choice is kept (`playerGodzillaWalkThrough` in `config/godzillaminusone-client.toml`).
 - As him, a small list of his moves and their keys sits in the **top left corner** of the screen:
-  - **Z: Tail Whip**, a spin of his whole body, the tail sweeping round twice,
+  - **Z: Tail Whip**: the Godzilla -0.0 add-on's tail swipe, as the mob's: his whole body turning round on the foot he
+    pivots on, his tail hitting what it's drawn going through (left and right by turns; your own view stays put),
   - **H: Scratch**, a claw swipe (right, then left),
   - **J: Bite**: his bite (rear back, lunge, jaws snap shut), with its sound (a swimming bite in the water),
   - **K: Roar**: weakens and slows everything within 48 blocks for 10 seconds,
@@ -1068,8 +1082,9 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
     **3 minutes** before another, counted down beside it (its own recharge: his ordinary breath, B, has its own).
     Rooted from the charge until the roar after the beam is over, as with B.
   - **Y: Stomp** (new in 0.2.0): one foot raised and brought down, right then left, hitting what's under it.
-  - **I: Roar 2 (Challenge)** and **O: Roar 3 (Dominance)** (as Godzilla Minus Zero, new in 0.2.0): his other two
-    roars from the Godzilla -0.0 add-on. **K** is his territorial roar, the first.
+  - **I: Roar 2** (new in 0.2.0): as Minus One, **his entrance roar** (the one he rises out of the ground with); as
+    Minus Zero, his challenge roar from the Godzilla -0.0 add-on. **O: Roar 3 (Dominance)**, as Minus Zero, his third.
+    **K** is the first roar.
   - **M: Walk Through / Climb** (above).
   His **tail whip and scratch tear down what's built** (and the rest of the Building Blocks), as the mob's do.
 - **Every move is also a command**, for whoever is playing as him: **`/godzilla tailstrike`** (Minus Zero's tail
@@ -1105,7 +1120,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   | **J** | `/kingghidorah bite` | A bite at what you look at, by the head on that side (the middle one straight ahead) |
   | **H** | `/kingghidorah stomp` | His stomp: what's round his foot struck and flung, the ground shaking, a footprint |
   | **Z** | `/kingghidorah tailwhip` | Both tails swung round behind him |
-  | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers |
+  | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers; on the ground his roars alternate with Roar 2 (his necks collapsing, whipped up and thrown back, then all three lunging forward roaring) |
   | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
   | **X** | `/kingghidorah lift` | **Lift**: his beams seize what you're looking at (up to 160 blocks), haul it 34 blocks up and let it fall; 20 s to recharge |
 

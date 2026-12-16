@@ -194,6 +194,72 @@ old textures are in `backups/textures-0.1.0/`.
 - **The settings screen** has a new **Pursuit & Encounters** page.
 - **Presets:** Survival, Horror, Cinematic and Performance. Changing a setting by hand switches it to Custom.
 
+## Second round
+
+**Godzilla**
+- **Playing as Godzilla (Walkers / ReMorphed):** Z is now the Godzilla -0.0 add-on's tail swipe, as the mob's. His body
+  turns round on the foot he pivots on, on every player's screen, while your own view stays put. His tail hits what
+  it's drawn going through. The 0.1.0 spin is still there with the legacy setting.
+- **Minus One's entrance roar:** I (or `/godzilla roar2`) when you play as Minus One.
+- **Sea life:** fish, squid, dolphins, axolotls, turtles and frogs are never his targets. His radiation kills them
+  within 24 blocks (times his size), the mob's and a player's alike.
+- **Minus Zero's underwater display** now also starts while he wades with the water a quarter of his height up. In
+  most seas he's too tall to swim, so before it hardly ever started.
+- **Minus Zero's dorsal fins** are remodelled by `tools/make_minus_zero_dorsals.py`:
+  - taller, sharper and branching, with the tallest over his upper back;
+  - smaller rows either side, leaning out;
+  - narrower, swept-back ones down his tail;
+  - a three-pronged crown near the end of his tail on one shared foundation.
+
+  Dark at rest; every part of them lights with its plate in his charge. Minus One's are unchanged. Renders are in
+  [minus_zero_dorsals/](minus_zero_dorsals/README.md). The model before is in `backups/models-0.2.0-minus-zero/`.
+
+**King Ghidorah**
+- **Roar 2:** a second, grounded roar, 3.8 s long:
+  - his necks collapse low;
+  - they whip up and are thrown back into a trident;
+  - all three heads lunge forward roaring, each its own way.
+
+  His standard roars alternate Roar 1, Roar 2, whoever they're at. Where he is in the sequence is saved with him. In
+  the air he roars Roar 1, and Roar 2 waits for the ground. Playing as him, K alternates the same way.
+- **His faces:**
+  - eyes set high and looking almost straight ahead, so all six show from the front, with slit pupils;
+  - brows coming down in a V;
+  - horns swept out and longer;
+  - a spiked chin;
+  - layered spikes down his lower cheeks and along his jaw.
+
+  Renders are in [king_ghidorah_face/](king_ghidorah_face/README.md). The transformation is rebuilt from the new model.
+- **Small craters** where his feet come down: 7 blocks across and 2 deep as he walks, 10 across and 3 deep for his
+  stomp. They're smaller than Godzilla's footprints, and a player as him leaves them too.
+
+**Ghidorah's falling meteor**
+- It's black, scorched rock now, its leading side a dull molten red. The game's own fire burns over it and streams off
+  behind it, with dark smoke. The white flashes and the additive glow that washed it out to white (under shaders
+  especially) are gone.
+
+**The Shinsei Maru**
+- **Full ahead:** once she's been flat out for a second, sneaking to let go of the wheel sends you straight to the gun.
+  She holds her course full ahead with nobody at the wheel. Taking the wheel again ends it, and so does running aground
+  or nobody being aboard her for 10 s.
+
+**The Odo Island Monster**
+- As hard to kill as the Wither: 300 health and armour 4 (it had 600 and 16).
+- Once he's killed a player he calms down and goes back to wandering.
+- After smashing a searchlight he searches round where its operator was, instead of knowing where they are.
+- Down to a quarter of his health he runs for the sea, goes under and is gone.
+- Caught in a searchlight, he shrieks at once and strides at the light as he roars (a new clip,
+  `animation.odo.roar_stride`, made by `tools/make_odo_roar_stride.py`).
+
+**New tests:**
+- the cruise;
+- sea life;
+- the Odo monster's health, calming down, fleeing and search;
+- King Ghidorah's roars alternating, and saved;
+- Roar 2's length and bones;
+- the remodelled dorsals in the model test;
+- in-game checks of the player's swipe and of Minus One's entrance roar.
+
 ## Tests
 
 - **New game tests:**
