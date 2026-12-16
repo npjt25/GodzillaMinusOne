@@ -1,0 +1,21 @@
+# 0.2.0: The Pursuit & Combat Overhaul Update
+
+| Document | What's in it |
+|---|---|
+| [CHANGELOG.md](CHANGELOG.md) | Everything new, changed and fixed. |
+| [FILES.md](FILES.md) | The new and changed files. |
+| [ANIMATION_REPORT.md](ANIMATION_REPORT.md) | The Bedrock-to-Forge bone mapping, and the moves' durations, timings and events compared. |
+| [COMMANDS.md](COMMANDS.md) | The `/godzilla` admin commands. |
+| [CONFIGURATION.md](CONFIGURATION.md) | Every setting, with its default and range. |
+| [REPORT.md](REPORT.md) | Multiplayer, performance, test results, missing assets, and what's still unverified. |
+
+**Images**
+
+- **[`animations/`](animations/):** each retargeted move, the reference above and the mod's below, at every 10% of the
+  clip.
+- **[`ghidorah/`](ghidorah/):** Ghidorah before and after the redesign, and the new model alone.
+- **[`king_ghidorah/`](king_ghidorah/):** King Ghidorah before and after, the new model alone, and his
+  [README](king_ghidorah/README.md) with the statistics.
+
+**Backups** of the replaced animations, models and textures are in [`backups/`](../../backups/). They're not packaged
+in the mod.

@@ -7,7 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
-credits="Original Bedrock add-on, Godzilla's model, textures, animations, effects and sounds by GojiDraw. The Odo Island Monster is Monster122's Godzillasaurus (model, skins and animations) from the G-1 Bedrock add-on. The atomic blast's mushroom cloud is built from Alex's Caves' cloud textures and layered rendering (AlexModGuy, GNU LGPL), after the Ginza blast in Godzilla Minus One."
+credits="Original Bedrock add-on, Godzilla's model, textures, animations, effects and sounds by GojiDraw. The Odo Island Monster is Monster122's Godzillasaurus (model, skins and animations) from the G-1 Bedrock add-on. The atomic blast's mushroom cloud is built from Alex's Caves' cloud textures and layered rendering (AlexModGuy, GNU LGPL), after the Ginza blast in Godzilla Minus One. Minus One's and Minus Zero's 0.2.0 combat moves are retargeted from the animations of the Godzilla -0.0 Add-On v0.1.0 by GojiDraw and Wan Mine. Ghidorah's meteor is the mod's own, its look guided by Oh My, Meteors! by Emafire003 and SlayerTheChikken (MIT); nothing of it is copied."
 description='''${mod_description}'''
 
 [[dependencies.${mod_id}]]

@@ -653,9 +653,12 @@ final class WyvernScenes {
                 g.setRitualTicks(Math.max(g.ritualTicks(), t[g.strikesDone()] - 3));
             }
         });
+        // (its flash is drawn for 12 ticks from the strike, by this client's clock against the server's time of the strike:
+        // a few ticks apart when the server runs behind the client, so any age from 0 to 8 is this strike's, the last
+        // strike's flash being 19 ticks or more old by now)
         until("wyvern: struck, the flash over its wings and neck (on this client)", () -> {
             GhidorahEntity g = client();
-            return g != null && g.isDeadOrDying() && g.flashAge() >= 1 && g.flashAge() <= 3;
+            return g != null && g.isDeadOrDying() && g.flashAge() >= 0 && g.flashAge() <= 8;
         }, 60);
         shot("ghidorah_ritual_strike");
         transformation();

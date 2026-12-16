@@ -1,0 +1,209 @@
+# 0.2.0: The Pursuit & Combat Overhaul Update
+
+For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
+starts at its defaults, and no preset is applied until you choose one.
+
+## Fixes
+
+- **Ghidorah at half health:**
+  - **The spear missed:** the Lightning Rod Spear only looked for creatures within 2 blocks of each 16-block section of
+    its path. A spear that struck Ghidorah's side (it's 24 blocks wide) while its middle stood in the next section
+    missed. The spear now looks 16 blocks round.
+  - **Unhurt and frozen:** it was shot-immune whenever it was up, and when it lost its target it flew back to where it
+    first came from, out where nothing ticks, and stood there forever. Now:
+    - it's shot-immune only while it's down;
+    - it gets up with half its health plus a sixth (more if it was above half) and takes off;
+    - once it's up, everything hurts it again, and half its health brings it down again;
+    - if it loses its target, it circles where it last saw it.
+- **Ghidorah's lightning:** it was drawn from the wrong place, because the new eye-glow pass overwrote where its mouth
+  is. Both Ghidorahs' renderers are fixed.
+- **Ghidorah's meteor built "at once":** used by the commands and by landing straight to sleep, it laid down nothing.
+  A budget overflowed to a negative number.
+
+## Combat animations (from the Godzilla -0.0 Bedrock add-on)
+
+These moves were retargeted onto the mod's own Minus One and Minus Zero models by `tools/retarget_bedrock.py`. Their
+models, textures and proportions are unchanged. Details are in [ANIMATION_REPORT.md](ANIMATION_REPORT.md).
+
+- **Tail swipe (both):** a whole-body turn on the foot he pivots on, left or right. His tail's path drives its blows,
+  and what's under the tail's downwash is hit too. Your tail-whip sound is timed to the crack.
+- **Stomps (two, both):** they hit where and when the foot lands, with a ring and dust.
+- **Scratches (two, both):** they hit as the claws cross in front of him.
+- **Claw-up (both):** the add-on's held claw pose, played by `/godzilla animation preview claw_up`. The add-on never
+  plays it either.
+- **Three roars (Minus Zero):** territorial (on his own), aggressive (at a rival or a foe he's going for) and dominance
+  (to cow someone at his mercy). Which one depends on his mood, never the same twice running.
+- **Atomic charge and firing (Minus Zero):** his plates light on the add-on's 20-stage timing, tail to neck, each one
+  punching up and crackling as it lights. It's fitted to the game's own breath timeline, including Full Power and his
+  second blast.
+- **Playing as Godzilla:** the scratch uses the new scratches (the tail whip is still the old spin). Three new keys: **Y** stomps, and as Minus
+  Zero **I** and **O** are his challenge and dominance roars (**K** is still his territorial one). Each is also a
+  command (`/godzilla stomp`, `roar2`, `roar3`) and can be rebound under Controls.
+- **The 0.1.0 animations** are still there, as the config's legacy ones: `updatedMinusOneTailSwipe` and the
+  `updatedMinusZero…` settings. Backups are in `backups/animations-0.1.0/`.
+
+## The atomic breath's trench
+
+- **Where:** wherever the beam runs along the ground, skims it or tears into it, a continuous trench follows it.
+- **Its shape:** ragged at the edges, dug out in the middle, deepest where the beam runs along the ground.
+- **What it leaves:** its floor and broken edges are scorched (blackstone, basalt, tuff, deepslate), with dust, smoke and
+  debris, and steam over water.
+- **What it leaves alone:**
+  - a beam fired into the sky, or high over a valley;
+  - bedrock and unbreakable blocks;
+  - blocks with stored contents (chests and the like);
+  - registered settlements;
+  - anywhere `godzillaBreaksBlocks` or `mobGriefing` is off.
+- **Its cost:** it digs a bounded number of blocks per tick (`terrainBudgetPerTick`).
+- **Accessibility (client):** camera shake, reduced motion, no flashing, no blur, and particle amount.
+
+## Natural encounters
+
+**How one unfolds.** Now and then, days apart, a Godzilla comes for a player on his own:
+
+1. **The signs of him:** rumbling, far-off footsteps, a roar, the sea stirring, animals running, villagers sheltering,
+   and the radar crackling.
+2. **His approach:** unseen. Nothing is force-loaded for him.
+3. **He shows himself and looks.** Then he perhaps follows or fights.
+4. **He goes back to the sea.** The village comes back out, and the encounter is written into the world's history.
+
+**Types:**
+
+- **Ocean:** stalking from under the water. He watches, circles, perhaps shows himself, comes after them and sinks out
+  of sight, sometimes only to come back.
+- **Village:** at a village or a registered settlement, with its warning and invasion.
+- **Coastal:** he comes ashore.
+- **Investigation:** inland.
+
+**Personalities:**
+
+- **Minus One** is territorial and animalistic: easily provoked, vocal, and drawn to where people are.
+- **Minus Zero** is patient and unsettling. He watches from under the water, stalks, stares people down with his display
+  or his roars, vanishes and comes back, and spends long spells perfectly still.
+- **Their states:** calm, curious, alert, territorial, intimidating, stalking, aggressive, enraged, exhausted, retreating
+  and dormant.
+
+**Limits on when they come:**
+
+- cooldowns of 3–5 days between natural encounters, and 5 days before a settlement is invaded again;
+- none within 300 blocks of the world's spawn;
+- one encounter per dimension at a time, with fewer for players who've had one lately;
+- dimension switches.
+
+**What's saved:** everything is the server's and saved with the world. An encounter carries on after a reload or a
+restart where it was.
+
+**Settlements:** register your own builds with `/godzilla settlement register`. By default, a natural invasion spares
+the settlement's buildings (`naturalSettlementTerrainDamage`).
+
+## The air-raid siren (new block)
+
+- **When it sounds:**
+  - a monster comes within its detection radius on his own;
+  - a settlement's warning starts near it;
+  - it's powered by redstone;
+  - you switch it on by hand (using it while it's sounding switches it off).
+- **Winding down:** it stops `automaticDeactivationSeconds` after the last thing that set it going: a warning, your
+  hand, or a monster or redstone once they're gone.
+- **Nearby sirens** sound together, and only one of them plays the wail.
+
+## Monster Radar
+
+- **The plain radar** is unchanged: green, then yellow within 400 blocks, then red within 150.
+- **The advanced radar** (on by default) shows:
+  - roughly which way (an arrow and a compass point) and how far;
+  - what it is, if it can tell;
+  - whether it's coming closer, and whether it's under the water;
+  - how many more there are;
+  - with nothing on it, where the last one was.
+- **The advanced radar's colours:**
+  - red within 100 blocks;
+  - orange coming closer;
+  - purple for something it can't name (an encounter's Godzilla before he shows himself, or Ghidorah asleep in his
+    meteor);
+  - white when the signal is lost (near an atomic blast or with radiation in you).
+- **Its readings** wander more the less certain it is and the deeper he is, and it beeps as one comes into the red.
+
+## Ghidorah: the fallen star (Section 27)
+
+The world's first Ghidorah now arrives inside a meteor:
+
+1. **The fall:** a burning, tumbling rock comes down a slant out of the sky, with fire, smoke and a growing roar.
+2. **The impact:** it lands with a flash, a blast of dust and shaking ground, and your ears ring.
+3. **The meteor:** it stays as a real structure of meteorite, blackstone, basalt, tuff, deepslate, obsidian and magma,
+   with dark veins.
+   - At scale 1 it's about 52 × 64 × 48 blocks before its knobs and fractures. That's the 48 × 48 × 42 asked for,
+     enlarged so Ghidorah fits inside curled up, with at least 3 blocks of rock all round him.
+   - It's partly buried.
+   - It's laid a bounded number of blocks per tick, only where chunks are loaded.
+4. **Asleep:** it lies dormant for as long as it takes. Now and then you hear a rumble, a pebble falls, or gold
+   flickers in a crack. It shows on the radar as an unnamed blip.
+5. **Waking:** when a player stays near its outside for a while (creative players too, if set), it wakes. A thud
+   inside, cracks lighting gold, trembling and a muffled cry.
+6. **The breakout:** he breaks out, taking only the meteor's own rock with him; your builds stay. He roars, spreads his
+   wings and takes off.
+7. **The invasion:** he flies to the nearest village or settlement. Its sirens wail and its villagers shelter, then his
+   invasion begins.
+
+The meteor's progress is saved and picks up where it was. The old entrance remains when `meteorEntrance` is off.
+Admin commands run each stage by hand (see [COMMANDS.md](COMMANDS.md)).
+
+## Ghidorah's redesign (Section 28)
+
+- **The skeleton, body, footprint, wingspan and render scale** are kept.
+- **Head:**
+  - a tapered skull and jaw, and heavy V-shaped brows;
+  - forward-set pale yellow-green eyes that glow while it lives;
+  - a nose ridge, cheekbones and cheek spikes;
+  - horns with roots and growth rings;
+  - 22 upper and 20 lower teeth.
+- **Neck:** a tenth shorter.
+- **Armour and spikes:** armour plates and spikes on the neck and back, heavier shoulders and chest, and three rows of
+  dorsal spikes.
+- **Wings:** knuckle and elbow claws, and veined membranes.
+- **Legs and tail:** armoured legs, clawed toes, and a barbed tail tip.
+- **Before-and-after renders** are in `docs/v0.2.0/ghidorah/`.
+
+## King Ghidorah's overhaul (Section 29)
+
+- **Heads:**
+  - broader skulls, tapered muzzles, and V brows over forward-set eyes;
+  - six eyes, all visible from the front and glowing;
+  - cheek spikes, and crowns of ridged horns;
+  - 28 upper and 26 lower teeth, gums and tongues;
+  - each head a little different.
+- **Necks and body:** scaled necks with scutes beneath, an armoured chest and shoulders, darker dorsal spikes, sharper
+  toe claws, and barbed tail tips.
+- **Wing hands:** each wing hand is a palm with three jointed, taloned fingers, posed in every move.
+- **Texture:** a 1024 texture with rounded, overlapping scales.
+- **The Ghidorah → King Ghidorah transformation** is rebuilt from both new models.
+- **Size:** his world size, health, beams and behaviour are unchanged.
+- **Before-and-after renders** are in `docs/v0.2.0/king_ghidorah/`.
+
+## Skins
+
+Minus One's and Minus Zero's textures are now your repainted ones (red inside the mouth). Their corpses match. The
+old textures are in `backups/textures-0.1.0/`.
+
+## Commands, settings and presets
+
+- **The `/godzilla` admin commands:** encounters, behaviour, settlements, cinematic control, animation previews,
+  debugging, presets, and Ghidorah's meteor. See [COMMANDS.md](COMMANDS.md).
+- **Settings:** 101 gameplay and 6 client settings are new. All of them are listed in
+  [CONFIGURATION.md](CONFIGURATION.md).
+- **The settings screen** has a new **Pursuit & Encounters** page.
+- **Presets:** Survival, Horror, Cinematic and Performance. Changing a setting by hand switches it to Custom.
+
+## Tests
+
+- **New game tests:**
+  - the trench (two);
+  - the spear striking Ghidorah's side;
+  - the meteor (three: it falls, sleeps, breaks out and makes for a village; creative players don't wake it unless set;
+    its shape holds him and is never paper-thin);
+  - encounters: saved and reloaded, staged and written down; a settlement invaded and spared and its cooldown; the
+    siren; the presets; the advanced radar's lights; every preview move.
+- **New in-game client checks:** the Pursuit & Encounters page.
+- **Updated:** the tail whip tests, for the new swipe.
+
+See [REPORT.md](REPORT.md) for what CI actually ran.

@@ -28,8 +28,9 @@ import java.util.Set;
 /**
  * The air-raid siren's logic (server side). Once a second it looks for a reason to sound: a monster (Godzilla,
  * Ghidorah, the Odo Island Monster: never a player playing as one) within detectionRadius, or one on his way, unseen
- * (an encounter's); a settlement's warning near it ({@link #alert}); redstone; or switched on by hand. With a reason,
- * it sounds; with none left, it winds down after automaticDeactivationSeconds. Its wail (the mod's alarm recording,
+ * (an encounter's); or redstone. With a reason, it sounds; with none left, it winds down after
+ * automaticDeactivationSeconds. A settlement's warning near it ({@link #alert}) or a hand ({@link #toggle}) sets it
+ * going for automaticDeactivationSeconds. Its wail (the mod's alarm recording,
  * 20 s) is played again as it ends, never over itself, and never over a siren near it that's already wailing (sirens
  * in a town sound as one); heard audibleRadius blocks off. Switched off with nothing else sounding near, it's cut short.
  */
@@ -43,11 +44,10 @@ public class AirRaidSirenBlockEntity extends BlockEntity {
     /** When each siren last started its wail, by level and position (to keep near ones from wailing over each other). */
     private static final Map<ResourceKey<Level>, Map<BlockPos, Long>> WAILING = new HashMap<>();
 
-    /** Switched on by hand until this game time (0: not). */
-    private long manualUntil;
-    /** A settlement's warning keeps it on until this game time. */
-    private long alertUntil;
-    /** It stays on (winding down) until this game time. */
+    /**
+     * It stays on (winding down) until this game time. A warning or a hand sets it directly, automaticDeactivationSeconds
+     * on; a lasting reason (a monster near, redstone) keeps pushing it on while it lasts.
+     */
     private long activeUntil;
     private long lastWail = Long.MIN_VALUE / 2;
 
@@ -88,21 +88,20 @@ public class AirRaidSirenBlockEntity extends BlockEntity {
         long until = now + Config.SIREN_LINGER.get() * 20L;
         for (BlockPos pos : set.toArray(new BlockPos[0])) {
             if (pos.distSqr(center) <= (double) radius * radius && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof AirRaidSirenBlockEntity siren) {
-                siren.alertUntil = Math.max(siren.alertUntil, until);
+                siren.activeUntil = Math.max(siren.activeUntil, until);
                 siren.setChanged();
                 siren.evaluate(now, siren.getBlockState());
             }
         }
     }
 
-    /** Switched on or off by hand; returns whether it's on now. */
+    /**
+     * Switched by hand: on (for automaticDeactivationSeconds) if it's quiet, off if it's sounding (back on before long
+     * if a monster's still near or it's powered). Returns whether it's on now.
+     */
     public boolean toggle(long now) {
-        boolean on = this.manualUntil <= now;
-        this.manualUntil = on ? now + Config.SIREN_LINGER.get() * 20L : 0L;
-        if (!on) {
-            this.alertUntil = 0L;
-            this.activeUntil = 0L;
-        }
+        boolean on = !getBlockState().getValue(AirRaidSirenBlock.ACTIVE);
+        this.activeUntil = on ? Math.max(this.activeUntil, now + Config.SIREN_LINGER.get() * 20L) : 0L;
         setChanged();
         evaluate(now, getBlockState());
         return on;
@@ -118,9 +117,12 @@ public class AirRaidSirenBlockEntity extends BlockEntity {
         }
     }
 
-    /** Whether it has a reason to sound now: a monster near, one on his way, a warning, redstone, a hand. */
+    /**
+     * Whether it has a lasting reason to sound now: a monster near, one on his way, redstone. (A warning or a hand isn't
+     * one: each sets it going for automaticDeactivationSeconds itself, so it isn't kept on twice as long.)
+     */
     private boolean reason(long now, BlockState state) {
-        if (state.getValue(AirRaidSirenBlock.POWERED) || this.manualUntil > now || this.alertUntil > now) {
+        if (state.getValue(AirRaidSirenBlock.POWERED)) {
             return true;
         }
         if (!(this.level instanceof ServerLevel server)) {
@@ -214,17 +216,14 @@ public class AirRaidSirenBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        tag.putLong("ManualUntil", this.manualUntil);
-        tag.putLong("AlertUntil", this.alertUntil);
         tag.putLong("ActiveUntil", this.activeUntil);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        this.manualUntil = tag.getLong("ManualUntil");
-        this.alertUntil = tag.getLong("AlertUntil");
-        this.activeUntil = tag.getLong("ActiveUntil");
+        // (an earlier version kept a warning, and a hand, apart: AlertUntil, ManualUntil)
+        this.activeUntil = Math.max(tag.getLong("ActiveUntil"), Math.max(tag.getLong("AlertUntil"), tag.getLong("ManualUntil")));
     }
 
     /** Forgets the loaded sirens (the server stopping). */

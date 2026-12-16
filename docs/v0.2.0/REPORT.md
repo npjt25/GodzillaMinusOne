@@ -1,0 +1,133 @@
+# 0.2.0: multiplayer, performance, tests and what's left
+
+This covers multiplayer, performance, the tests CI actually ran, the assets that are missing, and what still needs
+checking by eye in the game. What changed is in [CHANGELOG.md](CHANGELOG.md), and the files are listed in
+[FILES.md](FILES.md).
+
+## Multiplayer
+
+The server decides everything new. Clients only draw it and play its sounds.
+
+- **Saved with the world (the overworld's saved data):**
+  - **Encounters** (`EncounterData`): the encounter under way in each dimension, its stage and how long it's been in it,
+    the cooldowns, per-player and per-settlement times, and the history.
+  - **Registered settlements** (`Settlements`).
+  - **Ghidorah's meteor** (`GhidorahMeteor`): its stage, its elapsed ticks, the building cursor, and Ghidorah himself
+    while he's inside it.
+- **Saved with the Godzilla:** his personality (meters, behaviour, its timers).
+- **Saved with the siren:** when it stops sounding.
+- **What clients are sent:**
+  - **The falling meteor** is an entity. Its seed and size go in its spawn packet, so every client builds the same rock
+    the server will lay down.
+  - **Signs of an unseen Godzilla:** rumbling, far-off footsteps, the sea stirring and the radar's crackle. They're sent
+    to each player who should hear them, from where that player is. Until then the Godzilla is only a position in the
+    saved data. He's put in the world when he's near enough to show himself and his chunk is ticking.
+  - **The meteor's strike and waking:** sent to the players near it, including the ear-ringing muffle (`ClientMuffle`).
+  - **The trench's dust, smoke and steam:** sent to players within 256 blocks.
+  - **The radar:** each player's radar is read by the server every 10 ticks. Its light is stored on the item, and its
+    reading is shown above the hotbar.
+  - **The siren:** its lamp is a block state. Its wail is sent only to players within `audibleRadius`.
+  - **The new moves:** GeckoLib animation triggers, sent to the players tracking him.
+  - **The plate glow:** follows his charge, which is synced entity data.
+- **Nothing is force-loaded:**
+  - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
+  - The meteor is laid down only in loaded chunks, and carries on when they load again.
+  - Villages are found only from what's already loaded.
+- **Not tested:** CI runs a single player on an integrated server, and the game tests on a server with no players. Two
+  or more real players on a dedicated server have not been tried (see the end of this page).
+
+## Performance
+
+- **Bounded work per tick:**
+  - **The trench** digs at most `terrainBudgetPerTick` blocks a tick (3000 by default).
+  - **The meteor** lays at most `blocksPerTick` blocks a tick (2500 by default). Its breakout removes rock on the same
+    budget.
+  - **Encounters:** a new one is considered every `encounterCheckIntervalSeconds` (120 s by default). A Godzilla's
+    personality updates once a second.
+  - **Each siren** looks for a reason to sound once a second, staggered by its position.
+  - **The radar** updates every 10 ticks.
+- **Model size:**
+  - Ghidorah has 1100 cubes (442 before).
+  - King Ghidorah has 2558 cubes (993 before).
+  - Both Ghidorahs' eye glows redraw only their head bones.
+  - The falling meteor is one mesh of its outside faces. It's built off the render thread the first time it's needed,
+    with a coarser one for when it's far off.
+- **The Performance preset** checks for encounters less often and turns off the trench's debris.
+- **Not measured:** no frame rate or tick time was measured. CI's machines are software-rendered, so their frame rates
+  say nothing about a player's.
+
+## Automated tests
+
+CI runs on every push. These are the runs since this update's work began, with what each one actually showed.
+
+**What each job runs:**
+
+- **build:** compiles the mod, then runs the game-test server. That's 176 game tests at `bda73a0`, including the 12
+  new ones for this update:
+  - the trench (2);
+  - the spear striking Ghidorah's side (1);
+  - Ghidorah's meteor (3);
+  - encounters, settlements, the siren, the presets, the radar and the previews (6).
+
+  The tail whip tests were updated for the new swipe.
+- **client:** starts the real game, makes a world, and runs the in-game checks and screenshots.
+- **client-release (×4):** the same with other mods installed alongside: PhysicsMod, PhysicsMod + Ocean, Walkers /
+  ReMorphed, and Oculus + Embeddium with shaders.
+
+**Results:**
+
+| Commit | Run | Result |
+|---|---|---|
+| `f69245a` | 49707692778 | 5 of 6 jobs passed. PhysicsMod failed one in-game check, "wyvern: struck, the flash over its wings and neck (on this client)". The check expected a 1–3-tick-old flash, and this client's clock was further behind the server's. The check now accepts any age from 0 to 8. The flash lasts 12 ticks, and the previous strike's is at least 19 ticks old by then. |
+| `bda73a0` | 49710174401 | The game tests failed one test: "theSirenSoundsWhenWarnedThenWindsDown: nothing keeping it on, it should have wound down". It was a real bug: a warning, or switching the siren on by hand, kept it sounding for up to twice `automaticDeactivationSeconds`. Fixed in `AirRaidSirenBlockEntity`. The other 175 game tests passed, and so did the client jobs that finished (see below). |
+
+The run for the final commit is in the last section below.
+
+## Missing assets
+
+- **The reference images for Sections 28 and 29** (Ghidorah's and King Ghidorah's 15 + 15) never arrived. Both
+  redesigns follow the written spec.
+- **Oh My Meteors' meteors** were too small to use. Its "huge" meteors are 12 × 12 × 11 blocks, and Ghidorah is far
+  bigger. The meteor is original: its shape, its blocks (meteorite and meteorite veins), its textures, and the falling
+  rock's renderer. Nothing of Oh My Meteors is copied or needed.
+- **Atmospheric distortion** (heat haze round the falling meteor) isn't done. It needs a shader, and the mod has none.
+- **New sounds:** none were supplied for the meteor, the siren's wail or the encounters' signs. They use sounds already
+  in the mod (Ghidorah's, the stomp's, the explosions', and the air-raid siren made by `tools/make_sounds.py`) and
+  vanilla ones.
+- **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
+  fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
+  [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).
+
+## The previous release
+
+- **0.1.0 is commit `0bc88a5`.** It's still in the branch's history, and its jar was CI run 49537667902's
+  `godzillaminusone-jar` artifact (GitHub keeps artifacts for a limited time).
+- **The 0.1.0 jar you uploaded** wasn't changed.
+- **The new jar** is named `godzillaminusone-0.2.0.jar`, so it doesn't overwrite a 0.1.0 jar.
+- **Backups:** the replaced animations, models and textures are in `backups/` (not packaged in the mod).
+
+## Not verified
+
+These were not checked, or not checked in the game:
+
+- **Natural encounters with a real player:**
+  - one starting by itself;
+  - the cooldowns over days;
+  - ocean stalking;
+  - a village invasion with its villagers sheltering;
+  - the signs heard on the client.
+
+  The game tests cover encounters started by hand, without a player. The test server can't have a player.
+- **Multiplayer:** two or more real players on a dedicated server; a player joining mid-encounter, mid-move or while
+  the meteor is falling.
+- **The retargeted moves in the game:** they were compared offline only. Still to check by eye:
+  - feet sliding during the tail swipe's turn;
+  - the blend in and out of each move;
+  - sound timing over a real server's latency.
+
+  The game tests check that the moves are played and that their blows land at the right times.
+- **King Ghidorah's wing hands:** the hand rotations in the game, frame by frame.
+- **Lighting:** both Ghidorahs' new models under the game's lighting and with shaders. The before-and-after renders
+  show the files' poses.
+- **Frame rate** with the larger models, the trench and the meteor (see Performance).
+- **Saving mid-meteor** with a real client connected. Saving and reloading the record is tested without one.

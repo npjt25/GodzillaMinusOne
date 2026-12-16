@@ -1,0 +1,132 @@
+# 0.2.0: new and changed files
+
+Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. Java files are under
+`src/main/java/com/npjt25/godzillaminusone/`, and resources under `src/main/resources/`.
+
+## New files
+
+**Code**
+
+| File | What it is |
+|---|---|
+| `block/AirRaidSirenBlock.java` | The air-raid siren block. |
+| `block/AirRaidSirenBlockEntity.java` | When the siren sounds and winds down, and its wail. |
+| `block/MeteoriteVeinBlock.java` | The meteor's cracks: dark until Ghidorah wakes, then glowing gold. |
+| `client/ClientMuffle.java` | The ear-ringing muffle after the meteor strikes or wakes. |
+| `client/render/MeteorRenderer.java` | Draws the falling meteor, the same rock that lands. |
+| `encounter/EncounterCommands.java` | The new `/godzilla` admin commands (see [COMMANDS.md](COMMANDS.md)). |
+| `encounter/EncounterData.java` | The world's encounters, cooldowns and history, saved with the world. |
+| `encounter/EncounterOrder.java` | Where an encounter sends a Godzilla, and what he does there. |
+| `encounter/KaijuBehavior.java` | The behavioural states (calm, curious, stalking …). |
+| `encounter/KaijuEncounterManager.java` | Natural encounters: starting them, their stages, the signs, the invasion. |
+| `encounter/KaijuPersonality.java` | A Godzilla's temper and what he's about, for Minus One and Minus Zero. |
+| `encounter/Presets.java` | The Survival, Horror, Cinematic and Performance presets. |
+| `encounter/SettlementFinder.java` | Finds villages (and registered settlements) to invade. |
+| `encounter/Settlements.java` | Settlements registered by hand. |
+| `entity/BreathTrench.java` | The atomic breath's trench. |
+| `entity/GhidorahMeteor.java` | Ghidorah's meteor, stage by stage, saved with the world. |
+| `entity/MeteorEntity.java` | The meteor while it's falling. |
+| `entity/MeteorShape.java` | The meteor's shape, the same on the server and the client. |
+| `gametest/BreathTrenchGameTests.java` | Trench tests. |
+| `gametest/EncounterGameTests.java` | Encounter, settlement, siren, preset, radar and preview tests. |
+| `gametest/GhidorahMeteorGameTests.java` | Meteor tests. |
+| `registry/ModBlocks.java` | Registers the siren, meteorite and meteorite vein blocks. |
+| `registry/ModBlockEntities.java` | Registers the siren's block entity. |
+
+**Resources**
+
+- **Siren:** `assets/godzillaminusone/blockstates/air_raid_siren.json`; `models/block/air_raid_siren.json` and
+  `air_raid_siren_active.json`; `models/item/air_raid_siren.json`; five textures in `textures/block/air_raid_siren_*.png`;
+  `data/godzillaminusone/loot_tables/blocks/air_raid_siren.json`.
+- **Meteorite and its veins:**
+  - blockstates `meteorite.json` and `meteorite_vein.json`;
+  - block models `meteorite.json` and `meteorite_vein_0`–`3.json`;
+  - item models `meteorite.json` and `meteorite_vein.json`;
+  - textures `meteorite.png` and `meteorite_vein_0`–`3.png`;
+  - loot tables `meteorite.json` and `meteorite_vein.json`.
+- **Pickaxes:** `data/minecraft/tags/blocks/mineable/pickaxe.json` lets them mine the new blocks.
+- **Radar:** the advanced radar's lights, in item models `monster_radar_orange.json`, `_purple.json` and `_white.json`,
+  and the matching textures.
+- **King Ghidorah's eye glow:** `textures/entity/king_ghidorah_glow.png`.
+- **The 0.1.0 tail whips** kept as the legacy option: `tail_whip/godzilla_legacy_left.json` and `_right.json`, and
+  `godzilla_minus_zero_legacy_left.json` and `_right.json`.
+
+**Tools**
+
+| File | What it is |
+|---|---|
+| `tools/retarget_bedrock.py` | Retargets the add-on's moves onto Minus One and Minus Zero, and renders the comparison sheets. |
+| `tools/make_blocks.py` | Makes the siren's and the meteorite's textures and models. |
+| `tools/make_config_docs.py` | Writes [CONFIGURATION.md](CONFIGURATION.md) from `Config.java` and `ClientConfig.java`. |
+| `tools/owner_edits/godzilla_dead.paint.json`, `godzilla_minus_zero_dead.paint.json` | Your repaint, applied to the corpses. |
+
+**Backups (not packaged in the mod)**
+
+- **`backups/animations-0.1.0/`:** Minus One's and Minus Zero's animation files and tail-whip paths, as they were.
+- **`backups/models-0.1.0/`:** Ghidorah's, King Ghidorah's and the transformation's geometry, textures and
+  animations, as they were.
+- **`backups/textures-0.1.0/`:** Minus One's and Minus Zero's textures (and their corpses'), as they were.
+
+**Documents (`docs/v0.2.0/`)**
+
+- `README.md` (the index), `CHANGELOG.md`, `FILES.md` (this page), `REPORT.md`, `ANIMATION_REPORT.md`, `COMMANDS.md`
+  and `CONFIGURATION.md`.
+- **`animations/`:** 34 comparison sheets, plus `claw_up_hands.webp`.
+- **`ghidorah/`:** 40 renders: 20 before-and-after comparisons and 20 of the new model alone.
+- **`king_ghidorah/`:** 30 before-and-after comparisons, 30 of the new model alone in `updated/`, and a README.
+
+## Changed files
+
+**Code**
+
+| File | What changed |
+|---|---|
+| `Config.java` | 101 new settings, the presets and the Pursuit & Encounters categories. |
+| `ClientConfig.java` | 6 new client settings: camera shake and its strength, reduced motion, no flashing, no screen distortion, and the amount of dust and debris. |
+| `GodzillaMinusOne.java` | Registers the new blocks and block entities. |
+| `client/ClientFx.java` | Receives the new effects: the encounters' signs, the meteor's strike and ear-ringing, the trench's dust and steam. Camera shake follows the new settings. |
+| `client/ClientSetup.java` | The meteor's renderer and the radar's new lights. |
+| `client/ModConfigScreen.java` | The Pursuit & Encounters page. |
+| `client/ModKeyMappings.java`, `client/PlayerGodzillaControls.java` | A player Godzilla's new keys: Y (stomp), I and O (Minus Zero's roars 2 and 3). |
+| `client/harness/Scenes.java`, `TailWhipScenes.java`, `WyvernScenes.java` | In-game checks: the new settings page, the new tail swipe, the meteor's fall and strike, and the wider flash check. |
+| `client/particle/Fx.java` | The trench's, the signs' and the meteor's particles, the stomps' dust at the foot, and the particle-amount setting. |
+| `client/render/GodzillaRenderer.java`, `GodzillaMinusZeroRenderer.java` | Minus Zero's plates lighting on the add-on's timing (or the 0.1.0 way, as set). |
+| `client/render/GhidorahModel.java`, `GhidorahRenderer.java`, `KingGhidorahRenderer.java` | The new models, their glowing eyes (redrawn on the head bones only), and the lightning's origin fix. |
+| `client/render/NuclearCloud.java` | The reduced-flash setting. |
+| `entity/Destruction.java` | Spares a settlement's buildings during a natural invasion (when set), and stops the trench along with the rest. |
+| `entity/GodzillaEntity.java` | The new moves, the trench, personalities, encounter orders and the previews. |
+| `entity/GodzillaMinusZeroEntity.java` | The three roars and the add-on's charge. |
+| `entity/GhidorahEntity.java` | The half-health fixes and the meteor entrance. |
+| `entity/KingGhidorahEntity.java` | The new model's head positions. |
+| `entity/LightningRodSpearEntity.java` | The spear looks 16 blocks round, so it can't miss Ghidorah's side. |
+| `entity/GodzillaCommands.java` | The player's new moves as commands: `stomp`, `roar2` and `roar3`. |
+| `entity/PlayerGodzilla.java` | A player Godzilla's new scratches, stomps and roars. |
+| `entity/TailWhip.java` | The new swipe, timed to its phases. |
+| `gametest/GhidorahGameTests.java`, `ModGameTests.java`, `TailWhipGameTests.java` | Tests for the spear's side strike, the new moves and the new swipe. |
+| `item/MonsterRadarItem.java` | The advanced radar. |
+| `network/FxPacket.java` | The new effects. |
+| `registry/ModCreativeTabs.java`, `ModEntities.java`, `ModItems.java`, `ModSounds.java` | The new blocks and their items, the falling meteor, and the siren's sound. |
+
+**Resources**
+
+- **Animations:** `godzilla.animation.json` and `godzilla_minus_zero.animation.json` (the retargeted moves);
+  `ghidorah.animation.json`, `king_ghidorah.animation.json` and `ghidorah_transformation.animation.json` (the new
+  models' bones).
+- **Models:** `ghidorah.geo.json`, `king_ghidorah.geo.json` and `ghidorah_transformation.geo.json`; and
+  `transformation/ghidorah_transformation_hidden.json`.
+- **Textures:** Minus One's and Minus Zero's (and their corpses'); Ghidorah's, King Ghidorah's and the
+  transformation's, with their glow textures.
+- **Tail-whip paths:** `tail_whip/godzilla_left.json` and `_right.json`, and `godzilla_minus_zero_left.json` and
+  `_right.json`.
+- **Also:** `lang/en_us.json`, `sounds.json` and `models/item/monster_radar.json`.
+
+**Other**
+
+- **`gradle.properties`:** version 0.2.0.
+- **`README.md`:** the 0.2.0 features.
+- **`docs/ghidorah_preview.png`, `docs/ghidorah_scale.png`:** the new Ghidorah.
+- **Tools:**
+  - `tools/make_wyvern.py` and `make_ghidorah.py`: Ghidorah's and King Ghidorah's new models and textures.
+  - `tools/convert_addon.py` and `make_minus_zero.py`: your repaint, applied to the corpses too.
+  - `tools/make_icons.py`: the advanced radar's lights.
+  - `tools/owner_edits/godzilla.paint.json` and `godzilla_minus_zero.paint.json`: your repaint.

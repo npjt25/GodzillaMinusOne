@@ -11,6 +11,10 @@ Maru**, the film's little minesweeper with its stern machine gun and a hold of n
 **nuclear bomb**, a **remote detonator** for the naval mines, and posed **Godzilla statues** for screenshots and
 thumbnails. With **Walkers** or **ReMorphed** installed, you can **play as Godzilla**.
 
+**New in 0.2.0, The Pursuit & Combat Overhaul Update:** combat moves from the Godzilla -0.0 add-on, the atomic
+breath's trench, natural encounters, the air-raid siren, the advanced radar, Ghidorah's meteor, and both Ghidorahs
+redesigned. See [docs/v0.2.0](docs/v0.2.0/README.md) and its [changelog](docs/v0.2.0/CHANGELOG.md).
+
 ![Godzilla: front, side, three-quarter and charged](docs/godzilla_preview.png)
 
 *GojiDraw's Godzilla from the front, side and three-quarters, and charged (his plates up and glowing icy cyan).
@@ -1063,16 +1067,21 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
     wide again, its blast 1.25 times his own (10 blocks deep at most), then his raw burns and scars (all there for 6 s, then healing); then
     **3 minutes** before another, counted down beside it (its own recharge: his ordinary breath, B, has its own).
     Rooted from the charge until the roar after the beam is over, as with B.
+  - **Y: Stomp** (new in 0.2.0): one foot raised and brought down, right then left, hitting what's under it.
+  - **I: Roar 2 (Challenge)** and **O: Roar 3 (Dominance)** (as Godzilla Minus Zero, new in 0.2.0): his other two
+    roars from the Godzilla -0.0 add-on. **K** is his territorial roar, the first.
   - **M: Walk Through / Climb** (above).
   His **tail whip and scratch tear down what's built** (and the rest of the Building Blocks), as the mob's do.
 - **Every move is also a command**, for whoever is playing as him: **`/godzilla tailstrike`** (Minus Zero's tail
   strike), **`/godzilla breath`** (the atomic breath: as Minus Zero, his special breath with its second blast),
   **`/godzilla fullpower`** (Minus Zero's Full Power Atomic Breath),
-  `/godzilla tailwhip`, `/godzilla scratch`, `/godzilla bite`, `/godzilla roar`. The same move as the key, with the
+  `/godzilla tailwhip`, `/godzilla scratch`, `/godzilla bite`, `/godzilla roar`, `/godzilla stomp`, `/godzilla roar2`
+  and `/godzilla roar3`. The same move as the key, with the
   same waits and recharge (and a message if you can't make it: not Godzilla, not Minus Zero, still busy, recharging).
-  These are the defaults. All seven are ordinary key bindings: change them in **Options, Controls, Key Binds,
+  These are the defaults. All ten are ordinary key bindings: change them in **Options, Controls, Key Binds,
   Godzilla Minus One** ("Godzilla: Tail Whip", "Godzilla: Scratch", "Godzilla: Bite", "Godzilla: Roar",
-  "Godzilla: Atomic Breath", "Godzilla Minus Zero: Tail Strike", "Godzilla Minus Zero: Full Power Atomic Breath"). They're saved with the rest of your controls (`options.txt`), there's no other key
+  "Godzilla: Atomic Breath", "Godzilla Minus Zero: Tail Strike", "Godzilla Minus Zero: Full Power Atomic Breath",
+  "Godzilla: Stomp", "Godzilla Minus Zero: Roar 2 (Challenge)", "Godzilla Minus Zero: Roar 3 (Dominance)"). They're saved with the rest of your controls (`options.txt`), there's no other key
   setting anywhere, and the list on screen shows whatever they're bound to. They only count while you're playing as
   Godzilla (whether Walkers or ReMorphed made you him), so as yourself those keys are free for anything else; and
   Controls marks one red if it shares a key with one of the game's own. (Before this version these five, the
@@ -1403,5 +1412,15 @@ The tank's model and texture are the T-90A from **MCSP: Military Vehicle**
 licence (as its `mods.toml` declares it): the model as it is (`geo/entity/tank.geo.json`), the texture with its olive
 paint repainted greyish white (`textures/entity/tank.png`, by `tools/make_tank.py`). None of MCSP's code is used: the
 tank's behaviour, driving and rendering are the mod's own. The licence's terms are in `LICENSES/MCSP-MIT.txt`.
+
+The 0.2.0 combat moves (Minus One's and Minus Zero's tail swipe, two stomps, two scratches and claw-up; Minus Zero's
+three roars and his atomic charge's plate-by-plate timing) are retargeted from the animations of the **"Godzilla -0.0
+Add-On" v0.1.0 by GojiDraw and Wan Mine** (Bedrock), supplied by the mod's owner, by `tools/retarget_bedrock.py`: their
+movement is carried onto the mod's own models. The add-on's model, textures, sounds and scripts aren't included. As
+with GojiDraw's other add-on, ask before publishing.
+
+Ghidorah's meteor (its shape, blocks, textures and renderer) is the mod's own. Its look was guided by **"Oh My,
+Meteors!"** v1.6.0 by **Emafire003 and SlayerTheChikken** (MIT licence), supplied by the mod's owner. Nothing of it is
+copied, and it isn't needed.
 
 Godzilla and King Ghidorah are trademarks of Toho Co., Ltd.
