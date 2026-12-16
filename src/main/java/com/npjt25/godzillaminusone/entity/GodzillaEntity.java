@@ -255,6 +255,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final RawAnimation STOMP_2 = RawAnimation.begin().thenPlay("animation.gojira.stomp_2");
     private static final RawAnimation SCRATCH_1 = RawAnimation.begin().thenPlay("animation.gojira.scratch_1");
     private static final RawAnimation SCRATCH_2 = RawAnimation.begin().thenPlay("animation.gojira.scratch_2");
+    /**
+     * The add-on's claw_up: its held hand pose (claws raised), over his idle, once through (6.25 s). The add-on never
+     * plays it; here only /godzilla animation preview claw_up does.
+     */
+    private static final RawAnimation CLAW_UP = RawAnimation.begin().thenPlay("animation.gojira.claw_up");
+    private static final int CLAW_UP_TICKS = 125;
     /** Minus Zero's three roars (GodzillaMinusZeroEntity: only his animations have them). */
     protected static final RawAnimation ROAR_1 = RawAnimation.begin().thenPlay("animation.gojira.roar_1");
     protected static final RawAnimation ROAR_2 = RawAnimation.begin().thenPlay("animation.gojira.roar_2");
@@ -4148,7 +4154,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 triggerAnim("action", attack.anim);
             }
             case "claw_up" -> {
-                return "no_claw_up";
+                this.previewTicks = CLAW_UP_TICKS + 10;
+                getNavigation().stop();
+                triggerAnim("action", "claw_up");
             }
             case "roar_1", "roar_2", "roar_3" -> {
                 this.previewTicks = 400;
@@ -4335,6 +4343,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("stomp_2", STOMP_2)
                 .triggerableAnim("scratch_1", SCRATCH_1)
                 .triggerableAnim("scratch_2", SCRATCH_2)
+                .triggerableAnim("claw_up", CLAW_UP)
                 .triggerableAnim("roar_1", ROAR_1)
                 .triggerableAnim("roar_2", ROAR_2)
                 .triggerableAnim("roar_3", ROAR_3)

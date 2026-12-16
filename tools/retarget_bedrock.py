@@ -91,6 +91,14 @@ CLIPS = {
                         out='animation.gojira.charge_zero', warp='surge'),
     'charge_zero_full': dict(src=[('heat_ray', 0.0), ('heat_ray_st', 0.0)], length=25.6667, models=('godzilla_minus_zero',),
                              out='animation.gojira.charge_zero_full', warp='single'),
+    # claw_up: a held pose of the reference's hands (its three long fingers raised from the knuckle, the lowest one's
+    # tip curled under, the thumb barely moved), a 1.96 s loop of one pose that nothing in the add-on plays; here over
+    # its idle, one idle long (6.25 s, so it loops cleanly). Only here are its fingertips matched to our claws as well
+    # (each claw to the last joint of the finger at its height; the thumb's to the thumb's).
+    'claw_up': dict(src=[('claw_up', 0.0), ('idle', 0.0)], length=6.25, models=('godzilla', 'godzilla_minus_zero'),
+                    out='animation.gojira.claw_up',
+                    map={'o4': 'Finger7', 'o5': 'Finger10', 'o6': 'Finger25', 'o7': 'Finger4',
+                         'o': 'Finger18', 'o2': 'Finger21', 'o3': 'Finger24', 'o8': 'Finger15'}),
 }
 
 # Sound and particle keyframes (the reference's, at its moments, as this mod's own sounds and effects): the stomps' at
@@ -365,6 +373,7 @@ def arc(points):
 class Retarget:
     def __init__(self, ref, tgt):
         self.ref, self.tgt = ref, tgt
+        self.map = dict(MAP)        # (a clip's own extra bones added: its spec's map)
         self.ref_rest = rp.bone_matrices(ref.bones, {})
         # sizes: hip heights above the ground
         self.k = tgt.by['Leg']['pivot'][1] / ref.by['leg2']['pivot'][1]
@@ -413,7 +422,7 @@ class Retarget:
                 D[name] = src_mats[name][:3, :3] @ self.ref_rest[name][:3, :3].T
             return D[name]
         out = {}
-        for tb, sb in MAP.items():
+        for tb, sb in self.map.items():
             if isinstance(sb, str):
                 out[tb] = d(sb)
             else:
@@ -855,6 +864,7 @@ def main(argv):
         for m in spec['models']:
             tgt = targets[m]
             rt = Retarget(ref, tgt)
+            rt.map.update(spec.get('map', {}))
             frames, turns = make(name, spec, ref, rt)
             made[(name, m)] = (frames, turns, rt)
             feet = [rt.ground_check(p) for _, p in frames]

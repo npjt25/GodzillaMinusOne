@@ -343,7 +343,8 @@ public final class EncounterData extends SavedData {
         }
     }
 
-    private static EncounterData load(CompoundTag tag) {
+    /** Its record read back from what it saved (the world loading; and the tests'). */
+    public static EncounterData load(CompoundTag tag) {
         EncounterData d = new EncounterData();
         for (Tag t : tag.getList("Active", Tag.TAG_COMPOUND)) {
             Active a = Active.load((CompoundTag) t);

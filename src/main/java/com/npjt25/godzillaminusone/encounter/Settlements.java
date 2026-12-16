@@ -122,7 +122,8 @@ public final class Settlements extends SavedData {
         setDirty();
     }
 
-    static Settlements load(CompoundTag tag) {
+    /** Read back from what it saved (the world loading; and the tests'). */
+    public static Settlements load(CompoundTag tag) {
         Settlements all = new Settlements();
         for (Tag t : tag.getList("Settlements", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

@@ -358,7 +358,6 @@ public final class EncounterCommands {
             } else {
                 why = switch (r) {
                     case "minus_zero_only" -> "'" + move + "' is Godzilla Minus Zero's alone.";
-                    case "no_claw_up" -> "There's no claw-up in the Bedrock add-on to adapt (its claw moves are scratch_1 and scratch_2).";
                     case "not_ready" -> "He can't now (asleep, down, swimming, or being carried).";
                     default -> "No move '" + move + "' (" + String.join(", ", GodzillaEntity.PREVIEWS) + ").";
                 };
