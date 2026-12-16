@@ -298,8 +298,12 @@ SKULL = [(-11.4, -7.4, 4.0, 4.7), (-14.8, -11.2, 3.3, 4.0), (-17.9, -14.6, 2.65,
 JAW = [(-19.4, -17.0, 1.4), (-17.0, -14.4, 1.95), (-14.4, -10.8, 2.45), (-10.8, -4.6, 3.15)]
 LIP = -1.35            # the bottom of his upper lip
 JAW_TOP = -2.15        # the top of his lower jaw (the gap between: his teeth, interlocking)
-EYE = (3.45, 2.55, -11.55)   # (his right eye is at -x)
-EYE_OUT = 28.0               # degrees outwards of straight ahead his eyes look
+# (0.2.0 face) his eyes set high on his face, either side of the bridge of his nose and over his muzzle, looking
+# almost straight ahead (both seen from in front, binocular: a predator's), a quarter wider and a fifth taller than
+# they were, under brows that come down in a V to the bridge of his nose
+EYE = (2.6, 4.3, -11.95)     # (his right eye is at -x)
+EYE_OUT = 10.0               # degrees outwards of straight ahead his eyes look
+EYE_W, EYE_H = 3.1, 1.5
 # each head the same species, each a little its own (within a few per cent): the middle one's brows heavier, its rear
 # skull broader, its crown symmetrical; the left one's cheek spikes longer and its jaw sharper; the right one's horns
 # ridged differently and its cheek spikes shorter
@@ -386,8 +390,9 @@ def head(m, side, parent, at):
         C((sgn * 1.25, 2.05, -19.95), (1.0, 0.55, 0.7), 'nostril', (0, sgn * 24, 0))
         C((sgn * 1.25, 2.55, -19.75), (1.5, 0.42, 1.2), 'brow', (-8, sgn * 24, 0))
         C((sgn * 1.9, 1.8, -19.5), (0.45, 0.8, 1.3), 'brow', (0, sgn * 24, 0))
-        R((sgn * 1.45, 2.8, -19.0), (sgn * 2.55, 4.25, -12.8), 0.5, 0.45, 'brow')
-        for k, (x, y, z) in enumerate(((2.1, 2.8, -16.6), (2.6, 3.4, -14.4), (2.4, 3.9, -12.6), (3.0, 2.3, -15.4),
+        # (kept below his eyes, which sit just behind and above where they end)
+        R((sgn * 1.45, 2.8, -19.0), (sgn * 2.3, 3.6, -13.4), 0.5, 0.45, 'brow')
+        for k, (x, y, z) in enumerate(((2.1, 2.8, -16.6), (2.6, 3.2, -14.6), (2.5, 3.25, -13.3), (3.0, 2.3, -15.4),
                                        (1.6, 3.4, -17.6))):
             B((sgn * x - 0.35, y - 0.25, z), (0.7 + 0.1 * (k % 2), 0.5, 0.8), 'armor', (0, sgn * 10, 0))
     # the eyes: forward on the skull, turned to look ahead (EYE_OUT outwards), sunk in dark sockets under the brow;
@@ -396,25 +401,37 @@ def head(m, side, parent, at):
         e = np.array((sgn * EYE[0], EYE[1], EYE[2]))
         out = math.radians(EYE_OUT)
         look = np.array((sgn * math.sin(out), 0.0, -math.cos(out)))
-        R(e - look * 0.15, e - look * 1.1, 3.1, 1.95, 'socket')
-        eye = R(e, e - look * 0.6, 2.5, 1.25, 'eye')
+        xe = np.array((sgn * math.cos(out), 0.0, math.sin(out)))         # (across it, outwards)
+        R(e - look * 0.15, e - look * 1.25, EYE_W + 0.7, EYE_H + 0.55, 'socket', across=xe)
+        eye = R(e, e - look * 0.6, EYE_W, EYE_H, 'eye', across=xe)
         eye['head_x'] = float(P[0])
-        R(e + (0, 0.78, 0) + look * 0.16, e + (0, 0.78, 0) - look * 0.95, 2.9, 0.5, 'brow')
-        R(e + (0, -0.74, 0) + look * 0.06, e + (0, -0.74, 0) - look * 0.8, 2.5, 0.3, 'face')
+        # its heavy upper lid, sloping down to the nose (its inner corner low, its outer raised); a straighter lower one
+        R(e - xe * (EYE_W / 2 + 0.1) + (0, EYE_H / 2 - 0.05, 0) + look * 0.12,
+          e + xe * (EYE_W / 2 + 0.15) + (0, EYE_H / 2 + 0.4, 0) + look * 0.12, 1.0, 0.42, 'brow', across=look)
+        R(e - xe * (EYE_W / 2) + (0, -EYE_H / 2 - 0.12, 0) + look * 0.06,
+          e + xe * (EYE_W / 2 + 0.1) + (0, -EYE_H / 2 + 0.02, 0) + look * 0.06, 0.8, 0.3, 'face', across=look)
     # the brows: heavy armoured ridges, from the bridge of the nose low over the inner eye, rising outwards and
     # sweeping back to the horns' roots, thicker at the temples: a V across the face; lesser ridges above them
     bw = v['brow']
     for sgn in (-1.0, 1.0):
-        R((sgn * 0.75, 4.35, -14.4), (sgn * 3.85, 4.95, -10.6), 1.8 * bw, 1.4 * bw, 'brow')
-        R((sgn * 3.65, 4.85, -11.0), (sgn * 4.45, 6.0, -6.4), 2.2 * bw, 1.65 * bw, 'brow')
-        R((sgn * 4.25, 5.85, -6.8), (sgn * 3.6, 6.7, -1.4), 2.5 * bw, 1.95 * bw, 'brow')
-        R((sgn * 1.7, 5.35, -11.2), (sgn * 3.3, 6.35, -7.0), 1.2, 0.8, 'armor')            # the lesser ridge
-        for k, (x, y, z) in enumerate(((2.0, 5.15, -12.4), (3.2, 5.55, -9.6), (4.2, 6.5, -6.0), (4.0, 7.1, -3.4))):
+        # (0.2.0 face) the brow: low and pointed at the bridge of the nose, rising some 25 degrees outwards over the eye
+        # (a V across the face, the eye under it, not under a flat shelf), its outer end swept back to the temple
+        R((sgn * 0.45, 5.15, -13.6), (sgn * 4.25, 6.75, -10.9), 1.35 * bw, 1.05 * bw, 'brow', across=(0, 0, 1))
+        R((sgn * 3.95, 6.55, -11.4), (sgn * 4.55, 6.9, -6.4), 2.0 * bw, 1.5 * bw, 'brow')
+        R((sgn * 4.25, 6.4, -6.8), (sgn * 3.6, 7.0, -1.4), 2.5 * bw, 1.95 * bw, 'brow')
+        R((sgn * 1.5, 6.15, -11.6), (sgn * 3.3, 7.0, -7.4), 1.2, 0.8, 'armor')             # the lesser ridge
+        for k, (x, y, z) in enumerate(((1.6, 6.0, -12.9), (2.7, 6.45, -12.2), (3.8, 6.95, -11.3), (4.2, 7.0, -6.0),
+                                       (4.0, 7.4, -3.4))):
             B((sgn * x - 0.4, y, z), (0.8, 0.5, 1.0 + 0.2 * (k % 2)), 'armor', (0, sgn * 14, 0))
-        S((sgn * 1.6, 5.75, -9.2), (sgn * 2.0, 7.0, -6.6), 0.75, 'horn')                 # small forehead spikes
-        S((sgn * 2.8, 6.1, -6.2), (sgn * 3.2, 7.5, -3.4), 0.85, 'horn')
-    C((0.0, 4.95, -12.6), (1.6 * bw, 0.95 * bw, 2.8), 'brow', (-12, 0, 0))               # the point of the V
-    R((0.0, 5.65, -10.8), (0.0, 6.45, -3.6), 1.5 * bw, 0.85 * bw, 'brow')                # the forehead's armour
+        # small points along its upper edge
+        for k, (x, y, z) in enumerate(((1.3, 5.85, -13.2), (2.4, 6.3, -12.5), (3.5, 6.85, -11.7))):
+            S((sgn * x, y, z), (sgn * (x + 0.25), y + 0.75 + 0.12 * k, z + 0.9), 0.5, 'horn', steps=2)
+        S((sgn * 1.6, 6.45, -9.2), (sgn * 2.0, 7.6, -6.6), 0.75, 'horn')                 # small forehead spikes
+        S((sgn * 2.8, 6.6, -6.2), (sgn * 3.2, 7.9, -3.4), 0.85, 'horn')
+        # the cheek filled out under the eye (where it sat before)
+        R((sgn * 3.0, 2.3, -13.2), (sgn * 3.95, 2.6, -9.6), 1.4, 1.5, 'face')
+    C((0.0, 5.05, -13.9), (1.3 * bw, 0.95 * bw, 2.4), 'brow', (-16, 0, 0))               # the point of the V
+    R((0.0, 5.75, -12.6), (0.0, 6.75, -3.6), 1.5 * bw, 0.85 * bw, 'brow')                # the forehead's armour
     for k, (z, w_) in enumerate(((-9.0, 1.3), (-6.6, 1.5), (-4.2, 1.2))):
         B((-w_ / 2, 6.35 + 0.12 * k, z), (w_, 0.45, 1.3), 'armor', (-8, 0, 0))
     # cheek spikes, swept back and a little out: one big one, two middling, small barbs round them, scales between
@@ -427,13 +444,29 @@ def head(m, side, parent, at):
         S((sgn * 4.5, 3.4, -2.8), (sgn * (4.5 + 1.4 * ck), 4.4, -2.8 + 3.4 * ck), 0.6, 'horn')
         for k, (y, z) in enumerate(((-0.8, -7.0), (0.3, -5.8), (-1.7, -3.8), (1.6, -3.2))):
             B((sgn * (4.75 + 0.1 * k) - 0.35, y, z), (0.7, 0.6, 0.9), 'armor', (0, sgn * 10, 0))
+        # (0.2.0 face) the lower cheek, layered with spikes from under the eye back to the hinge of the jaw and on down
+        # towards the neck: big ones swept out (35-55 degrees), back and down, middling ones between them, small
+        # pointed scales round their roots
+        for x, y, z, out_, down, back, w in ((4.5, -1.3, -8.6, 3.6, 2.2, 3.0, 1.15), (4.7, -1.9, -5.0, 4.2, 2.8, 3.6, 1.25),
+                                            (4.6, -2.4, -1.6, 3.4, 3.0, 3.4, 1.1)):
+            S((sgn * x, y, z), (sgn * (x + out_ * ck), y - down, z + back * ck), w, 'horn', steps=3)
+        for k, (x, y, z) in enumerate(((4.1, -0.4, -10.4), (4.6, -0.9, -6.8), (4.6, -2.1, -3.4), (4.4, -0.9, -2.6),
+                                       (4.2, -2.9, -0.2), (4.0, -1.6, 1.0), (4.5, 1.2, -9.2))):
+            L = 2.2 + 0.25 * (k % 3)
+            S((sgn * x, y, z), (sgn * (x + L * 0.75 * ck), y - L * 0.45, z + L * 0.6 * ck), 0.72, 'horn', steps=2)
+        for k, (x, y, z) in enumerate(((4.3, -0.1, -9.6), (4.5, -1.5, -7.6), (4.7, -0.3, -5.4), (4.6, -2.6, -5.8),
+                                       (4.7, -1.1, -4.2), (4.5, -2.8, -2.6), (4.4, -0.2, -1.4), (4.2, -2.2, 0.4),
+                                       (4.1, -3.2, -1.2), (4.3, 0.8, -7.6))):
+            S((sgn * x, y, z), (sgn * (x + 0.9), y - 0.55, z + 0.7), 0.46, 'horn', steps=2)
     # the crown: two great horns from thick roots, swept back and diverging a little, curving up at their tips,
     # ridged where they grew; two more above them; spikes round their roots and along the back of the skull
     ridges = v['ridges']
     for sgn in (-1.0, 1.0):
+        # (0.2.0 face) swept out as well as back (some 30 degrees out of the upright), a fifth longer: a broad crown
+        # reaching out beyond his skull
         base = P + (sgn * 2.6, 4.8, -3.0)
-        mid = base + (sgn * 1.1, 2.9, 8.0)
-        tip = mid + (sgn * 0.8, 2.0, 6.6)
+        mid = base + (sgn * 3.3, 3.6, 8.6)
+        tip = mid + (sgn * 3.0, 2.8, 7.4)
         m.cbox(h, base + (0, -0.4, 0.4), (3.4, 3.2, 3.6), 'horn', (0, sgn * 8, 0), grad='spike')
         m.rod(h, base, mid, 2.7, 2.4, 'horn', ext=0.4, grad='spike')
         m.rod(h, mid - unit(mid - base) * 0.4, mid + (tip - mid) * 0.6, 1.9, 1.7, 'horn', grad='spike')
@@ -441,13 +474,13 @@ def head(m, side, parent, at):
         for f in ridges:
             q = base + (mid - base) * f
             m.rod(h, q - unit(mid - base) * 0.25, q + unit(mid - base) * 0.25, 3.05 - f, 2.7 - f, 'armor')
-        m.spike(h, P + (sgn * 3.1, 6.9, 3.0), P + (sgn * 4.3, 12.4, 14.0), 1.5, 'horn', steps=3)
+        m.spike(h, P + (sgn * 3.1, 6.9, 3.0), P + (sgn * 6.9, 12.8, 14.4), 1.55, 'horn', steps=3)
         for k, (x, y, z) in enumerate(((1.9, 5.5, -1.2), (4.1, 4.6, -0.6), (3.1, 3.4, 1.4))):
             B((sgn * x - 0.45, y, z), (0.9, 0.55, 1.2), 'armor', (0, sgn * (8 + 6 * k), 0))
-        S((sgn * 1.4, 5.6, -1.0), (sgn * 1.8, 8.6, 3.5), 1.2, 'horn')
-        S((sgn * 3.3, 5.0, -6.5), (sgn * 5.2, 7.5, -3.5), 1.0, 'horn')
-        S((sgn * 0.8, 5.8, -2.6), (sgn * 1.0, 10.0, 1.6), 1.0, 'horn')
-        S((sgn * 2.6, 6.4, 1.6), (sgn * 3.6, 10.6, 6.4), 1.0, 'horn')
+        S((sgn * 1.4, 5.6, -1.0), (sgn * 2.6, 8.9, 3.6), 1.2, 'horn')
+        S((sgn * 3.3, 5.0, -6.5), (sgn * 6.4, 7.7, -3.1), 1.0, 'horn')
+        S((sgn * 0.8, 5.8, -2.6), (sgn * 1.6, 10.3, 1.8), 1.0, 'horn')
+        S((sgn * 2.6, 6.4, 1.6), (sgn * 5.2, 10.8, 6.6), 1.05, 'horn')
     S((0.0, 5.7, -5.0), (0.0, 9.6, -0.5), 1.5, 'horn', 3)
     # his upper teeth: small pointed incisors at the front, a long canine at each corner hanging over the chin,
     # uneven teeth down each side (smaller to the back), outside his narrower lower jaw, so they lap over it
@@ -507,6 +540,16 @@ def head(m, side, parent, at):
             x = jaw_half(z) - 0.34
             m.spike(j, P + (sgn * x, JAW_TOP, z), P + (sgn * x * 0.97, JAW_TOP + L, z - 0.2), 0.44 - 0.012 * k, 'tooth')
     m.spike(j, P + (0.0, -4.6, -13.6), P + (0.0, -7.6, -10.6), 1.2)
+    # (0.2.0 face) his chin: a thick, pointed central spike under the front of his jaw, angled a little forward, and
+    # smaller ones round it, shorter and turned out the further from it (an armoured beard: no hair)
+    m.spike(j, P + (0.0, -3.9, -17.6), P + (0.0, -7.2, -19.2), 1.25, 'horn', steps=3)
+    for sgn in (-1.0, 1.0):
+        for x, y, z, dx, dy, dz, w in ((0.85, -3.9, -17.2, 0.5, -2.4, -0.9, 0.7), (1.3, -4.0, -15.6, 0.9, -2.2, -0.2, 0.68),
+                                       (1.85, -4.3, -13.4, 1.2, -1.8, 0.4, 0.6), (2.4, -4.5, -10.4, 1.3, -1.5, 0.7, 0.55)):
+            m.spike(j, P + (sgn * x, y, z), P + (sgn * (x + dx), y + dy, z + dz), w, 'horn', steps=2)
+        # and along the outside of his lower jaw (opening with it, clear of his mouth)
+        for x, y, z, w in ((3.0, -3.6, -9.0, 0.55), (3.3, -4.3, -6.4, 0.6), (3.5, -4.9, -3.6, 0.62)):
+            m.spike(j, P + (sgn * x, y, z), P + (sgn * (x + 1.3), y - 1.0, z + 0.9), w, 'horn', steps=2)
     m.bone('mouth_%s' % side, h, P + np.asarray(MOUTH))
     return h
 
@@ -1313,7 +1356,7 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
             col = mix(col, EYE_GOLD, np.clip((0.62 - r) * 2.6, 0, 1))
             col *= (0.9 + 0.12 * np.sin(np.arctan2(v2, u) * 9.0))[..., None]
             col = mix(col, SOCKET, np.clip(-v2 - 0.35, 0, 1) * 0.9)          # the lid's shadow (over its top)
-            pupil = (np.abs(u) < 0.11) & (np.abs(v2) < 0.9)
+            pupil = (np.abs(out + 0.14) < 0.11) & (np.abs(v2) < 0.85)       # (a slit, a little towards his nose)
             col[pupil] = PUPIL
             col[~inside] = SOCKET
             gy, gx = int(h * 0.3), int(w * (0.4 if out[0, 0] < 0 else 0.6))
@@ -1869,6 +1912,101 @@ def roar_head(p, h, t, t0, hold=1.6):
               yaw=side * 16 * up, roll=side * 10 * up)
     head_look(p, h, 14 * rear - 34 * up + 1.5 * tremble, side * 10 * up, 0, jaw=8 * rear + 42 * up + 2 * tremble)
     return up
+
+
+# Roar 2 (0.2.0, alternating with his roar: KingGhidorahEntity.ACTION_ROAR_2), 3.8 s, grounded, his feet planted
+# throughout: his torso pitched violently forward and his three necks collapsing into hanging arches (0-0.8 s, each its
+# own curve and timing), the middle neck whipping up first (1.1 s) and the other two after it (1.4 s), his wings swept
+# down behind him as his chest rises (1.6 s), all three heads thrown back into a trident (1.8 s), then the lunge, jaws
+# wide, wings up again (1.95-2.3 s: his roar at 1.95 s), the three roaring each its own way (2.3-3.4 s), and back to
+# his stance (3.8 s). Rotations are spread down each chain (no joint takes the whole of a pose).
+ROAR2_LEN = 3.8
+ROAR2_SOUND = 1.95
+# per head: how deep its collapse (x), its neck turned (yaw: + outward) and its skull rolled, when it rises, and how
+# far it lags (s)
+ROAR2_HEADS = {'c': (0.85, 0.0, 0.0, 1.1, 0.06), 'l': (1.08, -8.0, 6.0, 1.4, 0.0), 'r': (0.98, 14.0, 20.0, 1.4, 0.12)}
+ROAR2_JAW = {'c': 75.0, 'l': 80.0, 'r': 75.0}
+# the wings raised in a V over him (on top of his spread), for the collapse and the lunge
+RAISED_V = {'wing_shoulder': (0, 0, 22), 'wing_upper': (0, 0, 6), 'wing_fore': (0, 0, -4)}
+# swept down and back behind him as his chest comes up
+SWEPT = {'wing_shoulder': (14, 18, -18), 'wing_upper': (0, 0, -10), 'wing_fore': (0, 0, 8)}
+
+
+def roar2(t):
+    p = Pose()
+    L = ROAR2_LEN
+    body = window(t, 0.0, 0.8, 0.9, 1.5)            # the forward collapse
+    arch = window(t, 1.2, 1.75, 1.9, 2.1)           # chest up, spine arched back
+    lunge_b = window(t, 1.95, 2.3, 3.35, 3.78)      # pressed forward into the roar
+    crouch(p, 1.0 + 0.32 * body - 0.35 * arch + 0.12 * lunge_b)
+    p.rot('pelvis', 4 * body - 3 * arch)
+    p.rot('torso', 13 * body - 9 * arch + 5 * lunge_b)
+    p.rot('chest', 9 * body - 11 * arch + 4 * lunge_b)
+    up = window(t, 0.0, 0.55, 0.95, 1.35)
+    down = window(t, 1.2, 1.6, 1.8, 2.05)
+    again = window(t, 1.95, 2.3, 3.4, 3.8)
+    blend_wings(p, [(STANCE, max(0.0, 1.0 - up - down - again)), (SPREAD, up + again), (RAISED_V, up + again),
+                    (SWEPT, down), (SPREAD, 0.4 * down)])
+    # (their tips settling after each sweep)
+    p.sym('wing_hand', 0, 0, 6 * math.sin(TAU * 1.4 * t) * (up + again) * 0.4)
+    p.sym('wing_shoulder', 0, 0, 3 * math.sin(TAU * 1.1 * t) * again)
+    breathe(p, t, L, 1, 0.5)
+    sustain = window(t, 2.3, 2.5, 3.3, 3.45)
+    jaw = window(t, 1.88, 2.05, 3.35, 3.62)
+    for h in HEADS:
+        k, yaw0, roll0, rise, lag = ROAR2_HEADS[h]
+        side = SIDE[h]
+        coll = window(t, lag, 0.8 + lag / 2, rise, rise + 0.38)
+        coll_head = window(t - 0.08, lag, 0.8 + lag / 2, rise, rise + 0.38)     # (the skull lags its neck)
+        back = window(t, rise + 0.12, 1.8, 1.9, 2.05)
+        hold_up = 1.25 if h == 'c' else 0.95
+        lunge = window(t, 1.95 + (0.06 if h == 'l' else 0.0), 2.3 - (0.04 if h == 'r' else 0.0), 3.35, 3.78)
+        # the collapse: base a touch up, middle arching forward, the top bending right down, the skull hanging
+        c = [-4, -1, 8, 14, 19, 22, 22, 18]
+        # thrown back: the whole neck straightening and leaning back (the middle near upright, the outer two out)
+        b = [-6, -6, -5, -5, -4, -3, -3, -2]
+        # the lunge: driven from its base, curving forward
+        g = [9, 8, 7, 6, 5, 4, 3, 2]
+        amounts = [k * coll * ci + hold_up * back * bi + lunge * gi for ci, bi, gi in zip(c, b, g)]
+        # roaring: each its own way (the left out and lowering, the right up from low and in, the middle between forward
+        # and up), never still, never together
+        osc = sustain * math.sin(TAU * (1.3 + 0.37 * (ord(h) % 3)) * t + ord(h))
+        if h == 'l':
+            amounts = [a + sustain * (1.2 + 3.0 * max(0.0, t - 2.3)) for a in amounts]
+            yaw = side * (28 * lunge + 10 * sustain * min(1.0, (t - 2.3) / 0.9) + 30 * back) + yaw0 * coll
+            pitch = 38 * k * coll_head - 44 * back - 26 * lunge + 6 * osc
+            roll = side * (14 * lunge + 34 * back) + roll0 * coll
+        elif h == 'r':
+            dip = window(t, 1.95, 2.15, 2.15, 2.45)
+            rise_r = sustain * min(1.0, max(0.0, (t - 2.3) / 0.9))
+            amounts = [a + 2.5 * dip - 2.0 * rise_r for a in amounts]
+            yaw = side * (22 * lunge + 30 * back - 12 * rise_r) + side * yaw0 * coll
+            pitch = 38 * k * coll_head - 44 * back - 18 * lunge + 14 * dip - 16 * rise_r + 5 * osc
+            roll = side * (12 * lunge + 30 * back) + side * roll0 * coll
+        else:
+            amounts = [a + 1.5 * osc for a in amounts]
+            yaw = 8 * osc
+            pitch = 38 * k * coll_head - 52 * back - 20 * lunge - 8 * sustain * (0.5 + 0.5 * math.sin(TAU * 0.9 * t))
+            roll = 3 * osc
+        neck_curl(p, h, amounts, yaw=yaw, roll=roll)
+        tremble = math.sin(TAU * 9 * t + ord(h)) * jaw
+        head_look(p, h, pitch + 1.2 * tremble, 0.4 * yaw / NECK_SEGS, 0.0,
+                  jaw=ROAR2_JAW[h] * jaw + 3 * tremble * sustain)
+    # the tails: swept out behind him against his lunge forward, each a beat behind its root
+    tails(p, t, L, 4.0 + 6 * body + 4 * lunge_b, 2, lift=5 * body - 2 * arch, low=3.0)
+    return p
+
+
+def ground_feet(bones, pose, t, memory):
+    """(Roar 2) his feet kept on the ground as he crouches deeper and rises: his hips moved down or up to keep them so."""
+    bones_by = {b['name']: b for b in bones}
+    feet = [b for b in bones_by if b.startswith(('leg_foot_', 'leg_toes_'))]
+    if 'rest' not in memory:
+        rest = Pose()
+        stance(rest, 0.0, IDLE_LEN)
+        memory['rest'] = lowest(bones_by, rp.bone_matrices(bones, rest), feet)
+    low = lowest(bones_by, rp.bone_matrices(bones, pose), feet)
+    pose.add('pelvis', 'position', [0.0, memory['rest'] - low, 0.0])
 
 
 BITE_LEN = 1.3
@@ -2435,6 +2573,7 @@ CLIPS = {
     'idle': (idle, IDLE_LEN, True),
     'walk': (walk, WALK_LEN, True),
     'roar': (roar, ROAR_LEN, False),
+    'roar_2': (roar2, ROAR2_LEN, False),
     'bite_c': (bite_of('c'), BITE_LEN, False),
     'bite_r': (bite_of('r'), BITE_LEN, False),
     'bite_l': (bite_of('l'), BITE_LEN, False),
@@ -2515,14 +2654,14 @@ def plant_walk(bones, pose, t, memory):
         pose.rot('leg_toes_' + s, -16.0 * math.sin(math.pi * swing) if swing > 0 else 0.0)
 
 
-POST = {'walk': plant_walk, 'pose_grapple': post_grapple}
+POST = {'walk': plant_walk, 'pose_grapple': post_grapple, 'roar_2': ground_feet}
 
 
 SLOW = {'fly_glide': 5}      # (frames a second, for clips that change slowly; the rest FPS)
 
 # What of each of his moves is still his own in the air (KingGhidorahEntity: the "_air" clip of a move played while he
 # flies, over his wings' beat: his necks, heads and jaws, and for a stomp or a whip his legs or tails, not his wings).
-AIR_MOVES = {'roar': ('neck_', 'head_', 'jaw_'), 'bite_c': ('neck_', 'head_', 'jaw_'), 'bite_r': ('neck_', 'head_', 'jaw_'),
+AIR_MOVES = {'roar': ('neck_', 'head_', 'jaw_'), 'roar_2': ('neck_', 'head_', 'jaw_'), 'bite_c': ('neck_', 'head_', 'jaw_'), 'bite_r': ('neck_', 'head_', 'jaw_'),
              'bite_l': ('neck_', 'head_', 'jaw_'), 'gravity_beam': ('neck_', 'head_', 'jaw_'),
              'gravity_lift': ('neck_', 'head_', 'jaw_'), 'stomp': ('neck_', 'head_', 'jaw_', 'leg_'),
              'tail_whip': ('neck_', 'head_', 'jaw_', 'tail_')}

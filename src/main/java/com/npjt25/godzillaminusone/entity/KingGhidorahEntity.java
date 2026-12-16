@@ -140,6 +140,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * as he fires, and down again once the breath is done (Flight.HOVER).
      */
     public static final int ACTION_HOVER = 14;
+    /**
+     * His second roar (animation.king_ghidorah.roar_2, 3.8 s): grounded, his necks collapsing low, whipping up, thrown
+     * back, then the three of them lunging forward roaring. His standard roars (the AI's: on a new target, and now and
+     * then) alternate Roar 1, Roar 2, Roar 1... ({@link #standardRoar}).
+     */
+    public static final int ACTION_ROAR_2 = 15;
     /** How high he hangs as Minus Zero fires his opening breath at him (his feet, blocks above the ground). */
     public static final double HOVER_ALTITUDE = 30.0;
 
@@ -154,6 +160,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Ticks each animation lasts (animation.king_ghidorah.*). */
     public static final int ROAR_TICKS = 64;
+    /** Roar 2's length and its roar (tick 39, 1.95 s in: as its jaws open, its heads lunging). */
+    public static final int ROAR_2_TICKS = 76;
+    public static final int ROAR_2_SOUND_AT = 39;
     public static final int BITE_TICKS = 26;
     public static final int BEAM_TICKS = 156;
     public static final int STOMP_TICKS = 32;
@@ -354,6 +363,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private int whipCooldown;
     private int retreatCooldown;
     private int roarTimer;
+    /** His next standard roar is Roar 2 (they alternate; saved with him). */
+    private boolean roar2Next;
     private int decisionDelay;
     /** Footsteps the server has sounded (his landings, his heaves at his entrance), for their turns. */
     private int serverSteps;
@@ -827,7 +838,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             heal((float) (getMaxHealth() * Config.CALM_REGEN_PERCENT.get() / 100.0));     // (as Godzilla does)
         }
         if (target != null && target != this.lastTarget && !isBusy()) {
-            startAction(ACTION_ROAR);       // (he lets what he's found to hunt know it)
+            standardRoar();                 // (he lets what he's found to hunt know it)
         }
         if (target != null) {
             this.lastTarget = target;       // (lost from sight a moment and found again, it isn't new to him: no roar)
@@ -839,7 +850,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             int interval = Config.ROAR_INTERVAL.get() * 20;
             if (interval > 0 && --this.roarTimer <= 0) {
                 this.roarTimer = interval;
-                startAction(ACTION_ROAR);
+                standardRoar();
             }
             if (this.walkTarget != null && target == null) {
                 if (position().distanceToSqr(this.walkTarget.x, getY(), this.walkTarget.z) < 16.0) {
@@ -865,6 +876,18 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     roar(level);
                 }
                 if (t >= ROAR_TICKS) {
+                    endAction();
+                }
+            }
+            case ACTION_ROAR_2 -> {
+                // (turned to whoever he's roaring at as it starts; then held still, his feet planted, through it)
+                if (t <= 3 && target != null) {
+                    faceTowards(target.position());
+                }
+                if (reached(ROAR_2_SOUND_AT)) {
+                    roar(level);
+                }
+                if (t >= ROAR_2_TICKS || isFlying()) {
                     endAction();
                 }
             }
@@ -933,9 +956,31 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.actionTickedTo = -1;
         this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
         this.entityData.set(DATA_ACTION, action);
-        if (action == ACTION_ROAR) {
+        if (action == ACTION_ROAR || action == ACTION_ROAR_2) {
             this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
         }
+    }
+
+    /**
+     * One of his standard roars (the AI's own: on a new target, and now and then): Roar 1 and Roar 2 by turns, whoever
+     * it's at (his own sequence, saved with him: a new King Ghidorah's first is Roar 1). Roar 2 is a grounded roar: in
+     * the air he roars Roar 1, and Roar 2 is still the next one on the ground. (His scripted roars, as he rises and so
+     * on, are his own and don't count.)
+     */
+    public void standardRoar() {
+        if (this.roar2Next && !isFlying()) {
+            this.roar2Next = false;
+            startAction(ACTION_ROAR_2);
+        } else {
+            // (Roar 1, on the ground or in the air: Roar 2 next; or in the air with Roar 2 due: it stays due)
+            this.roar2Next = true;
+            startAction(ACTION_ROAR);
+        }
+    }
+
+    /** Whether his next standard roar is Roar 2 (for the game tests). */
+    public boolean nextRoarIsRoar2() {
+        return this.roar2Next;
     }
 
     private void endAction() {
@@ -2328,6 +2373,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("BeamCooldown", this.beamCooldown);
+        tag.putBoolean("Roar2Next", this.roar2Next);
         // (his entrance is had once: a reload neither replays it nor loses one under way)
         tag.putBoolean("EntranceDone", this.entranceDone || this.wantsEntrance);
         if (inEntrance()) {
@@ -2350,6 +2396,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.roar2Next = tag.getBoolean("Roar2Next");
         this.inspected.clear();
         for (net.minecraft.nbt.Tag id : tag.getList("Inspected", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
             this.inspected.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
@@ -2436,6 +2483,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static int shapeActionTicks(int action) {
         return switch (action) {
             case ACTION_ROAR -> ROAR_TICKS;
+            case ACTION_ROAR_2 -> ROAR_2_TICKS;
             case ACTION_BITE, ACTION_BITE + 1, ACTION_BITE + 2 -> BITE_TICKS;
             case ACTION_BEAM, ACTION_LIFT -> beamTicks(action);
             case ACTION_STOMP -> STOMP_TICKS;
@@ -2501,7 +2549,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.king_ghidorah.stomp"),
             RawAnimation.begin().thenPlay("animation.king_ghidorah.tail_whip"),
             RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.entrance"),
-            null, null, null, null};
+            null, null, null, null, null,
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.roar_2")};
     /** His moves in the air: the same, his necks, heads and jaws (a stomp's legs, a whip's tails) but not his wings,
      * which go on beating under them (tools/make_ghidorah.py's "_air" clips). */
     private static final RawAnimation[] AIR_ACTIONS = {null,
@@ -2514,7 +2563,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             RawAnimation.begin().thenPlay("animation.king_ghidorah.stomp_air"),
             RawAnimation.begin().thenPlay("animation.king_ghidorah.tail_whip_air"),
             RawAnimation.begin().thenPlayAndHold("animation.king_ghidorah.entrance"),
-            null, null, null, null};
+            null, null, null, null, null,
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.roar_2_air")};
 
     private int playing = ACTION_NONE;
 
@@ -2639,7 +2689,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         @Override
         public void tick() {
             KingGhidorahEntity g = this.ghidorah;
-            if (g.getAction() == ACTION_ROAR && g.getTarget() instanceof GodzillaEntity godzilla && godzilla.openingBreathAt(g)
+            if ((g.getAction() == ACTION_ROAR || g.getAction() == ACTION_ROAR_2) && g.getTarget() instanceof GodzillaEntity godzilla
+                    && godzilla.openingBreathAt(g)
                     && godzilla.isInhaling() && !g.isFlying()) {
                 // (still roaring as Minus Zero breathes in for his opening breath at him: he breaks off and takes to the air)
                 g.startHover(godzilla);

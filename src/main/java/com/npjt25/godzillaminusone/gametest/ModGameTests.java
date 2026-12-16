@@ -2727,8 +2727,15 @@ public final class ModGameTests {
         for (String name : new String[] {"idle", "walk", "roar", "bite_c", "bite_r", "bite_l", "stomp", "tail_whip", "gravity_beam",
                 "gravity_lift", "fly", "fly_carry", "death", "entrance", "fly_flap", "fly_glide", "fly_hover", "fly_ascend",
                 "fly_descend", "fly_dive", "fly_bank_left", "fly_bank_right", "fly_land", "takeoff", "touchdown", "roar_air",
-                "bite_c_air", "gravity_beam_air", "tail_whip_air"}) {
+                "bite_c_air", "gravity_beam_air", "tail_whip_air", "roar_2", "roar_2_air"}) {
             helper.assertTrue(animations.has("animation.king_ghidorah." + name), "his animations should include " + name);
+        }
+        // (Roar 2: as long as its action, every bone it moves one of his)
+        com.google.gson.JsonObject roar2 = animations.getAsJsonObject("animation.king_ghidorah.roar_2");
+        helper.assertTrue(Math.abs(roar2.get("animation_length").getAsDouble() * 20.0 - KingGhidorahEntity.ROAR_2_TICKS) < 0.5,
+                "Roar 2 lasts " + roar2.get("animation_length").getAsDouble() + " s");
+        for (String bone : roar2.getAsJsonObject("bones").keySet()) {
+            helper.assertTrue(bones.contains(bone), "Roar 2 moves a bone he hasn't: " + bone);
         }
         // (his flight's beats as long as FlightRhythm counts them: its runs of beats end where a beat does)
         double flap = animations.getAsJsonObject("animation.king_ghidorah.fly_flap").get("animation_length").getAsDouble();
@@ -2901,6 +2908,47 @@ public final class ModGameTests {
                 release.forEach(Runnable::run);
                 helper.succeed();
             }
+        });
+    }
+
+    /**
+     * His standard roars alternate, Roar 1 then Roar 2 then Roar 1 (whoever they're at), each played out over its own
+     * length (Roar 2: 76 ticks), and where he is in it is saved with him.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_roar_2", timeoutTicks = 400)
+    public static void kingGhidorahsRoarsAlternate(GameTestHelper helper) {
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        int[] seen = new int[4];
+        int[] n = {0};
+        long[] started = {-1L};
+        helper.onEachTick(() -> {
+            if (n[0] >= 4 || ghidorah.isBusy()) {
+                return;
+            }
+            if (started[0] >= 0 && n[0] > 0) {
+                long took = helper.getTick() - started[0];
+                int want = seen[n[0] - 1] == KingGhidorahEntity.ACTION_ROAR_2 ? KingGhidorahEntity.ROAR_2_TICKS : KingGhidorahEntity.ROAR_TICKS;
+                helper.assertTrue(Math.abs(took - want) <= 2, "roar " + n[0] + " should last " + want + " ticks, not " + took);
+            }
+            ghidorah.standardRoar();
+            seen[n[0]++] = ghidorah.getAction();
+            started[0] = helper.getTick();
+            if (n[0] == 1) {
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                ghidorah.saveWithoutId(tag);
+                KingGhidorahEntity copy = ModEntities.KING_GHIDORAH.get().create(helper.getLevel());
+                copy.load(tag);
+                helper.assertTrue(copy.nextRoarIsRoar2(), "saved after Roar 1, his next should still be Roar 2");
+                copy.discard();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(n[0] >= 4, "waiting for four roars, " + n[0] + " so far");
+            int one = KingGhidorahEntity.ACTION_ROAR;
+            int two = KingGhidorahEntity.ACTION_ROAR_2;
+            helper.assertTrue(seen[0] == one && seen[1] == two && seen[2] == one && seen[3] == two,
+                    "his roars should go Roar 1, Roar 2, Roar 1, Roar 2, not " + java.util.Arrays.toString(seen));
+            remove(ghidorah);
         });
     }
 

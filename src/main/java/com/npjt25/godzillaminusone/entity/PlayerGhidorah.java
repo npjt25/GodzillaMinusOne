@@ -95,6 +95,8 @@ public final class PlayerGhidorah {
         int at;
         int action;
         KingGhidorahEntity.Head head = KingGhidorahEntity.Head.MIDDLE;
+        /** His next roar is Roar 2 (by turns). */
+        boolean roar2Next;
         int beamReadyAt;
         int liftReadyAt;
         @Nullable
@@ -167,7 +169,12 @@ public final class PlayerGhidorah {
             }
             case STOMP -> action = KingGhidorahEntity.ACTION_STOMP;
             case TAIL_WHIP -> action = KingGhidorahEntity.ACTION_WHIP;
-            case ROAR -> action = KingGhidorahEntity.ACTION_ROAR;
+            case ROAR -> {
+                // (his two roars by turns, as the mob's: Roar 2 on the ground)
+                boolean second = state.roar2Next && player.onGround();
+                state.roar2Next = !second;
+                action = second ? KingGhidorahEntity.ACTION_ROAR_2 : KingGhidorahEntity.ACTION_ROAR;
+            }
             case GRAVITY_BEAM -> {
                 if (recharging(player, state.beamReadyAt)) {
                     return false;
@@ -278,13 +285,13 @@ public final class PlayerGhidorah {
                 }
             }
             case ROAR -> {
-                if (t == 6) {
+                if (t == (state.action == KingGhidorahEntity.ACTION_ROAR_2 ? KingGhidorahEntity.ROAR_2_SOUND_AT : 6)) {
                     roar(player);
                 }
             }
             case GRAVITY_BEAM, LIFT -> beams(level, player, state, t);
         }
-        if (t >= state.move.length) {
+        if (t >= (state.action == KingGhidorahEntity.ACTION_ROAR_2 ? KingGhidorahEntity.ROAR_2_TICKS : state.move.length)) {
             if (state.move == Move.GRAVITY_BEAM) {
                 state.beamReadyAt = player.tickCount + BEAM_COOLDOWN;
             } else if (state.move == Move.LIFT) {

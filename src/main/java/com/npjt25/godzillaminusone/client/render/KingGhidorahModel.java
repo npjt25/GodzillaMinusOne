@@ -32,7 +32,9 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         super.setCustomAnimations(entity, instanceId, state);
         float t = (entity.tickCount + state.getPartialTick()) / 20.0F + (entity.getId() % 97);
         // (his entrance has its heads' every move worked out: they're left to it; anything else he does, they settle)
-        float calm = entity.inEntrance() || entity.isDeadOrDying() ? 0.0F : entity.isBusy() ? 0.25F : 1.0F;
+        // (and Roar 2's necks and heads are all its own: no looking about over it)
+        float calm = entity.inEntrance() || entity.isDeadOrDying() || entity.getAction() == KingGhidorahEntity.ACTION_ROAR_2 ? 0.0F
+                : entity.isBusy() ? 0.25F : 1.0F;
         EntityModelData data = state.getData(DataTickets.ENTITY_MODEL_DATA);
         float follow = calm > 0.0F ? 1.0F : 0.0F;
         float lookYaw = data != null ? Mth.clamp(data.netHeadYaw(), -60.0F, 60.0F) * follow : 0.0F;
