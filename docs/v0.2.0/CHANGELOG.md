@@ -237,6 +237,9 @@ old textures are in `backups/textures-0.1.0/`.
 - It's black, scorched rock now, its leading side a dull molten red. The game's own fire burns over it and streams off
   behind it, with dark smoke. The white flashes and the additive glow that washed it out to white (under shaders
   especially) are gone.
+- The older entrance (with "Meteor Entrance" off: the meteor of Ghidorah's own model) had a near-white shell on its
+  leading edge. It's now fire, deep red through orange to yellow, over near-black rock (`tools/make_wyvern.py`). The
+  transformation's sheet is rebuilt with it.
 
 **The Shinsei Maru**
 - **Full ahead:** once she's been flat out for a second, sneaking to let go of the wheel sends you straight to the gun.

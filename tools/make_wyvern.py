@@ -628,7 +628,7 @@ def meteor(m, root):
                      ((20, 14, -12), (12, 36, -22), 1.0), ((-24, 30, 10), (-6, 46, 2), 1.0),
                      ((24, 30, 12), (6, 46, 4), 1.0), ((-14, 46, -14), (16, 44, 10), 1.0)):
         m.rod(seams, np.asarray(a, float) * K, np.asarray(b_, float) * K, w * 2.0, w * 2.0, 'seam')
-    # its leading edge, white-hot as it comes down (front and underneath: it falls forward and down)
+    # its leading edge, on fire as it comes down (front and underneath: it falls forward and down)
     fire = m.bone('meteor_fire', core, np.array((0, 10, -24)) * K)
     for center, size in (((0, 4, -27), (40, 14, 4)), ((0, -1, -14), (44, 4, 26)), ((-22, 8, -20), (6, 14, 18)),
                          ((22, 8, -20), (6, 14, 18)), ((0, 14, -28), (28, 8, 3))):
@@ -750,7 +750,9 @@ MEMBRANE, MEMBRANE_DARK, MEMBRANE_HI = hexc('#c8bca2'), hexc('#9d907b'), hexc('#
 BONE_GRAY, BONE_DARK = hexc('#a39b8c'), hexc('#3e3b36')
 HORN_ROOT, IVORY, IVORY_HI = hexc('#706659'), hexc('#c8bda4'), hexc('#e1d8bf')
 EYE_RING, EYE_MID, EYE_HI, PUPIL = hexc('#3f4818'), hexc('#a4b04a'), hexc('#dfe48c'), hexc('#0b0d06')
-ROCK, ROCK_DARK, MAGMA, MAGMA_HI = hexc('#3a3532'), hexc('#1d1a19'), hexc('#ff7a1a'), hexc('#ffd27a')
+ROCK, ROCK_DARK, MAGMA, MAGMA_HI = hexc('#2a2624'), hexc('#141211'), hexc('#ff7a1a'), hexc('#ffd27a')
+# its fire as it comes down: deep red through orange to yellow at its hottest, never white (a black rock on fire)
+FLAME_DEEP, FLAME, FLAME_HI = hexc('#a5240a'), hexc('#f2600f'), hexc('#ffb02e')
 
 
 def hide_colour(wp, seed):
@@ -807,7 +809,10 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
         return
     if kind == 'fire':
         n = vnoise(wp, 2.0, 24)
-        col = mix(MAGMA_HI, np.array([1.0, 0.97, 0.88]), n)
+        tongues = vnoise(wp * (1, 2.5, 1), 1.1, 25)
+        col = mix(FLAME_DEEP, FLAME, n)
+        col = mix(col, FLAME_HI, np.clip((tongues - 0.62) * 3.0, 0, 1))
+        col = mix(col, FLAME_DEEP * 0.55, np.clip((0.3 - tongues) * 3.0, 0, 1))     # (dark gaps between its flames)
         img[y:y + h, x:x + w] = col
         alpha[y:y + h, x:x + w] = 1.0
         glow[y:y + h, x:x + w, :3] = col
