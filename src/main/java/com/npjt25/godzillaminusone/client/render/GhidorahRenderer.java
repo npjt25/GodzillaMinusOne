@@ -23,7 +23,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
- * Ghidorah (entity.GhidorahEntity), drawn 45.5 blocks tall standing (RENDER_SCALE): banked into its turns and pitched
+ * Ghidorah (entity.GhidorahEntity), drawn 43.6 blocks tall standing (RENDER_SCALE): banked into its turns and pitched
  * as it climbs and dives (about its middle, not its feet); its lightning from its mouth (bone mouth, where the
  * animation has it) to where it strikes, as King Ghidorah's gravity beams are drawn; in its entrance, its meteor's
  * seams and leading edge glowing (the glow texture, emissive), and lightning flickering in its jaws as it roars; and
@@ -176,7 +176,7 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
         return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(red));
     }
 
-    /** Its glowing parts: the meteor's seams and leading edge (its entrance), the flash over its corpse. */
+    /** Its glowing parts: its eyes, the meteor's seams and leading edge (its entrance), the flash over its corpse. */
     private static class Layer extends GeoRenderLayer<GhidorahEntity> {
         private final GhidorahRenderer renderer;
 
@@ -188,7 +188,8 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
         @Override
         public void render(PoseStack poseStack, GhidorahEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            if (entity.inEntrance()) {
+            // (the glow texture lights only its meteor, shown in its entrance, and its eyes: those glow while it lives)
+            if (entity.inEntrance() || !entity.isDeadOrDying()) {
                 pass(Pass.GLOW, poseStack, entity, model, buffers, RenderType.eyes(GLOW), partialTick, 1.0F, 1.0F, 1.0F);
             }
             int flash = entity.flashAge();

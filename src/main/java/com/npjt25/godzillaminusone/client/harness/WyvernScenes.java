@@ -442,8 +442,8 @@ final class WyvernScenes {
         waitTicks(40);
         check("wyvern: its height", () -> {
             GhidorahEntity g = client();
-            log(String.format("wyvern: drawn %.4fx: 97.32 units to the top of its head standing = %.2f blocks (Godzilla Minus One: 45.49);"
-                    + " columns: gold 45 blocks, red to 50", GhidorahEntity.RENDER_SCALE, 97.32 * GhidorahEntity.UNIT));
+            log(String.format("wyvern: drawn %.4fx: 93.18 units to the top of its head standing = %.2f blocks (Godzilla Minus One: 45.49);"
+                    + " columns: gold 45 blocks, red to 50", GhidorahEntity.RENDER_SCALE, 93.18 * GhidorahEntity.UNIT));
             return g != null ? null : "gone";
         });
         shot("ghidorah_scale_beside_godzilla");

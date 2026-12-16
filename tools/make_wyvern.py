@@ -48,7 +48,8 @@ ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'ghidorah.animation.json')
 TEX = 1024
 DENSITY = 2.0
 CLOSE_UP = 4.0          # texels a unit on the face and throat
-CLOSE_KINDS = {'face', 'throat', 'brow', 'eye', 'socket', 'tooth', 'tongue', 'mouth', 'horn', 'nostril', 'lip'}
+CLOSE_KINDS = {'face', 'throat', 'brow', 'eye', 'socket', 'tooth', 'tongue', 'mouth', 'horn', 'nostril', 'lip', 'gum'}
+EYE_DENSITY = 9.0       # texels a unit on its eyes (an iris and a slit of a pupil)
 WEB_Z = -6.0            # the wings' plane, spread
 
 # ---------------------------------------------------------------- body
@@ -60,6 +61,31 @@ BALL = (-12.5, 2.0, 21.0)
 BACK_TILT = (-10, 0, 0)     # (its back, sloping down from the shoulders to the hips)
 
 
+def bumps(m, bone, centre, half, faces, n, seed, size=(1.2, 2.6), kind='osteo', side=-1.0):
+    """Raised armoured lumps (osteoderms) scattered over faces of a box (centre, half its size): faces of '+y', '-x'
+    ('+x' on its left), '+z', '-z'; half sunk into it, each turned a little its own way, uneven in size. side -1: its
+    right half only (the body's bones mirror them onto the left)."""
+    rng = np.random.default_rng(seed)
+    c, hs = np.asarray(centre, float), np.asarray(half, float)
+    size = (size[0] * 1.25, size[1] * 1.3)
+    for k in range(n):
+        f = faces[k % len(faces)]
+        u, v = rng.uniform(-0.85, 0.85, 2)
+        p = c.copy()
+        axis = {'x': 0, 'y': 1, 'z': 2}[f[1]]
+        sgn = 1.0 if f[0] == '+' else -1.0
+        others = [i for i in range(3) if i != axis]
+        p[others[0]] += u * hs[others[0]]
+        p[others[1]] += v * hs[others[1]]
+        p[axis] += sgn * hs[axis]
+        if side < 0 and p[0] > -0.6:
+            p[0] = -abs(p[0]) - 0.6 - rng.uniform(0, hs[0] * 0.5)
+        a = rng.uniform(*size)
+        dims = np.array([a, a, a]) * rng.uniform(0.7, 1.15, 3)
+        dims[axis] = a * rng.uniform(0.35, 0.6)
+        m.cbox(bone, p, dims, kind, tuple(rng.uniform(-16, 16, 3).round(1)))
+
+
 def body(m):
     root = m.bone('root', None, (0, 0, 0))
     pelvis = m.bone('pelvis', root, (0, 31, 22))
@@ -68,6 +94,8 @@ def body(m):
     m.cbox(pelvis, (0, 33.5, 31.0), (14.0, 10.0, 8.0), 'hide', (-14, 0, 0))
     m.cbox(pelvis, (-7.5, 30.0, 25.0), (7.0, 12.0, 13.0), 'pebble', (0, 0, 6))
     m.cbox(pelvis, (0, 37.6, 24.0), (11.0, 2.4, 13.0), 'armor', (-4, 0, 0))
+    # (0.2.0) osteoderms over its hips, and on the outsides of them, over the thighs' roots
+    bumps(m, pelvis, (0, 31.0, 25.0), (9.5, 6.5, 7.5), ('+y', '-x', '+y'), 10, 11, (1.4, 2.8))
     symmetric(m, pelvis, 0.0)
     belly = m.bone('belly', pelvis, (0, 32, 14))
     # the belly: low-slung, hanging deepest between the legs (below the wing shoulders)
@@ -80,42 +108,72 @@ def body(m):
     m.cbox(belly, (0, 37.0, 9.0), (20.0, 10.0, 24.0), 'hide', BACK_TILT)
     m.cbox(belly, (0, 41.6, 8.5), (13.0, 2.4, 23.0), 'armor', BACK_TILT)
     m.cbox(belly, (-8.6, 38.0, 9.0), (4.0, 7.0, 21.0), 'pebble', (BACK_TILT[0], 0, -10))
+    # (0.2.0) lumps of armour along its back either side of the spines, scales down its flanks
+    bumps(m, belly, (-5.5, 41.2, 9.0), (4.0, 1.0, 11.0), ('+y',), 9, 12, (1.3, 2.4))
+    bumps(m, belly, (-10.2, 30.0, 9.0), (1.0, 6.0, 10.0), ('-x',), 8, 13, (1.2, 2.0), kind='armor')
     symmetric(m, belly, 0.0)
     chest = m.bone('chest', belly, (0, 34, -4))
     # the rib cage: widest at the shoulders, deep; the shoulders' muscle humps above it
-    m.cbox(chest, (0, 32.0, -8.0), (30.0, 20.0, 22.0), 'hide', (-4, 0, 0))
+    m.cbox(chest, (0, 32.0, -8.4), (30.0, 20.0, 23.8), 'hide', (-4, 0, 0))              # (0.2.0: deeper)
     m.cbox(chest, (0, 25.0, -12.0), (20.0, 8.0, 16.0), 'belly', (-8, 0, 0), grad='belly')
-    m.cbox(chest, (-12.0, 39.5, -9.0), (10.0, 9.0, 13.0), 'pebble', (-4, 0, -14))      # shoulder
-    m.cbox(chest, (-15.0, 35.0, -9.0), (5.0, 10.0, 12.0), 'pebble', (-4, 0, -24))
+    m.cbox(chest, (-12.0, 39.8, -9.0), (11.0, 10.0, 14.0), 'pebble', (-4, 0, -14))     # shoulder (0.2.0: heavier)
+    m.cbox(chest, (-15.2, 35.0, -9.0), (5.6, 11.0, 13.0), 'pebble', (-4, 0, -24))
+    # (0.2.0) the shoulders' armour: big plates layered over the muscle, raised bony lumps and small points among
+    # them, back towards the wings' roots
+    for k, (c, sz, r) in enumerate((((-11.0, 45.0, -12.0), (5.5, 1.6, 5.0), (-8, 10, -18)),
+                                     ((-14.6, 43.4, -7.2), (4.8, 1.5, 5.4), (-4, -6, -30)),
+                                     ((-9.4, 45.4, -5.6), (4.4, 1.4, 4.6), (6, 12, -12)),
+                                     ((-17.2, 39.6, -11.8), (1.6, 5.0, 5.2), (0, 8, -20)),
+                                     ((-16.8, 40.2, -4.8), (1.5, 4.4, 4.6), (4, -10, -24)),
+                                     ((-13.0, 44.4, -15.0), (4.0, 1.3, 3.6), (-14, 4, -16)))):
+        m.cbox(chest, c, sz, 'osteo', r)
+    bumps(m, chest, (-13.0, 41.5, -9.0), (4.5, 4.0, 6.5), ('+y', '-x', '+y', '-z'), 14, 21, (0.9, 1.8), kind='armor')
+    for k, (c, tip) in enumerate((((-12.4, 45.6, -9.4), (-13.4, 47.8, -6.2)), ((-15.8, 43.2, -12.6), (-17.6, 44.6, -9.6)),
+                                   ((-10.2, 45.8, -14.4), (-10.8, 47.6, -11.6)))):
+        m.spike(chest, c, tip, 1.1 - 0.1 * k, 'spine', steps=2)
+    # a ridge down its breastbone, the chest's muscle either side of it
+    m.rod(chest, (0, 27.0, -21.4), (0, 40.0, -23.6), 2.2, 1.4, 'armor')
+    m.cbox(chest, (-5.6, 33.0, -21.0), (7.0, 9.0, 2.6), 'hide', (-14, 6, 8))
     m.cbox(chest, (0, 42.0, -6.0), (16.0, 4.0, 18.0), 'armor', (-4, 0, 0))             # the back between them
     m.cbox(chest, (0, 34.0, -19.0), (18.0, 14.0, 6.0), 'hide', (-14, 0, 0))            # the breast
     for k in range(4):                                                                    # ribs, ridged
         m.cbox(chest, (-14.6, 33.0 - k * 1.2, -12.0 + k * 4.6), (1.6, 13.0 - k, 3.0), 'armor', (-4, 0, -6))
+    # (0.2.0) round the root of its neck: thick lumps
+    bumps(m, chest, (-6.0, 41.0, -16.0), (3.0, 2.0, 3.0), ('+y', '-z', '-x'), 6, 22, (1.4, 2.4))
     symmetric(m, chest, 0.0)
     return root, pelvis, belly, chest
 
 
 def back_spines(m, pelvis, chest):
-    """An irregular ridge of short, sharp spines down the back; a few taller over the shoulders, where the neck
-    rises."""
+    """An irregular ridge of sharp spines down the back, leaning back, on wide roots: the tallest over the shoulder
+    blades where the neck rises, middling and uneven along the back, smaller to the tail; a row of smaller ones
+    either side of it, uneven too (0.2.0: more of them, taller at the shoulders)."""
     sp = m.bone('back_spines', chest, (0, 44, -8))
-    rows = [(-16.0, 45.0, 3.2, -14.0), (-12.5, 44.6, 4.8, 0.0), (-9.0, 44.4, 4.0, 4.0), (-5.6, 44.2, 5.4, -6.0),
-            (-2.0, 44.0, 3.0, 8.0), (1.6, 43.6, 4.2, 2.0), (5.0, 43.0, 2.6, -8.0), (8.0, 42.4, 3.4, 5.0)]
+    rows = [(-16.0, 45.0, 5.4, -14.0), (-13.4, 44.8, 8.2, 0.0), (-10.6, 44.6, 6.6, 4.0), (-8.0, 44.5, 8.8, -6.0),
+            (-5.2, 44.3, 5.6, 8.0), (-2.6, 44.1, 6.8, -3.0), (0.2, 43.8, 4.6, 6.0), (3.0, 43.4, 5.8, 2.0),
+            (5.6, 43.0, 3.8, -8.0), (8.2, 42.4, 4.6, 5.0)]
     for z, y, h, lean in rows:
         a = math.radians(lean)
-        m.spike(sp, (0.0, y, z), (math.sin(a) * h * 0.3, y + h, z + h * 0.55), 1.5 + h * 0.12, 'spine')
-    for k, (dx, z, h) in enumerate(((-3.4, -11.0, 2.4), (3.2, -7.4, 2.0), (-3.0, -2.4, 1.8), (3.6, 2.6, 1.6))):
-        m.spike(sp, (dx, 43.8 - k * 0.3, z), (dx * 1.4, 43.8 - k * 0.3 + h, z + h * 0.6), 1.0, 'spine', steps=2)
+        m.spike(sp, (0.0, y - 0.4, z), (math.sin(a) * h * 0.3, y + h, z + h * 0.6), 2.0 + h * 0.16, 'spine')
+    for k, (dx, z, h) in enumerate(((-3.4, -14.2, 2.6), (3.0, -12.0, 2.0), (-3.2, -9.4, 2.4), (3.6, -7.0, 1.8),
+                                    (-3.0, -4.4, 2.0), (3.2, -2.0, 1.5), (-3.6, 0.8, 1.7), (3.0, 3.6, 1.3),
+                                    (-3.2, 6.2, 1.4), (3.4, 8.6, 1.2))):
+        m.spike(sp, (dx, 43.8 - k * 0.15, z), (dx * 1.35, 43.8 - k * 0.15 + h, z + h * 0.6), 1.1, 'spine', steps=2)
+        m.spike(sp, (-dx * 0.95, 43.7 - k * 0.15, z + 1.3), (-dx * 1.3, 43.7 - k * 0.15 + h * 0.7, z + 1.3 + h * 0.5), 0.9,
+                'spine', steps=2)
     ps = m.bone('hip_spines', pelvis, (0, 38, 24))
-    for z, y, h in ((14.0, 39.6, 2.8), (18.5, 39.4, 2.2), (22.0, 39.0, 3.0), (26.0, 38.6, 2.0), (30.0, 37.4, 2.4)):
-        m.spike(ps, (0.0, y, z), (0.0, y + h, z + h * 0.7), 1.2 + h * 0.1, 'spine')
+    for z, y, h in ((12.0, 39.8, 3.4), (15.0, 39.6, 2.6), (18.5, 39.4, 3.0), (22.0, 39.0, 2.2), (25.4, 38.6, 2.6),
+                    (28.6, 38.0, 1.8), (31.0, 37.2, 2.0)):
+        m.spike(ps, (0.0, y - 0.3, z), (0.0, y + h, z + h * 0.75), 1.4 + h * 0.14, 'spine')
+    for k, (dx, z, h) in enumerate(((-3.0, 16.6, 1.4), (3.2, 20.2, 1.2), (-3.4, 24.0, 1.3), (3.0, 27.4, 1.0))):
+        m.spike(ps, (dx, 38.6 - k * 0.3, z), (dx * 1.3, 38.6 - k * 0.3 + h, z + h * 0.7), 0.9, 'spine', steps=2)
 
 
 # ---------------------------------------------------------------- neck and head
 NECK_BASE = (0.0, 38.0, -17.0)
-NECK_L = 6.4
+NECK_L = 5.76                                  # (0.2.0: a tenth shorter than it was, 6.4)
 NECK_FWD = [34, 26, 16, 8, 2, -2, 6, 22]       # degrees forward of straight up, per segment (its gentle top curve)
-NECK_W = [12.0, 11.0, 10.0, 9.2, 8.5, 7.8, 7.2, 6.6]
+NECK_W = [13.8, 12.4, 11.0, 9.9, 9.2, 8.3, 7.6, 6.9]    # (0.2.0: thicker, most of all at its base)
 HEAD_PITCH = 6.0
 JAW_HINGE = (0.0, -1.6, 1.0)                   # from the head's pivot: near the back of the skull
 MOUTH = (0.0, -1.2, -15.6)                     # its lightning comes from here
@@ -144,10 +202,22 @@ def neck(m, parent):
             m.rod(name, a + across * sgn * w * 0.4 + back * w * 0.1, b + across * sgn * w * 0.4 + back * w * 0.1,
                   w * 0.36, w * 0.8, 'pebble', ext=0.6)
         m.rod(name, a + back * w * 0.42, b + back * w * 0.42, w * 0.4, w * 0.3, 'armor', ext=0.2)
-        if i % 2 == 0 or i >= 5:
-            mid = (a + b) / 2
-            m.spike(name, mid + back * w * 0.5, mid + back * (w * 0.5 + 1.6 + (1.0 if i < 2 else 0.0)) + d * 1.2,
-                    1.0, 'spine', steps=2)
+        mid = (a + b) / 2
+        L = float(np.linalg.norm(b - a))
+        # (0.2.0) a ridge of sharp spines down the back of it, bigger towards the shoulders, leaning back; uneven
+        tall = 1.3 + (7 - i) * 0.32 + (0.4 if i % 3 == 1 else 0.0)
+        m.spike(name, mid + back * w * 0.45, mid + back * (w * 0.5 + tall) - d * tall * 0.45, 1.0 + (7 - i) * 0.09,
+                'spine', steps=3 if i < 4 else 2)
+        # scales overlapping down its sides, larger at its base; two rows of small spikes pointing back down it
+        for sgn in (1.0, -1.0):
+            for f, big in ((0.25, 1.0), (0.72, 0.85)):
+                q = a + (b - a) * f + across * sgn * w * 0.47 + back * w * 0.05
+                m.rod(name, q, q + d * L * 0.42, w * 0.3 * big, 0.6, 'armor', across=front)
+            size = 0.55 + (7 - i) * 0.06
+            for off, tilt in ((0.28, 0.25), (-0.05, -0.1)):
+                q = mid + across * sgn * w * 0.44 + back * w * off
+                m.spike(name, q, q + across * sgn * size * 1.1 + back * tilt * size - d * size * 1.6, size * 0.9,
+                        'spine', steps=2)
         # the throat: overlapping horizontal bronze scutes from chest to jaw, each a little proud of the one above,
         # their outer edges running into the darker hide
         for k in range(2):
@@ -155,14 +225,48 @@ def neck(m, parent):
             p0 = a + (b - a) * f0 + front * (w * 0.46)
             p1 = a + (b - a) * f1 + front * (w * 0.46 + 0.35)
             m.rod(name, p0, p1, w * 0.74, 1.1, 'throat', grad='throat')
+            # (0.2.0) each with a raised middle
+            m.rod(name, p0 + front * 0.45 + d * 0.15, p1 + front * 0.45 - d * 0.2, w * 0.36, 0.9, 'throat', grad='throat')
+        if i == 0:
+            for sgn in (1.0, -1.0):
+                for k, (f, o) in enumerate(((0.2, 0.3), (0.55, 0.45), (0.3, -0.15))):
+                    q = a + (b - a) * f + across * sgn * w * 0.5 + back * w * o
+                    m.cbox(name, q, (2.2 - 0.3 * k, 1.8, 2.4), 'osteo', (8 * k, 12 * sgn, 6 * k))
         parent = name
     return name, pts[-1], unit(pts[-1] - pts[-2])
 
 
+# the skull, from the back of it forwards: (front z, back z, half its width, its top) -- broad across the cranium and
+# the jaw muscles, narrowing in steps to a tapered muzzle (0.2.0: before, a box of a cranium on a square muzzle)
+SKULL = [(-9.0, -5.0, 3.8, 4.2), (-12.4, -8.8, 3.1, 3.4), (-15.0, -12.2, 2.6, 2.7), (-16.4, -14.8, 2.3, 2.0)]
+# the lower jaw, likewise: (front z, back z, half its width); its top a little below the lip, a gap the teeth show in
+JAW = [(-15.2, -12.2, 1.85), (-12.6, -8.2, 2.3), (-8.6, -2.2, 2.9)]
+JAW_TOP = -2.3
+EYE = (3.25, 2.3, -9.3)                        # (its right eye's centre is at -x)
+EYE_OUT = 30.0                                 # degrees outwards of straight ahead its eyes look
+
+
+def skull_half(z):
+    """Half the upper jaw's width at z (its lip's edge)."""
+    for z0, z1, half, _ in SKULL:
+        if z0 <= z <= z1:
+            return half
+    return 3.8 if z > -5.0 else 2.3
+
+
+def jaw_half(z):
+    for z0, z1, half in JAW:
+        if z0 <= z <= z1:
+            return half
+    return 2.9 if z > -2.2 else 1.85
+
+
 def head(m, parent, at):
-    """A small wedge of a skull, authored level and facing forward (-z), pitched down a little by its bone: a heavy
-    brow over sunken eyes, a short projecting muzzle, two long horns swept back almost level; its jaw hinged near
-    the back of the skull."""
+    """A wedge of a skull, authored level and facing forward (-z), pitched down a little by its bone: broad at the
+    back across the cranium, cheekbones and jaw muscles, tapering in steps to a muzzle that curves down a little at
+    its tip; eyes set forward under heavy brows (both seen from in front), a ridge down the nose, recessed nostrils;
+    backswept spikes off the cheeks; uneven, pointed, interlocking teeth, two long fangs over the chin; two long horns
+    swept back almost level from thick roots; its jaw hinged near the back of the skull."""
     h = m.bone('head', parent, at, (HEAD_PITCH, 0, 0))
     P = np.array(at, float)
 
@@ -170,48 +274,102 @@ def head(m, parent, at):
         o = np.asarray(o, float)
         return m.box(h, P + o, s, kind, rot, P + o + np.asarray(s) / 2 if rot else None, **kw)
 
-    B((-4.2, -1.2, -6.0), (8.4, 6.0, 8.4))                         # cranium
-    B((-3.6, -0.6, 1.8), (7.2, 4.6, 3.0), 'pebble')                # the back of the skull, into the neck
-    B((-3.4, -0.9, -11.6), (6.8, 4.4, 6.0))                        # wedge: narrowing forward
-    B((-2.6, -0.8, -15.8), (5.2, 3.4, 4.6))                        # the short muzzle
-    B((-2.0, 1.9, -15.4), (4.0, 1.0, 6.8), 'brow', (-6, 0, 0))     # the bridge of it
-    B((-3.0, -1.0, -15.9), (6.0, 1.3, 10.2), 'lip')                # the upper lip line
-    # the heavy brow, overhanging the eyes, angled down to the muzzle
-    B((-4.6, 3.6, -9.0), (3.4, 1.8, 6.8), 'brow', (10, -10, -6))
-    B((1.2, 3.6, -9.0), (3.4, 1.8, 6.8), 'brow', (10, 10, 6))
-    B((-1.6, 4.4, -7.4), (3.2, 1.0, 7.2), 'brow')
-    # the eyes, set back in shadow under it
-    B((-4.35, 1.6, -7.6), (0.9, 1.6, 2.6), 'socket')
-    B((-4.5, 1.95, -7.1), (0.4, 0.9, 1.4), 'eye')
-    B((3.45, 1.6, -7.6), (0.9, 1.6, 2.6), 'socket')
-    B((4.1, 1.95, -7.1), (0.4, 0.9, 1.4), 'eye')
-    B((-1.7, 1.4, -16.0), (0.8, 0.6, 0.6), 'nostril')
-    B((0.9, 1.4, -16.0), (0.8, 0.6, 0.6), 'nostril')
-    # cheeks flaring back, ridged
-    B((-4.8, -1.4, -5.0), (1.4, 3.6, 6.0), 'brow', (0, -8, 0))
-    B((3.4, -1.4, -5.0), (1.4, 3.6, 6.0), 'brow', (0, 8, 0))
-    B((-2.4, -0.8, -15.2), (4.8, 0.3, 11.0), 'mouth')              # the palate, dark (seen when it opens)
-    # its horns: two long ones from the back of the skull swept back almost level, curving a little up and out at
-    # their tips; two shorter above them; a row of small points down the cheeks
+    def R(a, b, w, hh=None, kind='face', **kw):
+        return m.rod(h, P + np.asarray(a, float), P + np.asarray(b, float), w, hh, kind, **kw)
+
+    def S(a, b, w, kind='horn', steps=2):
+        m.spike(h, P + np.asarray(a, float), P + np.asarray(b, float), w, kind, steps=steps)
+
+    # the skull: the cranium (wider than it was), the back of it into the neck, then narrowing forwards
+    B((-4.6, -1.0, -5.4), (9.2, 5.9, 7.6))
+    B((-3.9, -0.6, 1.6), (7.8, 4.6, 3.2), 'pebble')
+    for z0, z1, half, top in SKULL:
+        rot = (6, 0, 0) if z0 < -16.0 else None
+        B((-half, -0.9, z0), (2 * half, top + 0.9, z1 - z0), 'face', rot)
+        # the lip along it (a little proud, over the lower jaw), and the palate inside, dark, the gums at its edges
+        B((-half - 0.1, -1.2, z0), (2 * half + 0.2, 1.0, z1 - z0), 'lip', rot)
+        B((-half + 0.55, -1.32, z0 + 0.1), (2 * half - 1.1, 0.14, z1 - z0 - 0.2), 'mouth')
+        for sgn in (-1.0, 1.0):
+            B((sgn * (half - 0.32) - 0.28, -1.36, z0 + 0.1), (0.56, 0.18, z1 - z0 - 0.2), 'gum')
+    # the cheekbones and jaw muscles: the widest of it, under and behind the eyes
     for sgn in (-1.0, 1.0):
-        base = P + (sgn * 2.8, 3.4, 0.6)
-        mid = base + (sgn * 1.4, 1.2, 8.0)
-        tip = mid + (sgn * 1.0, 2.2, 7.0)
-        m.rod(h, base, mid, 2.3, 2.1, 'horn', ext=0.4, grad='spike')
-        m.rod(h, mid - unit(mid - base) * 0.4, mid + (tip - mid) * 0.6, 1.6, 1.5, 'horn', grad='spike')
-        m.spike(h, mid + (tip - mid) * 0.5, tip + unit(tip - mid) * 1.5, 1.2, 'horn', steps=2)
-        m.spike(h, P + (sgn * 2.0, 4.6, -2.4), P + (sgn * 3.0, 7.0, 4.0), 1.2, 'horn', steps=2)
-        for k, z in enumerate((-4.0, -1.6, 0.8)):
-            m.spike(h, P + (sgn * 4.4, -0.4 - k * 0.3, z), P + (sgn * 5.8, -0.8 - k * 0.3, z + 2.2), 0.7, 'horn',
-                    steps=2)
-    # its teeth: uneven, along the upper lip, two longer at the front
-    for k, (x, z, L) in enumerate(((-2.5, -14.6, 1.7), (-2.6, -12.8, 1.2), (-2.7, -11.0, 1.5), (-2.8, -9.2, 1.0),
-                                   (-2.8, -7.6, 1.3), (-1.2, -15.4, 1.9))):
-        for sgn in (1.0, -1.0):
-            xx = x * sgn if x < -2 else (x if sgn > 0 else -x)
-            m.rod(h, P + (xx, -0.8, z), P + (xx * 0.96, -0.8 - L, z + 0.2), 0.62 + (k % 2) * 0.12, kind='tooth',
-                  grad='spike')
-    # the jaw: hinged near the back of the skull, as long as the muzzle
+        m.cbox(h, P + (sgn * 4.55, 0.5, -3.6), (1.9, 3.8, 6.6), 'brow', (0, sgn * 10, 0))
+        R((sgn * 3.4, 0.9, -9.6), (sgn * 5.2, 1.2, -3.0), 1.5, 1.3, 'brow')                  # the ridge of the cheek
+        R((sgn * 4.4, -0.6, -6.4), (sgn * 5.0, -0.8, -1.4), 1.1, 0.9, 'armor')               # under it
+    # a ridge down the nose, from between the brows to the tip; bony bumps along it
+    R((0.0, 2.4, -16.4), (0.0, 4.25, -7.8), 1.25, 0.6, 'brow')
+    for k, (z, y) in enumerate(((-15.0, 3.0), (-12.8, 3.7), (-10.6, 4.4))):
+        B((-0.5 - (k % 2) * 0.1, y, z), (1.0 + (k % 2) * 0.2, 0.5, 1.1), 'armor')
+    # the nostrils: recessed, angled, on the upper outer corners of the muzzle; raised rims round them
+    for sgn in (-1.0, 1.0):
+        m.cbox(h, P + (sgn * 1.45, 1.45, -16.35), (1.0, 0.6, 0.5), 'nostril', (0, sgn * 22, 0))
+        m.cbox(h, P + (sgn * 1.45, 1.95, -16.15), (1.5, 0.45, 1.1), 'brow', (-8, sgn * 22, 0))
+        m.cbox(h, P + (sgn * 2.05, 1.2, -15.9), (0.5, 0.8, 1.2), 'brow', (0, sgn * 22, 0))
+        for k, (x, y, z) in enumerate(((1.9, 2.3, -13.6), (2.3, 2.6, -11.4), (2.0, 3.1, -10.2), (2.7, 1.6, -12.8))):
+            B((sgn * x - 0.35, y - 0.25, z), (0.7 + 0.1 * (k % 2), 0.5, 0.8), 'armor')          # scales up to the eyes
+    # the eyes: forward on the skull and turned to look ahead (EYE_OUT outwards), sunk in dark sockets under the brow
+    for sgn in (-1.0, 1.0):
+        e = np.array((sgn * EYE[0], EYE[1], EYE[2]))
+        out = math.radians(EYE_OUT)
+        look = np.array((sgn * math.sin(out), 0.0, -math.cos(out)))      # the way it looks
+        R(e - look * 0.15, e - look * 1.0, 2.8, 1.75, 'socket')
+        R(e, e - look * 0.6, 2.25, 1.2, 'eye')
+        # a heavy upper lid over it, a lighter lower one
+        R(e + (0, 0.7, 0) + look * 0.14, e + (0, 0.7, 0) - look * 0.9, 2.6, 0.42, 'brow')
+        R(e + (0, -0.7, 0) + look * 0.05, e + (0, -0.7, 0) - look * 0.8, 2.3, 0.3, 'face')
+    # the brows: heavy armoured ridges from the bridge of the nose, low over the inner eye, rising outwards and back
+    # to the horns' roots, thicker as they go: a V down the middle of the face
+    for sgn in (-1.0, 1.0):
+        R((sgn * 0.7, 3.35, -11.6), (sgn * 3.7, 3.95, -8.2), 1.6, 1.25, 'brow')
+        R((sgn * 3.5, 3.85, -8.6), (sgn * 4.2, 4.85, -4.4), 2.0, 1.5, 'brow')
+        R((sgn * 4.0, 4.7, -4.8), (sgn * 3.4, 5.5, -0.2), 2.3, 1.8, 'brow')
+        # smaller scales along the top of it, a few backward points on the forehead, bony lumps
+        for k, (x, y, z) in enumerate(((1.9, 4.15, -10.0), (3.0, 4.45, -8.4), (3.9, 5.25, -6.4), (3.8, 5.9, -3.6))):
+            B((sgn * x - 0.4, y, z), (0.8, 0.45, 1.0 + 0.2 * (k % 2)), 'armor', (0, sgn * 14, 0))
+        S((sgn * 1.5, 4.8, -6.8), (sgn * 1.9, 5.9, -4.4), 0.7, 'horn')
+        S((sgn * 2.6, 5.0, -4.6), (sgn * 3.0, 6.3, -2.0), 0.8, 'horn')
+        B((sgn * 1.0 - 0.45, 4.85, -3.4 - (sgn > 0) * 0.6), (0.9, 0.5, 1.1), 'armor')
+    m.cbox(h, P + (0.0, 4.05, -9.9), (1.3, 0.8, 2.4), 'brow', (-12, 0, 0))                   # the point of the V
+    B((-0.55, 4.9, -6.2), (1.1, 0.5, 1.3), 'armor')
+    # spikes off the cheeks, swept back towards the neck: one long, two middling, small ones round them
+    for sgn in (-1.0, 1.0):
+        S((sgn * 5.0, 0.8, -3.2), (sgn * 7.6, 0.1, 3.8), 1.4, 'horn', steps=3)
+        S((sgn * 4.9, -0.5, -4.8), (sgn * 6.8, -1.8, 0.6), 1.0, 'horn')
+        S((sgn * 4.8, 1.9, -4.4), (sgn * 6.6, 2.6, 0.8), 0.9, 'horn')
+        S((sgn * 4.5, -1.3, -1.6), (sgn * 5.7, -2.6, 1.8), 0.65, 'horn')
+        S((sgn * 4.4, 0.3, 0.4), (sgn * 5.4, -0.2, 3.0), 0.6, 'horn')
+        for k, (y, z) in enumerate(((-0.8, -6.6), (0.2, -5.4), (-1.6, -3.4))):
+            B((sgn * (4.7 + 0.1 * k) - 0.35, y, z), (0.7, 0.6, 0.9), 'armor', (0, sgn * 10, 0))
+    # its horns: two long ones from thick roots at the back of the skull, swept back almost level, diverging a
+    # little, curving up and out at their tips, ridged where they grew; two shorter above them
+    for sgn in (-1.0, 1.0):
+        base = P + (sgn * 3.0, 3.6, -0.4)
+        mid = base + (sgn * 1.7, 1.2, 8.2)
+        tip = mid + (sgn * 1.3, 2.4, 7.0)
+        m.cbox(h, base + (0, -0.3, 0.6), (3.2, 3.0, 3.4), 'horn', (0, sgn * 8, 0), grad='spike')   # its root
+        m.rod(h, base, mid, 2.6, 2.3, 'horn', ext=0.4, grad='spike')
+        m.rod(h, mid - unit(mid - base) * 0.4, mid + (tip - mid) * 0.6, 1.8, 1.6, 'horn', grad='spike')
+        m.spike(h, mid + (tip - mid) * 0.5, tip + unit(tip - mid) * 1.6, 1.3, 'horn', steps=2)
+        # growth ridges round it (not the same on both)
+        for f in ((0.32, 0.64) if sgn < 0 else (0.42, 0.78)):
+            q = base + (mid - base) * f
+            m.rod(h, q - unit(mid - base) * 0.25, q + unit(mid - base) * 0.25, 2.95 - f, 2.6 - f, 'armor')
+        S((sgn * 2.0, 4.8, -2.0), (sgn * 3.1, 7.3, 4.2), 1.25, 'horn')
+        # armoured scales where they come out of the skull
+        for k, (x, y, z) in enumerate(((2.0, 4.9, -0.6), (4.1, 4.3, 0.2), (3.0, 3.2, 1.6))):
+            B((sgn * x - 0.45, y, z), (0.9, 0.55, 1.2), 'armor', (0, sgn * (8 + 6 * k), 0))
+    # its upper teeth: two long fangs at the front corners, hanging over the chin; small ones between them; uneven
+    # teeth down each side, smaller to the back; outside the lower jaw, which is narrower, so they lap over it
+    for sgn in (-1.0, 1.0):
+        for x, L in ((0.55, 0.8), (1.35, 0.95)):
+            S((sgn * x, -1.2, -16.05), (sgn * x * 0.97, -1.25 - L, -15.85), 0.45, 'tooth')
+        S((sgn * 2.0, -1.2, -15.5), (sgn * 1.9, -3.45, -15.1), 0.62, 'tooth')          # the fang
+        for k, (z, L) in enumerate(((-14.2, 1.5), (-13.0, 1.15), (-11.8, 1.4), (-10.6, 1.0), (-9.4, 1.2),
+                                    (-8.2, 0.95), (-7.0, 0.8), (-5.8, 0.65))):
+            x = skull_half(z) - 0.28
+            S((sgn * x, -1.25, z), (sgn * x * 0.98, -1.25 - L, z + 0.28), 0.5 - 0.02 * k, 'tooth')
+    # the jaw: hinged near the back of the skull, as long as the muzzle, narrowing forwards; heavy muscles at the
+    # back of it; an angular jawline, small spikes under the chin
     J = P + np.asarray(JAW_HINGE)
     j = m.bone('jaw', h, J)
 
@@ -219,19 +377,35 @@ def head(m, parent, at):
         o = np.asarray(o, float)
         return m.box(j, P + o, s, kind, rot, P + o + np.asarray(s) / 2 if rot else None)
 
-    JB((-2.9, -4.0, -15.0), (5.8, 2.4, 13.4))                      # the lower jaw
-    JB((-3.8, -4.4, -3.2), (7.6, 3.6, 5.0))                        # wider at the back, under the cheeks
-    JB((-2.4, -1.8, -14.6), (4.8, 0.3, 12.4), 'mouth')             # the floor of the mouth
-    JB((-1.4, -1.6, -13.6), (2.8, 0.7, 9.0), 'tongue')             # its tongue
-    JB((-1.0, -1.3, -14.6), (2.0, 0.5, 1.6), 'tongue')
-    JB((-2.4, -4.6, -14.4), (4.8, 1.0, 7.0), 'throat', None)       # under the chin: the first scute
-    JB((-3.0, -4.9, -7.4), (6.0, 1.2, 6.0), 'throat')
-    for k, (x, z, L) in enumerate(((-2.3, -13.8, 1.4), (-2.4, -12.0, 1.0), (-2.5, -10.2, 1.3), (-2.6, -8.4, 0.9),
-                                   (-1.0, -14.6, 1.6))):
-        for sgn in (1.0, -1.0):
-            xx = x * sgn
-            m.rod(j, P + (xx, -1.6, z), P + (xx * 0.95, -1.6 + L, z - 0.2), 0.55 + (k % 2) * 0.1, kind='tooth',
-                  grad='spike')
+    def JR(a, b, w, hh=None, kind='face', **kw):
+        return m.rod(j, P + np.asarray(a, float), P + np.asarray(b, float), w, hh, kind, **kw)
+
+    deep = {0: 1.6, 1: 1.8, 2: 2.0}
+    for i, (z0, z1, half) in enumerate(JAW):
+        JB((-half, JAW_TOP - deep[i], z0), (2 * half, deep[i], z1 - z0))
+        JB((-half + 0.45, JAW_TOP - 0.1, z0 + 0.1), (2 * half - 0.9, 0.2, z1 - z0 - 0.2), 'mouth')     # its floor
+        for sgn in (-1.0, 1.0):
+            JB((sgn * (half - 0.25) - 0.22, JAW_TOP - 0.1, z0 + 0.1), (0.44, 0.22, z1 - z0 - 0.2), 'gum')
+    JB((-3.7, -4.7, -3.4), (7.4, 3.4, 5.0))                        # the jaw muscles, under the cheeks
+    JB((-1.1, JAW_TOP + 0.05, -13.2), (2.2, 0.4, 9.0), 'tongue')   # its tongue
+    JB((-0.8, JAW_TOP + 0.05, -14.3), (1.6, 0.32, 1.2), 'tongue')
+    JB((-1.5, -4.25, -14.6), (3.0, 0.4, 6.2), 'throat')            # under the chin: the scutes
+    JB((-2.2, -4.45, -8.4), (4.4, 0.4, 6.0), 'throat')
+    JB((-3.0, -4.9, -3.0), (6.0, 0.4, 4.6), 'throat')
+    for sgn in (-1.0, 1.0):
+        JR((sgn * 1.75, -3.8, -14.9), (sgn * 3.6, -4.6, -2.4), 0.6, 0.8, 'brow')               # the jawline
+        JR((sgn * 3.5, -4.4, -3.6), (sgn * 3.9, -3.2, 0.8), 0.7, 0.9, 'brow')
+        m.spike(j, P + (sgn * 0.8, -3.85, -14.0), P + (sgn * 1.0, -4.9, -13.2), 0.5, 'horn', steps=2)
+        m.spike(j, P + (sgn * 2.0, -4.2, -9.6), P + (sgn * 2.3, -5.1, -8.6), 0.5, 'horn', steps=2)
+        m.spike(j, P + (sgn * 3.2, -4.6, -4.0), P + (sgn * 3.8, -5.6, -2.6), 0.6, 'horn', steps=2)
+        # its lower teeth: inside the upper ones, between them (interlocking), short (to the gap when it's shut)
+        m.spike(j, P + (sgn * 1.4, JAW_TOP, -14.55), P + (sgn * 1.35, JAW_TOP + 0.92, -14.75), 0.52, 'tooth')   # canine
+        for x, L in ((0.45, 0.6), (0.95, 0.7)):
+            m.spike(j, P + (sgn * x, JAW_TOP, -14.85), P + (sgn * x, JAW_TOP + L, -15.0), 0.36, 'tooth')
+        for k, (z, L) in enumerate(((-13.5, 0.82), (-12.3, 0.68), (-11.1, 0.8), (-9.9, 0.64), (-8.7, 0.74),
+                                    (-7.5, 0.6), (-6.3, 0.55))):
+            x = jaw_half(z) - 0.32
+            m.spike(j, P + (sgn * x, JAW_TOP, z), P + (sgn * x * 0.97, JAW_TOP + L, z - 0.2), 0.42 - 0.015 * k, 'tooth')
     m.bone('mouth', h, P + np.asarray(MOUTH))
     m.bone('jaw_tip', j, P + np.asarray(JAW_TIP))
     return h
@@ -258,17 +432,27 @@ def web(m, name, parent, pivot, polygon):
 def wing(m, parent):
     S, E, W = map(np.array, (SHOULDER, ELBOW, WRIST))
     sh = m.bone('wing_shoulder_r', parent, S)
-    m.cbox(sh, S + (-1.0, 1.0, 0.0), (8.0, 8.5, 9.0), 'pebble')                       # a muscular shoulder
-    m.cbox(sh, S + (-2.5, 4.0, 0.0), (6.0, 2.6, 8.0), 'armor', (0, 0, -16))
+    m.cbox(sh, S + (-1.0, 1.0, 0.0), (9.2, 9.6, 10.2), 'pebble')                      # a muscular shoulder (0.2.0: more)
+    m.cbox(sh, S + (-2.5, 4.4, 0.0), (6.6, 2.8, 8.8), 'armor', (0, 0, -16))
+    bumps(m, sh, S + (-1.0, 1.0, 0.0), (4.6, 4.8, 5.1), ('+y', '-x', '-z', '+z'), 8, 31, (1.0, 1.9), side=0.0)
     up = m.bone('wing_upper_r', sh, S)
     m.rod(up, S, E, 6.4, 6.0, 'hide', ext=1.2)                                         # a substantial upper arm
     m.rod(up, S + (0, 2.6, 0), E + (0, 2.4, 0), 4.4, 3.0, 'pebble', ext=0.4)
+    # (0.2.0) raised scales along the top of it, the muscle under it; a sharper elbow
+    for k in range(5):
+        q = S + (E - S) * (0.15 + 0.17 * k) + (0, 3.6 + (k % 2) * 0.3, -0.8 + (k % 3) * 0.8)
+        m.cbox(up, q, (2.6 - 0.2 * k, 1.0, 2.0), 'armor', (0, 0, -18 + 6 * (k % 3)))
+    m.rod(up, S + (0, -2.4, 0.6), E + (2.0, -2.2, 0.4), 3.6, 3.0, 'hide', ext=0.2)
     fo = m.bone('wing_fore_r', up, E)
     m.cbox(fo, E, (5.6, 5.6, 5.6), 'armor')                                            # the elbow
+    m.spike(fo, E + (1.6, 1.2, 1.8), E + (3.8, 2.6, 5.6), 1.4, 'claw', steps=3)        # (0.2.0) a hooked spur on it
+    m.cbox(fo, E + (0, -0.6, 0), (4.4, 4.4, 6.4), 'osteo', (8, 10, 0))
     m.rod(fo, E, W, 4.6, 4.2, 'bone', ext=0.6)
     m.rod(fo, E + (0, 2.0, 0), W + (0, 2.0, 0), 2.8, 2.2, 'armor', ext=0.2)
     ha = m.bone('wing_hand_r', fo, W)
     m.cbox(ha, W, (5.6, 5.4, 5.4), 'armor')                                            # a distinct wrist
+    m.cbox(ha, W + (0.4, 2.0, 0.6), (3.6, 2.0, 4.0), 'osteo', (0, 12, -10))              # (0.2.0) its knuckles
+    m.spike(ha, W + (0.6, 2.4, 2.0), W + (1.6, 3.6, 5.0), 0.9, 'claw', steps=2)
     # its claw (the thumb it walks on): forward and down off the wrist, hooked
     cl = m.bone('wing_claw_r', ha, W + (0, -1.0, -1.5))
     k1 = W + (-1.0, -4.0, -5.0)
@@ -281,7 +465,8 @@ def wing(m, parent):
         m.rod(f, W, W + (T - W) * 0.45, 2.8, 2.6, 'bone', ext=0.5)                    # long, tapering
         m.rod(f, W + (T - W) * 0.4, W + (T - W) * 0.8, 2.0, 1.9, 'bone')
         m.rod(f, W + (T - W) * 0.76, T, 1.3, 1.2, 'bone')
-        m.cbox(f, W + (T - W) * 0.43, (2.8, 2.8, 2.8), 'armor')                       # a knuckle
+        m.cbox(f, W + (T - W) * 0.43, (3.2, 3.2, 3.2), 'armor')                       # a knuckle
+        m.spike(f, W + (T - W) * 0.43 + (0, 1.2, 0), W + (T - W) * 0.43 + (0.6, 2.6, 1.6), 0.7, 'claw', steps=2)
         m.spike(f, T - unit(T - W) * 1.0, T + unit(T - W) * 2.6, 1.0, 'claw', steps=2)
         fingers.append(f)
     T1, T2, T3 = (np.array(t[:2]) for t in TIPS)
@@ -304,12 +489,24 @@ def leg(m, parent):
     hip, knee, hock, ball = map(np.array, (HIP, KNEE, HOCK, BALL))
     th = m.bone('leg_thigh_r', parent, hip)
     # a thick thigh, tucked close to the belly
-    m.rod(th, hip + (0.5, 2.0, 1.0), knee, 11.0, 12.0, 'hide', ext=1.6)
-    m.rod(th, hip + (-4.6, 0.5, 1.0), knee + (-4.0, 2.4, 0.4), 8.0, 2.6, 'pebble', across=(0, 0, 1))
+    m.rod(th, hip + (0.5, 2.0, 1.0), knee, 11.9, 13.0, 'hide', ext=1.6)                  # (0.2.0: heavier)
+    m.rod(th, hip + (-5.0, 0.5, 1.0), knee + (-4.3, 2.4, 0.4), 8.6, 2.8, 'pebble', across=(0, 0, 1))
+    # (0.2.0) big scales over the outside of the thigh, lumps among them
+    for k in range(4):
+        q = hip + (knee - hip) * (0.2 + 0.2 * k) + (-6.4 + 0.3 * k, 0.0, 1.2 - (k % 2) * 2.2)
+        m.cbox(th, q, (1.4, 4.0 - 0.4 * k, 4.4 - 0.3 * k), 'armor', (0, 0, -8 - 4 * k))
+    bumps(m, th, hip + (knee - hip) * 0.45 + (-5.4, 0, 0), (1.2, 4.0, 4.0), ('-x', '-z', '+y'), 7, 41, (1.1, 2.0),
+          side=0.0)
     sh = m.bone('leg_shin_r', th, knee)
     m.cbox(sh, knee, (7.4, 7.0, 7.4), 'armor')                                         # the knee
+    m.cbox(sh, knee + (0, 0.6, -3.4), (5.2, 4.6, 1.8), 'osteo', (-12, 0, 0))            # (0.2.0) its kneecap
+    for sgn in (-1.0, 1.0):
+        m.spike(sh, knee + (sgn * 3.6, 0.6, -0.6), knee + (sgn * 5.4, 1.4, 1.6), 0.8, 'spine', steps=2)
     m.rod(sh, knee, hock, 7.0, 6.4, 'hide', ext=1.0)
     m.rod(sh, knee + (0, 0.5, 2.4), hock + (0, 1.0, 2.6), 4.0, 2.2, 'armor')
+    for k in range(3):                                                                  # plates down the shin
+        q = knee + (hock - knee) * (0.2 + 0.3 * k)
+        m.cbox(sh, q + (0, 0, -3.3), (4.4 - 0.4 * k, 3.0, 1.2), 'armor', (-30, 0, 0))
     ft = m.bone('leg_foot_r', sh, hock)
     m.cbox(ft, hock, (5.6, 5.2, 5.6), 'armor')                                         # the hock
     m.rod(ft, hock, ball, 4.8, 4.6, 'hide', ext=0.8)                                   # a narrower ankle
@@ -321,9 +518,11 @@ def leg(m, parent):
         base = ball + (dx, -0.8, -2.6)
         d = np.array([math.sin(math.radians(spread)), 0.0, -math.cos(math.radians(spread))])
         end = base + d * L + (0, -0.4, 0)
-        m.rod(to, base, end, 2.4, 2.2, 'hide', ext=0.6)
+        m.rod(to, base, end, 2.7, 2.3, 'hide', ext=0.6)                                # (0.2.0: broader)
         m.rod(to, base + d * 1.8 + (0, 0.9, 0), end + (0, 0.7, 0), 1.8, 0.8, 'armor')
-        m.spike(to, end - d * 0.6 + (0, 0.2, 0), end + d * 3.0 + (0, -1.4, 0), 1.6, 'claw', steps=2)
+        for f in (0.35, 0.7):                                                           # its knuckles
+            m.cbox(to, base + d * L * f + (0, 1.1, 0), (2.2, 1.0, 1.6), 'armor')
+        m.spike(to, end - d * 0.6 + (0, 0.2, 0), end + d * 3.4 + (0, -1.8, 0), 1.8, 'claw', steps=3)
 
 
 TAIL_L = [8.0, 7.8, 7.6, 7.4, 7.0, 6.8, 6.4, 6.0, 5.6, 5.2, 5.0, 4.8]
@@ -348,7 +547,16 @@ def tail(m, parent):
         m.rod(name, a - up * w * 0.42, b - up * w * 0.42, w * 0.6, 0.8, 'belly', grad='belly')
         if i < 8 or i % 2 == 0:
             mid = (a + b) / 2
-            m.spike(name, mid + up * w * 0.42, mid + up * (w * 0.42 + 1.8 - i * 0.08) + d * 1.4, 1.0, 'spine', steps=2)
+            m.spike(name, mid + up * w * 0.42, mid + up * (w * 0.42 + 2.2 - i * 0.12) + d * 1.6, 1.1, 'spine', steps=2)
+        # (0.2.0) scales along its sides, smaller to its end; big lumps at its root
+        side = unit(np.cross(up, d))
+        for sgn in (1.0, -1.0):
+            q = (a + b) / 2 + side * sgn * w * 0.47 + up * w * (0.12 if i % 2 else -0.05)
+            m.rod(name, q - d * 1.6, q + d * 1.8, w * 0.34, 0.6, 'armor', across=up)
+        if i < 3:
+            for sgn in (1.0, -1.0):
+                q = (a + b) / 2 + side * sgn * w * 0.4 + up * w * 0.36
+                m.cbox(name, q, (2.4 - 0.3 * i, 1.6, 2.8 - 0.4 * i), 'osteo', (10 * i, 14 * sgn, 8 * sgn))
         parent = name
     # the tip: wider, a hooked cluster of uneven thorns, pointing above and below it
     a, b = pts[-2], pts[-1]
@@ -365,7 +573,15 @@ def tail(m, parent):
               (d * 1.2 - up * 2.0, d * 0.2 - up * 4.6, 1.1), (d * 2.4 + side * 2.4, d * 3.4 + side * 6.2 + up * 1.0, 1.3),
               (d * 2.0 - side * 2.4, d * 2.6 - side * 5.4 - up * 0.8, 1.2), (d * 4.4 + up * 1.0, d * 7.6 + up * 4.0, 1.2)]
     for base, end, w in thorns:
-        m.spike(tip, b + base, b + end, w, 'spine', steps=2)
+        m.spike(tip, b + base, b + end, w * 1.1, 'spine', steps=3)
+    # (0.2.0) a narrow point out of the end of it, and small barbs round its root, curving back
+    m.spike(tip, b + d * 4.0, b + d * 12.0 + up * 0.6, 1.5, 'spine', steps=3)
+    for k, (o, e) in enumerate(((up * 1.4 + side * 1.6, up * 3.0 + side * 3.6 - d * 2.4),
+                                (-up * 1.4 + side * 1.4, -up * 3.2 + side * 3.0 - d * 2.2),
+                                (up * 1.6 - side * 1.6, up * 3.4 - side * 3.4 - d * 2.6),
+                                (-up * 1.2 - side * 1.6, -up * 2.8 - side * 3.6 - d * 2.0))):
+        m.spike(tip, b + d * 0.8 + o, b + d * 0.8 + e, 0.8, 'spine', steps=2)
+    m.rod(tip, b - d * 0.4, b + d * 2.2, 6.2, 5.4, 'osteo')
 
 
 # ---------------------------------------------------------------- the meteor (its entrance)
@@ -460,6 +676,8 @@ COARSE = {'rock': 1.0, 'fire': 0.5, 'seam': 1.0, 'membrane': 1.5}     # (big pla
 
 
 def density(c):
+    if c['kind'] == 'eye':
+        return EYE_DENSITY
     return CLOSE_UP if c['kind'] in CLOSE_KINDS else COARSE.get(c['kind'], DENSITY)
 
 
@@ -524,10 +742,14 @@ def uv_of(c):
     return out
 
 
-CHARCOAL, ASH_DARK, BROWN, BROWN_WARM, BRONZE, BRONZE_HI = (hexc(c) for c in (
-    '#2c2a28', '#3d3a36', '#4f4236', '#5f4a37', '#8a6239', '#b08350'))
-MEMBRANE, MEMBRANE_DARK, MEMBRANE_HI = hexc('#b9ae96'), hexc('#7d705c'), hexc('#d6ccb3')
-BONE_GRAY, BONE_DARK = hexc('#a9a294'), hexc('#3e3b36')
+# (0.2.0: the owner's palette for it: deep recesses, charcoal, its scales and their raised and worn edges; bronze
+# under it; horn from dark roots through weathered grey to ivory; membranes ash-beige)
+RECESS, CHARCOAL, ASH_DARK, RAISED, WORN = (hexc(c) for c in ('#171718', '#252528', '#353438', '#48474a', '#59585a'))
+BROWN, BROWN_WARM, BRONZE, BRONZE_HI = (hexc(c) for c in ('#4a3f35', '#65472f', '#946a43', '#b28b5a'))
+MEMBRANE, MEMBRANE_DARK, MEMBRANE_HI = hexc('#c8bca2'), hexc('#9d907b'), hexc('#e2d8bd')
+BONE_GRAY, BONE_DARK = hexc('#a39b8c'), hexc('#3e3b36')
+HORN_ROOT, IVORY, IVORY_HI = hexc('#706659'), hexc('#c8bda4'), hexc('#e1d8bf')
+EYE_RING, EYE_MID, EYE_HI, PUPIL = hexc('#3f4818'), hexc('#a4b04a'), hexc('#dfe48c'), hexc('#0b0d06')
 ROCK, ROCK_DARK, MAGMA, MAGMA_HI = hexc('#3a3532'), hexc('#1d1a19'), hexc('#ff7a1a'), hexc('#ffd27a')
 
 
@@ -567,8 +789,17 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
         crease = np.abs(np.sin(ang * 40.0 + np.sin(dist * 0.18) * 1.2))
         col = mix(col, MEMBRANE_DARK, (crease < 0.10) * 0.55)
         col = mix(col, MEMBRANE_HI, (crease > 0.97) * 0.35)
+        # (0.2.0) veins out from the wrist, branching as they go, and a little warm tan and grey in it
+        wob = vnoise(wp, 6.0, 31) * 1.6
+        vein = np.abs(np.sin(ang * 7.0 + wob)) < 0.045
+        branch = (np.abs(np.sin(ang * 15.0 + wob * 1.4 + 0.7)) < 0.035) & (dist > 18.0)
+        col = mix(col, MEMBRANE_DARK * 0.92, vein * 0.6 + branch * 0.42)
+        col = mix(col, hexc('#b5a78a'), np.clip(vnoise(wp, 3.4, 32) - 0.55, 0, 1) * 0.8)
+        col = mix(col, hexc('#8f8b84'), np.clip(vnoise(wp, 2.2, 33) - 0.62, 0, 1) * 0.7)
         inside, edge = polygon_mask(poly, lp[..., 0], lp[..., 1])
         col = mix(col, MEMBRANE_DARK * 0.8, np.clip(3.0 - edge, 0, 1) * 0.55)          # along the bones and hem
+        col = mix(col, MEMBRANE_HI, np.clip(edge - 9.0, 0, 6.0) / 6.0 * 0.3)           # stretched lighter between
+        col = mix(col, hexc('#4a4642'), np.clip(1.4 - edge, 0, 1) * 0.35)              # a charcoal hem
         col = mix(col, MEMBRANE_DARK * 0.7, np.clip(1.0 - dist / 14.0, 0, 1) * 0.5)    # deep at the wrist
         col *= (0.94 + 0.08 * jit)[..., None]
         img[y:y + h, x:x + w] = np.clip(col, 0, 1)
@@ -604,10 +835,14 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
         t = rel[..., 2] if grad in ('spike', 'z') else rel[..., 1]
         streak = vnoise(np.stack([lp[..., 0] * 3, lp[..., 1] * 3, lp[..., 2] * 0.3], -1), 1.0, 11)
         if kind == 'horn':
-            col = mix(BONE_DARK, BONE_GRAY, np.clip(t * 1.6, 0, 1))                   # worn grey bone
-            col = mix(col, hexc('#cfc8b8'), np.clip(t * 1.4 - 0.6, 0, 1))
+            # charcoal-brown at the root, weathered grey, aged ivory out to the tip; darker where it's worn
+            col = mix(mix(CHARCOAL, HORN_ROOT, 0.5), BONE_GRAY, np.clip(t * 1.7, 0, 1))
+            col = mix(col, IVORY, np.clip(t * 1.5 - 0.45, 0, 1))
+            col = mix(col, IVORY_HI, np.clip(t * 2.0 - 1.4, 0, 1) * 0.6)
+            ring = (np.abs(((t * 7.0) % 1.0) - 0.5) < 0.08) * 0.25                     # its growth rings
+            col = mix(col, HORN_ROOT * 0.7, ring)
         elif kind == 'claw':
-            col = mix(BONE_GRAY, BONE_DARK, np.clip(t * 1.2, 0, 1))
+            col = mix(mix(RECESS, HORN_ROOT, 0.4), IVORY, np.clip(t * 1.4 - 0.1, 0, 1))  # dark roots, ivory points
         elif kind == 'spine':
             col = mix(CHARCOAL, BONE_GRAY * 0.8, np.clip(t * 1.5 - 0.2, 0, 1))
         else:
@@ -616,16 +851,37 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
         col *= (0.86 + 0.24 * streak)[..., None]
         col *= light
     elif kind == 'eye':
-        col = np.broadcast_to(hexc('#7a2a10'), (h, w, 3)).copy()
-        col[..., :] = mix(col, hexc('#d0661c'), 0.6)
-        col[h // 2:, :] = hexc('#3a120a')                                                # in the brow's shadow
-        col[max(0, h // 2 - 1), w // 2 if w > 1 else 0] = hexc('#ffe6a8')               # a small bright glint
+        # (its front: the way it looks) an almond of an eye, pointed at its corners: a pale yellow-green iris, darker
+        # to its rim, streaked; a narrow black slit of a pupil; the heavy lid's shadow over its top; a small glint
+        if face != 'north':
+            col = np.broadcast_to(RECESS, (h, w, 3)).copy()
+        else:
+            u = (A - 0.5) * 2.0
+            v = (Bm - 0.5) * 2.0
+            lim = np.sqrt(np.clip(1.0 - u ** 2, 0, 1)) ** 0.8 * (0.95 - 0.1 * u)
+            inside = np.abs(v) < lim
+            r = np.hypot(u, v * 1.35)
+            col = mix(EYE_RING, EYE_MID, np.clip((1.05 - r) * 2.2, 0, 1))
+            col = mix(col, EYE_HI, np.clip((0.5 - r) * 2.4, 0, 1))
+            col *= (0.9 + 0.12 * np.sin(np.arctan2(v, u) * 9.0))[..., None]
+            col = mix(col, RECESS, np.clip(-v - 0.35, 0, 1) * 0.9)                          # the lid's shadow
+            pupil = (np.abs(u) < 0.12) & (np.abs(v) < 0.86)
+            col[pupil] = PUPIL
+            col[~inside] = RECESS
+            gy, gx = int(h * 0.3), int(w * 0.38)
+            col[gy, gx] = hexc('#fbfde6')                                                    # the glint
+            glow[y:y + h, x:x + w, :3] = col
+            glow[y:y + h, x:x + w, 3] = inside * (~pupil) * 0.5
+    elif kind == 'gum':
+        col = mix(hexc('#3e1613'), hexc('#5d2520'), vnoise(wp, 1.4, 9)) * (0.85 + 0.25 * (I % 2))[..., None]
     elif kind == 'socket':
         col = np.broadcast_to(hexc('#141210'), (h, w, 3)).copy() * (0.9 + 0.2 * jit[..., None])
     elif kind == 'nostril':
         col = np.broadcast_to(hexc('#1a1411'), (h, w, 3)).copy()
     elif kind == 'mouth':
-        col = mix(hexc('#2a0d0c'), hexc('#4a1715'), vnoise(wp, 1.2, 5)) * (0.85 + 0.2 * jit)[..., None]
+        # dark, its ridges across it (the palate's), darker deep in it
+        col = mix(hexc('#1f0a0a'), hexc('#3d1413'), vnoise(wp, 1.2, 5)) * (0.85 + 0.2 * jit)[..., None]
+        col = mix(col, hexc('#4d1a18'), ((J % 3) == 0) * 0.5)
     elif kind == 'tongue':
         col = mix(hexc('#7a2c33'), hexc('#a5444c'), vnoise(wp, 0.8, 6)) * (0.9 + 0.15 * jit)[..., None]
         col = mix(col, hexc('#4f1a1f'), (np.abs(rel[..., 0] - 0.5) < 0.06) * 0.6)        # the groove down it
@@ -659,8 +915,14 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
             cx = (I + (cy % 2) * 3) // 6
             tone = cell_hash(cx, cy, fid + 1)
             col = mix(col, mix(CHARCOAL, BROWN, tone), 0.5) * (0.84 + 0.24 * tone)[..., None]
-            col = mix(col, ASH_DARK * 1.7, ((J % 3) == 0) * 0.45)
-            col = mix(col, CHARCOAL * 0.5, ((J % 3) == 2) * 0.5)
+            col = mix(col, WORN, ((J % 3) == 0) * 0.4)
+            col = mix(col, RECESS, ((J % 3) == 2) * 0.5)
+        if kind == 'osteo':
+            # (0.2.0) a raised lump of armour: rough, lighter on top and worn at its edges, dark round its foot
+            tone = cell_hash(I // 2, J // 2, fid + 5)
+            col = mix(mix(ASH_DARK, RAISED, tone), BROWN, 0.2) * (0.86 + 0.22 * tone)[..., None]
+            col = mix(col, WORN, ((J == 0) | (I == 0)) * 0.5 * (ny > -0.2))
+            col = mix(col, RECESS, (J >= h - 1) * 0.55)
         if kind in ('throat', 'belly'):
             # broad overlapping bands across it (horizontal on the throat), muted bronze-brown, a dark seam under
             # each; their outer edges run into the darker hide
@@ -838,7 +1100,7 @@ REAR_NECK = [20, 12, 4, -2, -6, -8, -4, 10]                     # reared up and 
 FLY_NECK = [62, 66, 70, 74, 78, 82, 86, 88]                     # out ahead of it, flying
 LOW_NECK = [80, 92, 100, 104, 104, 100, 96, 92]                 # down along the ground (struggling)
 DEAD_NECK = [96, 104, 108, 104, 100, 96, 94, 92]
-BITE_NECK = [58, 84, 104, 118, 126, 128, 124, 116]              # driven down to the ground ahead of it
+BITE_NECK = [60, 86, 107, 121, 129, 131, 127, 119]            # driven down to the ground ahead of it
 CURL_NECK = [70, 100, 130, 150, 165, 175, 178, 175]             # curled down inside its meteor
 
 
@@ -1640,7 +1902,9 @@ def measure(m, bones):
     pts = posed_points(m, stand, lambda n: not n.startswith(NOT_STANDING))
     allp = posed_points(m, stand, creature)
     height = pts[:, 1].max()
-    scale = TARGET_HEIGHT * 16.0 / height
+    # Its scale was set (0.1.0) to bring the top of its head to TARGET_HEIGHT; 0.2.0's redesign shortened its neck
+    # and kept its body, so it keeps that scale (its footprint and wingspan the same; its head lower).
+    scale = UNIT_BLOCKS * 16.0
     unit = scale / 16.0
     print('standing: top of its head %.2f units, feet %.2f; everything %.2f..%.2f' % (
         height, allp[:, 1].min(), allp[:, 1].min(), allp[:, 1].max()))

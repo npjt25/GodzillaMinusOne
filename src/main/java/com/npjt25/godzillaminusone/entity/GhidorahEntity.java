@@ -71,8 +71,7 @@ import java.util.UUID;
 
 /**
  * Ghidorah: the one-headed wyvern, a boss (tools/make_wyvern.py builds its model, texture and animations). It stands
- * on its hind legs and its folded wings, as tall as Godzilla Minus One is drawn (45.5 blocks to the top of its head),
- * and flies.
+ * on its hind legs and its folded wings, nearly as tall as Godzilla Minus One is drawn (43.6 blocks to the top of its head; he is 45.5), and flies.
  * <ul>
  *   <li><b>Its meteor</b>: the first Ghidorah spawned in a world comes down out of the sky inside a meteor (once a
  *   world: GhidorahEncounter remembers): 4 s falling at a slant, white-hot, trailing fire; 2 s struck and embedded, a
@@ -103,18 +102,19 @@ import java.util.UUID;
  */
 public class GhidorahEntity extends Monster implements GeoEntity {
     // ------------------------------------------------------------------ its size (tools/make_wyvern.py measures it)
-    /** How much its model is drawn up: 97.3 units to the top of its head, standing, is 45.5 blocks. */
+    /** How much its model is drawn up (0.1.0: 97.3 units to the top of its head, 45.5 blocks; 0.2.0's shorter neck
+     *  brings its head to 93.2 units, 43.6 blocks, its body, footprint and wingspan the same). */
     public static final float RENDER_SCALE = 7.4808F;
     /** Blocks per model unit. */
     public static final double UNIT = RENDER_SCALE / 16.0;
     /** Where its mouth is (left, up, ahead of it: blocks) as it fires its lightning, standing and flying. */
-    public static final Vec3 MOUTH_STANDING = new Vec3(0.0, 34.77, 27.54);
-    public static final Vec3 MOUTH_FLYING = new Vec3(0.0, 19.53, 38.33);
+    public static final Vec3 MOUTH_STANDING = new Vec3(0.0, 32.90, 26.31);
+    public static final Vec3 MOUTH_FLYING = new Vec3(0.0, 19.37, 35.98);
     /** Where its jaws close in its bite, and how far round that it bites. */
-    public static final Vec3 JAW_BITE = new Vec3(0.0, 1.23, 35.21);
+    public static final Vec3 JAW_BITE = new Vec3(0.0, 1.42, 32.73);
     public static final double BITE_RADIUS = 7.0;
     /** Where its right foot comes down in its stomp, and how far round it the stomp reaches. */
-    public static final Vec3 STOMP_FOOT = new Vec3(-5.84, 1.44, -9.82);
+    public static final Vec3 STOMP_FOOT = new Vec3(-5.84, 1.57, -9.82);
     public static final double STOMP_RADIUS = 16.0;
     /** The meteor's fall (model units from where it strikes: from behind it and high up), and how deep it's sunk. */
     public static final Vec3 METEOR_FROM = new Vec3(0.0, 320.0, 214.0);
