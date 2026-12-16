@@ -22,8 +22,9 @@ offline renders of the actual files (`tools/render_preview.py`), not game screen
 | 18 | His whole body |
 
 **What changed:**
-- **The plate bones keep their names, parents, pivots and rotations.** Only their cubes are new: 1025 of them on 30
-  bones, against 870 cubes before. So every animation, his charge's plate-by-plate glow, his tail strike and his
+- **The plate bones keep their names, parents, pivots and rotations.** Only their cubes are new: 1025 of them on 31
+  bones (the crown's lateral points on T22_side, the plates either side of it before, so they light with his side
+  rows in his second charge), against 870 cubes before. So every animation, his charge's plate-by-plate glow, his tail strike and his
   underwater display work as they did, and each tail formation moves with its tail segment.
 - **Each formation:** a broad armoured root, a central spike tapering in steps to a point, three to five branches
   forward and back, and small points at the junctions. The pairs either side of the middle row are their own, lower

@@ -21,7 +21,8 @@ The rows either side are smaller (40-65% of the middle one beside them) and lean
 (the tallest: 100%) down to the tail, as in the brief (Minus One's plates as they were for comparison); the tail's are
 narrower and lean further back. Near the end of his tail (T22), on one shared armoured foundation, three prongs: one
 reaching back along the tail (28 degrees up from it), the tallest (62 degrees), and one nearly upright (85 degrees), with
-smaller spikes and deep V-shaped gaps between, the rounded end of the tail left beyond it.
+smaller spikes and deep V-shaped gaps between, the rounded end of the tail left beyond it; its lateral points are on
+T22_side (the plates either side of T22 before), so they light with his side rows.
 
 Its texture: three swatches painted where his sheets have room (per-face UVs on the new cubes): its roots near-black
 volcanic charcoal, its middles dark graphite with a cold blue-grey cast and vertical ridges, its points a lighter
@@ -168,7 +169,7 @@ def formation(m, name, fr, base, H, W, D, seed, lean=22.0, branches=4, smalls=5,
         spike(m, name, at, at + d * H * rng.uniform(0.08, 0.16), W * 0.45, D * 0.1 + 0.4, "mid", steps=2)
 
 
-def crown(m, name, fr, base, seed):
+def crown(m, name, fr, base, seed, side=None):
     """The three-pronged crown near the end of his tail, on one foundation (see the module's notes)."""
     rng = np.random.default_rng(seed)
     ACROSS[0] = fr.out
@@ -201,11 +202,13 @@ def crown(m, name, fr, base, seed):
         d = unit(a * math.cos(ang) + u * math.sin(ang) + fr.out * rng.uniform(-0.25, 0.25))
         at = base + a * z + u * 1.0
         spike(m, name, at, at + d * L, 1.2, 1.3, "mid", steps=2)
+    # (its lateral points: on the bone of the plates either side of it, T22_side, which has its pivot and tilt, so
+    # they light with his side rows in his second charge, as those plates did)
     for s in (-1.0, 1.0):
         for z in (-3.0, 0.5, 3.5):
-            at = base + a * z + u * 0.2
+            at = base + a * z + u * 0.2 + fr.out * s * 1.2
             d = unit(fr.out * s + u * 0.5 + a * 0.3)
-            spike(m, name, at, at + d * 2.8, 0.8, 1.0, "mid", steps=2)
+            spike(m, side or name, at, at + d * 3.2, 0.9, 1.1, "mid", steps=2)
 
 
 def per_face_uv(c, rng):
@@ -246,9 +249,11 @@ def build(data):
             fr = Frame(bones, mats, name, use_parent=True)
             # (its foot: on the top of the tail where the plate stood, a little forward of the end)
             base = np.array([(lo[0] + hi[0]) / 2.0, lo[1] + 2.0, (lo[2] + hi[2]) / 2.0 - 2.0])
-            crown(m, name, fr, base, seed)
+            crown(m, name, fr, base, seed, CROWN + "_side" if CROWN + "_side" in bones else None)
+            if CROWN + "_side" in bones:
+                made[CROWN + "_side"] = m.by_name[CROWN + "_side"]["cubes"]
         elif name == CROWN + "_side":
-            continue        # (the crown's own lateral points take their place)
+            continue        # (the crown's own lateral points, made with it, take their place)
         elif name.endswith("_side"):
             fr = Frame(bones, mats, name)
             mid_h = HEIGHT[name[:-len("_side")]] * SIDE_SHARE
@@ -276,9 +281,6 @@ def build(data):
             out.append(clean(c))
         bones[name]["cubes"] = out
         count += len(out)
-    # (the crown's flanking plates give way to its own lateral points)
-    if CROWN + "_side" in bones:
-        bones[CROWN + "_side"]["cubes"] = []
     return count, sorted(made)
 
 
