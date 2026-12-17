@@ -63,6 +63,14 @@ public final class ModEntities {
                     .clientTrackingRange(24)
                     .build(GodzillaMinusOne.id("king_ghidorah").toString()));
 
+    /** G-Ghidorah (0.2.0): King Ghidorah mutated by Minus Zero's atomic energy; his size and hitbox. */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.GGhidorahEntity>> G_GHIDORAH = ENTITIES.register("g_ghidorah",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.GGhidorahEntity>of(com.npjt25.godzillaminusone.entity.GGhidorahEntity::new, MobCategory.MONSTER)
+                    .sized(10.0F * (float) GodzillaMinusZeroEntity.SCALE, 40.0F * (float) GodzillaMinusZeroEntity.SCALE)
+                    .fireImmune()
+                    .clientTrackingRange(24)
+                    .build(GodzillaMinusOne.id("g_ghidorah").toString()));
+
     public static final RegistryObject<EntityType<OdoIslandMonsterEntity>> ODO_ISLAND_MONSTER = ENTITIES.register("odo_island_monster",
             () -> EntityType.Builder.of(OdoIslandMonsterEntity::new, MobCategory.MONSTER)
                     .sized(9.0F, 14.0F)

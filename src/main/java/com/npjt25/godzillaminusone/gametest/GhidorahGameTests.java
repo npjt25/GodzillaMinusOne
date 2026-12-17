@@ -384,7 +384,8 @@ public class GhidorahGameTests {
             double edge = Math.floor(g.getX() / 16.0) * 16.0;
             double side = g.getX() - edge < 8.0 ? -1.0 : 1.0;      // (the side whose edge of its 16 blocks is nearer)
             LightningRodSpearEntity s = ModEntities.LIGHTNING_ROD_SPEAR.get().create(level);
-            Vec3 from = new Vec3(g.getX() + side * 40.0, g.getY() + 20.0, g.getZ());
+            // (from out to its side, level with the middle of it as it lies there: the test's world is real terrain)
+            Vec3 from = new Vec3(g.getX() + side * (g.getBbWidth() / 2.0 + 18.0), g.getBoundingBox().getCenter().y, g.getZ());
             s.moveTo(from.x, from.y, from.z, side > 0 ? 90.0F : -90.0F, 0.0F);
             s.setNoGravity(true);
             s.setDeltaMovement(-side * 3.0, 0.0, 0.0);

@@ -71,6 +71,38 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue GHIDORAH_RETREAT_HEALTH_PERCENT;
     public static final ForgeConfigSpec.IntValue GHIDORAH_CORPSE_SECONDS;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_GETS_UP;
+    // ---- G-Ghidorah (0.2.0)
+    public static final ForgeConfigSpec.BooleanValue G_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue G_TRANSFORMATION;
+    public static final ForgeConfigSpec.DoubleValue G_TRANSFORM_THRESHOLD;
+    public static final ForgeConfigSpec.IntValue G_TRANSFORM_TICKS;
+    public static final ForgeConfigSpec.DoubleValue G_POST_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue G_HEALTH_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue G_SPEED_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue G_FLIGHT_SPEED_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue G_CHARGE_TICKS;
+    public static final ForgeConfigSpec.IntValue G_FIRE_TICKS;
+    public static final ForgeConfigSpec.IntValue G_RECOVERY_TICKS;
+    public static final ForgeConfigSpec.IntValue G_BREATH_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue G_BREATH_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue G_BEAM_WIDTH;
+    public static final ForgeConfigSpec.DoubleValue G_BLAST_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue G_UNSTABLE;
+    public static final ForgeConfigSpec.DoubleValue G_RECOIL;
+    public static final ForgeConfigSpec.DoubleValue G_CENTER_H_DEVIATION;
+    public static final ForgeConfigSpec.DoubleValue G_SIDE_H_DEVIATION;
+    public static final ForgeConfigSpec.DoubleValue G_CENTER_V_DOWN;
+    public static final ForgeConfigSpec.DoubleValue G_CENTER_V_UP;
+    public static final ForgeConfigSpec.DoubleValue G_SIDE_V_DOWN;
+    public static final ForgeConfigSpec.DoubleValue G_SIDE_V_UP;
+    public static final ForgeConfigSpec.BooleanValue G_IMMEDIATE_BREATH;
+    public static final ForgeConfigSpec.BooleanValue G_SYNC_GODZILLA_BREATH;
+    public static final ForgeConfigSpec.BooleanValue G_CINEMATIC_DEATH;
+    public static final ForgeConfigSpec.IntValue G_DEATH_TICKS;
+    public static final ForgeConfigSpec.BooleanValue G_DEATH_TERRAIN;
+    public static final ForgeConfigSpec.DoubleValue G_DEATH_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue G_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue G_SHAKE;
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DELAY_TICKS;
     public static final ForgeConfigSpec.IntValue GHIDORAH_STORM_DURATION_TICKS;
 
@@ -466,6 +498,105 @@ public final class Config {
         GHIDORAH_STORM_DURATION_TICKS = BUILDER
                 .comment("How long (ticks) his weather after his entrance lasts. 0: none.")
                 .defineInRange("entranceStormDurationTicks", 6000, 0, 1_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("G-Ghidorah: King Ghidorah mutated by Godzilla Minus Zero's atomic energy (0.2.0).").push("g_ghidorah");
+        G_ENABLED = BUILDER
+                .comment("Whether G-Ghidorah exists at all: off, King Ghidorah never turns into him (his egg still spawns one).")
+                .define("enableGGhidorah", true);
+        G_TRANSFORMATION = BUILDER
+                .comment("King Ghidorah, brought down to kingGhidorahTransformationHealthThreshold of his health, turns into",
+                        "G-Ghidorah (once; whatever blow takes him there, even one that would kill him).")
+                .define("enableKingGhidorahTransformation", true);
+        G_TRANSFORM_THRESHOLD = BUILDER
+                .comment("The share of his max health King Ghidorah transforms at (0.25: a quarter).")
+                .defineInRange("kingGhidorahTransformationHealthThreshold", 0.25, 0.01, 0.95);
+        G_TRANSFORM_TICKS = BUILDER
+                .comment("How long the transformation takes (ticks, 20 a second); its animation plays over it.")
+                .defineInRange("gGhidorahTransformationDurationTicks", 400, 100, 2400);
+        G_POST_HEALTH = BUILDER
+                .comment("G-Ghidorah's health when the transformation's done, a share of his max health (1.0: whole).")
+                .defineInRange("gGhidorahPostTransformationHealthPercent", 1.0, 0.05, 1.0);
+        G_HEALTH_MULTIPLIER = BUILDER
+                .comment("His max health, as many times King Ghidorah's.")
+                .defineInRange("gGhidorahHealthMultiplier", 1.0, 0.1, 20.0);
+        G_SPEED_MULTIPLIER = BUILDER
+                .comment("How fast he walks, as many times King Ghidorah.")
+                .defineInRange("gGhidorahSpeedMultiplier", 1.0, 0.1, 5.0);
+        G_FLIGHT_SPEED_MULTIPLIER = BUILDER
+                .comment("How fast he flies, as many times King Ghidorah.")
+                .defineInRange("gGhidorahFlightSpeedMultiplier", 1.0, 0.1, 5.0);
+        G_CHARGE_TICKS = BUILDER
+                .comment("His triple atomic breath's charge (ticks): his dorsal plates lighting up, front to back.")
+                .defineInRange("gGhidorahAtomicChargeDurationTicks", 160, 20, 1200);
+        G_FIRE_TICKS = BUILDER
+                .comment("How long his three beams fire (ticks).")
+                .defineInRange("gGhidorahAtomicBreathDurationTicks", 100, 20, 600);
+        G_RECOVERY_TICKS = BUILDER
+                .comment("His recovery after firing (ticks): jaws closing, heads lowering, panting.")
+                .defineInRange("gGhidorahAtomicRecoveryDurationTicks", 80, 10, 600);
+        G_BREATH_COOLDOWN = BUILDER
+                .comment("Seconds before he can use his triple atomic breath again (counted from the end of his recovery).")
+                .defineInRange("gGhidorahAtomicBreathCooldownSeconds", 45, 0, 3600);
+        G_BREATH_DAMAGE = BUILDER
+                .comment("Damage each beam does each tick to what it passes through (Godzilla takes his share as a rival's blow).")
+                .defineInRange("gGhidorahAtomicBreathDamage", 40.0, 0.0, 100000.0);
+        G_BEAM_WIDTH = BUILDER
+                .comment("How wide his beams are drawn and hit, as many times the standard width.")
+                .defineInRange("gGhidorahAtomicBeamWidth", 1.0, 0.2, 5.0);
+        G_BLAST_MULTIPLIER = BUILDER
+                .comment("Each beam's blast where it ends, as many times Godzilla Minus One's atomic blast (radii).")
+                .defineInRange("gGhidorahAtomicBlastRadiusMultiplier", 0.70, 0.0, 3.0);
+        G_UNSTABLE = BUILDER
+                .comment("His beams unstable: each head's recoil throws its beam about (within the deviations below), the",
+                        "same on every client. false: the three hold steady on the target.")
+                .define("gGhidorahUnstableBreath", true);
+        G_RECOIL = BUILDER
+                .comment("How hard the recoil throws his heads about (1.0: up to the full deviations).")
+                .defineInRange("gGhidorahRecoilStrength", 1.0, 0.0, 2.0);
+        G_CENTER_H_DEVIATION = BUILDER
+                .comment("How far (degrees) his middle head's beam can swing left or right of the target.")
+                .defineInRange("gGhidorahCenterHeadHorizontalDeviation", 20.0, 0.0, 90.0);
+        G_SIDE_H_DEVIATION = BUILDER
+                .comment("How far (degrees) his outer heads' beams can swing left or right.")
+                .defineInRange("gGhidorahSideHeadHorizontalDeviation", 45.0, 0.0, 120.0);
+        G_CENTER_V_DOWN = BUILDER
+                .comment("How far (degrees) his middle head's beam can dip below the target...")
+                .defineInRange("gGhidorahCenterHeadVerticalDownDeviation", 20.0, 0.0, 90.0);
+        G_CENTER_V_UP = BUILDER
+                .comment("...and rise above it.")
+                .defineInRange("gGhidorahCenterHeadVerticalUpDeviation", 45.0, 0.0, 90.0);
+        G_SIDE_V_DOWN = BUILDER
+                .comment("How far (degrees) his outer heads' beams can dip below the target...")
+                .defineInRange("gGhidorahSideHeadVerticalDownDeviation", 35.0, 0.0, 90.0);
+        G_SIDE_V_UP = BUILDER
+                .comment("...and rise above it.")
+                .defineInRange("gGhidorahSideHeadVerticalUpDeviation", 55.0, 0.0, 90.0);
+        G_IMMEDIATE_BREATH = BUILDER
+                .comment("Straight after his transformation, he charges his triple atomic breath.")
+                .define("gGhidorahImmediateAtomicBreath", true);
+        G_SYNC_GODZILLA_BREATH = BUILDER
+                .comment("As he starts charging, a Godzilla he's fighting starts charging his own breath at him (if he can).")
+                .define("gGhidorahSynchronizedGodzillaBreath", true);
+        G_CINEMATIC_DEATH = BUILDER
+                .comment("Killed by Godzilla Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks",
+                        "of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does.")
+                .define("gGhidorahCinematicDeath", true);
+        G_DEATH_TICKS = BUILDER
+                .comment("How long that death takes (ticks), before he blows apart.")
+                .defineInRange("gGhidorahAtomicDeathDurationTicks", 160, 40, 1200);
+        G_DEATH_TERRAIN = BUILDER
+                .comment("Whether his death's explosion breaks the ground and what's built (also needs mobGriefing).")
+                .define("gGhidorahDeathExplosionTerrainDamage", true);
+        G_DEATH_RADIUS = BUILDER
+                .comment("His death's explosion, as many times Godzilla Minus One's atomic blast (radii).")
+                .defineInRange("gGhidorahDeathExplosionRadiusMultiplier", 0.8, 0.0, 3.0);
+        G_PARTICLES = BUILDER
+                .comment("His sparks, glow particles and smoke (his charge, his beams, his transformation and death).")
+                .define("gGhidorahParticles", true);
+        G_SHAKE = BUILDER
+                .comment("The ground shaking (camera) with his transformation, his beams and his death.")
+                .define("gGhidorahScreenShake", true);
         BUILDER.pop();
 
         BUILDER.push("ghidorah");

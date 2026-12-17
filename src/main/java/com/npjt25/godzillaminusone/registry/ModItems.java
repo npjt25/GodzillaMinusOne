@@ -70,6 +70,9 @@ public final class ModItems {
     /** King Ghidorah's: a vanilla-style egg in weathered gold with burgundy spots (his wings). */
     public static final RegistryObject<Item> KING_GHIDORAH_SPAWN_EGG = ITEMS.register("king_ghidorah_spawn_egg",
             () -> new ForgeSpawnEggItem(ModEntities.KING_GHIDORAH, 0xC19637, 0x5A2326, new Item.Properties().rarity(Rarity.EPIC)));
+    /** G-Ghidorah's egg: his charcoal skin, his atomic cyan (spawns him finished: full health, his own AI). */
+    public static final RegistryObject<Item> G_GHIDORAH_SPAWN_EGG = ITEMS.register("g_ghidorah_spawn_egg",
+            () -> new ForgeSpawnEggItem(ModEntities.G_GHIDORAH, 0x303437, 0x00D9FF, new Item.Properties().rarity(Rarity.EPIC)));
 
     /** The tank's: a vanilla-style egg in its greyish white with gunmetal spots (also its item: see TankEntity). */
     public static final RegistryObject<Item> TANK_SPAWN_EGG = ITEMS.register("tank_spawn_egg",

@@ -146,6 +146,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * then) alternate Roar 1, Roar 2, Roar 1... ({@link #standardRoar}).
      */
     public static final int ACTION_ROAR_2 = 15;
+    /**
+     * (0.2.0) His transformation into G-Ghidorah (GGhidorahEntity): brought down to kingGhidorahTransformationHealthThreshold
+     * of his health, once; gGhidorahTransformationDurationTicks long; drawn by client.render.GTransformRenderer.
+     */
+    public static final int ACTION_G_TRANSFORM = 16;
     /** How high he hangs as Minus Zero fires his opening breath at him (his feet, blocks above the ground). */
     public static final double HOVER_ALTITUDE = 30.0;
 
@@ -622,7 +627,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         endAction();
         this.lifted = null;
         setHealth(0.0F);
-        die(source);
+        dieForReal(source);         // (his end: no transformation now)
     }
 
     public boolean isBusy() {
@@ -797,6 +802,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (isDeadOrDying()) {
             return;
         }
+        if (this.gDescending) {
+            gDescendTick(level);
+            return;
+        }
         regrowTick(level);
         if (this.beamCooldown > 0) {
             this.beamCooldown--;
@@ -931,15 +940,211 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
             case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER -> flightTick(level, action, target);
-            default -> endAction();
+            case ACTION_G_TRANSFORM -> gTransformTick(level, t);
+            default -> {
+                if (!tickOwnAction(level, action, t, target)) {
+                    endAction();
+                }
+            }
         }
+    }
+
+    /** How fast he flies (blocks a tick; G-Ghidorah's: the config's share of it). */
+    protected double flySpeed() {
+        return FLY_SPEED;
+    }
+
+    /** Where his beams are aimed (world), set. */
+    protected void setAimPoint(Vec3 aim) {
+        this.entityData.set(DATA_AIM, aim.toVector3f());
+    }
+
+    /** Loaded part way through an action: it goes on from {@code ticks} in (what of it was had isn't had again). */
+    protected void restartAction(int action, int ticks) {
+        this.entityData.set(DATA_ACTION_START, (int) level().getGameTime() - ticks);
+        this.actionTickedTo = ticks;
+        this.entityData.set(DATA_ACTION, action);
+    }
+
+    /** (G-Ghidorah) A tick of an action of his own, not King Ghidorah's: false if it isn't one. */
+    protected boolean tickOwnAction(ServerLevel level, int action, int t, @Nullable LivingEntity target) {
+        return false;
+    }
+
+    /** (G-Ghidorah) His triple atomic breath at {@code target}, if it's ready and he can: whether he started it. */
+    protected boolean tryAtomicBreath(LivingEntity target) {
+        return false;
+    }
+
+    /** His boss bar (G-Ghidorah's has his own name). */
+    protected ServerBossEvent bossBar() {
+        return this.bossEvent;
+    }
+
+    // ------------------------------------------------------------------ his transformation into G-Ghidorah (0.2.0)
+
+    /** Whether he's started turning into G-Ghidorah (it happens once: saved with him). */
+    private boolean gTransformStarted;
+    /** Struck down to his threshold in the air: coming down first, the transformation once he's landed. */
+    private boolean gDescending;
+    private int gDescendTicks;
+
+    /** Whether he can still turn into G-Ghidorah (the config allowing; not already; G-Ghidorah himself never). */
+    protected boolean canTransformToG() {
+        return Config.G_ENABLED.get() && Config.G_TRANSFORMATION.get() && !this.gTransformStarted && !inEntrance() && !isShape();
+    }
+
+    /** Whether he's turning into G-Ghidorah (or coming down to). */
+    public boolean isTransformingToG() {
+        return getAction() == ACTION_G_TRANSFORM || this.gDescending;
+    }
+
+    /** How far through his transformation he is, as its animation's seconds (0 to 20), to the fraction of a tick. */
+    public float gTransformSeconds(float partialTick) {
+        if (getAction() != ACTION_G_TRANSFORM) {
+            return 0.0F;
+        }
+        return (float) Mth.clamp(getActionTicks(partialTick) / Math.max(1, Config.G_TRANSFORM_TICKS.get()) * G_TRANSFORM_SECONDS,
+                0.0, G_TRANSFORM_SECONDS);
+    }
+
+    /** The transformation's animation's length (seconds: tools/make_g_ghidorah.py TRANSFORM_LEN). */
+    public static final float G_TRANSFORM_SECONDS = 20.0F;
+    /** Its moments (animation seconds): his plates erupting, his three faces changing (middle, left, right), his roar. */
+    private static final float[] G_PLATE_SURGES = {7.2F, 7.62F, 8.04F, 8.46F, 8.6F, 8.88F, 9.0F, 9.3F, 9.72F, 10.14F, 10.4F, 10.9F};
+    private static final float[] G_FACES = {12.0F, 12.7F, 13.4F};
+    private static final float G_FINAL_ROAR = 17.6F;
+
+    /** Server side: his transformation begins (on the ground: in the air, he comes down first). */
+    public void startGTransform() {
+        if (!(level() instanceof ServerLevel level) || !canTransformToG()) {
+            return;
+        }
+        this.gTransformStarted = true;
+        ejectPassengers();
+        this.lifted = null;
+        setCurious(null);
+        endAction();
+        if (isFlying()) {
+            setFlying(false);
+            this.gDescending = true;
+            this.gDescendTicks = 0;
+            return;
+        }
+        beginGTransform(level);
+    }
+
+    private void beginGTransform(ServerLevel level) {
+        this.gDescending = false;
+        getNavigation().stop();
+        startAction(ACTION_G_TRANSFORM);
+        sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_HURT.get(), 16.0F, 0.6F);
+        if (Config.G_SHAKE.get()) {
+            ModNetwork.shake(level, position(), 220.0, 1.0F, 2.0F);
+        }
+    }
+
+    /** Coming down to transform: straight down, no AI, until his feet are on the ground (or he's been at it a while). */
+    private void gDescendTick(ServerLevel level) {
+        getNavigation().stop();
+        Vec3 v = getDeltaMovement();
+        setDeltaMovement(0.0, Math.max(-1.6, Math.min(v.y, -0.4)), 0.0);
+        if (onGround() || ++this.gDescendTicks > 400) {
+            setDeltaMovement(0.0, 0.0, 0.0);
+            beginGTransform(level);
+        }
+    }
+
+    /**
+     * His transformation, tick by tick (gGhidorahTransformationDurationTicks; the animation's 20 s over it): he stays
+     * where he is, nothing hurts him; his pain, his plates erupting, his faces changing (their sounds, sparks and
+     * shaking), his roar; and at its end G-Ghidorah stands where he stood, in his pose, and he's gone (no loot).
+     */
+    private void gTransformTick(ServerLevel level, int t) {
+        getNavigation().stop();
+        setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
+        int length = Math.max(1, Config.G_TRANSFORM_TICKS.get());
+        float from = (t - 1) * G_TRANSFORM_SECONDS / length;
+        float to = t * G_TRANSFORM_SECONDS / length;
+        Vec3 chest = locator(new Vec3(0.0, 52.0, 6.0).scale(UNIT));
+        boolean fx = Config.G_PARTICLES.get();
+        if (t % 12 == 0 && to < 7.0F) {
+            sound(level, chest, ModSounds.KING_GHIDORAH_HURT.get(), 12.0F, 0.55F + this.random.nextFloat() * 0.2F);
+            if (Config.G_SHAKE.get()) {
+                ModNetwork.shake(level, chest, 160.0, 0.6F, 0.8F);
+            }
+        }
+        if (fx && t % 2 == 0) {
+            // sparks of atomic light round him, brighter as his plates come through
+            float k = Mth.clamp((to - 3.0F) / 6.0F, 0.15F, 1.0F);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, chest.x, chest.y + 4.0, chest.z, (int) (6 * k) + 1, 6.0, 6.0, 8.0, 0.2);
+            if (to > 7.0F) {
+                level.sendParticles(ParticleTypes.GLOW, chest.x, chest.y + 10.0, chest.z, (int) (4 * k), 5.0, 5.0, 9.0, 0.05);
+            }
+        }
+        for (float at : G_PLATE_SURGES) {
+            if (from < at && at <= to) {
+                sound(level, chest.add(0.0, 8.0, 0.0), ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), 10.0F, 0.7F + this.random.nextFloat() * 0.2F);
+                if (Config.G_SHAKE.get()) {
+                    ModNetwork.shake(level, chest, 160.0, 0.5F, 0.4F);
+                }
+            }
+        }
+        for (int k = 0; k < G_FACES.length; k++) {
+            float at = G_FACES[k];
+            if (from < at && at <= to) {
+                Vec3 head = locator(Head.values()[k == 0 ? 0 : k == 1 ? 2 : 1].beamMouth);
+                sound(level, head, ModSounds.KING_GHIDORAH_HURT.get(), 14.0F, 0.5F);
+                if (fx) {
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, head.x, head.y, head.z, 30, 2.5, 2.5, 2.5, 0.3);
+                }
+            }
+        }
+        if (from < G_FINAL_ROAR && G_FINAL_ROAR <= to) {
+            sound(level, chest.add(0.0, 30.0, 0.0), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 24.0F, 0.75F);
+            if (Config.G_SHAKE.get()) {
+                ModNetwork.shake(level, chest, 320.0, 1.6F, 2.5F);
+            }
+        }
+        if (t >= length) {
+            completeGTransform(level);
+        }
+    }
+
+    /** The transformation done: G-Ghidorah where he stood, as he stood, facing as he faced; he's gone (no loot, no XP). */
+    private void completeGTransform(ServerLevel level) {
+        GGhidorahEntity g = com.npjt25.godzillaminusone.registry.ModEntities.G_GHIDORAH.get().create(level);
+        if (g == null) {
+            endAction();
+            return;
+        }
+        g.moveTo(getX(), getY(), getZ(), getYRot(), getXRot());
+        g.setYBodyRot(this.yBodyRot);
+        g.setYHeadRot(this.yHeadRot);
+        g.yBodyRotO = this.yBodyRot;
+        g.yRotO = getYRot();
+        if (hasCustomName()) {
+            g.setCustomName(getCustomName());
+            g.setCustomNameVisible(isCustomNameVisible());
+        }
+        g.setWalkFloorY(this.walkFloorOverride);
+        LivingEntity target = getTarget();
+        level.addFreshEntity(g);
+        g.fromTransformation(target);
+        this.bossEvent.removeAllPlayers();
+        discard();
+    }
+
+    /** For the game tests: whether he's started turning into G-Ghidorah. */
+    public boolean gTransformStarted() {
+        return this.gTransformStarted;
     }
 
     /**
      * Whether his action has got to tick {@code at} this tick: each of its moments (a bite's snap, a footfall, a head
      * firing) happens once, when it's reached, even if he missed that very tick (his chunk loading, the server behind).
      */
-    private boolean reached(int at) {
+    protected boolean reached(int at) {
         return this.actionFrom < at && at <= this.actionTo;
     }
 
@@ -952,7 +1157,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return false;
     }
 
-    private void startAction(int action) {
+    protected void startAction(int action) {
         this.actionTickedTo = -1;
         this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
         this.entityData.set(DATA_ACTION, action);
@@ -983,7 +1188,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return this.roar2Next;
     }
 
-    private void endAction() {
+    protected void endAction() {
         this.entityData.set(DATA_ACTION, ACTION_NONE);
     }
 
@@ -1069,7 +1274,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
-    private void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
+    protected void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
     }
 
@@ -1256,12 +1461,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
-    private List<LivingEntity> victims(ServerLevel level, AABB box) {
+    protected List<LivingEntity> victims(ServerLevel level, AABB box) {
         return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator()
                 && !(e instanceof KingGhidorahEntity) && e.getVehicle() != this && !(e instanceof ArmorStand));
     }
 
-    private boolean breaksBlocks(ServerLevel level) {
+    protected boolean breaksBlocks(ServerLevel level) {
         return Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this);
     }
 
@@ -1272,7 +1477,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return d >= BEAM_MIN_RANGE && d <= BEAM_RANGE;
     }
 
-    private boolean clearLine(Vec3 from, Vec3 to) {
+    protected boolean clearLine(Vec3 from, Vec3 to) {
         return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
@@ -1616,7 +1821,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return this.ditches;
     }
 
-    private void setFlying(boolean flying) {
+    protected void setFlying(boolean flying) {
         this.entityData.set(DATA_FLYING, flying);
         setNoGravity(flying);
         this.noPhysics = flying;        // (his wings and body clear what's below them: he flies over it, not into it)
@@ -1699,7 +1904,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Vec3 want = new Vec3(p.getX(), p.getY() + p.getBbHeight() + 1.0, p.getZ());
                 Vec3 d = want.subtract(position());
                 faceTowards(want);
-                v = d.length() > FLY_SPEED ? d.normalize().scale(FLY_SPEED) : d;
+                v = d.length() > flySpeed() ? d.normalize().scale(flySpeed()) : d;
                 if (d.length() < 3.5) {
                     p.stopRiding();
                     p.startRiding(this, true);
@@ -1735,7 +1940,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Vec3 away = position().subtract(from).multiply(1, 0, 1);
                 away = away.lengthSqr() > 1.0E-4 ? away.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
                 double climb = Mth.clamp((ground + 50.0 - getY()) * 0.05, -0.6, 0.9);
-                v = away.scale(FLY_SPEED).add(0.0, climb, 0.0);
+                v = away.scale(flySpeed()).add(0.0, climb, 0.0);
                 faceTowards(position().add(away));
                 if (this.flightTicks > 320 || position().subtract(from).horizontalDistance() > 220.0) {
                     setTarget(null);
@@ -1780,7 +1985,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Vec3 d = spot.subtract(position()).multiply(1.0, 0.0, 1.0);
                 double climb = Mth.clamp((ground + 40.0 - getY()) * 0.05, -0.6, 0.9);
                 faceTowards(d.length() > 4.0 ? spot : p.position());
-                v = (d.length() > FLY_SPEED ? d.normalize().scale(FLY_SPEED) : d).add(0.0, climb, 0.0);
+                v = (d.length() > flySpeed() ? d.normalize().scale(flySpeed()) : d).add(0.0, climb, 0.0);
                 if (d.length() < 6.0) {
                     next(Flight.LAND);
                 }
@@ -1962,7 +2167,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         beginFlight(ACTION_VISIT);
     }
 
-    private void faceTowards(Vec3 point) {
+    protected void faceTowards(Vec3 point) {
         double dx = point.x - getX();
         double dz = point.z - getZ();
         if (dx * dx + dz * dz < 1.0E-4) {
@@ -2041,9 +2246,39 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (inEntrance() || source.getEntity() instanceof KingGhidorahEntity) {
-            return false;
+        if (inEntrance() || source.getEntity() instanceof KingGhidorahEntity || isTransformingToG()) {
+            return false;       // (rising out of the ground, or turning into G-Ghidorah: nothing hurts him)
         }
+        if (!level().isClientSide && canTransformToG()) {
+            // (0.2.0) brought down to his threshold: he turns into G-Ghidorah. However hard the blow, it takes him no
+            // lower than that (it can't kill him first)
+            float floor = (float) (getMaxHealth() * Config.G_TRANSFORM_THRESHOLD.get());
+            float before = getHealth();
+            boolean hit = hurtBody(source, amount);
+            if (hit && getHealth() <= floor) {
+                setHealth(Math.max(Math.min(before, floor), 1.0F));
+                this.dead = false;
+                startGTransform();
+            }
+            return hit;
+        }
+        return hurtBody(source, amount);
+    }
+
+    /** (A blow that would kill him, with the transformation still to come, is cheated here: GGhidorahEntity too.) */
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && canTransformToG() && Config.G_TRANSFORM_THRESHOLD.get() > 0.0
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // (a killing blow before his threshold could stop it: he's held at it, and transforms)
+            setHealth((float) Math.max(1.0, getMaxHealth() * Config.G_TRANSFORM_THRESHOLD.get()));
+            startGTransform();
+            return;
+        }
+        dieForReal(source);
+    }
+
+    private boolean hurtBody(DamageSource source, float amount) {
         if (source.getEntity() instanceof Player attacker) {
             this.inspected.add(attacker.getUUID());       // (hurt by him: no looking him over, he goes for him)
             if (attacker.getUUID().equals(this.curiousOf)) {
@@ -2103,8 +2338,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 && getHealth() <= getMaxHealth() * Config.GHIDORAH_RETREAT_HEALTH_PERCENT.get() / 100.0;
     }
 
-    @Override
-    public void die(DamageSource source) {
+    protected void dieForReal(DamageSource source) {
         ejectPassengers();
         if (isFlying() && !level().isClientSide) {
             setFlying(false);
@@ -2384,6 +2618,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.putInt("Severed", this.entityData.get(DATA_SEVERED));
         tag.putIntArray("RegrowIn", this.regrowIn);
         tag.putInt("CorpseTicks", this.corpseTicks);
+        tag.putBoolean("GTransformStarted", this.gTransformStarted);
+        tag.putBoolean("GDescending", this.gDescending);
+        if (getAction() == ACTION_G_TRANSFORM) {
+            tag.putInt("GTransformTicks", getActionTicks());
+        }
         // (the light blocks his beams lit, if he's saved as they blaze: taken away again when he's loaded)
         tag.putLongArray("BeamLights", this.beamLights.stream().mapToLong(BlockPos::asLong).toArray());
         net.minecraft.nbt.ListTag seen = new net.minecraft.nbt.ListTag();
@@ -2416,6 +2655,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         int[] regrow = tag.getIntArray("RegrowIn");
         System.arraycopy(regrow, 0, this.regrowIn, 0, Math.min(regrow.length, this.regrowIn.length));
         this.corpseTicks = tag.getInt("CorpseTicks");
+        this.gTransformStarted = tag.getBoolean("GTransformStarted");
+        this.gDescending = tag.getBoolean("GDescending");
+        if (tag.contains("GTransformTicks")) {
+            // (saved part way through his transformation: it goes on from where it was)
+            int ticks = tag.getInt("GTransformTicks");
+            this.entityData.set(DATA_ACTION_START, (int) level().getGameTime() - ticks);
+            this.actionTickedTo = ticks;
+            this.entityData.set(DATA_ACTION, ACTION_G_TRANSFORM);
+        }
         if (getHealth() <= 0.0F) {
             this.deathTime = DEATH_TICKS; // (loaded as a corpse: it lies as it fell, the collapse not played again)
         }
@@ -2571,7 +2819,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     private PlayState actionAnimation(AnimationState<KingGhidorahEntity> state) {
         int action = getAction();
-        if (isDeadOrDying() || action < 0 || action >= ACTIONS.length || ACTIONS[action] == null) {
+        RawAnimation clip = isDeadOrDying() ? null : actionClip(action, isFlying());
+        if (clip == null) {
             this.playing = ACTION_NONE;
             return PlayState.STOP;
         }
@@ -2579,7 +2828,16 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.playing = action;
             state.getController().forceAnimationReset();
         }
-        return state.setAndContinue(isFlying() ? AIR_ACTIONS[action] : ACTIONS[action]);
+        return state.setAndContinue(clip);
+    }
+
+    /** What plays on his action controller for {@code action} (null: nothing). G-Ghidorah adds his own. */
+    @Nullable
+    protected RawAnimation actionClip(int action, boolean flying) {
+        if (action < 0 || action >= ACTIONS.length || ACTIONS[action] == null) {
+            return null;
+        }
+        return flying ? AIR_ACTIONS[action] : ACTIONS[action];
     }
 
     @Override
@@ -2780,6 +3038,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             if (--g.decisionDelay <= 0) {
                 g.decisionDelay = 20;
+                if (g.tryAtomicBreath(target)) {
+                    return;         // (G-Ghidorah: his triple atomic breath)
+                }
                 if (g.grabCooldown <= 0 && d > 20.0 && d < 90.0 && g.random.nextInt(3) == 0) {
                     g.startGrab(target);
                     return;

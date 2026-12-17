@@ -52,24 +52,58 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             {3.6F, 1.0F, 0.78F, 0.2F, 1.0F, 1.0F},
             {2.0F, 1.0F, 0.8F, 0.22F, 0.9F, 0.0F},
             {0.9F, 1.0F, 1.0F, 0.88F, 1.0F, 1.0F}};
-    private static final ResourceLocation BEAM_GLOW = GodzillaMinusOne.id("textures/entity/king_ghidorah_beam.png");
+    static final ResourceLocation BEAM_GLOW = GodzillaMinusOne.id("textures/entity/king_ghidorah_beam.png");
     /** (0.2.0) His six eyes, lit (the rest of it clear): drawn emissive over him while he lives. */
     private static final ResourceLocation EYES = GodzillaMinusOne.id("textures/entity/king_ghidorah_glow.png");
 
+    /** (0.2.0) Him as he turns into G-Ghidorah: drawn by this instead. */
+    private final GTransformRenderer gTransform;
+
     public KingGhidorahRenderer(EntityRendererProvider.Context context) {
-        super(context, new KingGhidorahModel());
+        this(context, new KingGhidorahModel());
+    }
+
+    /** (G-Ghidorah's: his own model) */
+    protected KingGhidorahRenderer(EntityRendererProvider.Context context, KingGhidorahModel model) {
+        super(context, model);
         withScale(KingGhidorahEntity.RENDER_SCALE);
         this.shadowRadius = 10.0F;
         addRenderLayer(new EyesLayer(this));
+        this.gTransform = new GTransformRenderer(context);
+    }
+
+    /** What draws him as he turns into G-Ghidorah. */
+    public GTransformRenderer gTransform() {
+        return this.gTransform;
+    }
+
+    @Override
+    public void render(KingGhidorahEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
+                       int packedLight) {
+        if (entity.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM && TransformationClip.gTransform() != null) {
+            this.gTransform.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+            return;
+        }
+        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
     }
 
     /** Drawing his eyes' glow (only his heads' cubes: the rest of the glow texture is clear). */
-    private boolean eyesPass;
+    protected boolean eyesPass;
+
+    /** The bones his eyes are on (their glow's drawn on these alone). */
+    protected boolean eyesOn(String bone) {
+        return bone.startsWith("head_");
+    }
+
+    /** His eyes' glow texture. */
+    protected ResourceLocation eyesTexture() {
+        return EYES;
+    }
 
     @Override
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
                                   float red, float green, float blue, float alpha) {
-        if (this.eyesPass && !bone.getName().startsWith("head_")) {
+        if (this.eyesPass && !eyesOn(bone.getName())) {
             return;
         }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
@@ -187,7 +221,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     }
 
     /** A quad of glowing light (RenderType.eyes, BEAM_GLOW across its width: brightest down its middle). */
-    private static void glowQuad(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p, Vec3 q, Vec3 side, float[] c) {
+    static void glowQuad(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p, Vec3 q, Vec3 side, float[] c) {
         glowVertex(vc, pose, normal, p.add(side), c, 0.0F, 0.0F);
         glowVertex(vc, pose, normal, p.subtract(side), c, 1.0F, 0.0F);
         glowVertex(vc, pose, normal, q.subtract(side), c, 1.0F, 1.0F);
@@ -308,7 +342,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                 return;
             }
             float k = entity.isFiringAny() ? 1.0F : 0.8F;
-            RenderType eyes = RenderType.eyes(EYES);
+            RenderType eyes = RenderType.eyes(this.king.eyesTexture());
             this.king.eyesPass = true;
             try {
                 getRenderer().reRender(model, poseStack, buffers, entity, eyes, buffers.getBuffer(eyes), partialTick,

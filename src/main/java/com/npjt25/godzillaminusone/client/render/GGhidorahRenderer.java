@@ -1,0 +1,253 @@
+package com.npjt25.godzillaminusone.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+/**
+ * G-Ghidorah (GGhidorahModel). His dorsal plates glow atomic cyan (his glow texture, emissive): a slow pulse as he
+ * stands; lighting up from his shoulders back through his charge; blazing as he fires; fading back through his
+ * recovery. His small eyes glow. His three atomic beams, each from its own mouth (where it really is in the
+ * animation) to where the server has it end, straight and searing: a wide cyan glow, a brighter one, a white-hot core,
+ * each three ways round, pulsing; a blaze where each strikes; and as he charges, light gathering in his mouths. As he
+ * dies by Minus Zero's breath, cracks of atomic light spread through him (his cracks texture), brighter and brighter
+ * until he blows apart.
+ */
+public class GGhidorahRenderer extends KingGhidorahRenderer {
+    private static final ResourceLocation GLOW = GodzillaMinusOne.id("textures/entity/g_ghidorah_glow.png");
+    private static final ResourceLocation CRACKS = GodzillaMinusOne.id("textures/entity/g_ghidorah_cracks.png");
+    /** His beams: {half width (blocks), red, green, blue, alpha}, outermost first. */
+    private static final float[][] BEAM = {
+            {3.4F, 0.0F, 0.45F, 0.75F, 0.45F},
+            {1.9F, 0.1F, 0.78F, 1.0F, 0.8F},
+            {0.85F, 0.75F, 0.98F, 1.0F, 1.0F}};
+
+    private enum Pass { NONE, PLATES, CRACKS }
+
+    private Pass pass = Pass.NONE;
+    private float plateCharge;
+    private float plateBase;
+
+    public GGhidorahRenderer(EntityRendererProvider.Context context) {
+        super(context, new GGhidorahModel());
+        addRenderLayer(new GlowLayer(this));
+    }
+
+    @Override
+    protected boolean eyesOn(String bone) {
+        return bone.startsWith("ghead_");
+    }
+
+    @Override
+    protected ResourceLocation eyesTexture() {
+        return GLOW;
+    }
+
+    @Override
+    public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
+                                  float red, float green, float blue, float alpha) {
+        if (this.pass == Pass.PLATES) {
+            String name = bone.getName();
+            if (!name.startsWith("gplate_")) {
+                return;
+            }
+            float k = plateGlow(name);
+            if (k <= 0.01F) {
+                return;
+            }
+            red *= k;
+            green *= k;
+            blue *= k;
+        }
+        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    /** Where a plate comes in his charge's lighting, 0 (his shoulders) to 1 (his tails' tips). */
+    static float plateOrder(String name) {
+        int i;
+        try {
+            i = Integer.parseInt(name.substring(name.lastIndexOf('_') + 1)) - 1;
+        } catch (NumberFormatException e) {
+            i = 0;
+        }
+        if (name.startsWith("gplate_m_")) {
+            return i / 6.0F * 0.55F;
+        }
+        if (name.startsWith("gplate_r_") || name.startsWith("gplate_l_")) {
+            return 0.1F + i / 5.0F * 0.55F;
+        }
+        return 0.65F + i * 0.06F;
+    }
+
+    private float plateGlow(String name) {
+        float lit = Mth.clamp((this.plateCharge * 1.25F - plateOrder(name)) / 0.18F, 0.0F, 1.0F);
+        return Math.max(this.plateBase, lit);
+    }
+
+    @Override
+    public void renderFinal(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
+                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay,
+                            float red, float green, float blue, float alpha) {
+        super.renderFinal(poseStack, entity, model, bufferSource, buffer, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+        if (!(entity instanceof GGhidorahEntity g)) {
+            return;
+        }
+        Vec3 origin = new Vec3(Mth.lerp(partialTick, g.xo, g.getX()), Mth.lerp(partialTick, g.yo, g.getY()),
+                Mth.lerp(partialTick, g.zo, g.getZ()));
+        float now = g.tickCount + partialTick;
+        if (g.isCharging()) {
+            // light gathering in his mouths as his charge ends
+            float k = Mth.clamp((float) (g.getActionTicks(partialTick) / Math.max(1, g.chargeLength())) * 1.6F - 0.6F, 0.0F, 1.0F);
+            if (k > 0.0F) {
+                for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                    Vec3 mouth = g.drawnMouths[head.ordinal()];
+                    if (mouth != null && !g.isSevered(head)) {
+                        flare(poseStack, bufferSource, mouth, (1.2F + 1.4F * k) * (0.85F + 0.15F * Mth.sin(now * 1.7F + head.ordinal())), k);
+                    }
+                }
+            }
+            return;
+        }
+        if (!g.isFiringAtomic()) {
+            return;
+        }
+        float grow = Mth.clamp((float) g.getActionTicks(partialTick) / 3.0F, 0.0F, 1.0F);
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            Vec3 mouth = g.drawnMouths[head.ordinal()];
+            if (mouth == null || !g.isFiringAtomic(head)) {
+                continue;
+            }
+            Vec3 end = g.beamEnd(head).subtract(origin);
+            Vec3 to = mouth.lerp(end, grow);
+            float pulse = 0.9F + 0.1F * Mth.sin(now * 2.1F + head.ordinal() * 2.0F);
+            float width = (float) (com.npjt25.godzillaminusone.Config.G_BEAM_WIDTH.get() * pulse);
+            beam(poseStack, bufferSource, mouth, to, width);
+            flare(poseStack, bufferSource, mouth, 2.2F * width, 1.0F);
+            if (grow >= 1.0F) {
+                flare(poseStack, bufferSource, to, 7.0F * width, 1.0F);
+            }
+        }
+    }
+
+    /** A straight atomic beam from a to b (relative to him), its layers each three ways round. */
+    static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float scale) {
+        Matrix4f pose = poseStack.last().pose();
+        Matrix3f normal = poseStack.last().normal();
+        Vec3 d = b.subtract(a);
+        if (d.lengthSqr() < 0.25) {
+            return;
+        }
+        Vec3 dir = d.normalize();
+        Vec3 u = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
+        Vec3 v = dir.cross(u).normalize();
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
+        for (float[] layer : BEAM) {
+            float w = layer[0] * scale;
+            for (int k = 0; k < 3; k++) {
+                double angle = k * Math.PI / 3.0;
+                Vec3 side = u.scale(Math.cos(angle) * w).add(v.scale(Math.sin(angle) * w));
+                glowQuad(vc, pose, normal, a, b, side, layer);
+            }
+        }
+    }
+
+    /** A blaze of cyan light at a point: crossed quads, a glow and a white-hot middle. */
+    static void flare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, float k) {
+        Matrix4f pose = poseStack.last().pose();
+        Matrix3f normal = poseStack.last().normal();
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
+        float[] glow = {0.0F, 0.0F, 0.6F * k, 0.9F * k, 1.0F};
+        float[] hot = {0.0F, 0.75F * k, 0.98F * k, 1.0F * k, 1.0F};
+        Vec3[] axes = {new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)};
+        for (int i = 0; i < 3; i++) {
+            Vec3 p = axes[i].scale(size);
+            Vec3 q = axes[(i + 1) % 3];
+            glowQuad(vc, pose, normal, at.subtract(p), at.add(p), q.scale(size), glow);
+            glowQuad(vc, pose, normal, at.subtract(p.scale(0.45)), at.add(p.scale(0.45)), q.scale(size * 0.45), hot);
+        }
+    }
+
+    /** While he fires, drawn whenever his beams are in view, not only his body. */
+    @Override
+    public boolean shouldRender(KingGhidorahEntity entity, Frustum frustum, double camX, double camY, double camZ) {
+        if (super.shouldRender(entity, frustum, camX, camY, camZ)) {
+            return true;
+        }
+        if (!(entity instanceof GGhidorahEntity g) || !g.isFiringAtomic()) {
+            return false;
+        }
+        AABB box = g.getBoundingBox();
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            Vec3 end = g.beamEnd(head);
+            box = box.minmax(new AABB(end, end));
+        }
+        return frustum.isVisible(box.inflate(8.0));
+    }
+
+    /** His plates' glow, and as he dies the cracks of light through him. */
+    private static class GlowLayer extends GeoRenderLayer<KingGhidorahEntity> {
+        private final GGhidorahRenderer g;
+
+        GlowLayer(GGhidorahRenderer renderer) {
+            super(renderer);
+            this.g = renderer;
+        }
+
+        @Override
+        public void render(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
+                           VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (!(entity instanceof GGhidorahEntity gg) || entity.isDeadOrDying() && !gg.isDyingAtomic()) {
+                return;
+            }
+            float now = entity.tickCount + partialTick;
+            float t = (float) gg.getActionTicks(partialTick);
+            float base = 0.3F + 0.08F * Mth.sin(now * 0.12F);
+            float charge = 0.0F;
+            if (gg.isCharging()) {
+                charge = Mth.clamp(t / Math.max(1, gg.chargeLength()), 0.0F, 1.0F);
+            } else if (gg.isFiringAtomic() || gg.isDyingAtomic()) {
+                base = 0.9F + 0.1F * Mth.sin(now * 1.9F);
+            } else if (gg.getAction() == GGhidorahEntity.ACTION_G_RECOVER) {
+                base = Mth.lerp(Mth.clamp(t / 80.0F, 0.0F, 1.0F), 1.0F, base);
+            }
+            this.g.plateCharge = charge;
+            this.g.plateBase = base;
+            pass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(GLOW), partialTick, 1.0F);
+            if (gg.isDyingAtomic()) {
+                float k = Mth.clamp((t - 10.0F) / (gg.deathLength() * 0.7F), 0.0F, 1.0F);
+                k = k * (0.85F + 0.15F * Mth.sin(now * 2.7F));
+                if (k > 0.01F) {
+                    pass(Pass.CRACKS, poseStack, entity, model, buffers, RenderType.eyes(CRACKS), partialTick, k);
+                }
+            }
+        }
+
+        private void pass(Pass pass, PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, MultiBufferSource buffers,
+                          RenderType type, float partialTick, float k) {
+            this.g.pass = pass;
+            try {
+                getRenderer().reRender(model, poseStack, buffers, entity, type, buffers.getBuffer(type), partialTick,
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, k, k, k, 1.0F);
+            } finally {
+                this.g.pass = Pass.NONE;
+            }
+        }
+    }
+}

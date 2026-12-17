@@ -97,9 +97,13 @@ public final class TransformationClip {
     private final float length;
 
     private TransformationClip(JsonObject anims, JsonObject hidden) {
-        JsonObject clip = anims.getAsJsonObject("animations").getAsJsonObject(CLIP);
+        this(anims, CLIP, hidden);
+    }
+
+    private TransformationClip(JsonObject anims, String clipName, JsonObject hidden) {
+        JsonObject clip = anims.getAsJsonObject("animations").getAsJsonObject(clipName);
         this.length = clip.get("animation_length").getAsFloat();
-        JsonObject spans = hidden.getAsJsonObject("hidden");
+        JsonObject spans = hidden.has("hidden") ? hidden.getAsJsonObject("hidden") : new JsonObject();
         JsonObject bonesJson = clip.getAsJsonObject("bones");
         java.util.Set<String> names = new java.util.HashSet<>(bonesJson.keySet());
         names.addAll(spans.keySet());
@@ -116,7 +120,7 @@ public final class TransformationClip {
             }
             this.bones.put(name, new Channels(track(b, "rotation"), track(b, "position"), track(b, "scale"), h));
         }
-        JsonObject pts = hidden.getAsJsonObject("points");
+        JsonObject pts = hidden.has("points") ? hidden.getAsJsonObject("points") : new JsonObject();
         for (String name : pts.keySet()) {
             JsonArray arr = pts.getAsJsonArray(name);
             float[] ts = new float[arr.size()];
@@ -130,12 +134,12 @@ public final class TransformationClip {
             }
             this.points.put(name, new Point(ts, xyz));
         }
-        for (JsonElement e : hidden.getAsJsonArray("sheds")) {
+        for (JsonElement e : hidden.has("sheds") ? hidden.getAsJsonArray("sheds") : new JsonArray()) {
             JsonArray a = e.getAsJsonArray();
             this.sheds.add(new Shed(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat(),
                     a.get(4).getAsFloat(), a.get(5).getAsFloat(), a.get(6).getAsFloat()));
         }
-        JsonArray s = hidden.getAsJsonArray("strikes");
+        JsonArray s = hidden.has("strikes") ? hidden.getAsJsonArray("strikes") : new JsonArray();
         this.strikes = new float[s.size()];
         for (int i = 0; i < s.size(); i++) {
             this.strikes[i] = s.get(i).getAsFloat();
@@ -174,6 +178,27 @@ public final class TransformationClip {
             }
         }
         return instance;
+    }
+
+    /** (0.2.0) King Ghidorah's transformation into G-Ghidorah (tools/make_g_ghidorah.py), baked as this is. */
+    public static final ResourceLocation G_ANIMATION = GodzillaMinusOne.id("animations/entity/king_ghidorah_g_transformation.animation.json");
+    public static final String G_CLIP = "animation.king_ghidorah.transform_g_ghidorah";
+    @Nullable
+    private static TransformationClip gInstance;
+    private static boolean gFailed;
+
+    /** King Ghidorah's transformation into G-Ghidorah, read on first use (null if it couldn't be: said once). */
+    @Nullable
+    public static TransformationClip gTransform() {
+        if (gInstance == null && !gFailed) {
+            try {
+                gInstance = new TransformationClip(read(G_ANIMATION), G_CLIP, new JsonObject());
+            } catch (Exception e) {
+                gFailed = true;
+                GodzillaMinusOne.LOGGER.error("Couldn't read King Ghidorah's transformation into G-Ghidorah", e);
+            }
+        }
+        return gInstance;
     }
 
     private static JsonObject read(ResourceLocation location) throws java.io.IOException {

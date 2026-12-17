@@ -56,6 +56,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.NAVAL_MINE.get(), NavalMineRenderer::new);
         event.registerEntityRenderer(ModEntities.ODO_ISLAND_MONSTER.get(), OdoIslandMonsterRenderer::new);
         event.registerEntityRenderer(ModEntities.KING_GHIDORAH.get(), KingGhidorahRenderer::new);
+        event.registerEntityRenderer(ModEntities.G_GHIDORAH.get(), com.npjt25.godzillaminusone.client.render.GGhidorahRenderer::new);
         event.registerEntityRenderer(ModEntities.GHIDORAH.get(), com.npjt25.godzillaminusone.client.render.GhidorahRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHTNING_ROD_SPEAR.get(), com.npjt25.godzillaminusone.client.render.LightningRodSpearRenderer::new);
         event.registerEntityRenderer(ModEntities.SEARCHLIGHT.get(), SearchlightRenderer::new);

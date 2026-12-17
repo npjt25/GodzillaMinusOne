@@ -27,6 +27,11 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         super(GodzillaMinusOne.id("king_ghidorah"));
     }
 
+    /** (G-Ghidorah's: his own geo, texture and animations, under his name) */
+    protected KingGhidorahModel(net.minecraft.resources.ResourceLocation id) {
+        super(id);
+    }
+
     @Override
     public void setCustomAnimations(KingGhidorahEntity entity, long instanceId, AnimationState<KingGhidorahEntity> state) {
         super.setCustomAnimations(entity, instanceId, state);
