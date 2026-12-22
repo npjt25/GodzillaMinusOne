@@ -100,6 +100,23 @@ CI runs on every push. These are the runs since this update's work began, with w
 | `9ce9312` | 50970809242 | Didn't compile (a type in the new code). Looking into the beam still landing low turned up an older bug: in Minus Zero's own charge (new in 0.2.0) he fires crouched, but the game still took his beam from the old charge's pose, 17 blocks higher than it was drawn. It now has that pose's own points, checked against the animations by `tools/check_beam_pose.py`. |
 | `fb2db9d` | 50971480064 | All 191 game tests passed. The beam is on G-Ghidorah's chest from the start of his death to the end, and Minus Zero's roar is cut as he charges. 2 of 5 client jobs failed one check, of Minus One's tail whip "mid-sweep": its moments were still those of the whip before it was made 1.5 times as fast, so it looked as the whip ended. The check's moments now go by the whip's speed; the whip itself is unchanged. |
 
+**The fourth round** (G-Ghidorah's eyes, plates, health and death; Ghidorah's transformation as one body; the village attack;
+the tail attacks and the stomp's crater):
+
+| Commit | Run | Result |
+|---|---|---|
+| `21d039f` | 50974781809 | All 5 client jobs passed. 1 of 191 game tests failed: King Ghidorah didn't land after his grab and slam, for the first time in any run. |
+| `80e4a04` | 50978264714 | All 6 jobs passed, with the grab repeated 40 times: he landed every time, half a block or so from ground the test didn't keep ticking. Drifting onto it, he'd hang there: probably what happened, though it was never seen again. The test now keeps the ground beside him ticking. |
+| `6cfa998` | 50983675824 | All 5 client jobs passed. 2 of 194 game tests failed. **Godzilla's tail left a column it went through standing: a real bug**, fixed in `de6f5d3`. The Odo searchlight test failed as it does now and then; it may have looked before his ground was ticking. |
+| `384fe95` | 50984068952 | The same tail failure only. |
+| `8f37e00` | 50984310359 | The same tail failure only. G-Ghidorah's final death passed. |
+| `de6f5d3` | 50987255322 | **All 6 jobs passed**, all 194 game tests. |
+| `b236ee0` | 50987311613 | All 194 game tests passed. (The mod is the same as in `de6f5d3`: a test, a camera and the docs changed.) 1 of 5 client jobs failed one check, of King Ghidorah's walk against his speed: it took his walk's pace at one moment, and a stutter threw it off. It's averaged now. |
+
+**Not verified:** anyone fighting G-Ghidorah; the village attack in a real village (its tests are a villager and a bell, and a far-off
+spot); how any of it looks in motion (the pictures are stills; how he settles after the tail whip is measured frame by frame); real
+multiplayer.
+
 ## Missing assets
 
 - **The reference images for Sections 28 and 29** (Ghidorah's and King Ghidorah's 15 + 15) never arrived. Both

@@ -1101,21 +1101,36 @@ final class Scenes {
         });
         camera("ghidorah: walking", new Vec3(925.0, -5.0, 40.0), new Vec3(850.5, -18.0, 30.0), 80);
         waitTicks(40);
+        // (over 20 ticks, his walk's pace averaged as his speed is: at any one moment either can be off by a client's stutter)
         Vec3[] paceFrom = {null};
+        double[] pace = {0.0, 0.0};
+        int[] paceTick = {0, 0};
         once("ghidorah: where he is (on the client)", () -> {
             KingGhidorahEntity g = find(KingGhidorahEntity.class);
             paceFrom[0] = g == null ? null : g.position();
+            paceTick[0] = now();
+            paceTick[1] = now();
+            ShotsHarness.eachFrame = () -> {
+                KingGhidorahEntity walking = find(KingGhidorahEntity.class);
+                if (walking != null && now() != paceTick[1]) {
+                    paceTick[1] = now();
+                    pace[0] += walking.walkPace();
+                    pace[1]++;
+                }
+            };
         });
-        waitTicks(10);
+        waitTicks(20);
         check("ghidorah: his walk keeps pace with him (his feet don't slide)", () -> {
+            ShotsHarness.eachFrame = null;
             KingGhidorahEntity g = find(KingGhidorahEntity.class);
-            if (g == null || paceFrom[0] == null) {
+            if (g == null || paceFrom[0] == null || pace[1] == 0.0) {
                 return "gone";
             }
-            double moved = g.position().subtract(paceFrom[0]).horizontalDistance() / 10.0;
-            log(String.format("ghidorah: walking %.2f blocks a tick on the client, his walk at %.2f its own pace", moved, g.walkPace()));
-            return Math.abs(g.walkPace() - Math.max(0.25, moved / KingGhidorahEntity.WALK_BLOCKS_PER_TICK)) < 0.25 ? null
-                    : "his walk at " + g.walkPace() + " for " + moved;
+            double moved = g.position().subtract(paceFrom[0]).horizontalDistance() / Math.max(1, now() - paceTick[0]);
+            double walk = pace[0] / pace[1];
+            log(String.format("ghidorah: walking %.2f blocks a tick on the client, his walk at %.2f its own pace", moved, walk));
+            return Math.abs(walk - Math.max(0.25, moved / KingGhidorahEntity.WALK_BLOCKS_PER_TICK)) < 0.25 ? null
+                    : "his walk at " + walk + " for " + moved;
         });
         shot("king_ghidorah_walk_1");
         waitTicks(12);

@@ -1065,6 +1065,8 @@ Flying, its wings span about 104 blocks.
   you. If he flies out of where the world's running, he goes on anyway and waits over it until somebody's near.
 
   ![Ghidorah turning into King Ghidorah, 19 to 58 s on its animation's clock, from the side and the front (offline render)](docs/v0.2.0/ghidorah_transformation_one_body.webp)
+
+  ![The same in the game, at 0, 10, 18, 28, 34, 40, 45, 52 and 58 s](docs/v0.2.0/ghidorah_transformation_in_game.webp)
 - **Its sounds** are its own pack's (supplied by the mod's owner): its roar (and on getting up again after its
   struggle), its entrance roar (breaking out of its meteor, and rising again), its take-off roar, its lightning cry,
   its bite, and from a folder each: its **idle sounds** (on the ground), its **flight idle roars** (in the air), its

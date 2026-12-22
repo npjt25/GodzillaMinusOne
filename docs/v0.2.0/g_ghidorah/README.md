@@ -84,13 +84,14 @@ emissive and the transformation's greying spreads part by part (`GTransformRende
 | 23 | the plates erupting (9 s) |
 | 24 | a face mid-mutation (13.6 s) |
 
-**In the game** (CI run 50953279692, commit `b0fbf51`):
+**In the game** (the transformation: CI run 50953279692, commit `b0fbf51`; the breath and the views: run 50987311613, commit
+`b236ee0`):
 
 ![His transformation, in the game](25_in_game_transformation.webp)
 
 ![His triple atomic breath, in the game](26_in_game_breath.webp)
 
-![Front, back and heads, in the game](27_in_game_views.webp)
+![At rest, his plates black: his back, his faces and heads, in the game](27_in_game_views.webp)
 
 His death by Minus Zero's breath (run 50971480064, commit `fb2db9d`):
 
