@@ -112,6 +112,8 @@ the tail attacks and the stomp's crater):
 | `8f37e00` | 50984310359 | The same tail failure only. G-Ghidorah's final death passed. |
 | `de6f5d3` | 50987255322 | **All 6 jobs passed**, all 194 game tests. |
 | `b236ee0` | 50987311613 | All 194 game tests passed. (The mod is the same as in `de6f5d3`: a test, a camera and the docs changed.) 1 of 5 client jobs failed one check, of King Ghidorah's walk against his speed: it took his walk's pace at one moment, and a stutter threw it off. It's averaged now. |
+| `ac7d36d` | 50990975990 | **All 6 jobs passed**, all 194 game tests, the walk check steady. |
+| `2329d8e` | 51087856011 | **All 6 jobs passed**, all 195 game tests. One of Minus Zero's beams, really charged and fired, kills G-Ghidorah from full health; the screenshots show his beams beside Minus Zero's, alike by eye. |
 
 **Not verified:** anyone fighting G-Ghidorah; the village attack in a real village (its tests are a villager and a bell, and a far-off
 spot); how any of it looks in motion (the pictures are stills; how he settles after the tail whip is measured frame by frame); real
