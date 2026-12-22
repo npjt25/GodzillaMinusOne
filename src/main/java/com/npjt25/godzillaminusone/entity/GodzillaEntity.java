@@ -1580,6 +1580,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathMinDistance = blocks;
     }
 
+    /** Where his held beam's aimed: G-Ghidorah's chest as he dies (his middle's down by his hips). */
+    private static Vec3 heldAimPoint(LivingEntity at) {
+        return at instanceof GGhidorahEntity g ? g.chest() : at.getBoundingBox().getCenter();
+    }
+
     private void tickCharge(ServerLevel level, @Nullable LivingEntity target) {
         if (isPassenger() || offTheGround() || this.chargeTicks < BEAM_START_TICK && holdsBreathAt(target)) {
             // (carried off in King Ghidorah's talons or by anything, hauled up by his lift, falling: his breath is over;
@@ -1603,7 +1608,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             LivingEntity at = this.beamHoldAt != null && this.beamHoldAt.isAlive() ? this.beamHoldAt : null;
             if (at != null) {
                 faceTowards(at, 2.0F, BEAM_YAW);
-                updateAim(at.getBoundingBox().getCenter());
+                updateAim(heldAimPoint(at));
             }
             return;
         }
@@ -1624,7 +1629,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         } else if (this.breathAt != null && this.chargeTicks < BEAM_START_TICK) {
             faceTowards(this.breathAt.x, this.breathAt.z, 4.0F);
         }
-        updateAim(this.chargeTicks >= beamEndTick() ? null : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
+        updateAim(this.chargeTicks >= beamEndTick() ? null : target != null ? bursting ? heldAimPoint(target) : target.getBoundingBox().getCenter() : this.breathAt);
 
         if (this.chargeTicks % 4 == 0 && this.chargeTicks < BEAM_START_TICK && !isHarmless()) {
             // animation.gojira.powered timeline: everything freezes, and it burns to stand close to him.

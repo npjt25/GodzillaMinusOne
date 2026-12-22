@@ -95,6 +95,7 @@ CI runs on every push. These are the runs since this update's work began, with w
 | `b0fbf51` | 50953279692 | **All 6 jobs passed**, all 191 game tests among them. The transformation is drawn, and the screenshots were looked at. |
 | `3e9ff16` | 50956745180 | **All 6 jobs passed**, but its screenshots showed Minus Zero's beam wasn't drawn while G-Ghidorah died: held on the tick it fired, before it's drawn. It now comes all the way out first, and a check looks at it on the client. |
 | `e3483dc` | 50960238480 | **All 6 jobs passed.** The beam is drawn through the death, but early in it the pictures show it short of him, with Minus Zero's pose still moving. His held charge now goes by the charge's own clock, and a check compares the frame drawn 70 ticks apart. |
+| `55145c0` | 50963944666 | All 5 client jobs passed: Minus Zero is on the same frame of his clip 70 ticks apart, his beam on G-Ghidorah from the start (on his hips: now aimed at his chest). 1 of 191 game tests failed, the presets test again. The earlier explanation was incomplete: spacing the presets out didn't help, and applying even one could lose settings, as Forge's file watcher read the file back while they were still being set. A preset now checks that its settings stayed set. |
 
 ## Missing assets
 

@@ -262,8 +262,7 @@ public class EncounterGameTests {
     public static void eachPresetSetsWhatItsAboutAndLeavesTheRest(GameTestHelper helper) {
         Settings settings = new Settings();
         Consumer<Runnable> check = c -> guarded(settings, () -> { }, c);
-        // (each preset a second apart, as a player would apply them: each apply saves the config file, and Forge's
-        // watcher reloads it on its own thread; a reload of one apply's file mustn't overtake the next apply's settings)
+        // (each saves the config file, which Forge's watcher reads back on its own thread: apply sees that they stay set)
         int gap = 20;
         check.accept(() -> {
             Config.CINEMATIC_MODE.set(false);
