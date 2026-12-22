@@ -347,6 +347,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
   (`gGhidorahDeathExplosionRadiusMultiplier`; `gGhidorahDeathExplosionTerrainDamage`), his loot dropped once (a nether
   star), nothing left of him. Any other death is King Ghidorah's (he falls, and his corpse lies there). He never
   transforms again, and Minus Zero's finishing beam (King Ghidorah's end) isn't his.
+- **Playing as him** (Walkers / ReMorphed): all of King Ghidorah's keys, and **N** (or `/kingghidorah breath`) for his
+  triple atomic breath, standing on the ground.
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 

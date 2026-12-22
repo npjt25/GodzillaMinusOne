@@ -3,7 +3,9 @@ package com.npjt25.godzillaminusone.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.compat.Shapes;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.network.GhidorahBreathPacket;
 import com.npjt25.godzillaminusone.network.GhidorahMovePacket;
 import com.npjt25.godzillaminusone.network.GhidorahMoveRequestPacket;
 import com.npjt25.godzillaminusone.network.ModNetwork;
@@ -31,7 +33,8 @@ import org.lwjgl.glfw.GLFW;
  * <p>His moves are ordinary key bindings (Options, Controls, Key Binds, Godzilla Minus One: "King Ghidorah: Bite" J,
  * "Stomp" H, "Tail Whip" Z, "Roar" K, "Gravity Beams" B, "Lift" X, by default; each is also a command,
  * /kingghidorah ...), counting only while you're playing as him ({@link ModKeyContexts#GHIDORAH_SHAPE}), so they can
- * share Godzilla's keys. He flies: double-tap Jump, as in creative (Jump climbs, Sneak dives). As him you see yourself
+ * share Godzilla's keys. Playing as G-Ghidorah, all of them are his too, and "Triple Atomic Breath" (N; /kingghidorah
+ * breath): his three beams drawn where the server has them end (GhidorahBreathPacket). He flies: double-tap Jump, as in creative (Jump climbs, Sneak dives). As him you see yourself
  * from behind (third person, forced; back to first person when you change back), the camera pulled back far enough
  * for all of him, wings and all, to be in the picture (client.PlayerGodzillaControls, shared with Godzilla).
  */
@@ -45,8 +48,10 @@ public final class PlayerGhidorahControls {
     public static final KeyMapping ROAR = key("roar", GLFW.GLFW_KEY_K);
     public static final KeyMapping GRAVITY_BEAM = key("gravity_beam", GLFW.GLFW_KEY_B);
     public static final KeyMapping LIFT = key("lift", GLFW.GLFW_KEY_X);
+    /** G-Ghidorah's alone: his triple atomic breath (as King Ghidorah it does nothing). */
+    public static final KeyMapping ATOMIC_BREATH = key("atomic_breath", GLFW.GLFW_KEY_N);
     /** In the order of PlayerGhidorah.Move (each key asks for the move of its place in it). */
-    private static final KeyMapping[] KEYS = {BITE, STOMP, TAIL_WHIP, ROAR, GRAVITY_BEAM, LIFT};
+    private static final KeyMapping[] KEYS = {BITE, STOMP, TAIL_WHIP, ROAR, GRAVITY_BEAM, LIFT, ATOMIC_BREATH};
     private static final String[] NAMES = {"bite", "stomp", "tail_whip", "roar", "gravity_beam", "lift"};
     private static final String HUD = "hud." + GodzillaMinusOne.MODID + ".ghidorah.";
     private static final float HUD_SCALE = 0.7F;
@@ -57,6 +62,9 @@ public final class PlayerGhidorahControls {
     private static int liftReadyAt;
     /** This player's beams blazing (or lifting) until then (client ticks). */
     private static int firingUntil;
+    /** When this player's triple atomic breath (as G-Ghidorah) is ready, and it's under way until then (client ticks). */
+    private static int breathReadyAt;
+    private static int breathingUntil;
 
     private static KeyMapping key(String name, int key) {
         return new KeyMapping(KEY + name, ModKeyContexts.GHIDORAH_SHAPE, InputConstants.Type.KEYSYM, key, CATEGORY);
@@ -113,6 +121,26 @@ public final class PlayerGhidorahControls {
         }
     }
 
+    /** A player playing as G-Ghidorah at his triple atomic breath: what he's at, on his shape, and where his beams end. */
+    public static void handle(GhidorahBreathPacket msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        if (mc.player != null && msg.playerId() == mc.player.getId()) {
+            breathReadyAt = clientTicks + msg.cooldown();
+            if (msg.action() < 0) {
+                breathingUntil = 0;
+            } else if (msg.action() == GGhidorahEntity.ACTION_G_CHARGE) {
+                breathingUntil = clientTicks + msg.charge() + msg.fire() + msg.recover();
+            }
+        }
+        if (mc.level.getEntity(msg.playerId()) instanceof Player player && Shapes.ghidorahOf(player) instanceof GGhidorahEntity shape) {
+            shape.prepareAsShape(player);
+            shape.setShapeBreath(msg);
+        }
+    }
+
     /** His moves and their keys, small, in the top left corner, while you're playing as him. */
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
@@ -125,25 +153,32 @@ public final class PlayerGhidorahControls {
         graphics.pose().translate(4.0F, 4.0F, 0.0F);
         graphics.pose().scale(HUD_SCALE, HUD_SCALE, 1.0F);
         int y = 0;
-        graphics.drawString(mc.font, Component.translatable(HUD + "title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), 0, y, 0xFFFFFF);
+        boolean g = Shapes.ghidorahOf(mc.player) instanceof GGhidorahEntity;
+        graphics.drawString(mc.font, Component.translatable(HUD + (g ? "title_g" : "title")).withStyle(g ? ChatFormatting.AQUA : ChatFormatting.GOLD,
+                ChatFormatting.BOLD), 0, y, 0xFFFFFF);
         y += 11;
         for (int i = 0; i < 4; i++) {
             graphics.drawString(mc.font, line(KEYS[i], Component.translatable(HUD + NAMES[i])), 0, y, 0xFFFFFF);
             y += 10;
         }
-        graphics.drawString(mc.font, line(GRAVITY_BEAM, Component.translatable(HUD + "gravity_beam").append(": ").append(state(beamReadyAt))),
+        graphics.drawString(mc.font, line(GRAVITY_BEAM, Component.translatable(HUD + "gravity_beam").append(": ").append(state(beamReadyAt, firingUntil))),
                 0, y, 0xFFFFFF);
         y += 10;
-        graphics.drawString(mc.font, line(LIFT, Component.translatable(HUD + "lift").append(": ").append(state(liftReadyAt))), 0, y, 0xFFFFFF);
+        graphics.drawString(mc.font, line(LIFT, Component.translatable(HUD + "lift").append(": ").append(state(liftReadyAt, firingUntil))), 0, y, 0xFFFFFF);
         y += 10;
+        if (g) {
+            graphics.drawString(mc.font, line(ATOMIC_BREATH, Component.translatable(HUD + "atomic_breath").append(": ")
+                    .append(state(breathReadyAt, breathingUntil))), 0, y, 0xFFFFFF);
+            y += 10;
+        }
         graphics.drawString(mc.font, Component.literal("[").append(mc.options.keyJump.getTranslatedKeyMessage()).append(" x2] ")
                 .withStyle(ChatFormatting.YELLOW).append(Component.translatable(HUD + "fly").withStyle(ChatFormatting.WHITE)), 0, y, 0xFFFFFF);
         graphics.pose().popPose();
     }
 
     /** Ready, firing, or how long till it's ready again. */
-    private static Component state(int readyAt) {
-        if (clientTicks < firingUntil) {
+    private static Component state(int readyAt, int busyUntil) {
+        if (clientTicks < busyUntil) {
             return Component.translatable(HUD + "firing").withStyle(ChatFormatting.GOLD);
         }
         int left = readyAt - clientTicks;
@@ -163,6 +198,8 @@ public final class PlayerGhidorahControls {
         beamReadyAt = 0;
         liftReadyAt = 0;
         firingUntil = 0;
+        breathReadyAt = 0;
+        breathingUntil = 0;
     }
 
     private PlayerGhidorahControls() {

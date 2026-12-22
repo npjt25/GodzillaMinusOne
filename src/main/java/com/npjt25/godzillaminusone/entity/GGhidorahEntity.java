@@ -78,6 +78,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     /** His charge's, his beams', his recovery's and his death's lengths (ticks: the server's config, for the clients). */
     private static final EntityDataAccessor<Integer> DATA_CHARGE_LEN = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FIRE_LEN = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_RECOVER_LEN = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_DEATH_LEN = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.INT);
     /** Whether his beams are unstable (the recoil's), for the clients' animations. */
     private static final EntityDataAccessor<Boolean> DATA_UNSTABLE = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
@@ -126,6 +127,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
         this.entityData.define(DATA_CHARGE_LEN, 160);
         this.entityData.define(DATA_FIRE_LEN, 100);
+        this.entityData.define(DATA_RECOVER_LEN, 80);
         this.entityData.define(DATA_DEATH_LEN, 160);
         this.entityData.define(DATA_UNSTABLE, true);
     }
@@ -157,6 +159,10 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     public int fireLength() {
         return this.entityData.get(DATA_FIRE_LEN);
+    }
+
+    public int recoverLength() {
+        return this.entityData.get(DATA_RECOVER_LEN);
     }
 
     public int deathLength() {
@@ -275,6 +281,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         setAimPoint(target != null ? target.getBoundingBox().getCenter() : locator(new Vec3(0.0, 10.0, 80.0)));
         this.entityData.set(DATA_CHARGE_LEN, Config.G_CHARGE_TICKS.get());
         this.entityData.set(DATA_FIRE_LEN, Config.G_FIRE_TICKS.get());
+        this.entityData.set(DATA_RECOVER_LEN, Config.G_RECOVERY_TICKS.get());
         this.entityData.set(DATA_UNSTABLE, Config.G_UNSTABLE.get());
         this.recoilSeed = this.random.nextInt(100000);
         if (isFlying()) {
@@ -294,7 +301,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             case ACTION_G_CHARGE -> chargeTick(level, t, target);
             case ACTION_G_FIRE -> fireTick(level, t, target);
             case ACTION_G_RECOVER -> {
-                if (t >= Config.G_RECOVERY_TICKS.get()) {
+                if (t >= recoverLength()) {
                     endAction();
                     this.breathCooldown = Config.G_BREATH_COOLDOWN.get() * 20;
                 }
@@ -379,17 +386,55 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return new double[] {yaw, pitch};
     }
 
-    /** A head's beam's direction, from its mouth towards the aim, thrown off it by its recoil. */
-    private Vec3 beamDirection(Head head, Vec3 mouth, int t) {
-        Vec3 d = getAim().subtract(mouth);
+    /**
+     * A head's beam's direction, from its {@code mouth} towards the {@code aim} (or, right on it, the way he faces),
+     * thrown off it by its recoil. (The mob's and a player's: PlayerGhidorah.)
+     */
+    static Vec3 beamDirection(Head head, Vec3 mouth, Vec3 aim, float facing, int seed, int t, boolean unstable) {
+        Vec3 d = aim.subtract(mouth);
         if (d.lengthSqr() < 1.0E-4) {
-            d = Vec3.directionFromRotation(0.0F, getYRot());
+            d = Vec3.directionFromRotation(0.0F, facing);
         }
         d = d.normalize();
-        double[] off = recoil(this.recoilSeed, head, t, isUnstable());
+        double[] off = recoil(seed, head, t, unstable);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
         return Vec3.directionFromRotation(Mth.clamp(pitch - (float) off[1], -89.0F, 89.0F), yaw + (float) off[0]);
+    }
+
+    /** Where a head's beam stops: the first solid block in its way, or as far as it reaches (a miss). */
+    static BlockHitResult castBeam(ServerLevel level, Entity firing, Vec3 mouth, Vec3 dir) {
+        return level.clip(new ClipContext(mouth.add(dir.scale(3.0)), mouth.add(dir.scale(BEAM_RANGE)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, firing));
+    }
+
+    /** One head's beam, a tick of it, from {@code mouth} to where it stops: what it strikes there, the ground trenched. */
+    static void strikeWithBeam(ServerLevel level, LivingEntity firing, Vec3 mouth, BlockHitResult hit, int t, boolean grief) {
+        if (hit.getType() == HitResult.Type.MISS) {
+            return;
+        }
+        Vec3 end = hit.getLocation();
+        BreathTrench.carve(level, firing, mouth, end, BEAM_RADIUS * Config.G_BEAM_WIDTH.get(), grief);
+        if (Config.G_PARTICLES.get() && t % 3 == 0) {
+            level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 1.5, 1.0, 1.5, 0.0);
+            level.sendParticles(ParticleTypes.GLOW, end.x, end.y + 1.0, end.z, 6, 2.0, 2.0, 2.0, 0.1);
+        }
+    }
+
+    /**
+     * A beam over: an atomic blast where it ended, gGhidorahAtomicBlastRadiusMultiplier of Godzilla Minus One's (0:
+     * none). Whether there was one.
+     */
+    static boolean blastWhereItEnded(ServerLevel level, LivingEntity firing, Vec3 end, boolean grief) {
+        double scale = Config.G_BLAST_MULTIPLIER.get();
+        if (scale <= 0.0) {
+            return false;
+        }
+        boolean grounded = end.y - level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mth.floor(end.x), Mth.floor(end.z)) < 20.0;
+        Blasts.nuclear(level, end, grounded, ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, firing), firing, firing, grief,
+                false, firing.getYRot(), scale);
+        return true;
     }
 
     private void fireTick(ServerLevel level, int t, @Nullable LivingEntity target) {
@@ -406,22 +451,14 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 continue;
             }
             Vec3 mouth = locator(head.beamMouth);
-            Vec3 dir = beamDirection(head, mouth, t);
-            Vec3 far = mouth.add(dir.scale(BEAM_RANGE));
-            BlockHitResult hit = level.clip(new ClipContext(mouth.add(dir.scale(3.0)), far, ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, this));
-            Vec3 end = hit.getType() == HitResult.Type.MISS ? far : hit.getLocation();
+            Vec3 dir = beamDirection(head, mouth, getAim(), getYRot(), this.recoilSeed, t, isUnstable());
+            BlockHitResult hit = castBeam(level, this, mouth, dir);
+            Vec3 end = hit.getLocation();
             this.entityData.set(DATA_ENDS[head.ordinal()], end.toVector3f());
             if (t % 2 == 0) {
-                burnAlong(level, mouth, end, radius, damage, source);
+                burnAlong(victims(level, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius, damage, source);
             }
-            if (hit.getType() != HitResult.Type.MISS) {
-                BreathTrench.carve(level, this, mouth, end, radius, grief);
-                if (Config.G_PARTICLES.get() && t % 3 == 0) {
-                    level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 1.5, 1.0, 1.5, 0.0);
-                    level.sendParticles(ParticleTypes.GLOW, end.x, end.y + 1.0, end.z, 6, 2.0, 2.0, 2.0, 0.1);
-                }
-            }
+            strikeWithBeam(level, this, mouth, hit, t, grief);
         }
         if (Config.G_SHAKE.get() && t % 5 == 0) {
             ModNetwork.shake(level, position(), 240.0, 0.8F, 0.6F);
@@ -435,12 +472,11 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
-    /** What his beam passes through, burnt: from {@code from} to {@code to}, {@code radius} round it. */
-    private void burnAlong(ServerLevel level, Vec3 from, Vec3 to, double radius, float damage, DamageSource source) {
-        AABB box = new AABB(from, to).inflate(radius + 2.0);
+    /** What his beam passes through (of {@code near}), burnt: from {@code from} to {@code to}, {@code radius} round it. */
+    static void burnAlong(java.util.List<LivingEntity> near, Vec3 from, Vec3 to, double radius, float damage, DamageSource source) {
         Vec3 d = to.subtract(from);
         double len2 = d.lengthSqr();
-        for (LivingEntity e : victims(level, box)) {
+        for (LivingEntity e : near) {
             Vec3 c = e.getBoundingBox().getCenter();
             double f = len2 > 0 ? Mth.clamp(c.subtract(from).dot(d) / len2, 0.0, 1.0) : 0.0;
             if (from.add(d.scale(f)).distanceTo(c) > radius + e.getBbWidth() / 2.0) {
@@ -459,22 +495,39 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     /** His beams over: an atomic blast where each ends (gGhidorahAtomicBlastRadiusMultiplier of Minus One's). */
     private void beamBlasts(ServerLevel level) {
-        double scale = Config.G_BLAST_MULTIPLIER.get();
-        if (scale <= 0.0) {
-            return;
-        }
-        DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         boolean grief = grief(level);
         for (Head head : Head.values()) {
-            if (isSevered(head)) {
-                continue;
+            if (!isSevered(head) && blastWhereItEnded(level, this, beamEnd(head), grief)) {
+                this.beamBlasts++;
             }
-            Vec3 end = beamEnd(head);
-            boolean grounded = end.y - level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    Mth.floor(end.x), Mth.floor(end.z)) < 20.0;
-            Blasts.nuclear(level, end, grounded, source, this, this, grief, false, getYRot(), scale);
-            this.beamBlasts++;
         }
+    }
+
+    // ------------------------------------------------------------------ played by a player (Walkers / ReMorphed: PlayerGhidorah)
+
+    /** Client side, as a player's shape: his triple atomic breath as the server has it (what he's at, its beams' ends). */
+    public void setShapeBreath(com.npjt25.godzillaminusone.network.GhidorahBreathPacket msg) {
+        this.entityData.set(DATA_CHARGE_LEN, msg.charge());
+        this.entityData.set(DATA_FIRE_LEN, msg.fire());
+        this.entityData.set(DATA_RECOVER_LEN, msg.recover());
+        this.entityData.set(DATA_UNSTABLE, msg.unstable());
+        this.entityData.set(DATA_ENDS[Head.MIDDLE.ordinal()], msg.middle().toVector3f());
+        this.entityData.set(DATA_ENDS[Head.RIGHT.ordinal()], msg.right().toVector3f());
+        this.entityData.set(DATA_ENDS[Head.LEFT.ordinal()], msg.left().toVector3f());
+        if (msg.action() >= 0 && getAction() != msg.action()) {
+            playShapeAction(msg.action());
+        }
+    }
+
+    /** (His charge and his beams a little over: the server's word that the next part's begun takes over.) */
+    @Override
+    protected int shapeLength(int action) {
+        return switch (action) {
+            case ACTION_G_CHARGE -> chargeLength() + 10;
+            case ACTION_G_FIRE -> fireLength() + 10;
+            case ACTION_G_RECOVER -> recoverLength();
+            default -> super.shapeLength(action);
+        };
     }
 
     // ------------------------------------------------------------------ his death

@@ -3,8 +3,10 @@ package com.npjt25.godzillaminusone.entity;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.compat.Shapes;
+import com.npjt25.godzillaminusone.network.GhidorahBreathPacket;
 import com.npjt25.godzillaminusone.network.GhidorahMovePacket;
 import com.npjt25.godzillaminusone.network.ModNetwork;
+import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -57,6 +59,10 @@ import java.util.UUID;
  *       recharge.</li>
  *   <li>{@link Move#LIFT}: his beams seize what he's looking at (up to 160 blocks off), haul it 34 blocks up and let it
  *       fall. 20 s to recharge.</li>
+ *   <li>{@link Move#ATOMIC_BREATH}: playing as G-Ghidorah (who has all of these), his triple atomic breath, as the mob's:
+ *       its charge, three beams from his three mouths where he's looking, each thrown about by its recoil, an atomic blast
+ *       where each ends, his recovery; standing on the ground, rooted all through it. Then it recharges
+ *       (gGhidorahAtomicBreathCooldownSeconds).</li>
  *   <li>He flies (double-tap jump, as in creative), his wings beating: the mob's flight, his to steer.</li>
  * </ul>
  * Whatever interrupts him (changing back, dying, respawning, changing dimension, logging out) frees him.
@@ -65,7 +71,9 @@ import java.util.UUID;
 public final class PlayerGhidorah {
     public enum Move {
         BITE(KingGhidorahEntity.BITE_TICKS), STOMP(KingGhidorahEntity.STOMP_TICKS), TAIL_WHIP(KingGhidorahEntity.WHIP_TICKS),
-        ROAR(KingGhidorahEntity.ROAR_TICKS), GRAVITY_BEAM(KingGhidorahEntity.GRAVITY_BEAM_TICKS), LIFT(KingGhidorahEntity.BEAM_TICKS);
+        ROAR(KingGhidorahEntity.ROAR_TICKS), GRAVITY_BEAM(KingGhidorahEntity.GRAVITY_BEAM_TICKS), LIFT(KingGhidorahEntity.BEAM_TICKS),
+        /** (Its length is the config's: {@link #breathLength}.) */
+        ATOMIC_BREATH(0);
 
         /** Ticks it takes (his animation's length): he can't make another move till it's over. */
         public final int length;
@@ -99,6 +107,13 @@ public final class PlayerGhidorah {
         boolean roar2Next;
         int beamReadyAt;
         int liftReadyAt;
+        /** His triple atomic breath (as G-Ghidorah): when it's ready, and this one's parts (ticks), its recoil, its beams' ends. */
+        int breathReadyAt;
+        int charge;
+        int fire;
+        int recover;
+        int recoilSeed;
+        final Vec3[] ends = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
         @Nullable
         LivingEntity lifted;
         double liftedFromY;
@@ -148,6 +163,22 @@ public final class PlayerGhidorah {
         return state == null ? 0 : Math.max(0, state.liftReadyAt - player.tickCount);
     }
 
+    /** Ticks until {@code player}'s triple atomic breath (as G-Ghidorah) is ready again. */
+    public static int breathCooldown(ServerPlayer player) {
+        State state = STATES.get(player.getUUID());
+        return state == null ? 0 : Math.max(0, state.breathReadyAt - player.tickCount);
+    }
+
+    /** Whether {@code player} is playing as G-Ghidorah (who has the triple atomic breath besides King Ghidorah's moves). */
+    public static boolean isGGhidorah(Player player) {
+        return Shapes.ghidorahOf(player) instanceof GGhidorahEntity;
+    }
+
+    /** How long his triple atomic breath takes in all (ticks): its charge, its beams, his recovery. */
+    public static int breathLength() {
+        return Config.G_CHARGE_TICKS.get() + Config.G_FIRE_TICKS.get() + Config.G_RECOVERY_TICKS.get();
+    }
+
     /**
      * A key pressed (client.PlayerGhidorahControls) or a /kingghidorah command: the move, if he's King Ghidorah and free to
      * make it. Returns whether he made it.
@@ -194,6 +225,23 @@ public final class PlayerGhidorah {
                 state.liftedFromY = seized.getY();
                 action = KingGhidorahEntity.ACTION_LIFT;
             }
+            case ATOMIC_BREATH -> {
+                if (!(shape instanceof GGhidorahEntity)) {
+                    return false;           // (G-Ghidorah's alone)
+                }
+                if (player.getAbilities().flying || !player.onGround()) {
+                    player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".g_ghidorah_on_the_ground"), true);
+                    return false;
+                }
+                if (recharging(player, state.breathReadyAt)) {
+                    return false;
+                }
+                state.charge = Config.G_CHARGE_TICKS.get();
+                state.fire = Config.G_FIRE_TICKS.get();
+                state.recover = Config.G_RECOVERY_TICKS.get();
+                state.recoilSeed = player.getRandom().nextInt(100000);
+                action = GGhidorahEntity.ACTION_G_CHARGE;
+            }
             default -> throw new IllegalStateException();
         }
         state.move = move;
@@ -201,8 +249,16 @@ public final class PlayerGhidorah {
         state.action = action;
         state.last = move;
         state.lastAt = player.tickCount;
-        if (move == Move.GRAVITY_BEAM || move == Move.LIFT) {
+        if (move == Move.GRAVITY_BEAM || move == Move.LIFT || move == Move.ATOMIC_BREATH) {
             root(player, true);
+        }
+        if (move == Move.ATOMIC_BREATH) {
+            sendBreath(player, state);
+            sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.GODZILLA_CHARGE.get(), 18.0F);
+            if (Config.G_SYNC_GODZILLA_BREATH.get() && lookedAt(player) instanceof GodzillaEntity godzilla) {
+                godzilla.startBreathAt(player);     // (as at the mob's: he starts his own at the same moment)
+            }
+            return true;
         }
         ModNetwork.sendNear(player.serverLevel(), player.position(), 512.0,
                 new GhidorahMovePacket(player.getId(), action, beamCooldown(player), liftCooldown(player)));
@@ -290,6 +346,10 @@ public final class PlayerGhidorah {
                 }
             }
             case GRAVITY_BEAM, LIFT -> beams(level, player, state, t);
+            case ATOMIC_BREATH -> {
+                breath(level, player, state, t);
+                return;
+            }
         }
         if (t >= (state.action == KingGhidorahEntity.ACTION_ROAR_2 ? KingGhidorahEntity.ROAR_2_TICKS : state.move.length)) {
             if (state.move == Move.GRAVITY_BEAM) {
@@ -564,6 +624,79 @@ public final class PlayerGhidorah {
         if (t == end - 1) {
             e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0).add(0.0, -0.4, 0.0));
             e.hurtMarked = true;
+        }
+    }
+
+    /** Everyone who can see him told where his triple atomic breath is (what he's at, its beams' ends); he, its recharge too. */
+    private static void sendBreath(ServerPlayer player, State state) {
+        ModNetwork.sendNear(player.serverLevel(), player.position(), 512.0, new GhidorahBreathPacket(player.getId(),
+                state.move == Move.ATOMIC_BREATH ? state.action : -1, state.charge, state.fire, state.recover, Config.G_UNSTABLE.get(),
+                breathCooldown(player), state.ends[0], state.ends[1], state.ends[2]));
+    }
+
+    /**
+     * His triple atomic breath, {@code t} ticks in, as the mob's (GGhidorahEntity): his charge; his three beams, from his
+     * mouths where he's looking, each thrown about by its recoil, burning what they pass through and trenching the ground
+     * (if he may: playerGodzillaBreaksBlocks), an atomic blast where each ends; his recovery.
+     */
+    private static void breath(ServerLevel level, ServerPlayer player, State state, int t) {
+        if (t < state.charge) {
+            float k = t / (float) state.charge;
+            if (Config.G_PARTICLES.get() && t % 2 == 0) {
+                Vec3 back = at(player, new Vec3(0.0, 66.0, 8.0 + 16.0 * k).scale(KingGhidorahEntity.UNIT));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, back.x, back.y, back.z, 2 + (int) (10 * k), 4.0, 6.0, 9.0, 0.15);
+            }
+            if (Config.G_SHAKE.get() && t % 10 == 0) {
+                ModNetwork.shake(level, player.position(), 160.0, 0.2F + 0.6F * k, 0.6F);
+            }
+            if (t == state.charge - 20) {
+                sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 20.0F);
+            }
+            return;
+        }
+        int firing = t - state.charge;
+        if (firing < state.fire) {
+            if (firing % 40 == 0) {
+                sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), 24.0F);
+            }
+            double radius = GGhidorahEntity.BEAM_RADIUS * Config.G_BEAM_WIDTH.get();
+            DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
+            boolean breaks = PlayerGodzilla.mayDestroy(player);
+            Vec3 aim = aim(player);
+            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                Vec3 mouth = at(player, head.beamMouth);
+                Vec3 dir = GGhidorahEntity.beamDirection(head, mouth, aim, player.getYRot(), state.recoilSeed, firing, Config.G_UNSTABLE.get());
+                net.minecraft.world.phys.BlockHitResult hit = GGhidorahEntity.castBeam(level, player, mouth, dir);
+                Vec3 end = hit.getLocation();
+                state.ends[head.ordinal()] = end;
+                if (firing % 2 == 0) {
+                    GGhidorahEntity.burnAlong(victims(player, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius,
+                            Config.G_BREATH_DAMAGE.get().floatValue(), source);
+                }
+                GGhidorahEntity.strikeWithBeam(level, player, mouth, hit, firing, breaks);
+            }
+            if (Config.G_SHAKE.get() && firing % 5 == 0) {
+                ModNetwork.shake(level, player.position(), 240.0, 0.8F, 0.6F);
+            }
+            state.action = GGhidorahEntity.ACTION_G_FIRE;
+            sendBreath(player, state);
+            return;
+        }
+        if (firing == state.fire) {
+            boolean breaks = PlayerGodzilla.mayDestroy(player);
+            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                if (GGhidorahEntity.blastWhereItEnded(level, player, state.ends[head.ordinal()], breaks)) {
+                    state.blasts++;
+                }
+            }
+            state.action = GGhidorahEntity.ACTION_G_RECOVER;
+            sendBreath(player, state);
+        }
+        if (firing >= state.fire + state.recover) {
+            state.breathReadyAt = player.tickCount + Config.G_BREATH_COOLDOWN.get() * 20;
+            state.move = null;
+            root(player, false);
+            sendBreath(player, state);
         }
     }
 

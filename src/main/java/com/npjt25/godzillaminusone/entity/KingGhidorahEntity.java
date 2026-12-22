@@ -2723,7 +2723,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.shapeYaw = player.getYRot();
         }
         int action = getAction();
-        if (action != ACTION_NONE && getActionTicks() >= shapeActionTicks(action)) {
+        if (action != ACTION_NONE && getActionTicks() >= shapeLength(action)) {
             this.entityData.set(DATA_ACTION, ACTION_NONE);
         } else if (action == ACTION_BEAM || action == ACTION_LIFT) {
             this.entityData.set(DATA_AIM, PlayerGhidorah.aim(player).toVector3f());
@@ -2734,6 +2734,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void playShapeAction(int action) {
         this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
         this.entityData.set(DATA_ACTION, action);
+    }
+
+    /** (As a player's shape) how long one of his moves is played for; G-Ghidorah has his own besides. */
+    protected int shapeLength(int action) {
+        return shapeActionTicks(action);
     }
 
     /** How long each of his moves lasts (its animation). */

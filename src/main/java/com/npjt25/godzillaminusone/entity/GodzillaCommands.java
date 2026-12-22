@@ -53,7 +53,8 @@ public final class GodzillaCommands {
     /** Playing as King Ghidorah: each command's word, and his move it makes. */
     private static final Object[][] GHIDORAH_MOVES = {
             {"bite", PlayerGhidorah.Move.BITE}, {"stomp", PlayerGhidorah.Move.STOMP}, {"tailwhip", PlayerGhidorah.Move.TAIL_WHIP},
-            {"roar", PlayerGhidorah.Move.ROAR}, {"beam", PlayerGhidorah.Move.GRAVITY_BEAM}, {"lift", PlayerGhidorah.Move.LIFT}};
+            {"roar", PlayerGhidorah.Move.ROAR}, {"beam", PlayerGhidorah.Move.GRAVITY_BEAM}, {"lift", PlayerGhidorah.Move.LIFT},
+            {"breath", PlayerGhidorah.Move.ATOMIC_BREATH}};
 
     private static int useGhidorah(CommandSourceStack source, PlayerGhidorah.Move move) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
@@ -61,9 +62,14 @@ public final class GodzillaCommands {
             source.sendFailure(Component.translatable(KEY + "not_ghidorah"));
             return 0;
         }
+        if (move == PlayerGhidorah.Move.ATOMIC_BREATH && !PlayerGhidorah.isGGhidorah(player)) {
+            source.sendFailure(Component.translatable(KEY + "not_g_ghidorah"));
+            return 0;
+        }
         if (!PlayerGhidorah.use(player, move)) {
             boolean recharging = move == PlayerGhidorah.Move.GRAVITY_BEAM && PlayerGhidorah.beamCooldown(player) > 0
-                    || move == PlayerGhidorah.Move.LIFT && PlayerGhidorah.liftCooldown(player) > 0;
+                    || move == PlayerGhidorah.Move.LIFT && PlayerGhidorah.liftCooldown(player) > 0
+                    || move == PlayerGhidorah.Move.ATOMIC_BREATH && (PlayerGhidorah.breathCooldown(player) > 0 || !player.onGround());
             if (!recharging && move != PlayerGhidorah.Move.LIFT) {
                 source.sendFailure(Component.translatable(KEY + "busy")); // (recharging, or nothing to lift: it says so itself)
             }

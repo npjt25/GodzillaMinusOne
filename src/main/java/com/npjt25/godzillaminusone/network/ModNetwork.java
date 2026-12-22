@@ -10,7 +10,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             GodzillaMinusOne.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -50,6 +50,9 @@ public final class ModNetwork {
                 .encoder(GhidorahMovePacket::encode).decoder(GhidorahMovePacket::decode).consumerMainThread(GhidorahMovePacket::handle).add();
         CHANNEL.messageBuilder(TankFirePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TankFirePacket::encode).decoder(TankFirePacket::decode).consumerMainThread(TankFirePacket::handle).add();
+        CHANNEL.messageBuilder(GhidorahBreathPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(GhidorahBreathPacket::encode).decoder(GhidorahBreathPacket::decode)
+                .consumerMainThread(GhidorahBreathPacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {

@@ -75,6 +75,7 @@ final class ShapeScenes {
         log("shapes: Walkers " + version("walkers") + ", ReMorphed " + version("remorphed") + ", CraftedCore " + version("craftedcore"));
         godzilla();
         ghidorah();
+        gGhidorah();
         odo();
     }
 
@@ -491,6 +492,59 @@ final class ShapeScenes {
     }
 
 
+
+    // ------------------------------------------------------------------ G-Ghidorah
+
+    /**
+     * Playing as G-Ghidorah (0.2.0): King Ghidorah's keys are his, and N is his triple atomic breath: charging, rooted, then
+     * three beams (drawn where the server has them end), then a blast where each ended, and he's free again.
+     */
+    private static void gGhidorah() {
+        commands("gamerule mobGriefing false");
+        server("shapes: to G-Ghidorah's ground", level -> {
+            ServerPlayer player = serverPlayer(level);
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            player.teleportTo(level, GHIDORAH_AT.x, GHIDORAH_AT.y, GHIDORAH_AT.z, 0.0F, 0.0F);
+            log("shapes: G-Ghidorah taken through Walkers: " + setShape(player, ModEntities.G_GHIDORAH.get().create(level)));
+        });
+        waitTicks(60);
+        checkServer("shapes: playing as G-Ghidorah (the server)", level -> PlayerGhidorah.isGGhidorah(serverPlayer(level)) ? null : "not him");
+        check("shapes: playing as G-Ghidorah (the client)", () -> mc().player != null && PlayerGhidorah.isGGhidorah(mc().player) ? null
+                : "the client doesn't have him");
+        once("shapes: G-Ghidorah looks at the ground far ahead", () -> {
+            if (mc().player != null) {
+                mc().player.setYRot(0.0F);
+                mc().player.setXRot(18.0F);
+            }
+        });
+        once("shapes: the HUD on (G-Ghidorah)", () -> mc().options.hideGui = false);
+        waitTicks(5);
+        shot("shape_g_ghidorah_hud");
+        once("shapes: the HUD off (G-Ghidorah)", () -> mc().options.hideGui = true);
+        tap("shapes: N (G-Ghidorah)", GLFW.GLFW_KEY_N);
+        waitTicks(20);
+        checkServer("shapes: N charges his triple atomic breath, and he's rooted", level -> {
+            ServerPlayer player = serverPlayer(level);
+            return PlayerGhidorah.lastMove(player) == PlayerGhidorah.Move.ATOMIC_BREATH && PlayerGhidorah.isRooted(player) ? null
+                    : "last move " + PlayerGhidorah.lastMove(player) + ", rooted " + PlayerGhidorah.isRooted(player);
+        });
+        until("shapes: G-Ghidorah's three beams out (as drawn)", () -> mc().player != null
+                && Shapes.ghidorahOf(mc().player) instanceof com.npjt25.godzillaminusone.entity.GGhidorahEntity g && g.isFiringAtomic()
+                && g.getActionTicks() >= 20, 260);
+        shot("shape_g_ghidorah_triple_breath");
+        waitTicks(PlayerGhidorah.breathLength());
+        checkServer("shapes: a blast where each of his beams ended, free again, and recharging", level -> {
+            ServerPlayer player = serverPlayer(level);
+            int blasts = PlayerGhidorah.trailBlasts(player);
+            return blasts == 3 && !PlayerGhidorah.isRooted(player) && PlayerGhidorah.breathCooldown(player) > 0 ? null
+                    : blasts + " blasts, rooted " + PlayerGhidorah.isRooted(player) + ", recharging " + PlayerGhidorah.breathCooldown(player);
+        });
+        server("shapes: back to himself (from G-Ghidorah)", level -> log("shapes: back: " + setShape(serverPlayer(level), null)));
+        waitTicks(30);
+        commands("gamerule mobGriefing true");
+    }
 
     // ------------------------------------------------------------------ King Ghidorah
 

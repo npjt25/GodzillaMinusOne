@@ -111,7 +111,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         }
         Vec3 origin = new Vec3(Mth.lerp(partialTick, g.xo, g.getX()), Mth.lerp(partialTick, g.yo, g.getY()),
                 Mth.lerp(partialTick, g.zo, g.getZ()));
-        float now = g.tickCount + partialTick;
+        float now = g.level().getGameTime() % 24000L + partialTick;
         if (g.isCharging()) {
             // light gathering in his mouths as his charge ends
             float k = Mth.clamp((float) (g.getActionTicks(partialTick) / Math.max(1, g.chargeLength())) * 1.6F - 0.6F, 0.0F, 1.0F);
@@ -216,7 +216,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             if (!(entity instanceof GGhidorahEntity gg) || entity.isDeadOrDying() && !gg.isDyingAtomic()) {
                 return;
             }
-            float now = entity.tickCount + partialTick;
+            float now = entity.level().getGameTime() % 24000L + partialTick;
             float t = (float) gg.getActionTicks(partialTick);
             float base = 0.3F + 0.08F * Mth.sin(now * 0.12F);
             float charge = 0.0F;
@@ -225,7 +225,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             } else if (gg.isFiringAtomic() || gg.isDyingAtomic()) {
                 base = 0.9F + 0.1F * Mth.sin(now * 1.9F);
             } else if (gg.getAction() == GGhidorahEntity.ACTION_G_RECOVER) {
-                base = Mth.lerp(Mth.clamp(t / 80.0F, 0.0F, 1.0F), 1.0F, base);
+                base = Mth.lerp(Mth.clamp(t / Math.max(1, gg.recoverLength()), 0.0F, 1.0F), 1.0F, base);
             }
             this.g.plateCharge = charge;
             this.g.plateBase = base;

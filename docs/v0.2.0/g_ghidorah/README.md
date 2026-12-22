@@ -56,6 +56,7 @@ The texture sheet is 1024 x 1024, with 1,021 rows used.
 | `entity/GodzillaEntity.java` | Minus Zero's breath started with G-Ghidorah's, and his beam held on G-Ghidorah's chest |
 | `client/render/GGhidorahModel.java`, `GGhidorahRenderer.java` | his model (heads turned with their beams' recoil) and renderer (plates, eyes, beams, cracks) |
 | `client/render/GTransformModel.java`, `GTransformRenderer.java` | the transformation, posed by the server's clock; the greying, part by part; the plates' glow |
+| `entity/PlayerGhidorah.java`, `client/PlayerGhidorahControls.java`, `network/GhidorahBreathPacket.java` | playing as him: his triple atomic breath |
 | `gametest/GGhidorahGameTests.java` | his game tests |
 | `client/harness/GGhidorahScenes.java` | his in-game screenshots (CI's client job) |
 
@@ -109,6 +110,14 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
 Settings to try: `gGhidorahUnstableBreath false` (steady beams), `gGhidorahAtomicBlastRadiusMultiplier` (0 for no
 blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`.
 
+## Playing as him (Walkers / ReMorphed)
+
+Take his shape and all of King Ghidorah's keys are yours: J bite, H stomp, Z tails, K roar, B gravity beams, X lift,
+double-tap Jump to fly. **N** (or `/kingghidorah breath`) is his triple atomic breath. You stand rooted on the ground
+through its charge, its three beams where you're looking (each thrown about by its recoil) and his recovery. Then it
+recharges. The server works out where each beam ends and sends it to every client each tick, so they're drawn where
+they burn. His name and the breath's recharge are on the moves list in the corner of the screen.
+
 ## Limitations, and what isn't verified
 
 - **The look in the game:** whether the in-game screenshots look right is only known once CI's client job has run and
@@ -125,8 +134,6 @@ blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`
     beam) is a rival's heavy blow too, so it also starts the death, but with no beam to hold.
   - While it's held, his charge clock is paused, and his charge animation is held back on every client. Not checked in
   the game yet.
-- **Players:** playing as G-Ghidorah (Walkers / ReMorphed) isn't added this round. There's no player triple atomic
-  breath key. King Ghidorah's player controls are unchanged.
 - **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) now comes after his transformation
   (25%). With the transformation on, he transforms first, so he never retreats as King Ghidorah. G-Ghidorah still
   retreats as King Ghidorah does.

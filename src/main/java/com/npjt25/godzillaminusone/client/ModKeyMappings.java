@@ -27,7 +27,7 @@ public final class ModKeyMappings {
                 PlayerGodzillaControls.ROAR_3,
                 PlayerGodzillaControls.STRIDE,
                 PlayerGhidorahControls.BITE, PlayerGhidorahControls.STOMP, PlayerGhidorahControls.TAIL_WHIP, PlayerGhidorahControls.ROAR,
-                PlayerGhidorahControls.GRAVITY_BEAM, PlayerGhidorahControls.LIFT};
+                PlayerGhidorahControls.GRAVITY_BEAM, PlayerGhidorahControls.LIFT, PlayerGhidorahControls.ATOMIC_BREATH};
     }
 
     @SubscribeEvent
