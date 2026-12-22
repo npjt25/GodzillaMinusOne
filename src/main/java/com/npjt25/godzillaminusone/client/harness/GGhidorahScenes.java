@@ -237,6 +237,12 @@ final class GGhidorahScenes {
             GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
             return zero != null && zero.isBeamHeld() && zero.isBeamFiring() ? null : "not held";
         });
+        check("g: Minus Zero's beam held, out (on this client)", () -> {
+            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
+            // (out from 14.96 s into his charge)
+            return zero != null && zero.isBeamHeld() && zero.getChargeSeconds(0.0F) >= 15.1F ? null
+                    : zero == null ? "gone" : (zero.isBeamHeld() ? "held at " : "not held, at ") + zero.getChargeSeconds(0.0F) + " s";
+        });
         shot("g_ghidorah_09_death_cracks");
         waitTicks(70);
         shot("g_ghidorah_10_death_late");

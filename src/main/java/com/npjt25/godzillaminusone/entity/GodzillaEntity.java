@@ -733,6 +733,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Server side: ticks his beam is still to be held, and on what. */
     private int beamHoldTicks;
+    /**
+     * Where his charge's clock stops while his beam's held: a second after it fires. (Its first hit can be the one that
+     * kills, on the very tick it fires: stopped there, his clip and every client are still short of the beam coming out,
+     * his head halfway through snapping forward.) Before CHARGE_BLAST_TICK.
+     */
+    private static final int BEAM_HOLD_FROM = BEAM_START_TICK + 20;
     @Nullable
     private LivingEntity beamHoldAt;
     /** (Either side) how many ticks his beam has been held this charge (his charge animation held back that much). */
@@ -763,7 +769,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.beamHoldAt = at;
         this.beamHoldTicks = Math.max(this.beamHoldTicks, ticks);
-        this.entityData.set(DATA_BEAM_HOLD, true);
+        if (this.chargeTicks >= BEAM_HOLD_FROM) {
+            this.entityData.set(DATA_BEAM_HOLD, true);      // (else once it's all the way out: tickCharge)
+        }
         return true;
     }
 
@@ -1566,7 +1574,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             cancelBreath();
             return;
         }
-        if (this.beamHoldTicks > 0 && this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < beamEndTick() - 2) {
+        boolean bursting = this.beamHoldTicks > 0 && this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < BEAM_HOLD_FROM;
+        if (bursting) {
+            // (to be held, but only just fired: it bursts all the way out first, on him)
+            this.beamHoldTicks--;
+            if (this.beamHoldAt != null && this.beamHoldAt.isAlive()) {
+                target = this.beamHoldAt;
+            }
+        } else if (this.beamHoldTicks > 0 && this.chargeTicks >= BEAM_HOLD_FROM && this.chargeTicks < beamEndTick() - 2) {
             // (0.2.0) his beam held on G-Ghidorah's chest as he dies: it goes on as it is, where it is
             this.beamHoldTicks--;
             this.entityData.set(DATA_BEAM_HOLD, this.beamHoldTicks > 0);
@@ -1577,7 +1592,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
             return;
         }
-        if (this.beamHoldTicks > 0 || isBeamHeld()) {
+        if (!bursting && (this.beamHoldTicks > 0 || isBeamHeld())) {
             this.beamHoldTicks = 0;
             this.entityData.set(DATA_BEAM_HOLD, false);
         }
