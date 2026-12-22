@@ -150,4 +150,4 @@ These are the same moves as the keys, with the same waits and recharge.
 | `/kingghidorah bite` / `stomp` / `tailwhip` / `roar` | King Ghidorah's moves |
 | `/kingghidorah beam` | His gravity beams |
 | `/kingghidorah lift` | His gravity lift |
-| `/kingghidorah breath` | G-Ghidorah's triple atomic breath (only as G-Ghidorah, who has all of these; also **N**) |
+| `/kingghidorah breath` | G-Ghidorah's triple atomic breath (only as G-Ghidorah, who has all of these but the beams and the lift; also **N**) |

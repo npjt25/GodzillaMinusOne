@@ -162,3 +162,24 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `encounter/Presets.java` | A preset's settings checked to have stayed set. |
 | `gametest/`, `client/harness/` | New and updated checks. |
 | `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |
+
+## Fourth round
+
+**New files**
+
+- **`entity/KingGhidorahConquest.java`:** King Ghidorah carried on to a village out of where the world's running.
+- **`gametest/ConquestGameTests.java`:** the village destroyed, and his flight to one far off.
+
+**Changed files**
+
+| File | What changed |
+|---|---|
+| `Config.java` | `gGhidorahHealthLeftAfterTransformation` (in place of `gGhidorahPostTransformationHealthPercent`), `kingGhidorahDestroysNearestVillage`, `kingGhidorahVillageSearchDistance`, `godzillaMinusZeroTailAttackSpeed`, `stompCraterScale`. |
+| `entity/GGhidorahEntity.java`, `PlayerGhidorah.java`, `client/PlayerGhidorahControls.java` | No gravity beams or lift; a quarter of his health; his plates' punches; he never flees. |
+| `client/render/GGhidorahRenderer.java`, `GTransformRenderer.java` | His plates black at rest, lit as they punch up. |
+| `entity/GhidorahEntity.java` | Lying still 10 s, then the transformation; King Ghidorah sent to the nearest village. |
+| `entity/KingGhidorahEntity.java`, `encounter/SettlementFinder.java` | The nearest village sought and destroyed. |
+| `entity/GodzillaEntity.java`, `TailWhip.java`, `PlayerGodzilla.java`, `Destruction.java` | Minus Zero's tail attacks faster; the stomp's crater; what the easing out needs. |
+| `client/render/GodzillaModel.java`, `GodzillaRenderer.java` | Attacks and the tail whip eased out of. |
+| `tools/make_g_ghidorah.py`, `make_transformation.py` | His eyes, plates and their punch; the transformation as one body. Their models, textures and animations rebuilt. |
+| `gametest/`, `client/harness/` | New and updated checks. |

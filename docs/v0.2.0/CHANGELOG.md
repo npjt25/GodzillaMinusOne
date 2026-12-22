@@ -329,11 +329,11 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
     left 12.7 s, right 13.4 s), the neck armour growing with it; his legs thicken, his tail tips change;
   - **17-20 s, completion:** he straightens into his stance.
 
-  At its end he's replaced by G-Ghidorah where he stood, facing as he faced, in the same pose and look, at full health
-  (`gGhidorahPostTransformationHealthPercent`). King Ghidorah drops no loot. Saved part way, it carries on from there.
+  At its end he's replaced by G-Ghidorah where he stood, facing as he faced, in the same pose and look, a quarter of
+  his health left (`gGhidorahHealthLeftAfterTransformation`). King Ghidorah drops no loot. Saved part way, it carries on from there.
 - **His triple atomic breath:**
-  - **Charge:** 160 ticks (`gGhidorahAtomicChargeDurationTicks`), his plates lighting from his shoulders back and
-    light gathering in his mouths.
+  - **Charge:** 160 ticks (`gGhidorahAtomicChargeDurationTicks`), his plates punching up and lighting from
+    his tails' ends to his shoulders, and light gathering in his mouths.
   - **Firing:** three beams, one from each mouth (`gGhidorahAtomicBreathDurationTicks`, 100). Unstable
     (`gGhidorahUnstableBreath`): each head's recoil throws its beam about, the middle head within ±20 degrees across and
     -20 to +45 up and down, the outer two within ±45 and -35 to +55 (all configurable). Each neck turns with its own
@@ -347,17 +347,50 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
   He uses it when it's ready (every 45 s, `gGhidorahAtomicBreathCooldownSeconds`) and charges it straight after his
   transformation (`gGhidorahImmediateAtomicBreath`). A Godzilla he's after starts charging his own breath at him at the
   same moment (`gGhidorahSynchronizedGodzillaBreath`). Otherwise he fights as King Ghidorah: his bites, stomp, tail,
-  gravity beams, lift, grab and flight are all his.
+  grab and flight are all his (not the gravity beams or the lift).
 - **His death by Minus Zero's breath** (`gGhidorahCinematicDeath`): killed by it, he dies on his feet for 160 ticks
   (`gGhidorahAtomicDeathDurationTicks`), nothing more hurting him. Minus Zero's beam is held on his chest (his charge
   paused, the beam out), and cracks of atomic light spread through him. Then he blows apart: an atomic blast
   (`gGhidorahDeathExplosionRadiusMultiplier`; `gGhidorahDeathExplosionTerrainDamage`), his loot dropped once (a nether
   star), nothing left of him. Any other death is King Ghidorah's (he falls, and his corpse lies there). He never
   transforms again, and Minus Zero's finishing beam (King Ghidorah's end) isn't his.
-- **Playing as him** (Walkers / ReMorphed): all of King Ghidorah's keys, and **N** (or `/kingghidorah breath`) for his
+- **Playing as him** (Walkers / ReMorphed): all of King Ghidorah's keys but the beams' and the lift's, and **N** (or `/kingghidorah breath`) for his
   triple atomic breath, standing on the ground.
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
+
+## Fourth round
+
+**G-Ghidorah**
+- **His eyes show:** they were buried in his muzzle. The muzzle's cut down in front of them, and they're bigger, in dark
+  sockets under raised brows, glowing cyan.
+- **His plates are on him:** some floated off his back, seated by the height of his back's highest corner where it
+  slopes. Each now stands on the scale under it, and the build stops if any stands clear of him.
+- **Black at rest:** his plates only light when he charges his breath. Then, as Godzilla's do, they punch up out of him
+  and light a row at a time, from his tails' ends up to his shoulders (0.4 to 6.6 s of the 8), with the punch's sound,
+  stay up and lit through his beams, and slam back in, dark, as he's done.
+- **A quarter of his health** left when his transformation's done, not all of it (`gGhidorahHealthLeftAfterTransformation`,
+  0.25: a new setting, so a config file from before gets it too).
+- **No gravity beams**, nor the lift, which is made of them: not from him, and not playing as him.
+- **He never flees:** King Ghidorah does at 20% health, and G-Ghidorah would have almost as soon as he appeared.
+
+**Ghidorah turning into King Ghidorah**
+- **It lies still for 10 seconds** once it's down, then it begins, with a strike of lightning. (All of it now takes 63 s.)
+- **It grows, one body throughout:** his neck, wings, tail and body used to move out to their places each on its own, so
+  parts hung in the air beside him. Now each part grows out of the one it hangs from, at its joint, and the old hide
+  rides on him till it's shed. The build checks it twice a second: nothing drawn apart from him.
+- **King Ghidorah then destroys the nearest village** (`kingGhidorahDestroysNearestVillage`,
+  `kingGhidorahVillageSearchDistance`): he flies to the nearest village or registered settlement, its sirens sounding,
+  kills its villagers, then breaks up its buildings with his beams and feet. Whoever hurts him he turns on; done, he's
+  himself again. Where nobody's near, he's carried on in the world's record, and waits over it till somebody is.
+
+**Godzilla**
+- **Minus Zero's tail whip and tail strike 1.5x faster** again (`godzillaMinusZeroTailAttackSpeed`, 1.5): the whip takes
+  2.5 s, was 3.7.
+- **No glitch as an attack ends:** his tail whip's last pose jumped back and forth between two moments of it, and every
+  other attack and roar dropped into his stance in one frame. They ease out of it now (0.35 s). Another attack still
+  cuts straight in.
+- **His stomp leaves a crater** 1.5 times as wide, long and deep as his footprint (`stompCraterScale`), the player's too.
 
 ## Tests
 

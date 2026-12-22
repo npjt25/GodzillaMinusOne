@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (236 gameplay settings, 18 client settings; 133 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (240 gameplay settings, 18 client settings; 137 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -33,6 +33,7 @@ Sections:
 | godzilla | `auraWitherAmplifier` | `3` | 0 to 255 |  | Strength of the aura's Radiation (0 = Radiation I, which hurts like Wither I). Add-on: 25, which kills in seconds. |
 | godzilla | `stepDamage` | `150.0` | 0.0 to 1_000_000.0 |  | Damage dealt every second to everything near him while he walks. Add-on: 150. |
 | godzilla | `stepRadius` | `20` | 0 to 128 |  | Radius of the walking shockwave. Add-on: 20. |
+| godzilla | `stompCraterScale` | `1.5` | 0.0 to 4.0 | yes | How big the crater Godzilla's stomp attack leaves is, as many times a footprint of his as he walks (as wide, as long and as deep: it needs footprints and breaksBlocks on, and mobGriefing). 0: none. |
 | godzilla | `footprints` | `true` |  |  | Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing). |
 | godzilla | `walkBreaksFromY` | `60` | -2048 to 2048 |  | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys everything in his path at this Y level or above (buildings, trees, the hillside: anything but liquids and bedrock) and stamps footprints there; below it he destroys nothing as he walks (his blows and his breath are another matter). Also needs breaksBlocks and mobGriefing. |
 | godzilla | `knocksDownTallBuildings` | `true` |  |  | When there's nothing for him to kill and he sees a building (or anything else built) standing demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight, then leaves it alone (also needs breaksBlocks and mobGriefing). |
@@ -78,7 +79,7 @@ Sections:
 | g_ghidorah | `enableKingGhidorahTransformation` | `true` |  | yes | King Ghidorah, brought down to kingGhidorahTransformationHealthThreshold of his health, turns into G-Ghidorah (once; whatever blow takes him there, even one that would kill him). |
 | g_ghidorah | `kingGhidorahTransformationHealthThreshold` | `0.25` | 0.01 to 0.95 | yes | The share of his max health King Ghidorah transforms at (0.25: a quarter). |
 | g_ghidorah | `gGhidorahTransformationDurationTicks` | `400` | 100 to 2400 | yes | How long the transformation takes (ticks, 20 a second); its animation plays over it. |
-| g_ghidorah | `gGhidorahPostTransformationHealthPercent` | `1.0` | 0.05 to 1.0 | yes | G-Ghidorah's health when the transformation's done, a share of his max health (1.0: whole). |
+| g_ghidorah | `gGhidorahHealthLeftAfterTransformation` | `0.25` | 0.05 to 1.0 | yes | G-Ghidorah's health when the transformation's done, a share of his max health (0.25: a quarter left; 1.0: whole). (It was gGhidorahPostTransformationHealthPercent, 1.0, before: that's no longer read.) |
 | g_ghidorah | `gGhidorahHealthMultiplier` | `1.0` | 0.1 to 20.0 | yes | His max health, as many times King Ghidorah's. |
 | g_ghidorah | `gGhidorahSpeedMultiplier` | `1.0` | 0.1 to 5.0 | yes | How fast he walks, as many times King Ghidorah. |
 | g_ghidorah | `gGhidorahFlightSpeedMultiplier` | `1.0` | 0.1 to 5.0 | yes | How fast he flies, as many times King Ghidorah. |
@@ -108,7 +109,9 @@ Sections:
 | ghidorah | `bossFlightSpeedPercent` | `100` | 25 to 400 |  | Boss Flight Speed: how fast Ghidorah (the one-headed wyvern) flies, as a percent of its own speed (100: 26 blocks a second). Its takeoff, circling, banking, attack passes and landing all go by it. Read by the server every tick, so a change takes hold at once, mid-flight. Also on the in-game config screen. |
 | ghidorah | `ghidorahMaxHealth` | `1000.0` | 2.0 to 1_000_000.0 |  | Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the Lightning Rod Spear still can). |
 | ghidorah | `ghidorahResurrectsAs` | `"godzillaminusone:king_ghidorah"` |  |  | What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays pending, the server log and nearby players are told) until it's set right. |
-| ghidorah | `ghidorahTransformation` | `true` |  |  | When what rises is King Ghidorah: Ghidorah's corpse turns into him through the ritual's minute, in sight (two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing in its place at its end. |
+| ghidorah | `ghidorahTransformation` | `true` |  |  | When what rises is King Ghidorah: Ghidorah's corpse lies still for 10 seconds, then turns into him in sight (two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing in its place at its end. |
+| ghidorah | `kingGhidorahDestroysNearestVillage` | `true` |  | yes | Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with /godzilla settlement register) and destroys it, its villagers and its buildings, before anything else; whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |
+| ghidorah | `kingGhidorahVillageSearchDistance` | `2000` | 64 to 10000 | yes | ...the nearest within this many blocks. |
 | ghidorah | `ghidorahTransformationCameraShake` | `true` |  |  | The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars. |
 | ghidorah | `ghidorahTransformationCameraShakeIntensity` | `1.0` | 0.0 to 5.0 |  | How hard it shakes (1: as set; 0: not at all). |
 | radar | `radarRedDistance` | `150` | 8 to 4096 |  | The monster radar's light turns red with Godzilla (Minus One or Minus Zero) or Ghidorah (the wyvern or King Ghidorah) this close (blocks) to whoever holds it. |
@@ -117,6 +120,7 @@ Sections:
 | tail_whip | `godzillaMinusOneTailWhipDuration` | `110` | 30 to 400 |  | How long Minus One's tail whip takes (ticks; 20 a second). Everything in it, its blows, sounds and shaking, keeps pace. |
 | tail_whip | `godzillaMinusZeroTailWhipDuration` | `110` | 30 to 400 |  | How long Minus Zero's tail whip takes (ticks). (The tail swipe from the Godzilla -0.0 add-on takes 110: 5.5 s, both of them. A world made before 0.2.0 keeps the length it had: 90 for Minus One.) |
 | tail_whip | `tailWhipSpeed` | `1.5` | 0.25 to 4.0 | yes | How much faster than its duration above the tail whip plays (both of them): 1.5 is half as fast again (110 ticks in 73). 1.0: as long as its duration says. |
+| tail_whip | `godzillaMinusZeroTailAttackSpeed` | `1.5` | 0.25 to 4.0 | yes | How much faster again all of Minus Zero's tail attacks go (his tail whip, on top of tailWhipSpeed, and his tail strike: the plate at the tip of his tail lighting, and its swipe): 1.5 is half as fast again. |
 | tail_whip | `tailWhipBlockDestruction` | `true` |  |  | Whether the tail whip breaks what's built where the tail goes through it (it also needs godzilla.breaksBlocks and the mobGriefing game rule). |
 | tail_whip | `tailWhipDirectionalKnockback` | `true` |  |  | Whether what the tail hits is flung the way the tail is going (off: straight away from him). |
 | tail_whip | `tailWhipDamageMultiplier` | `1.0` | 0.0 to 100.0 |  | The tail whip's damage, as many times his spin's (0.4 of his attack damage). |

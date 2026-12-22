@@ -260,6 +260,12 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
+    /** He never flees: he comes out of his transformation near where King Ghidorah would, and it's his last stand. */
+    @Override
+    boolean shouldRetreat() {
+        return false;
+    }
+
     // ------------------------------------------------------------------ no gravity beams
 
     /** He has no gravity beams (nor the lift, which is them too): his atomic breath's what he fires. */

@@ -17,7 +17,7 @@ G-Ghidorah comparison, and the faces of Ghidorah, King Ghidorah and G-Ghidorah.
   - `kgtip_*`: his tails' barbed maces.
 - **G-Ghidorah's alone, each on bones of its own:**
   - `ghead_*`, `gjaw_*`: his heads;
-  - `gplate_*`: his plates, one bone each (29 of them);
+  - `gplate_*`: his plates, one bone each (31 of them);
   - `gneck_*`: his neck armour;
   - `gleg_*`: his heavier legs;
   - `gtip_*`: his serrated tail tips.
@@ -33,10 +33,10 @@ cubes are on the same layout, so at the end of the transformation he looks exact
 | | Bones | Cubes |
 |---|---|---|
 | King Ghidorah | 138 | 2,909 |
-| G-Ghidorah | 219 (65 his own, 17 that hold only King Ghidorah's parts, empty on him) | 3,179 |
-| The union (the transformation only) | 219 | 4,797 |
+| G-Ghidorah | 221 (67 his own, 17 that hold only King Ghidorah's parts, empty on him) | 3,208 |
+| The union (the transformation only) | 221 | 4,826 |
 
-The texture sheet is 1024 x 1024, with 1,021 rows used.
+The texture sheet is 1024 x 1024, with 1,023 rows used.
 
 ## Files
 
@@ -70,7 +70,7 @@ emissive and the transformation's greying spreads part by part (`GTransformRende
 
 | | |
 |---|---|
-| 01-04 | front, side, rear (plates at their resting glow), three-quarters |
+| 01-04 | front, side, rear (plates black at rest), three-quarters |
 | 05-06 | his three heads from the front; the middle one in profile |
 | 07-08 | his dorsal plates; lit |
 | 09 | his atomic charge at 7 s, plates lit |
@@ -124,7 +124,7 @@ blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`
 
 ## Playing as him (Walkers / ReMorphed)
 
-Take his shape and all of King Ghidorah's keys are yours: J bite, H stomp, Z tails, K roar, B gravity beams, X lift,
+Take his shape and King Ghidorah's keys are yours but the beams' and the lift's: J bite, H stomp, Z tails, K roar,
 double-tap Jump to fly. **N** (or `/kingghidorah breath`) is his triple atomic breath. You stand rooted on the ground
 through its charge, its three beams where you're looking (each thrown about by its recoil) and his recovery. Then it
 recharges. The server works out where each beam ends and sends it to every client each tick, so they're drawn where
@@ -146,8 +146,7 @@ they burn. His name and the breath's recharge are on the moves list in the corne
     beam) is a rival's heavy blow too, so it also starts the death, but with no beam to hold.
   - While it's held, his charge clock is paused, and his charge animation is held back on every client. Checked in the
     game: the same frame drawn 70 ticks apart, the beam on his chest in both pictures.
-- **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) now comes after his transformation
-  (25%). With the transformation on, he transforms first, so he never retreats as King Ghidorah. G-Ghidorah still
-  retreats as King Ghidorah does.
+- **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) comes after his transformation
+  (25%), so with it on he never retreats. G-Ghidorah, who starts with a quarter of his health, never does either.
 - **Cost:** his three blasts are three atomic blasts at once (each 0.70 of Minus One's: three mushroom clouds), plus his
   death's. Lower `gGhidorahAtomicBlastRadiusMultiplier` on slower machines.

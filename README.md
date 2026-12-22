@@ -581,11 +581,13 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
 - **How he comes about:** King Ghidorah brought to **a quarter of his health** stops, lands if he's flying, and over
   **20 seconds** mutates: the dark skin spreads from his chest out, crystalline plates break out of his back, then his
   three faces change one after another. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
-  G-Ghidorah stands where he stood, at full health. His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
-- **His triple atomic breath:** an 8-second charge lights his plates, then **three atomic beams** burst from his three
+  G-Ghidorah stands where he stood, **a quarter of his health** left (`gGhidorahHealthLeftAfterTransformation`). His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
+- **His triple atomic breath:** his plates are black until he charges it: over 8 seconds they
+  punch up out of him and light, row by row, from his tails' ends to his shoulders. Then **three atomic beams** burst from his three
   mouths, their recoil throwing each head about on its own, and an atomic blast goes off where each ends (0.7 of Minus
   One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
-- **Everything of King Ghidorah's is his too:** bites, stomp, tails, gravity beams, lift, grab and flight.
+- **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not the gravity beams or the lift.
+  He never flees.
 - **His death:** killed by Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light
   spreading through him, then blows apart. Anything else that kills him leaves a corpse, as with King Ghidorah.
 - **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
@@ -1018,9 +1020,11 @@ Flying, its wings span about 104 blocks.
   nearby players are told) and rises once it's set right. Its schedule, immunity, phase and timers are saved with it,
   and its chunk is kept loaded until it's done.
 - **Its transformation** (when King Ghidorah is what rises, and `ghidorahTransformation` is on, as it is unless you
-  turn it off): that minute is no longer a corpse lying there and then King Ghidorah in its place. **You watch it turn
-  into him**, the whole minute, one model with both of them in it (`tools/make_transformation.py`), the wyvern's
-  parts and his posed together from one baked timeline:
+  turn it off): that minute is no longer a corpse lying there and then King Ghidorah in its place. **It lies
+  still for 10 seconds**, then **you watch it turn into him**, one model with both of them in it
+  (`tools/make_transformation.py`), one body throughout: every part grows out of the one it hangs from, and the
+  wyvern's hide rides on him till it's shed. (The times below are its animation's own: it's held at 4 s as it lies
+  still, then goes on from 10 s. From its death to his standing there is 63 s.)
   - **0-10 s** it collapses (its own collapse), legs giving, chest, neck and head down, jaw slack, and lies still;
     each strike jerks it (shoulders, a wing lifting and dropping, its neck, claws, tail, its chest arching), each
     differently, and it goes still again between them;
@@ -1044,7 +1048,7 @@ Flying, its wings span about 104 blocks.
     right); his wings spread to their full span; he roars, his heads one after another; a last strike, and **he's
     King Ghidorah**, standing just as he was drawn, facing as it lay (no second entrance, no second roar).
 
-  Its strikes are 10, at set moments of it (1.5, 6, 12, 20, 28, 30, 38, 43 and 48 s, and the last at 60), each at a
+  Its strikes are 10, at set moments of it (1.5, 10, 14, 20, 28, 30, 38, 43 and 48 s, and the last at 60), each at a
   surge of its growth. Its sounds are its own and his (its struggle cries, his rumbling, the earth cracking, his bite as each new head
   first snaps, his wing spread and his entrance roar), with the ground shaking around it at the big moments (out to
   160 blocks, more the closer you are: `ghidorahTransformationCameraShake`, `ghidorahTransformationCameraShakeIntensity`);
@@ -1054,7 +1058,12 @@ Flying, its wings span about 104 blocks.
   player who comes along halfway through sees it from there), and it's saved with it (left and come back to, it goes
   on from where it was). With `ghidorahTransformation` off, or anything else rising, the ritual is as described above.
 
-  ![Ghidorah turning into King Ghidorah, 0 to 60 s](docs/ghidorah_transformation.png)
+  **Then he makes for the nearest village** (`kingGhidorahDestroysNearestVillage`; within
+  `kingGhidorahVillageSearchDistance`, 2000 blocks; or a settlement you've registered): he flies there, kills its villagers
+  and breaks up its buildings with his beams and feet, and only then goes about hunting as ever. Hurt him and he turns on
+  you. If he flies out of where the world's running, he goes on anyway and waits over it until somebody's near.
+
+  ![Ghidorah turning into King Ghidorah, 19 to 58 s on its animation's clock, from the side and the front (offline render)](docs/v0.2.0/ghidorah_transformation_one_body.webp)
 - **Its sounds** are its own pack's (supplied by the mod's owner): its roar (and on getting up again after its
   struggle), its entrance roar (breaking out of its meteor, and rising again), its take-off roar, its lightning cry,
   its bite, and from a folder each: its **idle sounds** (on the ground), its **flight idle roars** (in the air), its
@@ -1148,7 +1157,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
   | **X** | `/kingghidorah lift` | **Lift**: his beams seize what you're looking at (up to 160 blocks), haul it 34 blocks up and let it fall; 20 s to recharge |
 
-  **As G-Ghidorah** (his own shape) you have all of these and one more:
+  **As G-Ghidorah** (his own shape) you have all of these but the gravity beams and the lift, and one more:
 
   | Key | Command | Move |
   |---|---|---|
