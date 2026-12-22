@@ -130,3 +130,33 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
   - `tools/convert_addon.py` and `make_minus_zero.py`: your repaint, applied to the corpses too.
   - `tools/make_icons.py`: the advanced radar's lights.
   - `tools/owner_edits/godzilla.paint.json` and `godzilla_minus_zero.paint.json`: your repaint.
+
+## Third round (since the second round's build)
+
+**New files**
+
+- **G-Ghidorah:** his code, assets, loot table, tests and in-game scenes are listed on
+  [his page](g_ghidorah/README.md#files). Also `models/item/g_ghidorah_spawn_egg.json`.
+- **`tools/make_g_ghidorah.py`:** builds his model, the transformation's, their textures, glow and cracks, and his
+  animations.
+- **`docs/v0.2.0/g_ghidorah/`:** his page and 24 renders. New renders were also added to `king_ghidorah_face/`
+  (`11_eyes_reverted…`, `12_eyes_reverted…`, `13_roar_2_heads_up_side`) and `minus_zero_dorsals/` (19 to 21).
+
+**Changed files**
+
+| File | What changed |
+|---|---|
+| `Config.java` | `tailWhipSpeed`, and the `g_ghidorah` section (31 settings). |
+| `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java` | The underwater display before combat; the tail strike's glow, then the swipe; moves cut in at once; the breath started with G-Ghidorah's and held on his chest; no walking footfalls during the whip. |
+| `entity/TailWhip.java`, `PlayerGodzilla.java` | The whip's speed, and the strike's swipe. |
+| `entity/KingGhidorahEntity.java` | His transformation; moves cut in at once; what G-Ghidorah shares opened up to him. |
+| `entity/GhidorahEntity.java`, `OdoIslandMonsterEntity.java` | Moves cut in at once; Ghidorah's hit timings moved with them. |
+| `entity/PlayerGhidorah.java`, `GodzillaCommands.java`, `client/PlayerGhidorahControls.java`, `client/ModKeyMappings.java`, `network/ModNetwork.java` | Playing as G-Ghidorah. |
+| `client/PlayerGodzillaControls.java`, `client/render/GodzillaMinusZeroModel.java` | The tail strike's plate lit and held up through the swipe. |
+| `client/render/KingGhidorahModel.java`, `KingGhidorahRenderer.java`, `TransformationClip.java`, `client/ClientSetup.java` | Drawing the transformation, and what G-Ghidorah's renderer builds on. |
+| `GodzillaMinusOne.java`, `registry/ModEntities.java`, `ModItems.java`, `ModCreativeTabs.java` | G-Ghidorah and his egg. |
+| `tools/make_ghidorah.py` | King Ghidorah's old eyes; Roar 2 roared upwards. His model, texture, glow and animations, and Ghidorah's transformation, rebuilt. |
+| `tools/make_minus_zero_dorsals.py` | Minus Zero's fins 15% smaller and straight. His model rebuilt. |
+| `tools/make_minus_zero_animations.py` | `animation.gojira.tail_strike_glow`, added to his animations. |
+| `gametest/`, `client/harness/` | New and updated checks. |
+| `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |

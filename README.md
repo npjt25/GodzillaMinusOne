@@ -12,8 +12,8 @@ Maru**, the film's little minesweeper with its stern machine gun and a hold of n
 thumbnails. With **Walkers** or **ReMorphed** installed, you can **play as Godzilla**.
 
 **New in 0.2.0, The Pursuit & Combat Overhaul Update:** combat moves from the Godzilla -0.0 add-on, the atomic
-breath's trench, natural encounters, the air-raid siren, the advanced radar, Ghidorah's meteor, and both Ghidorahs
-redesigned. See [docs/v0.2.0](docs/v0.2.0/README.md) and its [changelog](docs/v0.2.0/CHANGELOG.md).
+breath's trench, natural encounters, the air-raid siren, the advanced radar, Ghidorah's meteor, both Ghidorahs
+redesigned, and **G-Ghidorah**, King Ghidorah's mutation. See [docs/v0.2.0](docs/v0.2.0/README.md) and its [changelog](docs/v0.2.0/CHANGELOG.md).
 
 ![Godzilla: front, side, three-quarter and charged](docs/godzilla_preview.png)
 
@@ -84,6 +84,7 @@ the blue one a player.*
 | Particles, camera shakes, custom boss bar | Recreated in Java (see `client/`); the fade to black is a blur instead |
 | *(from Monster122's G-1 add-on)* | **Odo Island Monster** (`godzillaminusone:odo_island_monster`), with its spawn egg |
 | *(new, the mod's own model)* | **King Ghidorah** (`godzillaminusone:king_ghidorah`), as tall as Godzilla Minus Zero, with his spawn egg |
+| *(new, the mod's own model)* | **G-Ghidorah** (`godzillaminusone:g_ghidorah`), what King Ghidorah turns into at a quarter of his health, with his own spawn egg |
 | *(new, from the film)* | **Shinsei Maru**, the minesweeper: a boat with a stern machine gun and a hold of naval mines |
 | *(new)* | **Searchlight**, a mountable WWII searchlight |
 | *(new, MCSP's T-90A, repainted)* | **Tank** (`godzillaminusone:tank`), greyish white: drive it, or leave it to fight the monsters on its own |
@@ -304,7 +305,8 @@ the blue one a player.*
   ordinary one. (Playing as him, the breath is his ordinary one.)
 - **His tail strike**: every other spin of his is his tail strike instead. The plate at the very end of his tail
   **punches up and blazes blue-white**, with its own sound, its glow spilling out round it in a broad pulsing halo, for a
-  second, then he spins and whips his tail round as in his spin (with the **crack of his tail whip**), **twice as hard**:
+  second, then his **tail swipe** comes round (with the **crack of his tail whip**), the plate lit all through it,
+  **twice as hard**:
   what's alive takes **double damage** and is flung away, and **anything else it hits is destroyed**: boats wrecked, a
   manned Shinden blown up, armor stands and any other thing gone, and **every block in its sweep**, from the ground he
   stands on up to as high as his tail goes (rock, earth and trees as well as what's built; not liquids or bedrock;
@@ -566,6 +568,28 @@ small scale and the seams between plates, coarse enough to stay crisp pixel art 
 texels (per-face UV), cubes of the same shape and kind share theirs and his left side's are his right side's,
 mirrored, which is what lets the whole of him (760 cubes) fit one 512 px sheet. (His height is measured to his heads,
 not his raised wing tips: his body stands as tall as Minus Zero's, his wings rise above it.)
+
+### G-Ghidorah
+
+King Ghidorah mutated by Godzilla Minus Zero's atomic energy, the second phase of the fight. His full page, with
+renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs/v0.2.0/g_ghidorah/README.md).
+
+![King Ghidorah and G-Ghidorah](docs/v0.2.0/g_ghidorah/14_king_ghidorah_vs_g_front.webp)
+
+*King Ghidorah and G-Ghidorah (offline render).*
+
+- **How he comes about:** King Ghidorah brought to **a quarter of his health** stops, lands if he's flying, and over
+  **20 seconds** mutates: the dark skin spreads from his chest out, crystalline plates break out of his back, then his
+  three faces change one after another. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
+  G-Ghidorah stands where he stood, at full health. His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
+- **His triple atomic breath:** an 8-second charge lights his plates, then **three atomic beams** burst from his three
+  mouths, their recoil throwing each head about on its own, and an atomic blast goes off where each ends (0.7 of Minus
+  One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
+- **Everything of King Ghidorah's is his too:** bites, stomp, tails, gravity beams, lift, grab and flight.
+- **His death:** killed by Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light
+  spreading through him, then blows apart. Anything else that kills him leaves a corpse, as with King Ghidorah.
+- **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
+  `enableKingGhidorahTransformation`).
 
 ### Kyushu J7W1 Shinden
 
@@ -1075,7 +1099,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
     breath interval). You stand rooted from the start of the charge until the roar after the beam is over, then
     you're free to move again.
   - **X: Tail Strike** (as Godzilla Minus Zero): the plate at the tip of his tail punches up and blazes blue for a
-    second, then the whip, **twice as hard** as his tail whip: whatever it hits is destroyed, every block in its sweep
+    second, then his tail swipe, the plate still lit, **twice as hard** as his tail whip: whatever it hits is destroyed, every block in its sweep
     too.
   - **N: Full Power Atomic Breath** (as Godzilla Minus Zero): every dorsal fin lit as he charges, one beam half as
     wide again, its blast 1.25 times his own (10 blocks deep at most), then his raw burns and scars (all there for 6 s, then healing); then
@@ -1123,6 +1147,12 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers; on the ground his roars alternate with Roar 2 (his necks collapsing, whipped up and thrown back, then all three lunging forward roaring) |
   | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
   | **X** | `/kingghidorah lift` | **Lift**: his beams seize what you're looking at (up to 160 blocks), haul it 34 blocks up and let it fall; 20 s to recharge |
+
+  **As G-Ghidorah** (his own shape) you have all of these and one more:
+
+  | Key | Command | Move |
+  |---|---|---|
+  | **N** | `/kingghidorah breath` | His **triple atomic breath**, standing on the ground: 8 s of charge, then three unstable beams where you look, a blast where each ends, then his recovery |
 
   The list is on screen (top left) with the beams' and the lift's recharge times. **He flies**: double-tap
   **Jump** (as in creative, survival too), Jump to climb, Sneak to dive, his flying animation playing. He steps up
@@ -1413,6 +1443,10 @@ gravity beam, flying and three footsteps) are from the King Ghidorah sound pack 
 original source and licence weren't given with it. They're converted to mono (the two channels averaged, so they fade
 with distance in game) and evened out in loudness (the flying loop raised 8 dB), otherwise unchanged. The rumble,
 cracking earth and wing rush of his entrance are synthesized by `tools/make_sounds.py`.
+
+G-Ghidorah's model, textures and animations are the mod's own, generated by `tools/make_g_ghidorah.py` from King
+Ghidorah's; his design follows concept sheets by **@the.creature.keeper**, supplied by the mod's owner (none of the
+artwork is included).
 
 Ghidorah the wyvern's model, texture and animations are the mod's own too, generated by `tools/make_wyvern.py` after a
 reference picture supplied by the mod's owner (nothing of it is copied). Its sounds are its own: the Ghidorah sound pack
