@@ -36,6 +36,10 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
  */
 final class GGhidorahScenes {
     private static final Vec3 AT = new Vec3(3600.5, -60.0, 2000.5);
+    /** Where he dies: well away from the clouds his breath left. */
+    private static final Vec3 DEATH_AT = AT.add(0.0, 0.0, -600.0);
+    /** How far from AT he's looked for (both places). */
+    private static final double REACH = 900.0;
 
     private GGhidorahScenes() {
     }
@@ -47,7 +51,7 @@ final class GGhidorahScenes {
             return null;
         }
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (type.isInstance(e) && !e.isRemoved() && e.position().distanceTo(AT) < 300.0) {
+            if (type.isInstance(e) && !e.isRemoved() && e.position().distanceTo(AT) < REACH) {
                 return type.cast(e);
             }
         }
@@ -66,8 +70,12 @@ final class GGhidorahScenes {
 
     @Nullable
     private static <T extends Entity> T onServer(ServerLevel level, Class<T> type) {
-        List<T> all = level.getEntitiesOfClass(type, new AABB(AT, AT).inflate(300.0));
+        List<T> all = level.getEntitiesOfClass(type, new AABB(AT, AT).inflate(REACH));
         return all.isEmpty() ? null : all.get(0);
+    }
+
+    private static void clear(ServerLevel level) {
+        level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(REACH)).forEach(Entity::discard);
     }
 
     static void script() {
@@ -81,6 +89,29 @@ final class GGhidorahScenes {
         });
         camera("g: to his ground", AT.add(45.0, 45.0, 100.0), AT.add(0.0, 42.0, 0.0), 80);
         waitTicks(60);
+        // him, standing (first: his breath's clouds hang about here afterwards)
+        server("g: G-Ghidorah, standing", level -> {
+            GGhidorahEntity g = ModEntities.G_GHIDORAH.get().create(level);
+            g.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            g.setNoAi(true);
+            level.addFreshEntity(g);
+        });
+        camera("g: front", AT.add(0.0, 45.0, 115.0), AT.add(0.0, 42.0, 0.0), 75);
+        waitTicks(20);
+        shot("g_ghidorah_05_front");
+        camera("g: side", AT.add(-120.0, 42.0, -15.0), AT.add(0.0, 40.0, -15.0), 80);
+        waitTicks(10);
+        shot("g_ghidorah_06_side");
+        camera("g: behind, his plates", AT.add(30.0, 75.0, -110.0), AT.add(0.0, 45.0, 0.0), 70);
+        waitTicks(10);
+        shot("g_ghidorah_07_back");
+        camera("g: his heads", AT.add(18.0, 62.0, 60.0), AT.add(0.0, 58.0, 8.0), 50);
+        waitTicks(10);
+        shot("g_ghidorah_08_heads");
+        server("g: him away again", GGhidorahScenes::clear);
+        waitTicks(10);
         server("g: King Ghidorah, standing", level -> {
             KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
             king.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
@@ -121,11 +152,13 @@ final class GGhidorahScenes {
         }
         until("g: G-Ghidorah in his place", () -> client(GGhidorahEntity.class) != null && client(KingGhidorahEntity.class) instanceof GGhidorahEntity, 120);
         checkServer("g: exactly one G-Ghidorah, King Ghidorah gone", level -> {
-            List<KingGhidorahEntity> all = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(300.0));
+            List<KingGhidorahEntity> all = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(REACH));
             return all.size() == 1 && all.get(0) instanceof GGhidorahEntity g && g.getHealth() >= g.getMaxHealth() - 1.0F ? null
                     : all.size() + " of them: " + all;
         });
         shot("g_ghidorah_01_taking_over");
+        // (from behind his shoulder: his blasts are out in front of him)
+        camera("g: from behind his shoulder", AT.add(-85.0, 75.0, -75.0), AT.add(0.0, 40.0, 25.0), 80);
         // his triple atomic breath: charging straight away
         until("g: charging", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
@@ -137,7 +170,7 @@ final class GGhidorahScenes {
             return g != null && g.isFiringAtomic() && g.getActionTicks() >= 20;
         }, 120);
         shot("g_ghidorah_03_triple_breath");
-        camera("g: his beams from the side", AT.add(-120.0, 45.0, 40.0), AT.add(0.0, 45.0, 40.0), 85);
+        camera("g: his beams from the side", AT.add(-125.0, 45.0, -25.0), AT.add(0.0, 45.0, 10.0), 80);
         waitTicks(10);
         check("g: three beams out", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
@@ -157,27 +190,26 @@ final class GGhidorahScenes {
             return g != null && !g.isFiringAtomic() && !g.isCharging();
         }, 200);
         waitTicks(100);
-        // him, standing
-        camera("g: front", AT.add(0.0, 45.0, 115.0), AT.add(0.0, 42.0, 0.0), 75);
-        waitTicks(20);
-        shot("g_ghidorah_05_front");
-        camera("g: side", AT.add(-120.0, 42.0, -15.0), AT.add(0.0, 40.0, -15.0), 80);
-        waitTicks(10);
-        shot("g_ghidorah_06_side");
-        camera("g: behind, his plates", AT.add(30.0, 75.0, -110.0), AT.add(0.0, 45.0, 0.0), 70);
-        waitTicks(10);
-        shot("g_ghidorah_07_back");
-        camera("g: his heads", AT.add(18.0, 62.0, 60.0), AT.add(0.0, 58.0, 8.0), 50);
-        waitTicks(10);
-        shot("g_ghidorah_08_heads");
         // his death by Minus Zero's breath
+        server("g: him away", GGhidorahScenes::clear);
+        camera("g: to where he dies", DEATH_AT.add(100.0, 45.0, 60.0), DEATH_AT.add(0.0, 42.0, 20.0), 80);
+        waitTicks(60);
+        server("g: G-Ghidorah, about to die", level -> {
+            GGhidorahEntity g = ModEntities.G_GHIDORAH.get().create(level);
+            g.moveTo(DEATH_AT.x, DEATH_AT.y, DEATH_AT.z, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            g.setNoAi(true);
+            level.addFreshEntity(g);
+        });
+        waitTicks(20);
         server("g: Minus Zero's breath kills him", level -> {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
             if (g == null) {
                 return;
             }
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-            zero.moveTo(AT.x - 40.0, AT.y, AT.z + 110.0, 200.0F, 0.0F);
+            zero.moveTo(DEATH_AT.x - 40.0, DEATH_AT.y, DEATH_AT.z + 110.0, 200.0F, 0.0F);
             zero.setYBodyRot(200.0F);
             zero.setNoAi(true);
             zero.skipIntro();
@@ -189,7 +221,6 @@ final class GGhidorahScenes {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
             return g != null && g.isAlive() && g.isDyingAtomic() ? null : "not dying his death";
         });
-        camera("g: his death", AT.add(90.0, 45.0, 110.0), AT.add(0.0, 42.0, 10.0), 75);
         waitTicks(50);
         shot("g_ghidorah_09_death_cracks");
         waitTicks(70);

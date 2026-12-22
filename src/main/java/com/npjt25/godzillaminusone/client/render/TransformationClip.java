@@ -158,7 +158,10 @@ public final class TransformationClip {
         float[] values = new float[entries.size() * 3];
         for (int i = 0; i < entries.size(); i++) {
             times[i] = Float.parseFloat(entries.get(i).getKey());
-            JsonArray v = entries.get(i).getValue().getAsJsonArray();
+            // a key is [x, y, z], or GeckoLib's longer {"post": [x, y, z], "lerp_mode": ...} (King Ghidorah's clip, a key
+            // every 0.1 s: straight between them is as good as its curve)
+            JsonElement key = entries.get(i).getValue();
+            JsonArray v = key.isJsonObject() ? key.getAsJsonObject().getAsJsonArray("post") : key.getAsJsonArray();
             for (int k = 0; k < 3; k++) {
                 values[i * 3 + k] = v.get(k).getAsFloat();
             }
