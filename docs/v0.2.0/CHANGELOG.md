@@ -372,6 +372,9 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **A quarter of his health** left when his transformation's done, not all of it (`gGhidorahHealthLeftAfterTransformation`,
   0.25: a new setting, so a config file from before gets it too).
 - **No gravity beams**, nor the lift, which is made of them: not from him, and not playing as him.
+- **Dead is dead:** once Minus Zero's breath has killed him and his death's begun, nothing takes it back: no healing, no
+  other move, no leaving and coming back. His corpse, killed any other way, never gets up either, whatever
+  `ghidorahGetsUp` says, and he never heals.
 - **He never flees:** King Ghidorah does at 20% health, and G-Ghidorah would have almost as soon as he appeared.
 
 **Ghidorah turning into King Ghidorah**

@@ -587,9 +587,10 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
   mouths, their recoil throwing each head about on its own, and an atomic blast goes off where each ends (0.7 of Minus
   One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
 - **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not the gravity beams or the lift.
-  He never flees.
+  He never flees, and never heals.
 - **His death:** killed by Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light
-  spreading through him, then blows apart. Anything else that kills him leaves a corpse, as with King Ghidorah.
+  spreading through him, then blows apart. **Nothing brings him back**: not healing, not leaving and
+  returning. Anything else that kills him leaves a corpse, which crumbles away and never gets up again.
 - **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
   `enableKingGhidorahTransformation`).
 

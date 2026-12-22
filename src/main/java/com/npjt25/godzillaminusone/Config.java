@@ -496,7 +496,7 @@ public final class Config {
         GHIDORAH_GETS_UP = BUILDER
                 .comment("true: once ghidorahCorpseSeconds are up, King Ghidorah gets up again (his heads all back, his health",
                         "whole). false: his corpse disintegrates, crumbling away into golden dust, and he's gone for good.",
-                        "Also on the in-game config screen.")
+                        "(G-Ghidorah never gets up again, whatever this says.) Also on the in-game config screen.")
                 .define("ghidorahGetsUp", false);
         GHIDORAH_STORM_DELAY_TICKS = BUILDER
                 .comment("Ticks (20 a second) after his entrance has finished that his weather comes over the dimension he",

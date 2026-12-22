@@ -2670,7 +2670,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (this.corpseTicks < lies) {
             return;
         }
-        if (Config.GHIDORAH_GETS_UP.get()) {
+        if (corpseGetsUp()) {
             getUp(level);
             return;
         }
@@ -2690,6 +2690,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             level.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    /** Whether his corpse gets up again once it's lain there (ghidorahGetsUp); never G-Ghidorah's. */
+    public boolean corpseGetsUp() {
+        return Config.GHIDORAH_GETS_UP.get();
     }
 
     /** Golden dust (his corpse crumbling away). */

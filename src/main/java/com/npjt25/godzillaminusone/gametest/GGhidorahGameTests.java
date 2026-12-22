@@ -370,6 +370,19 @@ public class GGhidorahGameTests {
                 helper.assertTrue(g.isAlive() && g.isDyingAtomic(), "dying on his feet, not fallen");
                 g.invulnerableTime = 0;
                 helper.assertFalse(g.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), 100.0F), "nothing more hurts him");
+                // dead is dead: healed, set to another move or sent away, he goes on dying; saved and loaded too
+                g.heal(1.0E6F);
+                g.setHealth(g.getMaxHealth());
+                helper.assertTrue(g.getHealth() <= 1.0F, "nothing heals him now: " + g.getHealth());
+                g.startStomp();
+                g.startAtomicBreath(zero);
+                helper.assertTrue(g.getAction() == GGhidorahEntity.ACTION_G_DEATH, "no other move cuts it short: " + g.getAction());
+                GGhidorahEntity loaded = ModEntities.G_GHIDORAH.get().create(level);
+                loaded.load(g.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                loaded.setHealth(loaded.getMaxHealth());
+                helper.assertTrue(loaded.isDyingAtomic() && loaded.getAction() == GGhidorahEntity.ACTION_G_DEATH && loaded.getHealth() <= 1.0F,
+                        "saved and loaded, he's still dying");
+                loaded.discard();
                 from[0] = helper.getTick();
                 return;
             }
@@ -397,9 +410,13 @@ public class GGhidorahGameTests {
         ServerLevel level = helper.getLevel();
         g.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), g.getMaxHealth() * 0.85F);
         helper.assertTrue(g.isAlive() && !g.isTransformingToG() && !g.gTransformStarted(), "below a quarter, he doesn't transform again");
+        float left = g.getHealth();
+        g.heal(1000.0F);
+        helper.assertTrue(g.getHealth() == left, "he never heals");
         g.invulnerableTime = 0;
         g.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), g.getMaxHealth());
         helper.assertTrue(g.isDeadOrDying() && !g.isDyingAtomic() && !g.isRemoved(), "he falls, and lies there");
+        helper.assertFalse(g.corpseGetsUp(), "his corpse never gets up again");
         g.discard();
         helper.succeed();
     }

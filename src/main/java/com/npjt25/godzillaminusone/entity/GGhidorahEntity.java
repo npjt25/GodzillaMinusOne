@@ -95,6 +95,8 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     @Nullable
     private DamageSource deathSource;
     private boolean lootDropped;
+    /** Killed by Minus Zero's breath: his death's begun and nothing takes it back (saved with him). */
+    private boolean doomed;
     /** (Game tests, the harness) his beams, blasts and death leave the ground and what's built alone. */
     private boolean sparesTerrain;
     /** For the game tests: how many blasts his beams have set off, and his loot drops. */
@@ -193,7 +195,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     }
 
     public boolean isDyingAtomic() {
-        return getAction() == ACTION_G_DEATH;
+        return this.doomed || getAction() == ACTION_G_DEATH;
     }
 
     /** Where this head's beam ends now (world: the server's). */
@@ -325,7 +327,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     /** His triple atomic breath at {@code target} (null: straight ahead of him): its charge begins now. */
     public void startAtomicBreath(@Nullable LivingEntity target) {
-        if (!(level() instanceof ServerLevel level)) {
+        if (!(level() instanceof ServerLevel level) || this.doomed) {
             return;
         }
         this.breathTarget = target;
@@ -626,6 +628,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
+        this.doomed = true;
         this.killer = zero;
         this.deathSource = source;
         int length = Config.G_DEATH_TICKS.get();
@@ -643,6 +646,41 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         if (Config.G_SHAKE.get()) {
             ModNetwork.shake(level, position(), 320.0, 1.5F, 3.0F);
         }
+    }
+
+    // Dead is dead: once Minus Zero's breath has killed him he dies to the end, whatever else happens to him meanwhile,
+    // and however he's killed he never recovers.
+
+    /** (His death's begun: no other move of his cuts it short.) */
+    @Override
+    protected void startAction(int action) {
+        if (!this.doomed || action == ACTION_G_DEATH) {
+            super.startAction(action);
+        }
+    }
+
+    @Override
+    protected void endAction() {
+        if (!this.doomed) {
+            super.endAction();
+        }
+    }
+
+    /** (His death's begun: his health only goes down.) */
+    @Override
+    public void setHealth(float health) {
+        super.setHealth(this.doomed ? Math.min(health, 1.0F) : health);
+    }
+
+    /** He never heals: not when he's calm, as King Ghidorah does, nor by anything else. */
+    @Override
+    public void heal(float amount) {
+    }
+
+    /** His corpse never gets up again, whatever ghidorahGetsUp says: it crumbles away. */
+    @Override
+    public boolean corpseGetsUp() {
+        return false;
     }
 
     /** Where his chest is (the beam's held on it). */
@@ -738,6 +776,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         this.breathCooldown = tag.getInt("GBreathCooldown");
         if (tag.contains("GDeathTicks")) {
             // (saved as he died: he goes on dying from there; the beam that killed him isn't held again)
+            this.doomed = true;
             restartAction(ACTION_G_DEATH, tag.getInt("GDeathTicks"));
             this.entityData.set(DATA_DEATH_LEN, Config.G_DEATH_TICKS.get());
         }
