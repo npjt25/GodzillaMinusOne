@@ -140,13 +140,15 @@ final class TailWhipScenes {
         TailWhip.Path path = TailWhip.path(scale > 1.0, left);
         // a shot in each phase: getting ready, wound up, letting go, the sweep, the follow-through, settled
         String file = name.replace(' ', '_') + "_tail_whip_";
+        // (the path's seconds are its animation's: it's played TAIL_WHIP_SPEED times as fast)
+        double tick = length / path.seconds;
         int[] moments = {
-                (int) (TailWhip.LEAD_IN + 20.0 * path.phaseEnd(0) * 0.7),
-                (int) (TailWhip.LEAD_IN + 20.0 * path.phaseEnd(1)),
-                (int) (TailWhip.LEAD_IN + 20.0 * (path.phaseEnd(1) + path.phaseEnd(2)) / 2.0),
-                (int) (TailWhip.LEAD_IN + 20.0 * (path.phaseEnd(2) + 0.4 * (path.phaseEnd(3) - path.phaseEnd(2)))),
-                (int) (TailWhip.LEAD_IN + 20.0 * path.phaseEnd(3)),
-                (int) (TailWhip.LEAD_IN + 20.0 * (path.phaseEnd(3) + 0.5 * (path.phaseEnd(4) - path.phaseEnd(3))))};
+                (int) (TailWhip.LEAD_IN + tick * path.phaseEnd(0) * 0.7),
+                (int) (TailWhip.LEAD_IN + tick * path.phaseEnd(1)),
+                (int) (TailWhip.LEAD_IN + tick * (path.phaseEnd(1) + path.phaseEnd(2)) / 2.0),
+                (int) (TailWhip.LEAD_IN + tick * (path.phaseEnd(2) + 0.4 * (path.phaseEnd(3) - path.phaseEnd(2)))),
+                (int) (TailWhip.LEAD_IN + tick * path.phaseEnd(3)),
+                (int) (TailWhip.LEAD_IN + tick * (path.phaseEnd(3) + 0.5 * (path.phaseEnd(4) - path.phaseEnd(3))))};
         String[] names = {"1_preparation", "2_windup", "3_acceleration", "4_sweep", "5_sweep_end", "6_follow_through"};
         int done = 0;
         for (int i = 0; i < moments.length; i++) {

@@ -158,5 +158,7 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `tools/make_ghidorah.py` | King Ghidorah's old eyes; Roar 2 roared upwards. His model, texture, glow and animations, and Ghidorah's transformation, rebuilt. |
 | `tools/make_minus_zero_dorsals.py` | Minus Zero's fins 15% smaller and straight. His model rebuilt. |
 | `tools/make_minus_zero_animations.py` | `animation.gojira.tail_strike_glow`, added to his animations. |
+| `tools/check_beam_pose.py` (new) | Checks where the game has each Godzilla's beam against his charge animations. |
+| `encounter/Presets.java` | A preset's settings checked to have stayed set. |
 | `gametest/`, `client/harness/` | New and updated checks. |
 | `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |

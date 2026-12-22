@@ -92,6 +92,10 @@ emissive and the transformation's greying spreads part by part (`GTransformRende
 
 ![Front, back and heads, in the game](27_in_game_views.webp)
 
+His death by Minus Zero's breath (run 50971480064, commit `fb2db9d`):
+
+![His death, in the game](28_in_game_death.webp)
+
 The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/harness/GGhidorahScenes.java`):
 
 - King Ghidorah before;
@@ -140,8 +144,8 @@ they burn. His name and the breath's recharge are on the moves list in the corne
 - **Minus Zero's held beam:**
   - It's held only if his beam is out when the killing blow lands. The other kind (the blast of his breath, after its
     beam) is a rival's heavy blow too, so it also starts the death, but with no beam to hold.
-  - While it's held, his charge clock is paused, and his charge animation is held back on every client. Not checked in
-  the game yet.
+  - While it's held, his charge clock is paused, and his charge animation is held back on every client. Checked in the
+    game: the same frame drawn 70 ticks apart, the beam on his chest in both pictures.
 - **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) now comes after his transformation
   (25%). With the transformation on, he transforms first, so he never retreats as King Ghidorah. G-Ghidorah still
   retreats as King Ghidorah does.
