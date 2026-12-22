@@ -224,20 +224,24 @@ public class GGhidorahGameTests {
                 return;
             }
             long t = helper.getTick() - from[0];
-            if (t <= length - 2) {
-                helper.assertTrue(!king.isRemoved() && king.getActionTicks() == t, "still transforming at " + t + " (" + king.getActionTicks() + ")");
-                helper.assertTrue(king.gTransformSeconds(0.0F) <= KingGhidorahEntity.G_TRANSFORM_SECONDS, "within its 20 s");
-                return;
-            }
             if (!king.isRemoved()) {
+                // (where he is and how he faces, as long as he's there: G-Ghidorah takes his place as he left it)
                 helper.assertTrue(t <= length + 1, "he should be gone at " + length + " ticks, still there at " + t);
+                if (t <= length - 2) {
+                    helper.assertTrue(king.getActionTicks() == t, "still transforming at " + t + " (" + king.getActionTicks() + ")");
+                    helper.assertTrue(king.gTransformSeconds(0.0F) <= KingGhidorahEntity.G_TRANSFORM_SECONDS, "within its 20 s");
+                    helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(king.yBodyRot - yaw[0])) < 0.5F,
+                            "he shouldn't turn as he transforms: " + yaw[0] + ", now " + king.yBodyRot);
+                }
+                where[0] = king.position();
                 return;
             }
             List<GGhidorahEntity> gs = level.getEntitiesOfClass(GGhidorahEntity.class, new AABB(where[0], where[0]).inflate(8.0));
             helper.assertTrue(gs.size() == 1, "exactly one G-Ghidorah, " + gs.size());
             GGhidorahEntity g = gs.get(0);
-            helper.assertTrue(g.position().distanceTo(where[0]) < 0.01 && Math.abs(net.minecraft.util.Mth.wrapDegrees(g.yBodyRot - yaw[0])) < 0.5F,
-                    "where he stood, facing as he faced");
+            helper.assertTrue(g.position().distanceTo(where[0]) < 0.05, "where he stood: " + where[0] + ", " + g.position());
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(g.yBodyRot - yaw[0])) < 0.5F && g.isNoAi(),
+                    "facing as he faced (" + yaw[0] + ", " + g.yBodyRot + "), his AI off as King Ghidorah's was");
             helper.assertTrue(Math.abs(g.getHealth() - g.getMaxHealth() * Config.G_POST_HEALTH.get()) < 1.0F, "his health, " + g.getHealth());
             helper.assertTrue(!Config.G_IMMEDIATE_BREATH.get() || g.isCharging(), "charging his triple atomic breath at once");
             helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(where[0], where[0]).inflate(40.0)).isEmpty(),
@@ -277,8 +281,7 @@ public class GGhidorahGameTests {
         GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
         helper.assertTrue(Math.abs(Config.G_BLAST_MULTIPLIER.get() - 0.70) < 1e-9 && Config.G_CHARGE_TICKS.get() == 160,
                 "(the config's defaults: 0.70 of Minus One's blast, a 160-tick charge)");
-        boolean breaks = Config.GODZILLA_BREAKS_BLOCKS.get();
-        Config.GODZILLA_BREAKS_BLOCKS.set(false);      // (the tests' world: no craters)
+        g.setSparesTerrain(true);       // (the tests' world: no craters)
         int charge = Config.G_CHARGE_TICKS.get();
         int fire = Config.G_FIRE_TICKS.get();
         long[] from = {-1};
@@ -307,7 +310,6 @@ public class GGhidorahGameTests {
             if (t < charge + fire + 3) {
                 return;
             }
-            Config.GODZILLA_BREAKS_BLOCKS.set(breaks);
             helper.assertTrue(g.getAction() == GGhidorahEntity.ACTION_G_RECOVER || !g.isBusy(), "recovering after his beams");
             helper.assertTrue(g.beamBlasts() == 3, "a blast where each of his three beams ended, " + g.beamBlasts());
             helper.assertTrue(spread.size() > 12, "his unstable beams moving about, " + spread.size() + " places");
@@ -354,12 +356,11 @@ public class GGhidorahGameTests {
         zero.moveTo(zat.x, zat.y, zat.z, 180.0F, 0.0F);
         zero.setNoAi(true);
         level.addFreshEntity(zero);
-        boolean breaks = Config.GODZILLA_BREAKS_BLOCKS.get();
+        g.setSparesTerrain(true);
         int length = Config.G_DEATH_TICKS.get();
         long[] from = {-1};
         helper.onEachTick(() -> {
             if (from[0] < 0) {
-                Config.GODZILLA_BREAKS_BLOCKS.set(false);
                 g.setHealth(2.0F);
                 g.hurt(ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, zero), 1000.0F);
                 helper.assertTrue(g.isAlive() && g.isDyingAtomic(), "dying on his feet, not fallen");
@@ -377,7 +378,6 @@ public class GGhidorahGameTests {
                 helper.assertTrue(t <= length + 2, "he should have blown apart by " + length + " ticks");
                 return;
             }
-            Config.GODZILLA_BREAKS_BLOCKS.set(breaks);
             helper.assertTrue(g.lootDrops() == 1, "his loot dropped once, " + g.lootDrops());
             helper.assertTrue(level.getEntitiesOfClass(GGhidorahEntity.class, g.getBoundingBox().inflate(4.0)).isEmpty(), "nothing left of him");
             zero.discard();

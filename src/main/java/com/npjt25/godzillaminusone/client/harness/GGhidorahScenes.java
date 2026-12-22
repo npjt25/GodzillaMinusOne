@@ -1,0 +1,198 @@
+package com.npjt25.godzillaminusone.client.harness;
+
+import com.npjt25.godzillaminusone.client.render.GTransformModel;
+import com.npjt25.godzillaminusone.client.render.KingGhidorahRenderer;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.registry.ModDamageTypes;
+import com.npjt25.godzillaminusone.registry.ModEntities;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
+
+/**
+ * G-Ghidorah (0.2.0), in the game (CI's client job): King Ghidorah, then his transformation into G-Ghidorah drawn at
+ * 0, 5, 10, 15 and 20 s (the client's own model, posed where the server's clock has it), G-Ghidorah taking over in his
+ * place, his triple atomic breath charging and firing (three beams), G-Ghidorah from the front, side and close on his
+ * heads, and his death by Minus Zero's breath (on his feet, cracks of light through him) until he blows apart.
+ */
+final class GGhidorahScenes {
+    private static final Vec3 AT = new Vec3(3600.5, -60.0, 2000.5);
+
+    private GGhidorahScenes() {
+    }
+
+    @Nullable
+    private static <T extends Entity> T client(Class<T> type) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return null;
+        }
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (type.isInstance(e) && !e.isRemoved() && e.position().distanceTo(AT) < 300.0) {
+                return type.cast(e);
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static GTransformModel transformModel() {
+        KingGhidorahEntity king = client(KingGhidorahEntity.class);
+        if (king == null || king instanceof GGhidorahEntity) {
+            return null;
+        }
+        return Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(king) instanceof KingGhidorahRenderer renderer
+                ? (GTransformModel) renderer.gTransform().getGeoModel() : null;
+    }
+
+    @Nullable
+    private static <T extends Entity> T onServer(ServerLevel level, Class<T> type) {
+        List<T> all = level.getEntitiesOfClass(type, new AABB(AT, AT).inflate(300.0));
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    static void script() {
+        commands("time set 6000", "weather clear", "gamerule mobGriefing false",
+                "kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]");
+        server("g: King Ghidorah, standing", level -> {
+            KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
+            king.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
+            king.setYBodyRot(0.0F);
+            king.setYHeadRot(0.0F);
+            king.setNoAi(true);
+            level.addFreshEntity(king);
+        });
+        camera("g: in front of him", AT.add(70.0, 48.0, 150.0), AT.add(0.0, 42.0, 0.0), 72);
+        waitTicks(40);
+        shot("g_ghidorah_00_king_ghidorah_before");
+        server("g: brought to a quarter of his health: he transforms", level -> {
+            KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
+            if (king != null) {
+                king.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), king.getMaxHealth() * 10.0F);
+            }
+        });
+        checkServer("g: transforming (a killing blow held at his threshold)", level -> {
+            KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
+            return king != null && king.isAlive() && king.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM ? null : "not transforming";
+        });
+        for (float stage : new float[] {0.3F, 5.0F, 10.0F, 15.0F, 19.6F}) {
+            String when = String.format("%.1f s", stage);
+            until("g: the transformation at " + when + " (drawn on this client)", () -> {
+                GTransformModel model = transformModel();
+                return model != null && model.posedAt() >= stage;
+            }, 140);
+            once("g: the transformation at " + when, () -> {
+                GTransformModel model = transformModel();
+                if (model != null) {
+                    log(String.format("g: transformation drawn at %.2f s: ghead_c scale %.2f, kghead_c %.2f, gplate_m_3 %.2f",
+                            model.posedAt(), model.getBone("ghead_c").map(b -> b.getScaleX()).orElse(-1.0F),
+                            model.getBone("kghead_c").map(b -> b.getScaleX()).orElse(-1.0F),
+                            model.getBone("gplate_m_3").map(b -> b.getScaleX()).orElse(-1.0F)));
+                }
+            });
+            shot("g_ghidorah_transformation_" + Math.round(stage) + "s");
+        }
+        until("g: G-Ghidorah in his place", () -> client(GGhidorahEntity.class) != null && client(KingGhidorahEntity.class) instanceof GGhidorahEntity, 120);
+        checkServer("g: exactly one G-Ghidorah, King Ghidorah gone", level -> {
+            List<KingGhidorahEntity> all = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(300.0));
+            return all.size() == 1 && all.get(0) instanceof GGhidorahEntity g && g.getHealth() >= g.getMaxHealth() - 1.0F ? null
+                    : all.size() + " of them: " + all;
+        });
+        shot("g_ghidorah_01_taking_over");
+        // his triple atomic breath: charging straight away
+        until("g: charging", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.isCharging() && g.getActionTicks() >= 100;
+        }, 200);
+        shot("g_ghidorah_02_charging");
+        until("g: firing", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.isFiringAtomic() && g.getActionTicks() >= 20;
+        }, 120);
+        shot("g_ghidorah_03_triple_breath");
+        camera("g: his beams from the side", AT.add(-130.0, 40.0, 60.0), AT.add(0.0, 40.0, 60.0), 80);
+        waitTicks(10);
+        check("g: three beams out", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            if (g == null) {
+                return "gone";
+            }
+            StringBuilder ends = new StringBuilder();
+            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                ends.append(head).append(' ').append(g.beamEnd(head)).append("; ");
+            }
+            log("g: beams end at " + ends);
+            return g.isFiringAtomic() ? null : "not firing";
+        });
+        shot("g_ghidorah_04_triple_breath_side");
+        until("g: his beams over", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && !g.isFiringAtomic() && !g.isCharging();
+        }, 200);
+        waitTicks(100);
+        // him, standing
+        camera("g: front", AT.add(0.0, 45.0, 135.0), AT.add(0.0, 42.0, 0.0), 70);
+        waitTicks(20);
+        shot("g_ghidorah_05_front");
+        camera("g: side", AT.add(-140.0, 40.0, 10.0), AT.add(0.0, 38.0, 10.0), 70);
+        waitTicks(10);
+        shot("g_ghidorah_06_side");
+        camera("g: behind, his plates", AT.add(30.0, 75.0, -110.0), AT.add(0.0, 45.0, 0.0), 70);
+        waitTicks(10);
+        shot("g_ghidorah_07_back");
+        camera("g: his heads", AT.add(18.0, 62.0, 60.0), AT.add(0.0, 58.0, 8.0), 50);
+        waitTicks(10);
+        shot("g_ghidorah_08_heads");
+        // his death by Minus Zero's breath
+        server("g: Minus Zero's breath kills him", level -> {
+            GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
+            if (g == null) {
+                return;
+            }
+            GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+            zero.moveTo(AT.x, AT.y, AT.z + 120.0, 180.0F, 0.0F);
+            zero.setYBodyRot(180.0F);
+            zero.setNoAi(true);
+            zero.skipIntro();
+            level.addFreshEntity(zero);
+            g.setHealth(2.0F);
+            g.hurt(ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, zero), 1000.0F);
+        });
+        checkServer("g: dying on his feet", level -> {
+            GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
+            return g != null && g.isAlive() && g.isDyingAtomic() ? null : "not dying his death";
+        });
+        camera("g: his death", AT.add(90.0, 45.0, 110.0), AT.add(0.0, 42.0, 10.0), 75);
+        waitTicks(50);
+        shot("g_ghidorah_09_death_cracks");
+        waitTicks(70);
+        shot("g_ghidorah_10_death_late");
+        until("g: blown apart", () -> client(GGhidorahEntity.class) == null, 120);
+        checkServer("g: nothing left of him", level -> onServer(level, GGhidorahEntity.class) == null ? null : "still there");
+        waitTicks(10);
+        shot("g_ghidorah_11_blown_apart");
+        commands("kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]",
+                "kill @e[type=godzillaminusone:godzilla_minus_zero]", "gamerule mobGriefing true");
+        once("g: the camera back", () -> view(null, null));
+        waitTicks(5);
+    }
+}

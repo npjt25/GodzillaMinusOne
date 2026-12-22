@@ -27,7 +27,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import software.bernie.geckolib.core.animation.RawAnimation;
@@ -95,6 +94,8 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     @Nullable
     private DamageSource deathSource;
     private boolean lootDropped;
+    /** (Game tests, the harness) his beams, blasts and death leave the ground and what's built alone. */
+    private boolean sparesTerrain;
     /** For the game tests: how many blasts his beams have set off, and his loot drops. */
     private int beamBlasts;
     private int lootDrops;
@@ -204,6 +205,15 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     public int lootDrops() {
         return this.lootDrops;
+    }
+
+    /** (Game tests, the harness) whether his beams, blasts and death leave the ground and what's built alone. */
+    public void setSparesTerrain(boolean spares) {
+        this.sparesTerrain = spares;
+    }
+
+    private boolean grief(ServerLevel level) {
+        return !this.sparesTerrain && breaksBlocks(level);
     }
 
     // ------------------------------------------------------------------ his animations
@@ -390,7 +400,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         double radius = BEAM_RADIUS * Config.G_BEAM_WIDTH.get();
         float damage = Config.G_BREATH_DAMAGE.get().floatValue();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
-        boolean grief = breaksBlocks(level);
+        boolean grief = grief(level);
         for (Head head : Head.values()) {
             if (isSevered(head)) {
                 continue;
@@ -454,7 +464,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             return;
         }
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
-        boolean grief = ForgeEventFactory.getMobGriefingEvent(level, this) && Config.GODZILLA_BREAKS_BLOCKS.get();
+        boolean grief = grief(level);
         for (Head head : Head.values()) {
             if (isSevered(head)) {
                 continue;
@@ -574,8 +584,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 : ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this.killer != null ? this.killer : this);
         double scale = Config.G_DEATH_RADIUS.get();
         if (scale > 0.0) {
-            boolean grief = Config.G_DEATH_TERRAIN.get() && ForgeEventFactory.getMobGriefingEvent(level, this)
-                    && Config.GODZILLA_BREAKS_BLOCKS.get();
+            boolean grief = Config.G_DEATH_TERRAIN.get() && grief(level);
             Blasts.nuclear(level, c, true, ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this), this.killer, this, grief,
                     false, getYRot(), scale);
         }

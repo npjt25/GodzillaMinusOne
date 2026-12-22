@@ -988,6 +988,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Struck down to his threshold in the air: coming down first, the transformation once he's landed. */
     private boolean gDescending;
     private int gDescendTicks;
+    /** The way he faces through his transformation (he doesn't turn: G-Ghidorah faces the same way). */
+    private float gTransformYaw;
 
     /** Whether he can still turn into G-Ghidorah (the config allowing; not already; G-Ghidorah himself never). */
     protected boolean canTransformToG() {
@@ -1036,6 +1038,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     private void beginGTransform(ServerLevel level) {
         this.gDescending = false;
+        this.gTransformYaw = this.yBodyRot;
         getNavigation().stop();
         startAction(ACTION_G_TRANSFORM);
         sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_HURT.get(), 16.0F, 0.6F);
@@ -1063,6 +1066,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private void gTransformTick(ServerLevel level, int t) {
         getNavigation().stop();
         setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
+        setYRot(this.gTransformYaw);        // (held facing the way he faced as it began)
+        this.yBodyRot = this.gTransformYaw;
+        this.yHeadRot = this.gTransformYaw;
         int length = Math.max(1, Config.G_TRANSFORM_TICKS.get());
         float from = (t - 1) * G_TRANSFORM_SECONDS / length;
         float to = t * G_TRANSFORM_SECONDS / length;
@@ -1128,6 +1134,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             g.setCustomNameVisible(isCustomNameVisible());
         }
         g.setWalkFloorY(this.walkFloorOverride);
+        g.setNoAi(isNoAi());
         LivingEntity target = getTarget();
         level.addFreshEntity(g);
         g.fromTransformation(target);
@@ -2622,6 +2629,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.putBoolean("GDescending", this.gDescending);
         if (getAction() == ACTION_G_TRANSFORM) {
             tag.putInt("GTransformTicks", getActionTicks());
+            tag.putFloat("GTransformYaw", this.gTransformYaw);
         }
         // (the light blocks his beams lit, if he's saved as they blaze: taken away again when he's loaded)
         tag.putLongArray("BeamLights", this.beamLights.stream().mapToLong(BlockPos::asLong).toArray());
@@ -2660,6 +2668,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (tag.contains("GTransformTicks")) {
             // (saved part way through his transformation: it goes on from where it was)
             int ticks = tag.getInt("GTransformTicks");
+            this.gTransformYaw = tag.contains("GTransformYaw") ? tag.getFloat("GTransformYaw") : getYRot();
             this.entityData.set(DATA_ACTION_START, (int) level().getGameTime() - ticks);
             this.actionTickedTo = ticks;
             this.entityData.set(DATA_ACTION, ACTION_G_TRANSFORM);

@@ -258,10 +258,13 @@ public class EncounterGameTests {
         }));
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_encounter_presets", timeoutTicks = 20)
+    @GameTest(template = FLOOR, batch = "gmo_encounter_presets", timeoutTicks = 120)
     public static void eachPresetSetsWhatItsAboutAndLeavesTheRest(GameTestHelper helper) {
         Settings settings = new Settings();
         Consumer<Runnable> check = c -> guarded(settings, () -> { }, c);
+        // (each preset a second apart, as a player would apply them: each apply saves the config file, and Forge's
+        // watcher reloads it on its own thread; a reload of one apply's file mustn't overtake the next apply's settings)
+        int gap = 20;
         check.accept(() -> {
             Config.CINEMATIC_MODE.set(false);
             Presets.apply(Config.Preset.HORROR);
@@ -269,20 +272,28 @@ public class EncounterGameTests {
             helper.assertTrue(Config.ENCOUNTER_WARNING_MIN.get() == 40 && Config.ENCOUNTER_WARNING_MAX.get() == 90
                     && Config.RADAR_CERTAINTY.get() == 0.4 && Config.OCEAN_MAX_FALSE_DEPARTURES.get() == 2, "horror: longer warnings, a less sure radar");
             helper.assertFalse(Config.CINEMATIC_MODE.get(), "horror shouldn't touch cinematic mode");
+        });
+        helper.runAfterDelay(gap, () -> check.accept(() -> {
             Presets.apply(Config.Preset.CINEMATIC);
             helper.assertTrue(Config.CINEMATIC_MODE.get() && Config.CINEMATIC_STAGE_TIME.get() == 1.5 && Config.RADAR_CERTAINTY.get() == 1.0,
                     "cinematic: encounters by hand, longer stages, a sure radar");
             helper.assertTrue(Config.ENCOUNTER_WARNING_MIN.get() == 40, "cinematic should leave horror's warnings as they were");
+        }));
+        helper.runAfterDelay(2 * gap, () -> check.accept(() -> {
             Presets.apply(Config.Preset.PERFORMANCE);
             helper.assertTrue(Config.ENCOUNTER_CHECK_SECONDS.get() == 300 && !Config.TRENCH_DEBRIS.get(), "performance: fewer checks, no debris");
             helper.assertTrue(Config.CINEMATIC_MODE.get(), "performance should leave cinematic mode as it was");
+        }));
+        helper.runAfterDelay(3 * gap, () -> check.accept(() -> {
             Presets.apply(Config.Preset.SURVIVAL);
             helper.assertTrue(!Config.CINEMATIC_MODE.get() && Config.ENCOUNTER_WARNING_MIN.get() == 20 && Config.RADAR_CERTAINTY.get() == 0.8,
                     "survival: the defaults again");
+        }));
+        helper.runAfterDelay(4 * gap, () -> {
+            settings.restore();
+            Config.SPEC.save();
+            helper.succeed();
         });
-        settings.restore();
-        Config.SPEC.save();
-        helper.succeed();
     }
 
     @GameTest(template = FLOOR, batch = "gmo_encounter_radar", timeoutTicks = 20)

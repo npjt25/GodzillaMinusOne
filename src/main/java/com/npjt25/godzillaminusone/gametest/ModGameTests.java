@@ -1388,9 +1388,10 @@ public final class ModGameTests {
     @GameTest(template = FLOOR, batch = "gmo_searchlight", timeoutTicks = 60)
     public static void aSearchlightOnTheOdoMonsterEnragesIt(GameTestHelper helper) {
         int floor = floorY(helper);
-        // a clear view down to him (the test's pocket may end before he does)
+        // a clear view down to him (the test's pocket may end before he does), and over the lamp: the world round the
+        // tests is real terrain, different every run, and a hill at its height would stop the beam
         for (int x = 0; x <= 8; x++) {
-            for (int y = floor + 1; y <= floor + 4; y++) {
+            for (int y = floor + 1; y <= floor + 12; y++) {
                 for (int z = 0; z <= 18; z++) {
                     helper.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                 }

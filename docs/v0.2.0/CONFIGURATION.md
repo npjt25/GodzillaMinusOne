@@ -1,11 +1,12 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (204 gameplay settings, 18 client settings; 101 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (236 gameplay settings, 18 client settings; 133 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
 Sections:
 
+- `g_ghidorah`: G-Ghidorah: King Ghidorah mutated by Godzilla Minus Zero's atomic energy (0.2.0).
 - `atomic_trench`: The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its beam runs along or into the ground: a continuous, ragged trench following the beam, scorched black. A beam fired into the sky, or passing high over a valley, leaves nothing. Never bedrock or anything unbreakable; it follows mobGriefing and godzillaBreaksBlocks as his other destruction does.
 - `natural_encounters`: Natural encounters: now and then (days apart) Godzilla comes on his own, near a player: first the signs of him (rumbling, footsteps far off, the sea stirring, animals running), then himself. Not every encounter comes to a fight: he may only look, or follow, and go. Only in a world old enough, never near its spawn. Spawn eggs, commands and playing as him are unaffected by all of this.
 - `personalities`: What Godzilla is like: his state (calm, curious, alert, territorial, intimidating, stalking, aggressive, enraged, exhausted, retreating, dormant) moved by his meters (aggression, curiosity, awareness, territorial interest, exhaustion, interest in a target). Minus One: animal, territorial, quick to anger, loud. Minus Zero: patient, watchful, under the water, still for long spells, then not. Only a Godzilla from an encounter (or one put in a state by /godzilla behavior set) acts on it; never one a player plays as.
@@ -73,6 +74,37 @@ Sections:
 | king_ghidorah | `ghidorahGetsUp` | `false` |  |  | true: once ghidorahCorpseSeconds are up, King Ghidorah gets up again (his heads all back, his health whole). false: his corpse disintegrates, crumbling away into golden dust, and he's gone for good. Also on the in-game config screen. |
 | king_ghidorah | `entranceStormDelayTicks` | `60` | 0 to 12000 |  | Ticks (20 a second) after his entrance has finished that his weather comes over the dimension he rose in (no rain, the sky overcast, lightning twice as often as in a thunderstorm; only where there's a sky: not the Nether or the End). Counted from the end of the entrance, not from his spawning. |
 | king_ghidorah | `entranceStormDurationTicks` | `6000` | 0 to 1_000_000 |  | How long (ticks) his weather after his entrance lasts. 0: none. |
+| g_ghidorah | `enableGGhidorah` | `true` |  | yes | Whether G-Ghidorah exists at all: off, King Ghidorah never turns into him (his egg still spawns one). |
+| g_ghidorah | `enableKingGhidorahTransformation` | `true` |  | yes | King Ghidorah, brought down to kingGhidorahTransformationHealthThreshold of his health, turns into G-Ghidorah (once; whatever blow takes him there, even one that would kill him). |
+| g_ghidorah | `kingGhidorahTransformationHealthThreshold` | `0.25` | 0.01 to 0.95 | yes | The share of his max health King Ghidorah transforms at (0.25: a quarter). |
+| g_ghidorah | `gGhidorahTransformationDurationTicks` | `400` | 100 to 2400 | yes | How long the transformation takes (ticks, 20 a second); its animation plays over it. |
+| g_ghidorah | `gGhidorahPostTransformationHealthPercent` | `1.0` | 0.05 to 1.0 | yes | G-Ghidorah's health when the transformation's done, a share of his max health (1.0: whole). |
+| g_ghidorah | `gGhidorahHealthMultiplier` | `1.0` | 0.1 to 20.0 | yes | His max health, as many times King Ghidorah's. |
+| g_ghidorah | `gGhidorahSpeedMultiplier` | `1.0` | 0.1 to 5.0 | yes | How fast he walks, as many times King Ghidorah. |
+| g_ghidorah | `gGhidorahFlightSpeedMultiplier` | `1.0` | 0.1 to 5.0 | yes | How fast he flies, as many times King Ghidorah. |
+| g_ghidorah | `gGhidorahAtomicChargeDurationTicks` | `160` | 20 to 1200 | yes | His triple atomic breath's charge (ticks): his dorsal plates lighting up, front to back. |
+| g_ghidorah | `gGhidorahAtomicBreathDurationTicks` | `100` | 20 to 600 | yes | How long his three beams fire (ticks). |
+| g_ghidorah | `gGhidorahAtomicRecoveryDurationTicks` | `80` | 10 to 600 | yes | His recovery after firing (ticks): jaws closing, heads lowering, panting. |
+| g_ghidorah | `gGhidorahAtomicBreathCooldownSeconds` | `45` | 0 to 3600 | yes | Seconds before he can use his triple atomic breath again (counted from the end of his recovery). |
+| g_ghidorah | `gGhidorahAtomicBreathDamage` | `40.0` | 0.0 to 100000.0 | yes | Damage each beam does each tick to what it passes through (Godzilla takes his share as a rival's blow). |
+| g_ghidorah | `gGhidorahAtomicBeamWidth` | `1.0` | 0.2 to 5.0 | yes | How wide his beams are drawn and hit, as many times the standard width. |
+| g_ghidorah | `gGhidorahAtomicBlastRadiusMultiplier` | `0.70` | 0.0 to 3.0 | yes | Each beam's blast where it ends, as many times Godzilla Minus One's atomic blast (radii). |
+| g_ghidorah | `gGhidorahUnstableBreath` | `true` |  | yes | His beams unstable: each head's recoil throws its beam about (within the deviations below), the same on every client. false: the three hold steady on the target. |
+| g_ghidorah | `gGhidorahRecoilStrength` | `1.0` | 0.0 to 2.0 | yes | How hard the recoil throws his heads about (1.0: up to the full deviations). |
+| g_ghidorah | `gGhidorahCenterHeadHorizontalDeviation` | `20.0` | 0.0 to 90.0 | yes | How far (degrees) his middle head's beam can swing left or right of the target. |
+| g_ghidorah | `gGhidorahSideHeadHorizontalDeviation` | `45.0` | 0.0 to 120.0 | yes | How far (degrees) his outer heads' beams can swing left or right. |
+| g_ghidorah | `gGhidorahCenterHeadVerticalDownDeviation` | `20.0` | 0.0 to 90.0 | yes | How far (degrees) his middle head's beam can dip below the target... |
+| g_ghidorah | `gGhidorahCenterHeadVerticalUpDeviation` | `45.0` | 0.0 to 90.0 | yes | ...and rise above it. |
+| g_ghidorah | `gGhidorahSideHeadVerticalDownDeviation` | `35.0` | 0.0 to 90.0 | yes | How far (degrees) his outer heads' beams can dip below the target... |
+| g_ghidorah | `gGhidorahSideHeadVerticalUpDeviation` | `55.0` | 0.0 to 90.0 | yes | ...and rise above it. |
+| g_ghidorah | `gGhidorahImmediateAtomicBreath` | `true` |  | yes | Straight after his transformation, he charges his triple atomic breath. |
+| g_ghidorah | `gGhidorahSynchronizedGodzillaBreath` | `true` |  | yes | As he starts charging, a Godzilla he's fighting starts charging his own breath at him (if he can). |
+| g_ghidorah | `gGhidorahCinematicDeath` | `true` |  | yes | Killed by Godzilla Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does. |
+| g_ghidorah | `gGhidorahAtomicDeathDurationTicks` | `160` | 40 to 1200 | yes | How long that death takes (ticks), before he blows apart. |
+| g_ghidorah | `gGhidorahDeathExplosionTerrainDamage` | `true` |  | yes | Whether his death's explosion breaks the ground and what's built (also needs mobGriefing). |
+| g_ghidorah | `gGhidorahDeathExplosionRadiusMultiplier` | `0.8` | 0.0 to 3.0 | yes | His death's explosion, as many times Godzilla Minus One's atomic blast (radii). |
+| g_ghidorah | `gGhidorahParticles` | `true` |  | yes | His sparks, glow particles and smoke (his charge, his beams, his transformation and death). |
+| g_ghidorah | `gGhidorahScreenShake` | `true` |  | yes | The ground shaking (camera) with his transformation, his beams and his death. |
 | ghidorah | `bossFlightSpeedPercent` | `100` | 25 to 400 |  | Boss Flight Speed: how fast Ghidorah (the one-headed wyvern) flies, as a percent of its own speed (100: 26 blocks a second). Its takeoff, circling, banking, attack passes and landing all go by it. Read by the server every tick, so a change takes hold at once, mid-flight. Also on the in-game config screen. |
 | ghidorah | `ghidorahMaxHealth` | `1000.0` | 2.0 to 1_000_000.0 |  | Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the Lightning Rod Spear still can). |
 | ghidorah | `ghidorahResurrectsAs` | `"godzillaminusone:king_ghidorah"` |  |  | What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays pending, the server log and nearby players are told) until it's set right. |
@@ -84,6 +116,7 @@ Sections:
 | tail_whip | `enableImprovedTailWhip` | `true` |  |  | Godzilla's (Minus One's and Minus Zero's) tail whip: his whole body turning to sweep his tail round through what's beside or behind him, breaking what it actually passes through (left or right, whichever side it's on). Off: his old spin and whip instead. |
 | tail_whip | `godzillaMinusOneTailWhipDuration` | `110` | 30 to 400 |  | How long Minus One's tail whip takes (ticks; 20 a second). Everything in it, its blows, sounds and shaking, keeps pace. |
 | tail_whip | `godzillaMinusZeroTailWhipDuration` | `110` | 30 to 400 |  | How long Minus Zero's tail whip takes (ticks). (The tail swipe from the Godzilla -0.0 add-on takes 110: 5.5 s, both of them. A world made before 0.2.0 keeps the length it had: 90 for Minus One.) |
+| tail_whip | `tailWhipSpeed` | `1.5` | 0.25 to 4.0 | yes | How much faster than its duration above the tail whip plays (both of them): 1.5 is half as fast again (110 ticks in 73). 1.0: as long as its duration says. |
 | tail_whip | `tailWhipBlockDestruction` | `true` |  |  | Whether the tail whip breaks what's built where the tail goes through it (it also needs godzilla.breaksBlocks and the mobGriefing game rule). |
 | tail_whip | `tailWhipDirectionalKnockback` | `true` |  |  | Whether what the tail hits is flung the way the tail is going (off: straight away from him). |
 | tail_whip | `tailWhipDamageMultiplier` | `1.0` | 0.0 to 100.0 |  | The tail whip's damage, as many times his spin's (0.4 of his attack damage). |

@@ -263,6 +263,93 @@ old textures are in `backups/textures-0.1.0/`.
 - the remodelled dorsals in the model test;
 - in-game checks of the player's swipe and of Minus One's entrance roar.
 
+## Third round
+
+**Godzilla**
+- **Minus Zero's underwater display, fixed:** in real play it never got the chance. Seeing a player under water, he
+  went on charging his breath, roaring or attacking, and each of those kept it from starting. Now a diver in his sight
+  (when the display's chance comes up) cancels a breath not yet fired and holds off his attacks and roars until he's on
+  display.
+- **Tail whips 1.5x faster** (`tailWhipSpeed`, 1.5; the durations in the config are divided by it), for both of them,
+  the mob's and a player's. The crack of the whip sound stays on the blow.
+- **Minus Zero's Tail Strike:** the plate at the tip of his tail punches up and lights (1 s), then his tail swipe comes
+  round as the strike: twice as hard, destroying what it hits. The plate stays lit through the swipe and goes dark once
+  it's over. Playing as him (X) does the same. With the add-on's swipe off (`updatedMinusZeroTailSwipe`), the 0.1.0
+  strike is still there.
+- **Minus Zero's dorsal fins 15% smaller**, heights, widths and depths, each about its foot. The crooked tops are
+  straightened: each central spike now tapers in one straight line (it used to step out and kink near its top).
+- **Fixed:** his walk's footfalls (which hurt what's near) went off while the tail whip turned him round.
+
+**King Ghidorah**
+- **His eyes are back** as they were before the face rework: smaller, set out on the skull and turned 28 degrees out,
+  under the original brows. The horns, chin and cheek spikes from the rework stay.
+- **Roar 2 roars upwards:** through the roar his three snouts are held 35 degrees above the horizontal (they were
+  about 60 degrees below it, at the ground), then come down smoothly into his stance.
+
+**Every model: moves cut in at once.** Godzilla's, the Odo monster's and King Ghidorah's moves, and Ghidorah's, no longer
+blend in from whatever came before: each starts on its first frame, and a move cut short by another is replaced at
+once. The hit timings that counted the old blends (Godzilla's stomps and scratches, Minus Zero's roars' sounds,
+Ghidorah's bite, stomp and lightning) moved with them, so the blows still land as the jaws close or the foot comes down.
+Every animation file was checked against its model: no animation moves a bone its model doesn't have.
+
+## G-Ghidorah (new)
+
+King Ghidorah mutated by Godzilla Minus Zero's atomic energy: a second-phase boss. Renders, the transformation's stages
+and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
+
+- **His model** (`tools/make_g_ghidorah.py`): King Ghidorah's skeleton (every bone of his, so every animation of his
+  plays on him) with:
+  - Godzilla-like heads: broad, blunt snouts with a flat front, small eyes deep under heavy brows, short jagged
+    cranial spikes in place of horns, cheek blades, heavy square jaws, big uneven teeth;
+  - thicker necks: armour bands down their sides, ventral scutes, spikes down their backs;
+  - crystalline dorsal plates (Minus Zero's formations), each on its own bone: three rows down his back, the largest
+    from his shoulders to the middle of his back, and one down each tail;
+  - heavier thighs and calves; serrated blades at his tail tips;
+  - a charcoal skin (#16191B to #666C6B, the underside #77766A), horns #25282B, claws #17191C, teeth #B9B3A0,
+    reddish-brown wing membranes (#75423B), and atomic cyan (#00D9FF / #B3F9FF) in his plates and eyes.
+- **His egg** (charcoal #303437, cyan #00D9FF, in the mod's creative tab) and `/summon godzillaminusone:g_ghidorah`
+  give him finished, at full health, with his own AI.
+- **The transformation:** King Ghidorah brought to a quarter of his health transforms
+  (`kingGhidorahTransformationHealthThreshold`). A blow that would kill him outright can't skip it: he's held at his
+  threshold. It happens once and lasts 400 ticks (`gGhidorahTransformationDurationTicks`). Nothing hurts him through
+  it, and in the air he comes down first. It's drawn from one model holding both of them:
+  - **0-3 s, pain:** convulsions, the heads thrashing out of step, wings flailing;
+  - **3-7 s, the skin greying:** G-Ghidorah's dark skin spreads over the gold, from his chest out over his back and
+    hips, up his necks a segment at a time, down his tails, out along his wings, his heads last;
+  - **7-12 s, dorsal eruption:** his back spikes sink away as his plates punch up and light, the middle row front to
+    back, then the rows either side, then down his tails, his back arching at each;
+  - **12-17 s, faces and necks:** each head's horns and crown sink into it as its new face swells out (middle 12 s,
+    left 12.7 s, right 13.4 s), the neck armour growing with it; his legs thicken, his tail tips change;
+  - **17-20 s, completion:** he straightens into his stance.
+
+  At its end he's replaced by G-Ghidorah where he stood, facing as he faced, in the same pose and look, at full health
+  (`gGhidorahPostTransformationHealthPercent`). King Ghidorah drops no loot. Saved part way, it carries on from there.
+- **His triple atomic breath:**
+  - **Charge:** 160 ticks (`gGhidorahAtomicChargeDurationTicks`), his plates lighting from his shoulders back and
+    light gathering in his mouths.
+  - **Firing:** three beams, one from each mouth (`gGhidorahAtomicBreathDurationTicks`, 100). Unstable
+    (`gGhidorahUnstableBreath`): each head's recoil throws its beam about, the middle head within ±20 degrees across and
+    -20 to +45 up and down, the outer two within ±45 and -35 to +55 (all configurable). Each neck turns with its own
+    beam, the same on every client: where each beam ends is the server's. What each beam passes through is burnt
+    (`gGhidorahAtomicBreathDamage` a hit, a Godzilla taking his share as a rival's blow), and the ground it runs along
+    is trenched.
+  - **Blasts:** where each beam ends, an atomic blast at 0.70 of Godzilla Minus One's
+    (`gGhidorahAtomicBlastRadiusMultiplier`).
+  - **Recovery:** 80 ticks (`gGhidorahAtomicRecoveryDurationTicks`).
+
+  He uses it when it's ready (every 45 s, `gGhidorahAtomicBreathCooldownSeconds`) and charges it straight after his
+  transformation (`gGhidorahImmediateAtomicBreath`). A Godzilla he's after starts charging his own breath at him at the
+  same moment (`gGhidorahSynchronizedGodzillaBreath`). Otherwise he fights as King Ghidorah: his bites, stomp, tail,
+  gravity beams, lift, grab and flight are all his.
+- **His death by Minus Zero's breath** (`gGhidorahCinematicDeath`): killed by it, he dies on his feet for 160 ticks
+  (`gGhidorahAtomicDeathDurationTicks`), nothing more hurting him. Minus Zero's beam is held on his chest (his charge
+  paused, the beam out), and cracks of atomic light spread through him. Then he blows apart: an atomic blast
+  (`gGhidorahDeathExplosionRadiusMultiplier`; `gGhidorahDeathExplosionTerrainDamage`), his loot dropped once (a nether
+  star), nothing left of him. Any other death is King Ghidorah's (he falls, and his corpse lies there). He never
+  transforms again, and Minus Zero's finishing beam (King Ghidorah's end) isn't his.
+- **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
+  ones above).
+
 ## Tests
 
 - **New game tests:**
