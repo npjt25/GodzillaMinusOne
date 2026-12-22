@@ -98,6 +98,15 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return isFullPower() ? CHARGE_FULL : CHARGE;
     }
 
+    /** Firing in his own charge (both of them), crouched forward: his mouth 11 blocks lower than Minus One's (17 at his size). */
+    private static final BeamPose CROUCHED_POSE = new BeamPose(new Vec3(-0.02, 24.62, 21.21),
+            new Vec3(-0.12, 24.62, 24.42), new Vec3(-7.71, 5.40, 218.34));
+
+    @Override
+    protected BeamPose beamPose() {
+        return legacyStyle(STYLE_LEGACY_CHARGE) ? CHARGE_POSE : CROUCHED_POSE;
+    }
+
     @Override
     protected boolean legacyCharge() {
         return !Config.ANIM_MINUS_ZERO_CHARGE.get();

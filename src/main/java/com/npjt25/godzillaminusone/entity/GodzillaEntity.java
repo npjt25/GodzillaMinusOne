@@ -230,6 +230,24 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final Vec3 HEAD = new Vec3(-0.08, 35.81, 14.35);
     private static final Vec3 BEAM_NEAR = new Vec3(-0.17, 35.80, 17.83);
     private static final Vec3 BEAM_FAR = new Vec3(-7.76, 15.91, 211.68);
+    /**
+     * Where a charge animation has his head's pivot and his beam's near and far ends as he fires (blocks on Minus One:
+     * right, up, forward). tools/check_beam_pose.py measures them on the animations, and checks these.
+     */
+    protected record BeamPose(Vec3 head, Vec3 near, Vec3 far) {
+        /** How steeply the beam slopes with his head as the animation has it (degrees, up). */
+        double slope() {
+            return Math.toDegrees(Math.atan2(this.far.y - this.near.y, this.far.z - this.near.z));
+        }
+    }
+
+    protected static final BeamPose CHARGE_POSE = new BeamPose(HEAD, BEAM_NEAR, BEAM_FAR);
+
+    /** The charge he's playing's (Minus Zero's own charge: he fires crouched). */
+    protected BeamPose beamPose() {
+        return CHARGE_POSE;
+    }
+
     private static final double BEAM_REACH = 195.0;
     /** The beam veers this far left of where he faces, so he turns this far right to aim it. */
     private static final float BEAM_YAW = (float) Math.toDegrees(Math.atan2(7.59, 193.85));
@@ -1688,7 +1706,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // the breath has burnt his own mouth raw
                 this.entityData.set(DATA_BURNS, BURN_TICKS);
             }
-            Vec3 mouth = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
+            Vec3 near = beamPose().near();
+            Vec3 mouth = locator(near.x, near.y, near.z);
             level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 8.0F, 0.5F);
         } else if (this.chargeTicks >= chargeLength()) {
             // back to his normal stance: nothing left over from before the charge, and on his way again
@@ -1715,15 +1734,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         float wanted = 0.0F;
         float wantedYaw = 0.0F;
         if (at != null) {
-            Vec3 head = locator(HEAD.x, HEAD.y, HEAD.z);
+            BeamPose pose = beamPose();
+            Vec3 head = locator(pose.head().x, pose.head().y, pose.head().z);
             Vec3 to = at.subtract(head);
             float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
             wantedYaw = Mth.clamp(Mth.wrapDegrees(yaw - this.yBodyRot) + BEAM_YAW, -MAX_AIM_YAW, MAX_AIM_YAW);
-            Vec3 mouth = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
+            Vec3 mouth = locator(pose.near().x, pose.near().y, pose.near().z);
             double horizontal = Math.max(1.0, Math.sqrt(Mth.square(at.x - mouth.x) + Mth.square(at.z - mouth.z)));
             double slope = Math.toDegrees(Math.atan2(at.y - mouth.y, horizontal));
-            double base = Math.toDegrees(Math.atan2(BEAM_FAR.y - BEAM_NEAR.y, BEAM_FAR.z - BEAM_NEAR.z));
-            wanted = Mth.clamp((float) (slope - base), MIN_AIM, MAX_AIM);
+            wanted = Mth.clamp((float) (slope - pose.slope()), MIN_AIM, MAX_AIM);
         }
         float aim = this.entityData.get(DATA_AIM);
         if (aim != wanted) {
@@ -1744,24 +1763,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double cos = Math.cos(a);
         double sin = Math.sin(a);
         double y = Math.toRadians(level().isClientSide ? this.aimYawClient : this.entityData.get(DATA_AIM_YAW));
-        Vec3 near = turnAboutHead(tiltAboutHead(BEAM_NEAR, cos, sin), Math.cos(y), Math.sin(y));
-        Vec3 far = turnAboutHead(tiltAboutHead(BEAM_FAR, cos, sin), Math.cos(y), Math.sin(y));
+        BeamPose pose = beamPose();
+        Vec3 near = turnAboutHead(tiltAboutHead(pose.near(), pose.head(), cos, sin), pose.head(), Math.cos(y), Math.sin(y));
+        Vec3 far = turnAboutHead(tiltAboutHead(pose.far(), pose.head(), cos, sin), pose.head(), Math.cos(y), Math.sin(y));
         Vec3 dir = far.subtract(near).normalize();
         Vec3 end = near.add(dir.scale(BEAM_REACH));
         return new Vec3[]{locator(near.x, near.y, near.z), locator(end.x, end.y, end.z)};
     }
 
     /** Turns a point (right, up, forward of him) to his right about his head's pivot. */
-    private static Vec3 turnAboutHead(Vec3 p, double cos, double sin) {
-        double side = p.x - HEAD.x;
-        double fwd = p.z - HEAD.z;
-        return new Vec3(HEAD.x + side * cos + fwd * sin, p.y, HEAD.z - side * sin + fwd * cos);
+    private static Vec3 turnAboutHead(Vec3 p, Vec3 head, double cos, double sin) {
+        double side = p.x - head.x;
+        double fwd = p.z - head.z;
+        return new Vec3(head.x + side * cos + fwd * sin, p.y, head.z - side * sin + fwd * cos);
     }
 
-    private static Vec3 tiltAboutHead(Vec3 p, double cos, double sin) {
-        double up = p.y - HEAD.y;
-        double fwd = p.z - HEAD.z;
-        return new Vec3(p.x, HEAD.y + up * cos + fwd * sin, HEAD.z + fwd * cos - up * sin);
+    private static Vec3 tiltAboutHead(Vec3 p, Vec3 head, double cos, double sin) {
+        double up = p.y - head.y;
+        double fwd = p.z - head.z;
+        return new Vec3(p.x, head.y + up * cos + fwd * sin, head.z + fwd * cos - up * sin);
     }
 
     /** Client side: how much of the beam's full length is drawn (0 to 1), last tick and this: up to the first block it hits. */
@@ -2571,7 +2591,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isSwimmingAtSurface()) {
             mouth = locator(0.0, SWIM_SINK + 1.0, 22.0);
         } else if (isCharging()) {
-            mouth = locator(BEAM_NEAR.x, BEAM_NEAR.y + 4.0, BEAM_NEAR.z - 2.0);
+            Vec3 near = beamPose().near();
+            mouth = locator(near.x, near.y + 4.0, near.z - 2.0);
         } else {
             mouth = locator(0.0, 38.5, 13.7);
         }
@@ -4601,7 +4622,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     @Nullable
     private ActionController actionController() {
-        return getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action") instanceof ActionController c ? c : null;
+        Object controller = getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action");
+        return controller instanceof ActionController c ? c : null;
     }
 
     /** (Client side) whether an action of his (an attack, a roar) is playing over his main clip, for the in-game checks. */
@@ -4709,8 +4731,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         float pitch = 0.0F;
         float yaw = 0.0F;
         if (getChargeState() == CHARGE_GLOWING) {
-            double base = Math.toDegrees(Math.atan2(BEAM_FAR.y - BEAM_NEAR.y, BEAM_FAR.z - BEAM_NEAR.z));
-            pitch = Mth.clamp((float) (-player.getXRot() - base), MIN_AIM, MAX_AIM);
+            pitch = Mth.clamp((float) (-player.getXRot() - beamPose().slope()), MIN_AIM, MAX_AIM);
             yaw = Mth.clamp(Mth.wrapDegrees(player.getYHeadRot() - player.yBodyRot), -MAX_AIM_YAW, MAX_AIM_YAW);
         }
         this.aimO = this.aimClient;
