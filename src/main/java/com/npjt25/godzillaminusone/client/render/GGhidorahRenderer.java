@@ -39,6 +39,12 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             {1.9F, 0.1F, 0.78F, 1.0F, 0.8F},
             {0.85F, 0.75F, 0.98F, 1.0F, 1.0F}};
 
+    /**
+     * Their cyan body, laid over what's behind it (light added on a bright sky only whitens it, and the beams were all
+     * but lost against it by day), under the glow and the white-hot core.
+     */
+    private static final float[] BEAM_BODY = {1.25F, 0.1F, 0.75F, 0.98F, 0.85F};
+
     private enum Pass { NONE, PLATES, CRACKS }
 
     private Pass pass = Pass.NONE;
@@ -157,6 +163,12 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         Vec3 dir = d.normalize();
         Vec3 u = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         Vec3 v = dir.cross(u).normalize();
+        VertexConsumer body = buffers.getBuffer(RenderType.debugQuads());
+        for (int k = 0; k < 3; k++) {
+            double angle = k * Math.PI / 3.0;
+            float w = BEAM_BODY[0] * scale;
+            quad(body, pose, a, b, u.scale(Math.cos(angle) * w).add(v.scale(Math.sin(angle) * w)), BEAM_BODY);
+        }
         VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
         for (float[] layer : BEAM) {
             float w = layer[0] * scale;

@@ -286,7 +286,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         }
     }
 
-    private static void quad(VertexConsumer vc, Matrix4f pose, Vec3 p, Vec3 q, Vec3 side, float[] c) {
+    static void quad(VertexConsumer vc, Matrix4f pose, Vec3 p, Vec3 q, Vec3 side, float[] c) {
         vertex(vc, pose, p.add(side), c);
         vertex(vc, pose, p.subtract(side), c);
         vertex(vc, pose, q.subtract(side), c);

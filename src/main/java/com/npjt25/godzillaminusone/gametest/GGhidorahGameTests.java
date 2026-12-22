@@ -246,8 +246,9 @@ public class GGhidorahGameTests {
                     "facing as he faced (" + yaw[0] + ", " + g.yBodyRot + "), his AI off as King Ghidorah's was");
             helper.assertTrue(Math.abs(g.getHealth() - g.getMaxHealth() * Config.G_POST_HEALTH.get()) < 1.0F, "his health, " + g.getHealth());
             helper.assertTrue(!Config.G_IMMEDIATE_BREATH.get() || g.isCharging(), "charging his triple atomic breath at once");
-            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(where[0], where[0]).inflate(40.0)).isEmpty(),
-                    "no loot from King Ghidorah");
+            // (gone without dying, so no loot, no XP: not by what's lying about, which the tests round this one drop too)
+            helper.assertTrue(king.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.DISCARDED && !king.isDeadOrDying(),
+                    "King Ghidorah should be gone without dying (no loot), was " + king.getRemovalReason());
             g.discard();
             helper.succeed();
         });
