@@ -203,25 +203,40 @@ final class GGhidorahScenes {
             level.addFreshEntity(g);
         });
         waitTicks(20);
-        server("g: Minus Zero's breath kills him", level -> {
-            GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
-            if (g == null) {
-                return;
-            }
+        // (the whole of it, for real: Minus Zero's own breath, charged and fired at him, kills him)
+        server("g: Minus Zero facing him", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-            zero.moveTo(DEATH_AT.x - 40.0, DEATH_AT.y, DEATH_AT.z + 110.0, 200.0F, 0.0F);
-            zero.setYBodyRot(200.0F);
-            zero.setNoAi(true);
+            zero.moveTo(DEATH_AT.x, DEATH_AT.y, DEATH_AT.z + 120.0, 180.0F, 0.0F);
+            zero.setYBodyRot(180.0F);
+            zero.setYHeadRot(180.0F);
             zero.skipIntro();
             level.addFreshEntity(zero);
-            g.setHealth(2.0F);
-            g.hurt(ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, zero), 1000.0F);
         });
-        checkServer("g: dying on his feet", level -> {
+        waitTicks(10);
+        checkServer("g: Minus Zero charges his breath at him", level -> {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
-            return g != null && g.isAlive() && g.isDyingAtomic() ? null : "not dying his death";
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return g != null && zero != null && (zero.isCharging() || zero.startBreathAt(g)) ? null : "he wouldn't: " + zero;
         });
-        waitTicks(50);
+        camera("g: his death", DEATH_AT.add(130.0, 45.0, 55.0), DEATH_AT.add(0.0, 40.0, 55.0), 90);
+        until("g: Minus Zero's about to fire", () -> {
+            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isCharging() && zero.getChargeSeconds(0.0F) >= 14.0F;
+        }, 500);
+        server("g: at the end of his health", level -> {
+            GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
+            if (g != null) {
+                g.setHealth(2.0F);
+            }
+        });
+        until("g: dying on his feet, by Minus Zero's own beam", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.isDyingAtomic() && g.getActionTicks() >= 40;
+        }, 160);
+        checkServer("g: Minus Zero's beam held on him", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isBeamHeld() && zero.isBeamFiring() ? null : "not held";
+        });
         shot("g_ghidorah_09_death_cracks");
         waitTicks(70);
         shot("g_ghidorah_10_death_late");
