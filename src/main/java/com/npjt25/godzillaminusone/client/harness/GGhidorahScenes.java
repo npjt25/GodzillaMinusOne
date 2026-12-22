@@ -73,6 +73,14 @@ final class GGhidorahScenes {
     static void script() {
         commands("time set 6000", "weather clear", "gamerule mobGriefing false",
                 "kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]");
+        // (his chunks up first; and seen, and simulated, 12 chunks off: at this harness's usual 8 the fog closes in, and
+        // nothing further than 128 blocks from the camera ticks)
+        once("g: seeing 12 chunks", () -> {
+            Minecraft.getInstance().options.renderDistance().set(12);
+            Minecraft.getInstance().options.simulationDistance().set(12);
+        });
+        camera("g: to his ground", AT.add(45.0, 45.0, 100.0), AT.add(0.0, 42.0, 0.0), 80);
+        waitTicks(60);
         server("g: King Ghidorah, standing", level -> {
             KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
             king.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
@@ -81,7 +89,7 @@ final class GGhidorahScenes {
             king.setNoAi(true);
             level.addFreshEntity(king);
         });
-        camera("g: in front of him", AT.add(70.0, 48.0, 150.0), AT.add(0.0, 42.0, 0.0), 72);
+        camera("g: in front of him", AT.add(45.0, 45.0, 100.0), AT.add(0.0, 42.0, 0.0), 80);
         waitTicks(40);
         shot("g_ghidorah_00_king_ghidorah_before");
         server("g: brought to a quarter of his health: he transforms", level -> {
@@ -129,7 +137,7 @@ final class GGhidorahScenes {
             return g != null && g.isFiringAtomic() && g.getActionTicks() >= 20;
         }, 120);
         shot("g_ghidorah_03_triple_breath");
-        camera("g: his beams from the side", AT.add(-130.0, 40.0, 60.0), AT.add(0.0, 40.0, 60.0), 80);
+        camera("g: his beams from the side", AT.add(-120.0, 45.0, 40.0), AT.add(0.0, 45.0, 40.0), 85);
         waitTicks(10);
         check("g: three beams out", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
@@ -150,10 +158,10 @@ final class GGhidorahScenes {
         }, 200);
         waitTicks(100);
         // him, standing
-        camera("g: front", AT.add(0.0, 45.0, 135.0), AT.add(0.0, 42.0, 0.0), 70);
+        camera("g: front", AT.add(0.0, 45.0, 115.0), AT.add(0.0, 42.0, 0.0), 75);
         waitTicks(20);
         shot("g_ghidorah_05_front");
-        camera("g: side", AT.add(-140.0, 40.0, 10.0), AT.add(0.0, 38.0, 10.0), 70);
+        camera("g: side", AT.add(-120.0, 42.0, -15.0), AT.add(0.0, 40.0, -15.0), 80);
         waitTicks(10);
         shot("g_ghidorah_06_side");
         camera("g: behind, his plates", AT.add(30.0, 75.0, -110.0), AT.add(0.0, 45.0, 0.0), 70);
@@ -169,8 +177,8 @@ final class GGhidorahScenes {
                 return;
             }
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-            zero.moveTo(AT.x, AT.y, AT.z + 120.0, 180.0F, 0.0F);
-            zero.setYBodyRot(180.0F);
+            zero.moveTo(AT.x - 40.0, AT.y, AT.z + 110.0, 200.0F, 0.0F);
+            zero.setYBodyRot(200.0F);
             zero.setNoAi(true);
             zero.skipIntro();
             level.addFreshEntity(zero);
@@ -192,7 +200,11 @@ final class GGhidorahScenes {
         shot("g_ghidorah_11_blown_apart");
         commands("kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]",
                 "kill @e[type=godzillaminusone:godzilla_minus_zero]", "gamerule mobGriefing true");
-        once("g: the camera back", () -> view(null, null));
+        once("g: the camera back, seeing 8 chunks again", () -> {
+            view(null, null);
+            Minecraft.getInstance().options.renderDistance().set(8);
+            Minecraft.getInstance().options.simulationDistance().set(8);
+        });
         waitTicks(5);
     }
 }

@@ -153,21 +153,23 @@ public class GGhidorahGameTests {
         return ((ForgeSpawnEggItem) ModItems.G_GHIDORAH_SPAWN_EGG.get()).getColor(layer);
     }
 
-    /** /summon godzillaminusone:g_ghidorah: G-Ghidorah, finished, at full health, not transforming. */
+    /** /summon godzillaminusone:g_ghidorah: G-Ghidorah, finished, at full health, not transforming nor rising out of the ground. */
     @GameTest(template = FLOOR, batch = "gmo_g_summon", timeoutTicks = 60)
     public static void summonCommandGivesAFinishedGGhidorah(GameTestHelper helper) {
         clearGhidorahs(helper);
         ServerLevel level = helper.getLevel();
         Vec3 at = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 4.5));
+        level.setChunkForced(BlockPos.containing(at).getX() >> 4, BlockPos.containing(at).getZ() >> 4, true);
         level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput()
-                .withLevel(level).withPosition(at), "summon godzillaminusone:g_ghidorah ~ ~ ~ {NoAI:1b}");
-        helper.runAfterDelay(2, () -> {
+                .withLevel(level).withPosition(at), "summon godzillaminusone:g_ghidorah ~ ~ ~");
+        // (until his chunk is up and running, he's there but can't be found)
+        helper.succeedWhen(() -> {
             List<GGhidorahEntity> found = level.getEntitiesOfClass(GGhidorahEntity.class, new AABB(at, at).inflate(4.0));
             helper.assertTrue(found.size() == 1, "one G-Ghidorah, found " + found.size());
             GGhidorahEntity g = found.get(0);
-            helper.assertTrue(g.getHealth() == g.getMaxHealth() && !g.isTransformingToG(), "whole, and not transforming");
+            helper.assertTrue(g.getHealth() == g.getMaxHealth() && !g.isTransformingToG() && !g.inEntrance() && g.tickCount > 1,
+                    "whole, not transforming, not rising out of the ground");
             g.discard();
-            helper.succeed();
         });
     }
 

@@ -1201,11 +1201,16 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ his entrance
 
+    /** Whether, spawned, he rises out of the ground (G-Ghidorah doesn't: he's there, finished). */
+    protected boolean risesFromTheGround() {
+        return true;
+    }
+
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         // spawned (his egg, /summon, a spawner): he rises out of the ground, once (not when he's loaded again)
-        this.wantsEntrance = true;
+        this.wantsEntrance = risesFromTheGround();
         return super.finalizeSpawn(level, difficulty, reason, data, tag);
     }
 

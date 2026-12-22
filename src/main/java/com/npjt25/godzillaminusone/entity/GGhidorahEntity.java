@@ -145,6 +145,12 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return false;
     }
 
+    /** Spawned (his egg, /summon), he stands there finished: no rising out of the ground, no transformation. */
+    @Override
+    protected boolean risesFromTheGround() {
+        return false;
+    }
+
     /** Minus Zero's finishing beam (King Ghidorah's end) isn't his: Minus Zero's breath kills him its own way. */
     @Override
     public boolean finishable() {
