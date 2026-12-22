@@ -182,7 +182,7 @@ public class TailWhipGameTests {
                 for (int j = 0; j < TailWhip.JOINTS; j++) {
                     moved = Math.max(moved, last[j].distanceTo(now[j]));
                 }
-                int steps = Mth.clamp(Mth.ceil(moved / Math.max(0.75, thinnest)), 1, 10);
+                int steps = Mth.clamp(Mth.ceil(moved / Math.max(0.75, thinnest)), 1, 16);
                 for (int st = 1; st <= steps; st++) {
                     double f = st / (double) steps;
                     for (int i = 0; i < TailWhip.JOINTS - 1; i++) {

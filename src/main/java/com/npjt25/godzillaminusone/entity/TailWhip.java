@@ -441,9 +441,6 @@ public final class TailWhip {
                     continue; // (not loaded: it isn't loaded on its account)
                 }
                 for (int y = y0; y <= y1; y++) {
-                    if (!seen.add(BlockPos.asLong(x, y, z))) {
-                        continue;
-                    }
                     double px = x + 0.5 - a.x;
                     double py = y + 0.5 - a.y;
                     double pz = z + 0.5 - a.z;
@@ -452,6 +449,9 @@ public final class TailWhip {
                     double dy = py - ab.y * t;
                     double dz = pz - ab.z * t;
                     if (dx * dx + dy * dy + dz * dz > reach) {
+                        continue;       // (not reached here: it may be yet, further on in this tick's sweep)
+                    }
+                    if (!seen.add(BlockPos.asLong(x, y, z))) {
                         continue;
                     }
                     pos.set(x, y, z);
