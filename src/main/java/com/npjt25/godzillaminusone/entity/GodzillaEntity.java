@@ -588,6 +588,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (getChargeState() != CHARGE_COOLING) {
                 this.beamHeldFor = 0;       // (kept as his beam ends: his clip's still that far behind, to the end of his roar)
             }
+            if (getChargeState() == CHARGE_GLOWING && level().isClientSide && actionController() != null) {
+                // (whatever he was doing cut there and then: his roar at seeing a rival, up to 17.6 s of it, played on over
+                // his charge when G-Ghidorah's breath set his off part way through it)
+                actionController().cut();
+            }
         } else if (DATA_SWIMMING.equals(accessor) || DATA_REARED.equals(accessor)) {
             refreshDimensions();
         }
@@ -793,6 +798,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.pendingAttack = null;
         this.pendingHitTicks = -1;
         this.roaringTicks = 0;
+        this.delayedRoar = null;
+        this.breathAfterRoar = false;       // (this is it)
         this.entityData.set(DATA_TAIL_GLOW, false);
         setTarget(target);
         beginCharge(false);
@@ -4550,7 +4557,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .setAnimationSpeedHandler(g -> g.isWalkAnimation() ? WALK_ANIM_SPEED : 1.0)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
-        controllers.add(new AnimationController<>(this, "action", ACTION_BLEND, state -> PlayState.STOP)
+        controllers.add(new ActionController(this, "action", ACTION_BLEND, state -> PlayState.STOP)
                 .triggerableAnim("attack", ATTACK)
                 .triggerableAnim("bite", BITE_ANIM)
                 .triggerableAnim("stomp", STOMP)
@@ -4579,6 +4586,28 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         controllers.add(new AnimationController<>(this, "mouth", ACTION_BLEND,
                 state -> holdsMine() || getJawTicks() > 0 && isSwimmingAtSurface() && !isReared()
                         ? state.setAndContinue(SWIM_MINE_HOLD) : PlayState.STOP));
+    }
+
+    /** His actions' controller (his attacks and roars, triggered): what's playing can be cut. */
+    static final class ActionController extends AnimationController<GodzillaEntity> {
+        ActionController(GodzillaEntity animatable, String name, int transition, AnimationStateHandler<GodzillaEntity> handler) {
+            super(animatable, name, transition, handler);
+        }
+
+        void cut() {
+            stopTriggeredAnimation();
+        }
+    }
+
+    @Nullable
+    private ActionController actionController() {
+        return getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action") instanceof ActionController c ? c : null;
+    }
+
+    /** (Client side) whether an action of his (an attack, a roar) is playing over his main clip, for the in-game checks. */
+    public boolean isActionPlaying() {
+        ActionController c = actionController();
+        return c != null && c.isPlayingTriggeredAnimation();
     }
 
     /**

@@ -291,6 +291,8 @@ blend in from whatever came before: each starts on its first frame, and a move c
 once. The hit timings that counted the old blends (Godzilla's stomps and scratches, Minus Zero's roars' sounds,
 Ghidorah's bite, stomp and lightning) moved with them, so the blows still land as the jaws close or the foot comes down.
 Every animation file was checked against its model: no animation moves a bone its model doesn't have.
+- **A charge cuts his roar:** a Godzilla set charging part way through a roar (G-Ghidorah's breath sets Minus Zero's off)
+  played the rest of the roar over his charge, his beam going into the ground. The roar's now cut as he starts.
 - **Presets stay set:** applying one could lose some of its settings, as the config file was read back while they were
   still being set. It now checks that they stayed, a fraction of a second as it's applied.
 

@@ -213,12 +213,26 @@ final class GGhidorahScenes {
             level.addFreshEntity(zero);
         });
         waitTicks(10);
+        // (part way through his longest roar, 17.6 s: it's to be cut as he starts to charge, not play on over it)
+        server("g: Minus Zero roaring", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            if (zero != null) {
+                zero.triggerAnim("action", "roar_2");
+            }
+        });
+        waitTicks(10);
         checkServer("g: Minus Zero charges his breath at him", level -> {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
             GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
             return g != null && zero != null && (zero.isCharging() || zero.startBreathAt(g)) ? null : "he wouldn't: " + zero;
         });
         camera("g: his death", DEATH_AT.add(130.0, 45.0, 55.0), DEATH_AT.add(0.0, 40.0, 55.0), 90);
+        waitTicks(10);
+        check("g: his roar cut as he charges (on this client)", () -> {
+            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isCharging() && !zero.isActionPlaying() ? null : zero == null ? "gone"
+                    : "charging " + zero.isCharging() + ", an action playing " + zero.isActionPlaying();
+        });
         until("g: Minus Zero's about to fire", () -> {
             GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
             return zero != null && zero.isCharging() && zero.getChargeSeconds(0.0F) >= 14.0F;
@@ -259,7 +273,7 @@ final class GGhidorahScenes {
             }
             log("g: his clip at tick " + zero.heldClipTick + " 70 ticks on, aim " + zero.getAimPitch(1.0F));
             // (his beam's all the way out, his pose settled, from 15.3 s: tick 306)
-            return zero.isBeamHeld() && zero.heldClipTick >= 306.0 && Math.abs(zero.heldClipTick - clip[0]) < 0.01 ? null
+            return zero.isBeamHeld() && !zero.isActionPlaying() && zero.heldClipTick >= 306.0 && Math.abs(zero.heldClipTick - clip[0]) < 0.01 ? null
                     : "held " + zero.isBeamHeld() + ", his clip at " + clip[0] + " then " + zero.heldClipTick;
         });
         until("g: blown apart", () -> client(GGhidorahEntity.class) == null, 120);
