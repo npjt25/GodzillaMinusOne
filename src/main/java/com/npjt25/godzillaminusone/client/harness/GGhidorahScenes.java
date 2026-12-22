@@ -243,9 +243,25 @@ final class GGhidorahScenes {
             return zero != null && zero.isBeamHeld() && zero.getChargeSeconds(0.0F) >= 15.1F ? null
                     : zero == null ? "gone" : (zero.isBeamHeld() ? "held at " : "not held, at ") + zero.getChargeSeconds(0.0F) + " s";
         });
+        double[] clip = {-1.0};
         shot("g_ghidorah_09_death_cracks");
+        once("g: where his clip's held", () -> {
+            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
+            clip[0] = zero == null ? -1.0 : zero.heldClipTick;
+            log("g: his clip held at tick " + clip[0] + ", aim " + (zero == null ? "" : zero.getAimPitch(1.0F)));
+        });
         waitTicks(70);
         shot("g_ghidorah_10_death_late");
+        check("g: Minus Zero held still, his beam out, 70 ticks on", () -> {
+            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
+            if (zero == null) {
+                return "gone";
+            }
+            log("g: his clip at tick " + zero.heldClipTick + " 70 ticks on, aim " + zero.getAimPitch(1.0F));
+            // (his beam's all the way out, his pose settled, from 15.3 s: tick 306)
+            return zero.isBeamHeld() && zero.heldClipTick >= 306.0 && Math.abs(zero.heldClipTick - clip[0]) < 0.01 ? null
+                    : "held " + zero.isBeamHeld() + ", his clip at " + clip[0] + " then " + zero.heldClipTick;
+        });
         until("g: blown apart", () -> client(GGhidorahEntity.class) == null, 120);
         checkServer("g: nothing left of him", level -> onServer(level, GGhidorahEntity.class) == null ? null : "still there");
         waitTicks(10);

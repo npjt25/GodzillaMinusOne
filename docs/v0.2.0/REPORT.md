@@ -94,6 +94,7 @@ CI runs on every push. These are the runs since this update's work began, with w
 | `14b0761` | 50950106325 | All 191 game tests passed. The client jobs failed for the same bug (not fixed yet in this commit). |
 | `b0fbf51` | 50953279692 | **All 6 jobs passed**, all 191 game tests among them. The transformation is drawn, and the screenshots were looked at. |
 | `3e9ff16` | 50956745180 | **All 6 jobs passed**, but its screenshots showed Minus Zero's beam wasn't drawn while G-Ghidorah died: held on the tick it fired, before it's drawn. It now comes all the way out first, and a check looks at it on the client. |
+| `e3483dc` | 50960238480 | **All 6 jobs passed.** The beam is drawn through the death, but early in it the pictures show it short of him, with Minus Zero's pose still moving. His held charge now goes by the charge's own clock, and a check compares the frame drawn 70 ticks apart. |
 
 ## Missing assets
 

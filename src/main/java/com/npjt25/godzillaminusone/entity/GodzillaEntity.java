@@ -585,7 +585,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         super.onSyncedDataUpdated(accessor);
         if (DATA_CHARGE.equals(accessor)) {
             this.chargeChangedTick = this.tickCount;
-            this.beamHeldFor = 0;
+            if (getChargeState() != CHARGE_COOLING) {
+                this.beamHeldFor = 0;       // (kept as his beam ends: his clip's still that far behind, to the end of his roar)
+            }
         } else if (DATA_SWIMMING.equals(accessor) || DATA_REARED.equals(accessor)) {
             refreshDimensions();
         }
@@ -863,8 +865,21 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
-        return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
+        float partial = isBeamHeld() ? 0.0F : partialTick;      // (held: quite still)
+        return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partial - ANIM_TRANSITION) / 20.0F;
     }
+
+    /**
+     * (Client side) where his charge's clip is, in ticks, by the charge's own clock (the one his plates and beam go by):
+     * how it's played once his beam's been held, from then until his roar's over.
+     */
+    private double chargeClipTick(float partialTick) {
+        return getChargeState() == CHARGE_COOLING ? beamEndTick() - ANIM_TRANSITION + getCoolingSeconds(partialTick) * 20.0
+                : getChargeSeconds(partialTick) * 20.0;
+    }
+
+    /** (Client side) the tick of his held charge's clip last drawn (-1: none), for the in-game checks. */
+    public double heldClipTick = -1.0;
 
     /** Seconds since the beam ended (client side), for the plates fading out. */
     public float getCoolingSeconds(float partialTick) {
@@ -4580,8 +4595,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             int held = this.animatable.beamHeldFor();
             if (held > 0 && getAnimationState() == State.RUNNING && this.currentAnimation != null
                     && this.currentAnimation.animation().name().startsWith("animation.gojira.charge")) {
-                // (his beam held on G-Ghidorah's chest: his charge held back as long, its beam out all the while)
-                return Math.max(0.0, t - held - (this.animatable.isBeamHeld() ? tick - Math.floor(tick) : 0.0));
+                // (his beam held on G-Ghidorah's chest: his charge on its own clock, stopped as long, its beam out all the while)
+                this.animatable.heldClipTick = this.animatable.chargeClipTick((float) (tick - Math.floor(tick)));
+                return this.animatable.heldClipTick;
             }
             return t;
         }
