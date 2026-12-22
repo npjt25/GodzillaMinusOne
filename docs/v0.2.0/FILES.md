@@ -139,7 +139,7 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
   [his page](g_ghidorah/README.md#files). Also `models/item/g_ghidorah_spawn_egg.json`.
 - **`tools/make_g_ghidorah.py`:** builds his model, the transformation's, their textures, glow and cracks, and his
   animations.
-- **`docs/v0.2.0/g_ghidorah/`:** his page and 24 renders. New renders were also added to `king_ghidorah_face/`
+- **`docs/v0.2.0/g_ghidorah/`:** his page, 24 renders and 3 sheets of in-game screenshots. New renders were also added to `king_ghidorah_face/`
   (`11_eyes_reverted…`, `12_eyes_reverted…`, `13_roar_2_heads_up_side`) and `minus_zero_dorsals/` (19 to 21).
 
 **Changed files**

@@ -83,6 +83,17 @@ CI runs on every push. These are the runs since this update's work began, with w
 | `a73dc77` | 49711958037 | The siren test passed. All 5 client jobs passed. The game tests failed one test: "theFallenStarSleepsThenBreaksOutAndMakesForAVillage: he should make for the village", which had passed on every earlier run. He'd reached a village within seconds of taking off, so it wasn't the test's settlement 400 blocks away. The message didn't say which village he'd chosen. The likely cause: the game-test world is randomly generated, and only a real village nearby, with its villagers loaded, could be nearer than the test's settlement. That's correct behaviour. The test now counts only its own settlement, and its failure message names the village he chose and where it is. |
 | `938b061` | 49743864188 | **All 6 jobs passed.** The game tests: all 176 passed. The in-game checks: the client 345, Walkers / ReMorphed 411, PhysicsMod 347, PhysicsMod + Ocean 2, and shaders 12, none failed. This is the release jar. |
 
+**The third round** (the tail strike, Minus Zero's display, King Ghidorah's eyes and Roar 2, the fins, and G-Ghidorah):
+
+| Commit | Run | Result |
+|---|---|---|
+| `d6209b3` | 49941511194 | All 5 client jobs passed. 3 of 191 game tests failed: G-Ghidorah's yaw at the handoff (a real bug, fixed), the presets test (it saved the config too fast) and the Odo searchlight test (probably terrain in the way; the ground is now cleared higher). |
+| `e80830b` | 50946251492 | 1 of 191 game tests failed: `/summon`'s, which looked before his chunk was up. 3 client jobs failed on G-Ghidorah's scenes: the camera stood too far off for him to be drawn. |
+| `2504d01` | 50946725742 | 1 game test failed: the "no loot" check counted other tests' drops. 3 client jobs failed on the same scenes. |
+| `4215d01` | 50949658356 | The game tests passed. 3 client jobs failed: **the transformation wasn't drawn at all**, a real bug. Its clip's keys were in a form the reader didn't take. |
+| `14b0761` | 50950106325 | All 191 game tests passed. The client jobs failed for the same bug (not fixed yet in this commit). |
+| `b0fbf51` | 50953279692 | **All 6 jobs passed**, all 191 game tests among them. The transformation is drawn, and the screenshots were looked at. |
+
 ## Missing assets
 
 - **The reference images for Sections 28 and 29** (Ghidorah's and King Ghidorah's 15 + 15) never arrived. Both
