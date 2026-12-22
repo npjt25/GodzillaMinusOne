@@ -103,7 +103,7 @@ final class WyvernScenes {
             GhidorahEntity g = onServer(level);
             return g != null && g.isTransforming() ? null : "not turning into him";
         });
-        camera("wyvern: its transformation", AT.add(95.0, 45.0, 115.0), AT.add(0.0, 14.0, 0.0), 80);
+        camera("wyvern: its transformation", AT.add(58.0, 34.0, 70.0), AT.add(0.0, 18.0, 0.0), 75);
         for (float stage : new float[] {0.0F, 10.0F, 18.0F, 28.0F, 34.0F, 40.0F, 45.0F, 52.0F, 58.0F}) {
             String when = (int) stage + " s";
             act("transformation: on to " + when, g -> g.setRitualTicks(Math.max(0, GhidorahEntity.ritualTickOf(Math.round(stage * 20.0F)) - 6)));

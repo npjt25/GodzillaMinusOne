@@ -1432,7 +1432,7 @@ public final class ModGameTests {
         });
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_searchlight", timeoutTicks = 60)
+    @GameTest(template = FLOOR, batch = "gmo_searchlight", timeoutTicks = 400)
     public static void aSearchlightOnTheOdoMonsterEnragesIt(GameTestHelper helper) {
         int floor = floorY(helper);
         // a clear view down to him (the test's pocket may end before he does), and over the lamp: the world round the
@@ -1444,6 +1444,11 @@ public final class ModGameTests {
                 }
             }
         }
+        // (all three where the ground ticks, once it does: he's a chunk or so on from the lamp)
+        ServerLevel ground = helper.getLevel();
+        List<BlockPos> spots = List.of(helper.absolutePos(new BlockPos(4, floor + 1, 2)), helper.absolutePos(new BlockPos(4, floor + 1, 14)));
+        spots.forEach(p -> ground.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true));
+        ChunkWaits.notTicking(ground, spots);
         OdoIslandMonsterEntity odo = spawnOdo(helper, floor, 14);
         odo.setNoAi(true);
         SearchlightEntity light = helper.spawn(ModEntities.SEARCHLIGHT.get(), new Vec3(4.5, floor + 1, 2.5));
@@ -1455,7 +1460,10 @@ public final class ModGameTests {
         helper.assertFalse(odo.getTarget() == operator, "he shouldn't be after anyone yet");
         helper.succeedWhen(() -> {
             helper.assertTrue(light.isLit(), "manned, the searchlight should be lit");
-            helper.assertTrue(odo.getHuntedLight() == light, "caught in the beam he should go for the searchlight first");
+            helper.assertTrue(odo.getHuntedLight() == light, "caught in the beam he should go for the searchlight first: him at "
+                    + odo.position() + " (" + odo.isAlive() + ", ticking " + ground.isPositionEntityTicking(odo.blockPosition()) + "), the lamp at "
+                    + light.position() + ", its beam " + light.beamDirection() + " to " + light.beamHit().getType() + " "
+                    + light.beamHit().getLocation() + ", " + light.tickCount + " ticks old, worked by " + light.getOperator());
             helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_ANGRY, "he should be enraged");
             helper.assertTrue(odo.isFrenzied(), "a searchlight should send him into a frenzy");
             helper.assertTrue(odo.isStridingRoar(), "caught in the beam he should roar at once, striding at the light");
@@ -1470,6 +1478,7 @@ public final class ModGameTests {
             helper.assertTrue(odo.isSearching() && odo.searchingAt() != null && odo.searchingAt().distanceTo(was) < 15.0,
                     "he should search round where they were, at " + odo.searchingAt());
             remove(odo, operator);
+            spots.forEach(p -> ground.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
         });
     }
 

@@ -393,6 +393,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **No glitch as an attack ends:** his tail whip's last pose jumped back and forth between two moments of it, and every
   other attack and roar dropped into his stance in one frame. They ease out of it now (0.35 s). Another attack still
   cuts straight in.
+- **His tail whip leaves nothing standing in its way:** now and then something its tail went through was left whole. What
+  it came near was marked as dealt with before it was reached.
 - **His stomp leaves a crater** 1.5 times as wide, long and deep as his footprint (`stompCraterScale`), the player's too.
 
 ## Tests
