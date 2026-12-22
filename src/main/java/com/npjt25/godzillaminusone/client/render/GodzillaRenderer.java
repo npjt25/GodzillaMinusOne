@@ -52,8 +52,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     /** Charge animation seconds: the in-breath begins (jaw opening), and the beam appears (tools/edit_animations.py). */
     private static final float INHALE_START = 10.42F;
     protected static final float FIRE = 14.92F;
-    private static final ResourceLocation BEAM_CORE = GodzillaMinusOne.id("textures/entity/godzilla_beam.png");
-    private static final ResourceLocation BEAM_SWIRL = new ResourceLocation("textures/entity/creeper/creeper_armor.png");
+    static final ResourceLocation BEAM_CORE = GodzillaMinusOne.id("textures/entity/godzilla_beam.png");
+    static final ResourceLocation BEAM_SWIRL = new ResourceLocation("textures/entity/creeper/creeper_armor.png");
     private static final ResourceLocation BURNS = GodzillaMinusOne.id("textures/entity/godzilla_burns.png");
     private static final ResourceLocation BURNS_GLOW = GodzillaMinusOne.id("textures/entity/godzilla_burns_glow.png");
     private static final String BEAM_BONE = "B";

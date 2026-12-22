@@ -117,7 +117,7 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
 3. Watch the 20 seconds: greying, plates erupting, faces changing. G-Ghidorah takes over and charges his triple
    atomic breath at once.
 4. `/summon godzillaminusone:godzilla_minus_zero` facing him: Minus Zero starts his own breath as G-Ghidorah starts
-   his. Let Minus Zero's breath finish him: he dies on his feet, the beam held on his chest, and blows apart.
+   his. Minus Zero's first beam to strike him kills him: he dies on his feet, the beam held on his chest, and blows apart.
 5. His egg (in the mod's creative tab) and `/summon godzillaminusone:g_ghidorah` give him finished.
 
 Settings to try: `gGhidorahUnstableBreath false` (steady beams), `gGhidorahAtomicBlastRadiusMultiplier` (0 for no
@@ -143,8 +143,8 @@ they burn. His name and the breath's recharge are on the moves list in the corne
 - **Recoil on screen:** each head is turned towards its beam's end by its own procedural aim (GGhidorahModel). In
   the screenshots all three beams leave their mouths; that was only checked by eye, at two moments.
 - **Minus Zero's held beam:**
-  - It's held only if his beam is out when the killing blow lands. The other kind (the blast of his breath, after its
-    beam) is a rival's heavy blow too, so it also starts the death, but with no beam to hold.
+  - One beam kills him, and it's held on him. A blast can still be what kills him, if he's nearly dead. That
+    starts the death too, but with no beam to hold unless one's out.
   - While it's held, his charge clock is paused, and his charge animation is held back on every client. Checked in the
     game: the same frame drawn 70 ticks apart, the beam on his chest in both pictures.
 - **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) comes after his transformation

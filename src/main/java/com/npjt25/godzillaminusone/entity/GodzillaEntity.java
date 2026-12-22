@@ -1828,7 +1828,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (beamOn) {
             Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
-            EffectHooks.beamImpact.spawn(this, hit.getLocation(), normal, level().getBlockState(hit.getBlockPos()));
+            EffectHooks.beamImpact.spawn(bodyScale(), hit.getLocation(), normal, level().getBlockState(hit.getBlockPos()));
         }
     }
 
@@ -1889,6 +1889,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void beamStrikes(LivingEntity entity, DamageSource source) {
         if (entity instanceof ShindenEntity plane && plane.isVehicle()) {
             plane.explode();
+        } else if (entity instanceof GGhidorahEntity g && this instanceof GodzillaMinusZeroEntity zero) {
+            g.slainByBeam(zero, source);        // (one of Minus Zero's beams is the end of him)
         } else if (entity instanceof KingGhidorahEntity ghidorah && finishingBreathAt(ghidorah)) {
             ghidorah.finishOff(source); // (Minus Zero's last beam: his middle head ripped off by it, he collapses)
         } else {

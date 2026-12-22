@@ -348,7 +348,7 @@ public class GGhidorahGameTests {
     }
 
     /**
-     * Killed by Godzilla Minus Zero's atomic breath, he dies on his feet (gGhidorahAtomicDeathDurationTicks, 160),
+     * One beam of Godzilla Minus Zero's atomic breath kills him, all his health left or not: he dies on his feet (gGhidorahAtomicDeathDurationTicks, 160),
      * nothing more hurting him, then blows apart: gone, his loot dropped once, no corpse.
      */
     @GameTest(template = FLOOR, batch = "gmo_g_atomic_death", timeoutTicks = 260)
@@ -365,8 +365,8 @@ public class GGhidorahGameTests {
         long[] from = {-1};
         helper.onEachTick(() -> {
             if (from[0] < 0) {
-                g.setHealth(2.0F);
-                g.hurt(ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, zero), 1000.0F);
+                helper.assertTrue(g.getHealth() == g.getMaxHealth(), "all his health to begin with");
+                zero.strikeWithBeam(g);
                 helper.assertTrue(g.isAlive() && g.isDyingAtomic(), "dying on his feet, not fallen");
                 g.invulnerableTime = 0;
                 helper.assertFalse(g.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), 100.0F), "nothing more hurts him");
@@ -401,6 +401,23 @@ public class GGhidorahGameTests {
             com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
             helper.succeed();
         });
+    }
+
+    /** Only Minus Zero's beam does it: Minus One's hurts him no more than it does King Ghidorah. */
+    @GameTest(template = FLOOR, batch = "gmo_g_minus_one_beam", timeoutTicks = 40)
+    public static void minusOnesBeamDoesNotKillHimAtOnce(GameTestHelper helper) {
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        ServerLevel level = helper.getLevel();
+        com.npjt25.godzillaminusone.entity.GodzillaEntity one = ModEntities.GODZILLA.get().create(level);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 90.5));
+        one.moveTo(at.x, at.y, at.z, 180.0F, 0.0F);
+        one.setNoAi(true);
+        level.addFreshEntity(one);
+        one.strikeWithBeam(g);
+        helper.assertTrue(g.isAlive() && !g.isDyingAtomic() && g.getHealth() > g.getMaxHealth() * 0.5F, "still up: " + g.getHealth());
+        one.discard();
+        g.discard();
+        helper.succeed();
     }
 
     /** Killed any other way, he falls as King Ghidorah does (his corpse lies there); and he never transforms again. */

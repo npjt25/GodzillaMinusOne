@@ -11,7 +11,7 @@ import software.bernie.geckolib.core.animation.AnimationState;
  * G-Ghidorah's model (tools/make_g_ghidorah.py: geo/entity/g_ghidorah.geo.json, his texture and his animations, King
  * Ghidorah's and his own). Everything King Ghidorah's model does (his heads' minds of their own, his membranes), and as
  * he fires his triple atomic breath each head is thrown about by its own beam's recoil: turned and pitched (its neck's
- * top with it) to where its beam is going now (GGhidorahEntity.beamEnd, the server's), each on its own.
+ * top with it) to where its beam is going now (GGhidorahEntity.drawnBeamEnd, the server's), each on its own.
  */
 public class GGhidorahModel extends KingGhidorahModel {
     public GGhidorahModel() {
@@ -31,7 +31,7 @@ public class GGhidorahModel extends KingGhidorahModel {
                 continue;
             }
             Vec3 mouth = g.beamMouth(head);
-            Vec3 d = g.beamEnd(head).subtract(mouth);
+            Vec3 d = g.drawnBeamEnd(head, partial).subtract(mouth);
             double flat = Math.sqrt(d.x * d.x + d.z * d.z);
             if (flat < 1.0E-3 && Math.abs(d.y) < 1.0E-3) {
                 continue;

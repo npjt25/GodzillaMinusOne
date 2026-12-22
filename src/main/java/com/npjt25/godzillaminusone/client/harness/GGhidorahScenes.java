@@ -185,6 +185,9 @@ final class GGhidorahScenes {
             return g.isFiringAtomic() ? null : "not firing";
         });
         shot("g_ghidorah_04_triple_breath_side");
+        camera("g: his beams close to", AT.add(-50.0, 62.0, 62.0), AT.add(0.0, 52.0, 45.0), 75);
+        waitTicks(10);
+        shot("g_ghidorah_12_beams_close");
         until("g: his beams over", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             return g != null && !g.isFiringAtomic() && !g.isCharging();
@@ -245,13 +248,11 @@ final class GGhidorahScenes {
             GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
             return zero != null && zero.isCharging() && zero.getChargeSeconds(0.0F) >= 14.0F;
         }, 500);
-        server("g: at the end of his health", level -> {
+        checkServer("g: all his health left", level -> {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
-            if (g != null) {
-                g.setHealth(2.0F);
-            }
+            return g != null && g.getHealth() > g.getMaxHealth() * 0.9F ? null : g == null ? "gone" : "his health " + g.getHealth();
         });
-        until("g: dying on his feet, by Minus Zero's own beam", () -> {
+        until("g: dying on his feet, by one of Minus Zero's beams", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             return g != null && g.isDyingAtomic() && g.getActionTicks() >= 40;
         }, 160);

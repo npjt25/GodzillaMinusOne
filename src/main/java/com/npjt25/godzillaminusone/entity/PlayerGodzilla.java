@@ -869,6 +869,11 @@ public final class PlayerGodzilla {
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(radius),
                 e -> e != player && e.isAlive())) {
+            if (entity instanceof GGhidorahEntity g && Shapes.godzillaOf(player) instanceof GodzillaMinusZeroEntity
+                    && entity.getBoundingBox().clip(start, end).isPresent()) {
+                g.slainByBeam(null, source);        // (as Minus Zero: one beam is the end of him, wherever on him it strikes)
+                continue;
+            }
             if (GodzillaEntity.distanceSqrToSegment(entity.getBoundingBox().getCenter(), start, end) > radius * radius) {
                 continue;
             }

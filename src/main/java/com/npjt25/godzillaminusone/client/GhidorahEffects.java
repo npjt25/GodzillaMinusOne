@@ -1,5 +1,11 @@
 package com.npjt25.godzillaminusone.client;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.client.particle.Fx;
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.network.CameraPacket;
@@ -52,6 +58,25 @@ public final class GhidorahEffects {
             entrance(level, g, g.getActionTicks());
         } else if (action == KingGhidorahEntity.ACTION_BEAM || action == KingGhidorahEntity.ACTION_LIFT) {
             beams(level, g, action == KingGhidorahEntity.ACTION_BEAM);
+        } else if (g instanceof GGhidorahEntity gg && gg.isFiringAtomic() && Config.G_PARTICLES.get()) {
+            atomicImpacts(level, gg);
+        }
+    }
+
+    /** Where each of G-Ghidorah's atomic beams is stopped by a block: Godzilla's own beam's impact. */
+    private static void atomicImpacts(ClientLevel level, GGhidorahEntity g) {
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            if (!g.isFiringAtomic(head)) {
+                continue;
+            }
+            Vec3 end = g.beamEnd(head);
+            Vec3 dir = end.subtract(g.beamMouth(head)).normalize();
+            BlockHitResult hit = level.clip(new ClipContext(end.subtract(dir.scale(2.0)), end.add(dir.scale(2.0)), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, g));
+            if (hit.getType() != HitResult.Type.MISS) {
+                Fx.beamImpact(Config.G_BEAM_WIDTH.get(), hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()),
+                        level.getBlockState(hit.getBlockPos()));
+            }
         }
     }
 

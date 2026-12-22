@@ -195,15 +195,15 @@ public final class Fx {
     }
 
     /**
-     * Where Godzilla's beam is stopped by a block (a building, a hillside, anything in its way: it doesn't go through), each
+     * Where an atomic beam (Godzilla's, or one of G-Ghidorah's; {@code scale}: 1, Minus One's) is stopped by a block (a building, a hillside, anything in its way: it doesn't go through), each
      * tick it's there: a blinding blue-white flash, blue fire spraying off it, debris of what it hits and smoke boiling up.
      */
-    public static void beamImpact(GodzillaEntity g, Vec3 at, Vec3 normal, BlockState block) {
+    public static void beamImpact(double scale, Vec3 at, Vec3 normal, BlockState block) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;
         }
-        float s = (float) g.bodyScale();
+        float s = (float) scale;
         of(ModParticles.GLOW).at(at).life(3).size(14.0F * s, 9.0F * s).additive()
                 .colors(0.0F, 0xF0E8F8FF, 1.0F, 0x0066CCFF).spawn();
         for (int i = 0; i < 8; i++) {

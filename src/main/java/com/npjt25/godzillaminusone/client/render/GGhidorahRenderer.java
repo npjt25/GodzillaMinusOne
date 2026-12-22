@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
@@ -17,6 +18,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
@@ -24,26 +27,28 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /**
  * G-Ghidorah (GGhidorahModel). His dorsal plates glow atomic cyan (his glow texture, emissive): a slow pulse as he
  * stands; lighting up from his shoulders back through his charge; blazing as he fires; fading back through his
- * recovery. His small eyes glow. His three atomic beams, each from its own mouth (where it really is in the
- * animation) to where the server has it end, straight and searing: a wide cyan glow, a brighter one, a white-hot core,
- * each three ways round, pulsing; a blaze where each strikes; and as he charges, light gathering in his mouths. As he
+ * recovery. His small eyes glow. His three atomic beams, one from each mouth (where it really is in the animation) to
+ * where the server has it end: each a single solid column, Godzilla's own beam (its white-hot core, its swirl of energy,
+ * its flicker), its impact Godzilla's too (client.GhidorahEffects); and as he charges, light gathering in his mouths. As he
  * dies by Minus Zero's breath, cracks of atomic light spread through him (his cracks texture), brighter and brighter
  * until he blows apart.
  */
 public class GGhidorahRenderer extends KingGhidorahRenderer {
     private static final ResourceLocation GLOW = GodzillaMinusOne.id("textures/entity/g_ghidorah_glow.png");
     private static final ResourceLocation CRACKS = GodzillaMinusOne.id("textures/entity/g_ghidorah_cracks.png");
-    /** His beams: {half width (blocks), red, green, blue, alpha}, outermost first. */
-    private static final float[][] BEAM = {
-            {3.4F, 0.0F, 0.45F, 0.75F, 0.45F},
-            {1.9F, 0.1F, 0.78F, 1.0F, 0.8F},
-            {0.85F, 0.75F, 0.98F, 1.0F, 1.0F}};
-
+    /** Soft round light (white-hot in the middle, then cyan), on black: the light in his mouths. */
+    private static final ResourceLocation FLARE = GodzillaMinusOne.id("textures/entity/atomic_flare.png");
     /**
-     * Their cyan body, laid over what's behind it (light added on a bright sky only whitens it, and the beams were all
-     * but lost against it by day), under the glow and the white-hot core.
+     * Each of his beams is Godzilla's own (GodzillaRenderer's bone "B"): a solid column, four square ones nested, each
+     * turned about it by one of these (degrees), its light added up to white-hot; the same swirl of energy over it.
      */
-    private static final float[] BEAM_BODY = {1.25F, 0.1F, 0.75F, 0.98F, 0.85F};
+    private static final double[] COLUMN_TURNS = {0.0, 177.5, -142.5, -142.5};
+    /** ...and its flicker (animation.gojira.charge_zero's scale of it, a tick apart: across, up). */
+    private static final float[][] COLUMN_FLICKER = {{2.04F, 1.92F}, {2.616F, 2.4F}, {2.328F, 2.16F}, {2.328F, 2.16F}, {2.616F, 2.4F}};
+    /** How wide each is, as many times Minus One's (Minus Zero's: 1.5). */
+    private static final float COLUMN_WIDTH = 1.25F;
+    /** Half a side of the column's cube (blocks) at a scale of 1: a pixel, as big as Godzilla's drawn. */
+    private static final float COLUMN_HALF = GodzillaRenderer.SCALE / 16.0F;
 
     private enum Pass { NONE, PLATES, CRACKS }
 
@@ -126,65 +131,95 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         if (!g.isFiringAtomic()) {
             return;
         }
-        float grow = Mth.clamp((float) g.getActionTicks(partialTick) / 3.0F, 0.0F, 1.0F);
+        // (bursting out over two ticks; dying out, narrower and narrower, over his breath's last five)
+        float t = (float) g.getActionTicks(partialTick);
+        float grow = Mth.clamp(t / 2.0F, 0.0F, 1.0F);
+        float fade = Mth.clamp((g.fireLength() - t) / 5.0F, 0.2F, 1.0F);
+        float width = (float) (COLUMN_WIDTH * Config.G_BEAM_WIDTH.get()) * fade;
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             Vec3 mouth = g.drawnMouths[head.ordinal()];
             if (mouth == null || !g.isFiringAtomic(head)) {
                 continue;
             }
-            Vec3 end = g.beamEnd(head).subtract(origin);
-            Vec3 to = mouth.lerp(end, grow);
-            float pulse = 0.9F + 0.1F * Mth.sin(now * 2.1F + head.ordinal() * 2.0F);
-            float width = (float) (com.npjt25.godzillaminusone.Config.G_BEAM_WIDTH.get() * pulse);
-            beam(poseStack, bufferSource, mouth, to, width);
-            flare(poseStack, bufferSource, mouth, 2.2F * width, 1.0F);
-            if (grow >= 1.0F) {
-                flare(poseStack, bufferSource, to, 7.0F * width, 1.0F);
-            }
+            Vec3 end = g.drawnBeamEnd(head, partialTick).subtract(origin);
+            // (each head's flickering in its own time)
+            column(poseStack, bufferSource, mouth, mouth.lerp(end, grow), width, now + head.ordinal() * 1.7F);
+            flare(poseStack, bufferSource, mouth, 3.4F * width, 1.0F);
         }
     }
 
-    /** A straight atomic beam from a to b (relative to him), its layers each three ways round. */
-    static void beam(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float scale) {
-        Matrix4f pose = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
+    /** One atomic beam from a to b (relative to him), {@code width} times as wide as Minus One's: Godzilla's, drawn as his is. */
+    private static void column(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float width, float time) {
         Vec3 d = b.subtract(a);
         if (d.lengthSqr() < 0.25) {
             return;
         }
+        Matrix4f pose = poseStack.last().pose();
+        Matrix3f normal = poseStack.last().normal();
         Vec3 dir = d.normalize();
         Vec3 u = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         Vec3 v = dir.cross(u).normalize();
-        VertexConsumer body = buffers.getBuffer(RenderType.debugQuads());
-        for (int k = 0; k < 3; k++) {
-            double angle = k * Math.PI / 3.0;
-            float w = BEAM_BODY[0] * scale;
-            quad(body, pose, a, b, u.scale(Math.cos(angle) * w).add(v.scale(Math.sin(angle) * w)), BEAM_BODY);
-        }
-        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
-        for (float[] layer : BEAM) {
-            float w = layer[0] * scale;
-            for (int k = 0; k < 3; k++) {
-                double angle = k * Math.PI / 3.0;
-                Vec3 side = u.scale(Math.cos(angle) * w).add(v.scale(Math.sin(angle) * w));
-                glowQuad(vc, pose, normal, a, b, side, layer);
+        int tick = Mth.floor(time);
+        float[] from = COLUMN_FLICKER[Math.floorMod(tick, COLUMN_FLICKER.length)];
+        float[] to = COLUMN_FLICKER[Math.floorMod(tick + 1, COLUMN_FLICKER.length)];
+        Vec3 across = u.scale(Mth.lerp(time - tick, from[0], to[0]) * COLUMN_HALF * width);
+        Vec3 up = v.scale(Mth.lerp(time - tick, from[1], to[1]) * COLUMN_HALF * width);
+        columnLayer(buffers.getBuffer(RenderType.eyes(GodzillaRenderer.BEAM_CORE)), pose, normal, a, b, across, up, 1.0F, 1.0F, 1.0F);
+        columnLayer(buffers.getBuffer(RenderType.energySwirl(GodzillaRenderer.BEAM_SWIRL, (time * 0.03F) % 1.0F, (time * 0.02F) % 1.0F)),
+                pose, normal, a, b, across, up, 0.3F, 0.7F, 1.0F);
+    }
+
+    private static void columnLayer(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 a, Vec3 b, Vec3 across, Vec3 up,
+                                    float red, float green, float blue) {
+        for (double turn : COLUMN_TURNS) {
+            Vec3[] corner = new Vec3[4];
+            for (int i = 0; i < 4; i++) {
+                double angle = Math.toRadians(turn + 45.0 + 90.0 * i);
+                corner[i] = across.scale(Math.sqrt(2.0) * Math.cos(angle)).add(up.scale(Math.sqrt(2.0) * Math.sin(angle)));
             }
+            for (int i = 0; i < 4; i++) {
+                Vec3 p = corner[i];
+                Vec3 q = corner[(i + 1) % 4];
+                face(vc, pose, normal, a.add(p), a.add(q), b.add(q), b.add(p), red, green, blue);
+            }
+            face(vc, pose, normal, b.add(corner[0]), b.add(corner[1]), b.add(corner[2]), b.add(corner[3]), red, green, blue);
+            face(vc, pose, normal, a.add(corner[3]), a.add(corner[2]), a.add(corner[1]), a.add(corner[0]), red, green, blue);
         }
     }
 
-    /** A blaze of cyan light at a point: crossed quads, a glow and a white-hot middle. */
-    static void flare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, float k) {
+    /** A face of it, on the same bit of the textures as Godzilla's beam's (a cube's side at 131, 51 of 256). */
+    private static void face(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
+                             float red, float green, float blue) {
+        float u0 = 131.0F / 256.0F;
+        float u1 = 133.0F / 256.0F;
+        float v0 = 53.0F / 256.0F;
+        float v1 = 55.0F / 256.0F;
+        vertex(vc, pose, normal, p0, u0, v0, red, green, blue);
+        vertex(vc, pose, normal, p1, u1, v0, red, green, blue);
+        vertex(vc, pose, normal, p2, u1, v1, red, green, blue);
+        vertex(vc, pose, normal, p3, u0, v1, red, green, blue);
+    }
+
+    private static void vertex(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p, float u, float v, float red, float green, float blue) {
+        vc.vertex(pose, (float) p.x, (float) p.y, (float) p.z).color(red, green, blue, 1.0F).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(normal, 0.0F, 1.0F, 0.0F).endVertex();
+    }
+
+    /** A blaze of light at a point, always facing the camera. */
+    private void flare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, float k) {
+        Quaternionf camera = this.entityRenderDispatcher.cameraOrientation();
+        Vec3 right = new Vec3(camera.transform(new Vector3f(size, 0.0F, 0.0F)));
+        Vec3 up = new Vec3(camera.transform(new Vector3f(0.0F, size, 0.0F)));
         Matrix4f pose = poseStack.last().pose();
         Matrix3f normal = poseStack.last().normal();
-        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
-        float[] glow = {0.0F, 0.0F, 0.6F * k, 0.9F * k, 1.0F};
-        float[] hot = {0.0F, 0.75F * k, 0.98F * k, 1.0F * k, 1.0F};
-        Vec3[] axes = {new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)};
-        for (int i = 0; i < 3; i++) {
-            Vec3 p = axes[i].scale(size);
-            Vec3 q = axes[(i + 1) % 3];
-            glowQuad(vc, pose, normal, at.subtract(p), at.add(p), q.scale(size), glow);
-            glowQuad(vc, pose, normal, at.subtract(p.scale(0.45)), at.add(p.scale(0.45)), q.scale(size * 0.45), hot);
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(FLARE));
+        Vec3[] corner = {at.subtract(right).subtract(up), at.add(right).subtract(up), at.add(right).add(up), at.subtract(right).add(up)};
+        // (both ways round: whichever faces him who's looking)
+        for (int side = 0; side < 2; side++) {
+            for (int i = 0; i < 4; i++) {
+                int c = side == 0 ? i : 3 - i;
+                vertex(vc, pose, normal, corner[c], c == 0 || c == 3 ? 0.0F : 1.0F, c < 2 ? 1.0F : 0.0F, k, k, k);
+            }
         }
     }
 

@@ -163,6 +163,19 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `gametest/`, `client/harness/` | New and updated checks. |
 | `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |
 
+## Fifth round
+
+**New file:** `textures/entity/atomic_flare.png`, the light in G-Ghidorah's mouths.
+
+**Changed files**
+
+| File | What changed |
+|---|---|
+| `entity/GGhidorahEntity.java`, `GodzillaEntity.java`, `PlayerGodzilla.java` | One of Minus Zero's beams kills him; where his beams end, smoothly, for drawing. |
+| `client/render/GGhidorahRenderer.java`, `GGhidorahModel.java` | His beams drawn as Godzilla's; his heads follow them smoothly. |
+| `client/GhidorahEffects.java`, `client/particle/Fx.java`, `entity/EffectHooks.java` | Godzilla's beam's impact where his strike. |
+| `gametest/GGhidorahGameTests.java`, `client/harness/GGhidorahScenes.java` | Killed from full health by one beam; Minus One's doesn't; a close picture of his beams. |
+
 ## Fourth round
 
 **New files**

@@ -204,6 +204,25 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return new Vec3(v.x(), v.y(), v.z());
     }
 
+    /** Client side: where each beam ended as the server last had it and the time before, and when that was. */
+    private final Vec3[] shownEnd = new Vec3[3];
+    private final Vec3[] shownEndO = new Vec3[3];
+    private final long[] shownAt = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
+
+    /** Client side: where this head's beam ends, smoothly from tick to tick (the server says once a tick), as it's drawn. */
+    public Vec3 drawnBeamEnd(Head head, float partialTick) {
+        int i = head.ordinal();
+        long now = level().getGameTime();
+        if (this.shownAt[i] != now) {
+            Vec3 end = beamEnd(head);
+            boolean goingOn = this.shownEnd[i] != null && now > this.shownAt[i] && now - this.shownAt[i] <= 5L;
+            this.shownEndO[i] = goingOn ? this.shownEnd[i] : end;
+            this.shownEnd[i] = end;
+            this.shownAt[i] = now;
+        }
+        return this.shownEndO[i].lerp(this.shownEnd[i], partialTick);
+    }
+
     /** For the game tests: ticks until his breath is ready again. */
     public int breathCooldown() {
         return this.breathCooldown;
@@ -471,16 +490,13 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     }
 
     /** One head's beam, a tick of it, from {@code mouth} to where it stops: what it strikes there, the ground trenched. */
-    static void strikeWithBeam(ServerLevel level, LivingEntity firing, Vec3 mouth, BlockHitResult hit, int t, boolean grief) {
+    static void strikeWithBeam(ServerLevel level, LivingEntity firing, Vec3 mouth, BlockHitResult hit, boolean grief) {
         if (hit.getType() == HitResult.Type.MISS) {
             return;
         }
         Vec3 end = hit.getLocation();
+        // (its impact, Godzilla's own, is each client's: client.GhidorahEffects)
         BreathTrench.carve(level, firing, mouth, end, BEAM_RADIUS * Config.G_BEAM_WIDTH.get(), grief);
-        if (Config.G_PARTICLES.get() && t % 3 == 0) {
-            level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 1, 1.5, 1.0, 1.5, 0.0);
-            level.sendParticles(ParticleTypes.GLOW, end.x, end.y + 1.0, end.z, 6, 2.0, 2.0, 2.0, 0.1);
-        }
     }
 
     /**
@@ -520,7 +536,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             if (t % 2 == 0) {
                 burnAlong(victims(level, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius, damage, source);
             }
-            strikeWithBeam(level, this, mouth, hit, t, grief);
+            strikeWithBeam(level, this, mouth, hit, grief);
         }
         if (Config.G_SHAKE.get() && t % 5 == 0) {
             ModNetwork.shake(level, position(), 240.0, 0.8F, 0.6F);
@@ -621,6 +637,25 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             return;
         }
         dieForReal(source);
+    }
+
+    /**
+     * Godzilla Minus Zero's atomic beam strikes him: one is enough, whatever health he has left. He dies on his feet
+     * (gGhidorahCinematicDeath), or falls dead. {@code zero}: whose beam it is, to be held on him (null: a player's, as
+     * Minus Zero). Whether it killed him.
+     */
+    public boolean slainByBeam(@Nullable GodzillaMinusZeroEntity zero, DamageSource source) {
+        if (level().isClientSide || !isAlive() || isRemoved() || isDyingAtomic() || isInvulnerableTo(source)) {
+            return false;
+        }
+        if (Config.G_CINEMATIC_DEATH.get()) {
+            setHealth(1.0F);
+            startAtomicDeath(zero, source);
+        } else {
+            setHealth(0.0F);
+            dieForReal(source);
+        }
+        return true;
     }
 
     /** His death by Minus Zero's atomic breath begins (the game tests call it too). */

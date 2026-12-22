@@ -359,6 +359,16 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Fifth round
+
+**G-Ghidorah**
+- **One beam of Godzilla Minus Zero's atomic breath kills him**, however much health he has left; it took a fifth of his
+  health before. A player's beam, as Minus Zero, does the same. Minus One's still only wounds him.
+- **His beams are of Godzilla's own make:** they were flat strips of cyan. Each is now one solid column, drawn as Godzilla's
+  is (the white-hot core, the swirl of energy over it, the flicker), 1.25 times as wide as Minus One's, bursting out and
+  dying out as his does. Where it strikes there's Godzilla's flash, blue fire, debris and smoke. Its end glides over the
+  ground instead of stepping along it. (Still one from each mouth, thrown about by its recoil.)
+
 ## Fourth round
 
 **G-Ghidorah**

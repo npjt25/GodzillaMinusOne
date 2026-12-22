@@ -676,7 +676,7 @@ public final class PlayerGhidorah {
                     GGhidorahEntity.burnAlong(victims(player, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius,
                             Config.G_BREATH_DAMAGE.get().floatValue(), source);
                 }
-                GGhidorahEntity.strikeWithBeam(level, player, mouth, hit, firing, breaks);
+                GGhidorahEntity.strikeWithBeam(level, player, mouth, hit, breaks);
             }
             if (Config.G_SHAKE.get() && firing % 5 == 0) {
                 ModNetwork.shake(level, player.position(), 240.0, 0.8F, 0.6F);

@@ -483,7 +483,8 @@ the blue one a player.*
   target before anything else**, mobs and players alike. **Minus Zero, seeing King Ghidorah, roars** and the moment
   the roar is over **charges his atomic breath** at him, however near or far, whatever his breath's cooldown. Between
   them, **every attack takes 1/20 of the other's health** (neither is hurt by anything else but naval mines), and the
-  heavy ones **four times that (1/5)**: Minus Zero's **atomic breath** (each of his two beams, with its blast), and King
+  heavy ones **four times that (1/5)**: Minus Zero's **atomic breath** (each of his two beams, with its blast; one beam
+  kills G-Ghidorah outright), and King
   Ghidorah's **gravity beams**, his **lift** and his **flying slam**. An attack lands once, however long it burns on
   him: a beam sweeping over him for seconds is one blow. (A kaiju with its AI off, standing for a picture, goes for
   nobody.)
@@ -583,12 +584,13 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
   three faces change one after another. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
   G-Ghidorah stands where he stood, **a quarter of his health** left (`gGhidorahHealthLeftAfterTransformation`). His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
 - **His triple atomic breath:** his plates are black until he charges it: over 8 seconds they
-  punch up out of him and light, row by row, from his tails' ends to his shoulders. Then **three atomic beams** burst from his three
+  punch up out of him and light, row by row, from his tails' ends to his shoulders. Then **three atomic beams**, each a single solid column like Godzilla's own, burst from his three
   mouths, their recoil throwing each head about on its own, and an atomic blast goes off where each ends (0.7 of Minus
   One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
 - **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not the gravity beams or the lift.
   He never flees, and never heals.
-- **His death:** killed by Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light
+- **His death:** **one beam of Godzilla Minus Zero's atomic breath kills him**, however much health he has left (a player's,
+  as Minus Zero, too). He dies on his feet, the beam held on his chest, cracks of light
   spreading through him, then blows apart. **Nothing brings him back**: not healing, not leaving and
   returning. Anything else that kills him leaves a corpse, which crumbles away and never gets up again.
 - **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
