@@ -161,12 +161,14 @@ public final class PlayerGhidorahControls {
             graphics.drawString(mc.font, line(KEYS[i], Component.translatable(HUD + NAMES[i])), 0, y, 0xFFFFFF);
             y += 10;
         }
-        graphics.drawString(mc.font, line(GRAVITY_BEAM, Component.translatable(HUD + "gravity_beam").append(": ").append(state(beamReadyAt, firingUntil))),
-                0, y, 0xFFFFFF);
-        y += 10;
-        graphics.drawString(mc.font, line(LIFT, Component.translatable(HUD + "lift").append(": ").append(state(liftReadyAt, firingUntil))), 0, y, 0xFFFFFF);
-        y += 10;
-        if (g) {
+        if (!g) {
+            // (G-Ghidorah has no gravity beams, nor the lift)
+            graphics.drawString(mc.font, line(GRAVITY_BEAM, Component.translatable(HUD + "gravity_beam").append(": ").append(state(beamReadyAt, firingUntil))),
+                    0, y, 0xFFFFFF);
+            y += 10;
+            graphics.drawString(mc.font, line(LIFT, Component.translatable(HUD + "lift").append(": ").append(state(liftReadyAt, firingUntil))), 0, y, 0xFFFFFF);
+            y += 10;
+        } else {
             graphics.drawString(mc.font, line(ATOMIC_BREATH, Component.translatable(HUD + "atomic_breath").append(": ")
                     .append(state(breathReadyAt, breathingUntil))), 0, y, 0xFFFFFF);
             y += 10;

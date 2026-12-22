@@ -106,7 +106,7 @@ final class WyvernScenes {
         camera("wyvern: its transformation", AT.add(95.0, 45.0, 115.0), AT.add(0.0, 14.0, 0.0), 80);
         for (float stage : new float[] {0.0F, 10.0F, 18.0F, 28.0F, 34.0F, 40.0F, 45.0F, 52.0F, 58.0F}) {
             String when = (int) stage + " s";
-            act("transformation: on to " + when, g -> g.setRitualTicks(Math.max(0, Math.round(stage * 20.0F) - 6)));
+            act("transformation: on to " + when, g -> g.setRitualTicks(Math.max(0, GhidorahEntity.ritualTickOf(Math.round(stage * 20.0F)) - 6)));
             until("transformation: " + when + " (drawn on this client)", () -> {
                 GhidorahTransformationModel model = transformationModel();
                 return model != null && model.posedAt() >= stage - 0.05F && model.posedAt() < stage + 1.5F;
@@ -644,7 +644,7 @@ final class WyvernScenes {
             int[] t = g.ritualStrikes();
             log("wyvern: its ritual: " + t.length + " strikes at " + java.util.Arrays.toString(t) + " ticks; " + g.strikesDone() + " so far, "
                     + g.ritualTicks() + " ticks in");
-            return t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.RITUAL_TICKS ? null : "strikes " + java.util.Arrays.toString(t);
+            return t.length >= 5 && t.length <= 10 && t[t.length - 1] == GhidorahEntity.TRANSFORMATION_TICKS ? null : "strikes " + java.util.Arrays.toString(t);
         });
         camera("wyvern: its ritual", AT.add(70.0, 30.0, 80.0), AT.add(0.0, 4.0, 5.0), 80);
         act("wyvern: on to its next strike (not its last)", g -> {
@@ -662,7 +662,7 @@ final class WyvernScenes {
         }, 60);
         shot("ghidorah_ritual_strike");
         transformation();
-        act("wyvern: on to its last strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), GhidorahEntity.RITUAL_TICKS - 4)));
+        act("wyvern: on to its last strike", g -> g.setRitualTicks(Math.max(g.ritualTicks(), GhidorahEntity.TRANSFORMATION_TICKS - 4)));
         until("wyvern: King Ghidorah risen (on this client)", () -> client() == null && ShotsHarness.find(KingGhidorahEntity.class) != null, 80);
         checkServer("wyvern: exactly one King Ghidorah, where its corpse lay", level -> {
             List<KingGhidorahEntity> kings = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(60.0));

@@ -68,6 +68,15 @@ final class TailWhipScenes {
         return n;
     }
 
+    /** A turn of a bone's, this frame: {last, least, most, moved in all}. */
+    private static void sample(java.util.Map<String, float[]> moved, String key, float degrees) {
+        float[] v = moved.computeIfAbsent(key, k -> new float[] {degrees, degrees, degrees, 0.0F});
+        v[3] += Math.abs(degrees - v[0]);
+        v[0] = degrees;
+        v[1] = Math.min(v[1], degrees);
+        v[2] = Math.max(v[2], degrees);
+    }
+
     @Nullable
     private static GodzillaEntity onServer(ServerLevel level, Vec3 at) {
         List<GodzillaEntity> all = level.getEntitiesOfClass(GodzillaEntity.class, new AABB(at, at).inflate(60.0));
@@ -167,7 +176,39 @@ final class TailWhipScenes {
                 });
             }
         }
-        waitTicks((int) length + TailWhip.LEAD_IN + 10 - done);
+        // (through its end, every frame drawn: he settles, never back and forth from one frame to the next)
+        java.util.Map<String, float[]> moved = new java.util.HashMap<>();
+        int[] frames = {0};
+        int endsIn = (int) length + TailWhip.LEAD_IN - done;
+        waitTicks(Math.max(1, endsIn - 12));
+        once(name + ": watching him settle", () -> ShotsHarness.eachFrame = () -> {
+            GodzillaEntity g = onClient(at);
+            if (g != null && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(g)
+                    instanceof software.bernie.geckolib.renderer.GeoEntityRenderer<?> r) {
+                frames[0]++;
+                for (var bone : r.getGeoModel().getAnimationProcessor().getRegisteredBones()) {
+                    sample(moved, bone.getName() + " x", bone.getRotX() * Mth.RAD_TO_DEG);
+                    sample(moved, bone.getName() + " y", bone.getRotY() * Mth.RAD_TO_DEG);
+                    sample(moved, bone.getName() + " z", bone.getRotZ() * Mth.RAD_TO_DEG);
+                }
+            }
+        });
+        waitTicks(Math.min(12, Math.max(0, endsIn - 1)) + 10);
+        check(name + ": he settles out of his whip without a flicker", () -> {
+            ShotsHarness.eachFrame = null;
+            String worst = "";
+            float most = 0.0F;
+            for (var e : moved.entrySet()) {
+                float[] v = e.getValue();
+                float range = v[2] - v[1];
+                if (range > 4.0F && v[3] / range > most) {
+                    most = v[3] / range;
+                    worst = e.getKey() + ": " + v[3] + " degrees back and forth within " + range;
+                }
+            }
+            log(name + ": settling, " + frames[0] + " frames, the most back and forth " + most + " (" + worst + ")");
+            return frames[0] < 4 ? "only " + frames[0] + " frames drawn" : most <= 4.0F ? null : worst;
+        });
         shot(file + "7_settled");
         checkServer(name + ": the houses round him broken as his tail came round", level -> {
             int[] after = new int[HOUSE_BEARINGS.length];

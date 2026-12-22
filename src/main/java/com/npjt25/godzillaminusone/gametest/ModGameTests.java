@@ -1060,6 +1060,53 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /** The crater his stomp leaves: his footprint half as wide, as long and as deep again (stompCraterScale), at any height. */
+    @GameTest(template = FLOOR, batch = "gmo_stomp_crater", timeoutTicks = 60)
+    public static void hisStompsCraterIsHalfAsBigAgainAsHisFootprint(GameTestHelper helper) {
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setNoAi(true);
+        godzilla.setNoGravity(true);
+        ServerLevel level = helper.getLevel();
+        // (on two slabs of stone, up in the open air over the test)
+        BlockPos at = helper.absolutePos(new BlockPos(4, 0, 4)).atY(280);
+        int[][] size = new int[2][];
+        for (int i = 0; i < 2; i++) {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-14, -6, -14), at.offset(14, -1, 14))) {
+                level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+            }
+            Vec3 foot = new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            godzilla.moveTo(foot.x, foot.y, foot.z);
+            if (i == 0) {
+                godzilla.setWalkFloorY(level.getMinBuildHeight());
+                Destruction.footprint(level, godzilla, foot, 0.0F, GodzillaEntity.FOOT_HALF_WIDTH, GodzillaEntity.FOOT_HALF_LENGTH);
+            } else {
+                godzilla.setWalkFloorY(null);
+                Destruction.stompCrater(level, godzilla, foot, 0.0F, 1.0);
+            }
+            int wide = 0;
+            int longs = 0;
+            int deep = 0;
+            for (int k = -14; k <= 14; k++) {
+                wide += level.getBlockState(at.offset(k, -1, 0)).isAir() ? 1 : 0;
+                longs += level.getBlockState(at.offset(0, -1, k)).isAir() ? 1 : 0;
+            }
+            while (deep < 6 && level.getBlockState(at.offset(0, -1 - deep, 0)).isAir()) {
+                deep++;
+            }
+            size[i] = new int[] {wide, longs, deep};
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-14, -6, -14), at.offset(14, 3, 14))) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        remove(godzilla);
+        String sizes = "footprint " + java.util.Arrays.toString(size[0]) + ", crater " + java.util.Arrays.toString(size[1]);
+        GodzillaMinusOne.LOGGER.info("stomp: {}", sizes);
+        helper.assertTrue(size[0][0] > 0 && size[0][1] > 0 && size[0][2] > 0, sizes);
+        helper.assertTrue(Math.abs(size[1][0] - size[0][0] * 1.5) <= 1.5 && Math.abs(size[1][1] - size[0][1] * 1.5) <= 1.5
+                && size[1][2] == Math.round(size[0][2] * 1.5), "half as big again: " + sizes);
+        helper.succeed();
+    }
+
     @GameTest(template = FLOOR, batch = "gmo_plane_item")
     public static void hittingAPlaneKnocksItIntoItsItem(GameTestHelper helper) {
         ShindenEntity plane = helper.spawn(ModEntities.SHINDEN.get(), 4, 1, 4);
@@ -3095,60 +3142,6 @@ public final class ModGameTests {
         });
     }
 
-    /** TEMPORARY: his grab, 40 times over, to see where it hangs. */
-    @GameTest(template = FLOOR, batch = "gmo_tmp_grabs", timeoutTicks = 40000)
-    public static void tmpGrabs(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 0));
-        List<ChunkPos> path = new ArrayList<>();
-        List<Runnable> release = new ArrayList<>();
-        for (int z = base.getZ() - 16; z <= base.getZ() + 4 + 30 + 80; z += 16) {
-            int cx = base.getX() >> 4;
-            int cz = z >> 4;
-            level.setChunkForced(cx, cz, true);
-            path.add(new ChunkPos(cx, cz));
-        }
-        KingGhidorahEntity[] g = {null};
-        Pig[] pig = {null};
-        long[] at = {0, -1, -1, 0};   // spawned, started, slammed, runs
-        helper.onEachTick(() -> {
-            long now = helper.getTick();
-            if (at[3] >= 40) {
-                helper.succeed();
-                return;
-            }
-            if (g[0] == null) {
-                g[0] = spawnGhidorah(helper);
-                g[0].setNoAi(false);
-                pig[0] = cellPig(helper, 4 + 30, release);
-                pig[0].setInvulnerable(false);
-                at[0] = now;
-                at[1] = -1;
-                at[2] = -1;
-                return;
-            }
-            if (at[1] < 0) {
-                if (findable(helper, g[0], pig[0])
-                        && ChunkWaits.notTicking(level, path.stream().map(c -> c.getMiddleBlockPosition(base.getY())).toList()).isEmpty()) {
-                    at[1] = now;
-                    g[0].startGrab(pig[0]);
-                }
-                return;
-            }
-            if (at[2] < 0 && g[0].hasSlammed()) {
-                at[2] = now;
-            }
-            boolean landed = at[2] >= 0 && !g[0].isFlying() && g[0].getAction() == KingGhidorahEntity.ACTION_NONE;
-            if (landed || now - at[1] > 600) {
-                GodzillaMinusOne.LOGGER.info("GMO-TMP grab {} {}: waited {}, slam at {}, over at {}, base {}, ticking {}, {}", at[3], landed ? "ok" : "HUNG",
-                        at[1] - at[0], at[2] - at[1], now - at[1], base, level.isPositionEntityTicking(g[0].blockPosition()), g[0].flightState());
-                remove(g[0], pig[0]);
-                g[0] = null;
-                at[3]++;
-            }
-        });
-    }
-
     /** His grab: he takes off, seizes a pig in his talons, carries it up, and dives, slamming it into the ground. */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_grab", timeoutTicks = 600)
     public static void kingGhidorahGrabsCarriesAndSlams(GameTestHelper helper) {
@@ -3159,16 +3152,19 @@ public final class ModGameTests {
         pig.setInvulnerable(false);
         // (the ground he flies over, up to 80 blocks on past the pig, kept ticking: carrying it up and diving he flies on
         // ahead, and in a chunk that isn't ticking he'd hang there, mid-flight; so he only goes for it once they all are,
-        // a newly loaded one taking a while)
+        // a newly loaded one taking a while; the columns either side too: he stands within a block of the next one, and
+        // flies a hair to one side or the other)
         ServerLevel level = helper.getLevel();
         BlockPos base = helper.absolutePos(new BlockPos(4, 0, 0));
         List<ChunkPos> path = new ArrayList<>();
         for (int z = base.getZ() - 16; z <= base.getZ() + 4 + 30 + 80; z += 16) {
-            int cx = base.getX() >> 4;
-            int cz = z >> 4;
-            level.setChunkForced(cx, cz, true);
-            release.add(() -> level.setChunkForced(cx, cz, false));
-            path.add(new ChunkPos(cx, cz));
+            for (int side = -1; side <= 1; side++) {
+                int cx = (base.getX() >> 4) + side;
+                int cz = z >> 4;
+                level.setChunkForced(cx, cz, true);
+                release.add(() -> level.setChunkForced(cx, cz, false));
+                path.add(new ChunkPos(cx, cz));
+            }
         }
         boolean[] carried = {false};
         boolean[] flew = {false};

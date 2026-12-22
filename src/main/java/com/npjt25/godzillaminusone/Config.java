@@ -112,6 +112,8 @@ public final class Config {
     public static final ForgeConfigSpec.ConfigValue<String> WYVERN_RESURRECTS_AS;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
+    public static final ForgeConfigSpec.IntValue KING_GHIDORAH_VILLAGE_SEARCH;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY;
 
     // the monster radar
@@ -123,6 +125,8 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ONE_TICKS;
     public static final ForgeConfigSpec.IntValue TAIL_WHIP_MINUS_ZERO_TICKS;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_SPEED;
+    public static final ForgeConfigSpec.DoubleValue MINUS_ZERO_TAIL_SPEED;
+    public static final ForgeConfigSpec.DoubleValue STOMP_CRATER_SCALE;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_BLOCK_DESTRUCTION;
     public static final ForgeConfigSpec.BooleanValue TAIL_WHIP_DIRECTIONAL_KNOCKBACK;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DAMAGE_MULTIPLIER;
@@ -325,6 +329,10 @@ public final class Config {
         STEP_RADIUS = BUILDER
                 .comment("Radius of the walking shockwave. Add-on: 20.")
                 .defineInRange("stepRadius", 20, 0, 128);
+        STOMP_CRATER_SCALE = BUILDER
+                .comment("How big the crater Godzilla's stomp attack leaves is, as many times a footprint of his as he walks (as wide,",
+                        "as long and as deep: it needs footprints and breaksBlocks on, and mobGriefing). 0: none.")
+                .defineInRange("stompCraterScale", 1.5, 0.0, 4.0);
         FOOTPRINTS = BUILDER
                 .comment("Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing).")
                 .define("footprints", true);
@@ -515,8 +523,9 @@ public final class Config {
                 .comment("How long the transformation takes (ticks, 20 a second); its animation plays over it.")
                 .defineInRange("gGhidorahTransformationDurationTicks", 400, 100, 2400);
         G_POST_HEALTH = BUILDER
-                .comment("G-Ghidorah's health when the transformation's done, a share of his max health (1.0: whole).")
-                .defineInRange("gGhidorahPostTransformationHealthPercent", 1.0, 0.05, 1.0);
+                .comment("G-Ghidorah's health when the transformation's done, a share of his max health (0.25: a quarter left; 1.0:",
+                        "whole). (It was gGhidorahPostTransformationHealthPercent, 1.0, before: that's no longer read.)")
+                .defineInRange("gGhidorahHealthLeftAfterTransformation", 0.25, 0.05, 1.0);
         G_HEALTH_MULTIPLIER = BUILDER
                 .comment("His max health, as many times King Ghidorah's.")
                 .defineInRange("gGhidorahHealthMultiplier", 1.0, 0.1, 20.0);
@@ -617,11 +626,19 @@ public final class Config {
                 .define("ghidorahResurrectsAs", "godzillaminusone:king_ghidorah",
                         o -> o instanceof String str && net.minecraft.resources.ResourceLocation.tryParse(str) != null);
         GHIDORAH_TRANSFORMATION = BUILDER
-                .comment("When what rises is King Ghidorah: Ghidorah's corpse turns into him through the ritual's minute, in sight",
+                .comment("When what rises is King Ghidorah: Ghidorah's corpse lies still for 10 seconds, then turns into him in sight",
                         "(two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming",
                         "through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing",
                         "in its place at its end.")
                 .define("ghidorahTransformation", true);
+        KING_GHIDORAH_RAZES_VILLAGE = BUILDER
+                .comment("Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with",
+                        "/godzilla settlement register) and destroys it, its villagers and its buildings, before anything else;",
+                        "whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.)")
+                .define("kingGhidorahDestroysNearestVillage", true);
+        KING_GHIDORAH_VILLAGE_SEARCH = BUILDER
+                .comment("...the nearest within this many blocks.")
+                .defineInRange("kingGhidorahVillageSearchDistance", 2000, 64, 10000);
         GHIDORAH_TRANSFORMATION_SHAKE = BUILDER
                 .comment("The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into",
                         "King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars.")
@@ -659,6 +676,10 @@ public final class Config {
                 .comment("How much faster than its duration above the tail whip plays (both of them): 1.5 is half as fast again",
                         "(110 ticks in 73). 1.0: as long as its duration says.")
                 .defineInRange("tailWhipSpeed", 1.5, 0.25, 4.0);
+        MINUS_ZERO_TAIL_SPEED = BUILDER
+                .comment("How much faster again all of Minus Zero's tail attacks go (his tail whip, on top of tailWhipSpeed, and",
+                        "his tail strike: the plate at the tip of his tail lighting, and its swipe): 1.5 is half as fast again.")
+                .defineInRange("godzillaMinusZeroTailAttackSpeed", 1.5, 0.25, 4.0);
         TAIL_WHIP_BLOCK_DESTRUCTION = BUILDER
                 .comment("Whether the tail whip breaks what's built where the tail goes through it (it also needs",
                         "godzilla.breaksBlocks and the mobGriefing game rule).")

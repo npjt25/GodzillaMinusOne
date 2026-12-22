@@ -136,10 +136,10 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     /**
      * How bright a bone's glow is at t: each plate as it erupts (tools/make_g_ghidorah.py plate_times: from 7.2 s, the
      * middle row front to back, then the rows either side, then down his tails), a flare settling to a steady glow
-     * that's fading away as it ends; his new eyes, from as his faces change.
+     * that's out as it ends; his new eyes, from as his faces change.
      */
     public static float glow(String name, float t) {
-        float fade = 1.0F - 0.75F * ramp(t, 17.0F, 20.0F);
+        float fade = 1.0F - ramp(t, 16.5F, 19.0F);
         if (name.startsWith("gplate_")) {
             float at = plateTime(name);
             if (t < at) {
@@ -147,7 +147,7 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
             }
             float d = t - at;
             float flare = d < 0.4F ? d / 0.4F : 0.45F + 0.55F * (float) Math.exp(-(d - 0.4F) / 0.8F);
-            return flare * fade;
+            return flare * fade;            // (his plates black as it ends: they light again only as he charges)
         }
         if (name.startsWith("ghead_")) {
             return 0.9F * ramp(t, 13.0F, 16.0F);

@@ -192,11 +192,17 @@ public final class ShotsHarness {
         }
     }
 
+    /** Run after every frame drawn (null: nothing). */
+    static Runnable eachFrame;
+
     /** The screenshots (and probes): taken once a frame has been drawn, with everything in it. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (!ENABLED || event.phase != TickEvent.Phase.END) {
             return;
+        }
+        if (eachFrame != null) {
+            eachFrame.run();
         }
         if (wantProbe != null) {
             Consumer<NativeImage> probe = wantProbe;

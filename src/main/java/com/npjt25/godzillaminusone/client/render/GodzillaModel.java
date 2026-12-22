@@ -4,6 +4,7 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
@@ -32,6 +33,7 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
     @Override
     public void setCustomAnimations(GodzillaEntity entity, long instanceId, AnimationState<GodzillaEntity> animationState) {
         super.setCustomAnimations(entity, instanceId, animationState);
+        easeOutOfAction(entity, animationState);
         float aim = entity.getAimPitch(animationState.getPartialTick());
         float yaw = entity.getAimYaw(animationState.getPartialTick());
         if (aim != 0.0F || yaw != 0.0F) {
@@ -52,6 +54,71 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
             beam.setPosZ(beam.getPosZ() * reach - BEAM_FORWARD);
             beam.setScaleZ(beam.getScaleZ() * reach);
         });
+    }
+
+    /** Ticks an attack or a roar takes to ease back into what he does after it. */
+    private static final double ACTION_OUT_TICKS = 7.0;
+
+    /**
+     * An action of his (an attack, a roar: the "action" controller's) over: its last pose eased into what he's doing now,
+     * rather than dropped for it in one frame. Starting another, his tail whip or his breath still cuts straight in.
+     */
+    private void easeOutOfAction(GodzillaEntity entity, AnimationState<GodzillaEntity> state) {
+        double now = entity.tickCount + (double) state.getPartialTick();
+        if (entity.isActionPlaying()) {
+            for (CoreGeoBone bone : getAnimationProcessor().getRegisteredBones()) {
+                float[] p = entity.actionPose.computeIfAbsent(bone.getName(), name -> new float[9]);
+                p[0] = bone.getRotX();
+                p[1] = bone.getRotY();
+                p[2] = bone.getRotZ();
+                p[3] = bone.getPosX();
+                p[4] = bone.getPosY();
+                p[5] = bone.getPosZ();
+                p[6] = bone.getScaleX();
+                p[7] = bone.getScaleY();
+                p[8] = bone.getScaleZ();
+            }
+            entity.actionEndedAt = now;
+            return;
+        }
+        if (entity.actionPose.isEmpty()) {
+            return;
+        }
+        double since = now - entity.actionEndedAt;
+        if (since < 0.0 || since >= ACTION_OUT_TICKS || entity.isTailWhipping() || entity.getChargeState() == GodzillaEntity.CHARGE_GLOWING) {
+            entity.actionPose.clear();
+            return;
+        }
+        float k = (float) (since / ACTION_OUT_TICKS);
+        k = k * k * (3.0F - 2.0F * k);
+        for (CoreGeoBone bone : getAnimationProcessor().getRegisteredBones()) {
+            float[] p = entity.actionPose.get(bone.getName());
+            if (p == null) {
+                continue;
+            }
+            bone.setRotX(turn(k, p[0], bone.getRotX()));
+            bone.setRotY(turn(k, p[1], bone.getRotY()));
+            bone.setRotZ(turn(k, p[2], bone.getRotZ()));
+            bone.setPosX(Mth.lerp(k, p[3], bone.getPosX()));
+            bone.setPosY(Mth.lerp(k, p[4], bone.getPosY()));
+            bone.setPosZ(Mth.lerp(k, p[5], bone.getPosZ()));
+            bone.setScaleX(Mth.lerp(k, p[6], bone.getScaleX()));
+            bone.setScaleY(Mth.lerp(k, p[7], bone.getScaleY()));
+            bone.setScaleZ(Mth.lerp(k, p[8], bone.getScaleZ()));
+            // (not GeckoLib's doing: next frame it puts back what no clip moves, as ever)
+            bone.resetStateChanges();
+        }
+    }
+
+    /** From one angle to another (radians), the short way round. */
+    private static float turn(float k, float from, float to) {
+        float d = (to - from) % (2.0F * Mth.PI);
+        if (d > Mth.PI) {
+            d -= 2.0F * Mth.PI;
+        } else if (d < -Mth.PI) {
+            d += 2.0F * Mth.PI;
+        }
+        return to - d * (1.0F - k);
     }
 
     /** How far the beam is set down and forward in his head (model pixels), into his open mouth. */

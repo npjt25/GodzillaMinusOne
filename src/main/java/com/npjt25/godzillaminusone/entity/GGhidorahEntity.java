@@ -246,7 +246,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     /**
      * Server side, as King Ghidorah's transformation ends with him standing where King Ghidorah stood: his health
-     * (gGhidorahPostTransformationHealthPercent), King Ghidorah's target his, and his triple atomic breath at once
+     * (gGhidorahHealthLeftAfterTransformation: a quarter), King Ghidorah's target his, and his triple atomic breath at once
      * (gGhidorahImmediateAtomicBreath).
      */
     public void fromTransformation(@Nullable LivingEntity target) {
@@ -260,7 +260,46 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
+    // ------------------------------------------------------------------ no gravity beams
+
+    /** He has no gravity beams (nor the lift, which is them too): his atomic breath's what he fires. */
+    @Override
+    public boolean canFireBeam(LivingEntity target) {
+        return false;
+    }
+
+    @Override
+    public void startBeam(Vec3 aim) {
+    }
+
+    @Override
+    public void startLift(LivingEntity target) {
+    }
+
     // ------------------------------------------------------------------ his triple atomic breath
+
+    /** When his plates punch up in his charge (seconds): his tails' from their ends up, then his back's to his shoulders. */
+    public static final float PUNCH_FROM = 0.4F;
+    public static final float PUNCH_TAILS = 2.6F;
+    public static final float PUNCH_BACK = 3.0F;
+    public static final float PUNCH_TO = 6.6F;
+    private static final int TAIL_ROWS = 6;
+    private static final int BACK_ROWS = 7;
+
+    /** When a plate punches up (its bone's name), seconds into his charge (tools/make_g_ghidorah.py punch_times). */
+    public static float punchTime(String plate) {
+        int i;
+        try {
+            i = Integer.parseInt(plate.substring(plate.lastIndexOf('_') + 1)) - 1;
+        } catch (NumberFormatException e) {
+            i = 0;
+        }
+        if (plate.startsWith("gplate_t")) {
+            return PUNCH_TAILS - (PUNCH_TAILS - PUNCH_FROM) * i / (TAIL_ROWS - 1);
+        }
+        float row = plate.startsWith("gplate_m_") ? i : i + 0.5F;
+        return PUNCH_TO - (PUNCH_TO - PUNCH_BACK) * row / (BACK_ROWS - 1);
+    }
 
     @Override
     protected boolean tryAtomicBreath(LivingEntity target) {
@@ -354,6 +393,15 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
         if (Config.G_SHAKE.get() && t % 10 == 0) {
             ModNetwork.shake(level, position(), 160.0, 0.2F + 0.6F * k, 0.6F);
+        }
+        // his plates punching up, a row at a time, his tails' and then his back's
+        for (int row = 0; row < TAIL_ROWS + BACK_ROWS; row++) {
+            boolean tail = row < TAIL_ROWS;
+            float at = punchTime(tail ? "gplate_tr_" + (row + 1) : "gplate_m_" + (row - TAIL_ROWS + 1));
+            if (t == Math.round(at * 20.0F)) {
+                Vec3 from = locator(new Vec3(0.0, tail ? 20.0 : 40.0 + 26.0 * (at - PUNCH_BACK) / (PUNCH_TO - PUNCH_BACK), tail ? -40.0 : -8.0).scale(UNIT));
+                sound(level, from, ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), tail ? 6.0F : 12.0F, 0.75F + 0.25F * k);
+            }
         }
         if (t == length - 20) {
             sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 20.0F, 0.7F);

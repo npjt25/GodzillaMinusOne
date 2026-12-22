@@ -11,13 +11,16 @@ same size it is) and King Ghidorah's (tools/make_ghidorah.py: his own bone names
 bones of their own: the swellings on his shoulders his two new necks push out of (growth_r, growth_l) and his back
 spikes each on a bone of its own (back_spike_N, out from his shoulders down his back) so they come up one by one.
 
-How it goes (seconds; GhidorahEntity's ritual, 1200 ticks):
+How it goes (seconds; GhidorahEntity's transformationSeconds: after its collapse it lies
+still 10 s, held there, and goes on from 10 s in):
   0-10   collapse and lightning: the wyvern's collapse and corpse (twitching at each strike: the renderer).
   10-18  stirring: its chest heaving, claws digging in, shoulders twitching, its back arching, its tail and fingers
          curling; a golden glow pulsing up through it (the renderer's).
   18-28  growing: his body inside the wyvern's (his bones fitted to its bones, smaller) grows through its hide in
-         surges, chest and shoulders first, then hips, legs, neck; the wyvern's hide sheds piece by piece as his
-         golden scales come through (flakes: the renderer's); its head becomes his middle head.
+         surges, chest and shoulders first, then hips, legs, neck; the wyvern's hide, riding on him, sheds piece by
+         piece as his golden scales come through (flakes: the renderer's); its head becomes his middle head. He's one
+         body throughout (world_at): each part grows out of the one it hangs from, at its joint, and nothing's ever
+         drawn apart from him (loose_pieces checks it).
   28-40  two more heads: his left shoulder swells, a neck pushes out of it and lengthens, curling down under its own
          weight, its head small, then growing, horns and jaw; it lifts itself and shakes and snaps; his right one the
          same 1.8 s behind, at its own angles; his middle neck arching back over them at each surge.
@@ -39,6 +42,7 @@ shed, his not yet come).
 import json
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -474,7 +478,7 @@ smooth = mg.smooth
 window = mg.window
 TAU = 2 * math.pi
 # The ritual's strikes (seconds after it died: GhidorahEntity.TRANSFORMATION_STRIKES), each one a growth's start
-STRIKES = [1.5, 6.0, 12.0, 20.0, 28.0, 30.0, 38.0, 43.0, 48.0, 60.0]
+STRIKES = [1.5, 10.0, 14.0, 20.0, 28.0, 30.0, 38.0, 43.0, 48.0, 60.0]
 
 
 def ramp(t, a, b):
@@ -541,9 +545,10 @@ def wyvern(t):
         v = [(1.0, 0.4, -0.6), (-0.7, 1.0, 0.5), (0.5, -0.8, 1.0), (-1.0, -0.5, -0.4)][k % 4]
         p.sym('wing_shoulder', -8 * j * v[0], 4 * j * v[1], 14 * j)           # its shoulders clench, wings jump
         p.sym('wing_fore', 0, 0, -10 * j * v[2])
+        n = j * (1.0 - 0.7 * ramp(t, 22.0, 27.0))       # (less as his longer neck grows along it: he's not whipped about)
         for i in range(1, 9):
-            p.rot('neck_%d' % i, -3.0 * j * v[0], 2.5 * j * v[1], 0)         # its neck tightens
-        p.rot('head', -6 * j, 14 * j * v[1], 8 * j * v[2])                   # its head jerks aside
+            p.rot('neck_%d' % i, -3.0 * n * v[0], 2.5 * n * v[1], 0)         # its neck tightens
+        p.rot('head', -6 * n, 14 * n * v[1], 8 * n * v[2])                   # its head jerks aside
         p.rot('chest', -7 * j)                                                # its chest arches up
         p.rot('belly', -4 * j)
         for f in ('wing_finger1', 'wing_finger2', 'wing_finger3'):
@@ -816,6 +821,11 @@ def released(name, t):
     return ramp(t, 31.0 + 0.45 * i, 35.0 + 0.45 * i)
 
 
+def web_turns(name):
+    """When a wing's membrane turns from the wyvern's to his: a panel at a time, out from its leading finger."""
+    return 43.6 + 0.45 * (int(re.search(r'wing_web(\d)', name).group(1)) - 1)
+
+
 def emerges(name):
     """When his part's own cubes are first drawn (seconds)."""
     g = group(name)
@@ -842,7 +852,7 @@ def emerges(name):
     if g == 'tail':
         return 37.5
     if g == 'wing':
-        return 44.2 if 'wing_web' in name else 43.0
+        return web_turns(name) if 'wing_web' in name else 43.0
     return 18.0
 
 
@@ -863,13 +873,14 @@ def shed(name):
     if name in ('head', 'jaw', 'mouth', 'jaw_tip'):
         return 29.5
     if name.startswith('tail_'):
+        # (all of it before the two inside it are far apart: it's on both of them)
         if name == 'tail_tip':
-            return 44.6
-        return 40.0 + 0.35 * int(name.split('_')[1])
+            return 42.2
+        return 39.6 + 0.2 * int(name.split('_')[1])
     if name.startswith('wing_'):
         base = name[:-2]
         if base.startswith('wing_web'):
-            return 44.4
+            return web_turns(base) + 0.1
         return {'wing_shoulder': 46.0, 'wing_upper': 46.5, 'wing_fore': 47.0}.get(base, 47.5)
     return 30.0
 
@@ -905,45 +916,80 @@ def offset(name):
     return None
 
 
+def turning(name, t):
+    """How far his part has turned from the way the wyvern's lay to its own (0 to 1): as it grows, but his middle neck
+    and head, which lie along the ground as the wyvern's did till they're lifted (released)."""
+    return released(name, t) if name in ALONG else weight(name, t)
+
+
+def joint(M, piv):
+    return (M @ np.r_[piv, 1.0])[:3]
+
+
 def world_at(rig, t):
-    """Every bone's matrix in the model at time t (seconds): the wyvern's posed (shrinking as it's shed), his grown out
-    of it, his own beyond it. And the wyvern's and his channels (their own)."""
-    wp = prefixed(wyvern(t))
-    wmats = rig.fk(wp, rig.w_names)
+    """Every bone's matrix in the model at time t (seconds). One body throughout, never parts coming together: each of
+    his parts hangs from its joint on the part it grows out of (that joint moving out from where the wyvern's was to
+    his own as what it's on grows), growing and turning there; and the wyvern's parts, its hide, ride on his (each on
+    the one inside it, its own size, at the same joint) till they're shed."""
+    wmats = rig.fk(prefixed(wyvern(t)), rig.w_names)
     kp = king(t)
-    world = {}
-    for n in rig.w_names:
-        s = shrink(n, t)
-        world[n] = wmats[n] @ scale_about(rp_pivot(rig.by[n]), s) if s < 1.0 else wmats[n]
+    world, his, grown = {}, {}, {}
+    # his
     for n in rig.k_names:
         b = rig.by[n]
         parent = b.get('parent')
-        nat = (world[parent] if parent else np.eye(4)) @ local_matrix(b, kp.get(n, {}))
+        nat = (his[parent] if parent else np.eye(4)) @ local_matrix(b, kp.get(n, {}))
         if n in MAP:
-            w = weight(n, t)
-            if n in ALONG:
-                # (his middle neck and head: thickening along the wyvern's, then lifted off it)
-                lift = released(n, t)
-                if lift < 1.0:
-                    F = rig.fitted(n, wmats, offset(n))
-                    if w > 0.0:
-                        F = blend(F, rig.fitted(n, wmats, offset(n), 1.0), w)
-                    nat = blend(F, nat, lift) if lift > 0.0 else F
-            elif w < 1.0:
+            w, turn = weight(n, t), turning(n, t)
+            up = grown.get(parent, w)           # (how far grown what it hangs from is: where its joint is)
+            grown[n] = w
+            if min(w, turn, up) < 1.0:
+                piv = rp_pivot(b)
                 F = rig.fitted(n, wmats, offset(n))
-                parent = b.get('parent')
-                if parent in MAP and group(parent) == group(n) and parent not in ALONG:
-                    # (a chain, his tail, wing or leg: each part carried by the one it hangs from, turning out from its
-                    # place in the wyvern's to its own, its base first; never torn off it)
+                Rf, sf, _ = split(F)
+                Rn, _, _ = split(nat)
+                R = rot_of_quat(slerp(mg_quat(Rf), mg_quat(Rn), turn))
+                if parent in MAP:
                     Fp = rig.fitted(parent, wmats, offset(parent))
-                    Lf = np.linalg.inv(Fp) @ F
-                    Ln = local_matrix(b, kp.get(n, {}))
-                    M = world[parent] @ (blend(Lf, Ln, w) if w > 0.0 else Lf)
-                    # (at its own size, not its parent's: each part grows by itself)
-                    nat = resized(M, rp_pivot(b), split(F)[1] ** (1.0 - w))
+                    was = joint(np.linalg.inv(Fp) @ F, piv)
+                    now = joint(np.linalg.inv(his[parent]) @ nat, piv)
+                    at = joint(his[parent], was + (now - was) * up)
                 else:
-                    nat = blend(F, nat, w) if w > 0.0 else F
-        world[n] = nat
+                    f, g = joint(F, piv), joint(nat, piv)
+                    at = f + (g - f) * w
+                nat = np.eye(4)
+                nat[:3, :3] = R * sf ** (1.0 - w)
+                nat[:3, 3] = at - nat[:3, :3] @ piv
+        his[n] = nat
+    # the wyvern's, on his
+    ride = {}
+    for k, w in MAP.items():
+        ride.setdefault(w, []).append(k)
+    its = {}
+    for n in rig.w_names:
+        b = rig.by[n]
+        parent = b.get('parent')
+        ks = ride.get(n[len(W):])
+        if ks:
+            piv = rp_pivot(b)
+            Rs, ats = [], []
+            for k in ks:
+                Q, _ = rig.fit[k]
+                R, _, _ = split(his[k])
+                Rs.append(mg_quat(R @ Q.T))
+                off = offset(k)
+                ats.append(joint(his[k], rp_pivot(rig.by[k])) - (R @ Q.T @ off if off is not None else 0.0))
+            R = rot_of_quat(slerp(Rs[0], Rs[1], 0.5) if len(Rs) > 1 else Rs[0])
+            Rw, _, _ = split(wmats[n])
+            M = np.eye(4)
+            M[:3, :3] = R @ Rw.T @ wmats[n][:3, :3]
+            M[:3, 3] = np.mean(ats, axis=0) - M[:3, :3] @ piv
+            its[n] = M
+        else:
+            its[n] = its[parent] @ np.linalg.inv(wmats[parent]) @ wmats[n] if parent else wmats[n]
+        s = shrink(n, t)
+        world[n] = its[n] @ scale_about(rp_pivot(b), s) if s < 1.0 else its[n]
+    world.update(his)
     return world
 
 
@@ -1028,7 +1074,7 @@ def hidden_at(spans, t):
 PREVIEW_TIMES = [0, 10, 18, 22, 25, 28, 31, 34, 37, 40, 43, 45, 48, 52, 55, 58, 60]
 
 
-def previews(out, times=PREVIEW_TIMES, size=420):
+def previews(out, times=PREVIEW_TIMES, size=420, fov=40):
     """Pictures of it at those times (seconds), from its left and from in front and above, on a sheet."""
     os.makedirs(out, exist_ok=True)
     geo, dv = build_geo()
@@ -1049,7 +1095,7 @@ def previews(out, times=PREVIEW_TIMES, size=420):
         for name, (eye, target) in cams.items():
             path = os.path.join(out, 't%04.1f_%s.png' % (t, name))
             rp.render(gp, tp, path, size=size, pose=ch, hide=hidden_at(spans, float(t)),
-                      camera={'eye': eye, 'target': target, 'fov': 62})
+                      camera={'eye': eye, 'target': target, 'fov': fov})
             row.append(path)
         frames.append((t, row))
     sheet = Image.new('RGB', (size * 2, size * len(frames)), (20, 20, 20))
@@ -1061,6 +1107,56 @@ def previews(out, times=PREVIEW_TIMES, size=420):
         d.text((8, size * k + 6), '%.1f s' % t, fill=(255, 255, 255))
     sheet.save(os.path.join(out, 'sheet.png'))
     return os.path.join(out, 'sheet.png')
+
+
+def loose_pieces(rig, t, spans, prev=None, gap=1.2):
+    """What's drawn apart from him at time t: the bones of every piece of it but the largest (the cubes' faces, in boxes
+    `gap` units a side, those touching joined). None, always."""
+    from scipy import ndimage
+    if not hasattr(rig, 'faces'):
+        rig.faces = {}
+        for b in rig.bones:
+            pts = []
+            for c in b.get('cubes', []):
+                o, sz = np.array(c['origin'], float), np.array(c['size'], float)
+                g = np.stack(np.meshgrid(*[np.linspace(0, 1, max(2, int(v / 0.9) + 2)) for v in sz], indexing='ij'), -1)
+                g = g.reshape(-1, 3)
+                p = o + g[((g < 1e-9) | (g > 1 - 1e-9)).any(1)] * sz
+                p[:, 0] *= -1
+                if c.get('rotation'):
+                    pv = np.array(c.get('pivot', [0, 0, 0]), float) * [-1, 1, 1]
+                    r = np.radians(c['rotation'])
+                    p = (p - pv) @ rp.rot_matrix(-r[0], -r[1], r[2]).T + pv
+                pts.append(p)
+            if pts:
+                pts = np.concatenate(pts)
+                rig.faces[b['name']] = pts[np.unique(np.floor(pts / 0.45).astype(int), axis=0, return_index=True)[1]]
+    mats = rig.fk(stretch_webs(rig, dict(channels_at(rig, t, prev or {}))))
+    gone = set(hidden_at(spans, t))
+    names = [n for n in rig.faces if n not in gone]
+    pts = np.concatenate([rig.faces[n] @ mats[n][:3, :3].T + mats[n][:3, 3] for n in names])
+    own = np.concatenate([np.full(len(rig.faces[n]), i) for i, n in enumerate(names)])
+    q = np.floor(pts / gap).astype(int)
+    q -= q.min(0)
+    grid = np.zeros(q.max(0) + 1, bool)
+    grid[tuple(q.T)] = True
+    at = ndimage.label(grid, np.ones((3, 3, 3)))[0][tuple(q.T)]
+    main_piece = np.argmax(np.bincount(at))
+    return sorted({names[i] for i in np.unique(own[at != main_piece])})
+
+
+def check_one_body(rig):
+    """Nothing's drawn apart from him, all through it (twice a second as he grows). (Needs scipy: skipped without it.)"""
+    try:
+        import scipy    # noqa: F401
+    except ImportError:
+        print('one body: not checked (no scipy)')
+        return
+    spans = hidden_spans(rig)
+    apart = {t: p for t in np.arange(0.0, LENGTH + 0.1, 0.5) for p in [loose_pieces(rig, float(t), spans)] if p}
+    if apart:
+        sys.exit('drawn apart from him: %s' % {t: p[:5] for t, p in apart.items()})
+    print('one body: ok')
 
 
 # ---------------------------------------------------------------- baking it
@@ -1180,6 +1276,7 @@ def glow_texture(sheet):
 def main():
     geo, dv = build_geo()
     rig = Rig(geo)
+    check_one_body(rig)
     json.dump(geo, open(GEO, 'w'), separators=(',', ':'))
     sheet = build_texture(dv)
     sheet.save(TEXTURE)

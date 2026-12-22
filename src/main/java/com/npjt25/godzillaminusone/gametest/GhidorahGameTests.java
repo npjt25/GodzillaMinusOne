@@ -255,7 +255,7 @@ public class GhidorahGameTests {
             int[] t = g.ritualStrikes();
             helper.assertTrue(t.length >= 5 && t.length <= 10, t.length + " strikes: should be 5 to 10");
             helper.assertTrue(t[0] >= 20 && t[0] <= 50, "the first strike should come soon after it dies, not at " + t[0]);
-            helper.assertTrue(t[t.length - 1] == GhidorahEntity.RITUAL_TICKS, "the last should be a minute after, not " + t[t.length - 1]);
+            helper.assertTrue(t[t.length - 1] == GhidorahEntity.TRANSFORMATION_TICKS, "the last should be at its transformation's end, not " + t[t.length - 1]);
             for (int i = 1; i < t.length; i++) {
                 helper.assertTrue(t[i] > t[i - 1], "the strikes should come one after another: " + java.util.Arrays.toString(t));
             }
@@ -417,7 +417,7 @@ public class GhidorahGameTests {
             g.hurt(blow(level), 50.0F);
             helper.assertTrue(g.spearHit(g, null), "below half, it should be executed");
             Config.WYVERN_RESURRECTS_AS.set("godzillaminusone:no_such_thing");
-            g.setRitualTicks(GhidorahEntity.RITUAL_TICKS - 20);
+            g.setRitualTicks(GhidorahEntity.TRANSFORMATION_TICKS - 20);
         });
         helper.runAfterDelay(60, () -> {
             helper.assertTrue(!g.isRemoved() && g.isRitualPending(), "with the id wrong, its corpse should wait");
@@ -474,9 +474,16 @@ public class GhidorahGameTests {
             helper.assertTrue(Math.abs(seconds - g.ritualTicks() / 20.0F) < 0.06F,
                     "its clock should be its ritual's: " + seconds + " s, " + g.ritualTicks() + " ticks in");
             helper.assertTrue(g.ritualTicks() >= 15 && g.ritualTicks() <= 25, "its ritual should be going: " + g.ritualTicks());
-            g.setRitualTicks(GhidorahEntity.RITUAL_TICKS - 10);
-            helper.assertTrue(Math.abs(g.transformationSeconds(0.0F) - (GhidorahEntity.RITUAL_TICKS - 10) / 20.0F) < 0.01F,
-                    "on to near its end, its clock should be there too");
+            // down (3 s), then lying still 10 s, nothing of it stirring; and only then does it begin
+            helper.assertTrue(GhidorahEntity.LIE_STILL_TICKS == 200 && GhidorahEntity.TRANSFORMATION_BEGINS == 260, "10 s lying still");
+            for (int t : new int[] {80, 150, 259}) {
+                g.setRitualTicks(t);
+                helper.assertTrue(g.transformationSeconds(0.0F) == 4.0F, "still lying there " + t + " ticks in, not at " + g.transformationSeconds(0.0F));
+            }
+            g.setRitualTicks(260);
+            helper.assertTrue(g.transformationSeconds(0.0F) == 10.0F, "it should begin then, at " + g.transformationSeconds(0.0F));
+            g.setRitualTicks(GhidorahEntity.TRANSFORMATION_TICKS - 10);
+            helper.assertTrue(Math.abs(g.transformationSeconds(0.0F) - 59.5F) < 0.01F, "on to near its end, its clock should be there too");
         });
         KingGhidorahEntity[] risen = new KingGhidorahEntity[1];
         helper.onEachTick(() -> {
@@ -499,6 +506,7 @@ public class GhidorahGameTests {
                 helper.assertTrue(k.position().subtract(g.position()).horizontalDistance() < 0.01,
                         "he should stand where it lay, not " + k.position().distanceTo(g.position()) + " off");
                 helper.assertTrue(k.getHealth() == k.getMaxHealth(), "he should be at full health, " + k.getHealth());
+                helper.assertTrue(k.isConquering(), "he should be after the nearest village");
                 return;
             }
             if (helper.getTick() < removedAt[0] + 5) {
@@ -537,7 +545,7 @@ public class GhidorahGameTests {
             helper.assertTrue(g.spearHit(g, null), "below half, it should be executed");
         });
         helper.runAfterDelay(6, () -> {
-            g.setRitualTicks(600);
+            g.setRitualTicks(GhidorahEntity.ritualTickOf(600));
         });
         helper.runAfterDelay(8, () -> {
             int ticks = g.ritualTicks();
@@ -549,7 +557,7 @@ public class GhidorahGameTests {
             helper.assertTrue(c.isDeadOrDying(), "loaded again, its corpse should still be dead, not at " + c.getHealth());
             helper.assertTrue(c.isTransforming(), "loaded again, it should still be turning into him");
             helper.assertTrue(c.ritualTicks() == ticks, "its ritual should be " + ticks + " ticks in, not " + c.ritualTicks());
-            helper.assertTrue(Math.abs(c.transformationSeconds(0.0F) - ticks / 20.0F) < 0.01F,
+            helper.assertTrue(Math.abs(c.transformationSeconds(0.0F) - GhidorahEntity.transformationTime(ticks) / 20.0F) < 0.01F,
                     "its clock should be where it was: " + c.transformationSeconds(0.0F) + " s");
             helper.assertTrue(java.util.Arrays.equals(c.ritualStrikes(), GhidorahEntity.TRANSFORMATION_STRIKES),
                     "its strikes should be its transformation's");
@@ -559,7 +567,7 @@ public class GhidorahGameTests {
         });
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(!copy[0].isRemoved() && copy[0].isTransforming(), "it should still be lying there, turning");
-            helper.assertTrue(copy[0].ritualTicks() > 600, "its ritual should go on: " + copy[0].ritualTicks());
+            helper.assertTrue(copy[0].ritualTicks() > GhidorahEntity.ritualTickOf(600), "its ritual should go on: " + copy[0].ritualTicks());
             done(helper, at, 1, copy[0]);
         });
     }

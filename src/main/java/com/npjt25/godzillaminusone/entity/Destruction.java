@@ -59,7 +59,25 @@ public final class Destruction {
      * below {@link #walkFloorY}).
      */
     public static void footprint(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double halfWidth, double halfLength) {
-        int floorY = walkFloorY(breaker);
+        crush(level, breaker, foot, yaw, halfWidth, halfLength, 1.0, walkFloorY(breaker));
+    }
+
+    /**
+     * The crater Godzilla's stomp leaves ({@code scale} his size): his footprint stompCraterScale times as wide, as long
+     * and as deep. (An attack, not a step: it breaks the ground wherever his blows do, whatever walkBreaksFromY is.)
+     */
+    public static void stompCrater(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double scale) {
+        double k = Config.STOMP_CRATER_SCALE.get();
+        if (k > 0.0) {
+            crush(level, breaker, foot, yaw, GodzillaEntity.FOOT_HALF_WIDTH * scale * k, GodzillaEntity.FOOT_HALF_LENGTH * scale * k, k,
+                    level.getMinBuildHeight());
+        }
+    }
+
+    private static void crush(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double halfWidth, double halfLength, double deeper,
+                              int floorY) {
+        int deep = Math.max(1, (int) Math.round(2.0 * deeper));
+        int shallow = Math.max(1, (int) Math.round(deeper));
         Vec3 fwd = Vec3.directionFromRotation(0.0F, yaw);
         RandomSource random = level.getRandom();
         int footY = Mth.floor(breaker.getY() + 0.01);
@@ -74,7 +92,7 @@ public final class Destruction {
                 double along = px * fwd.x + pz * fwd.z;
                 double e = Mth.square(across / halfWidth) + Mth.square(along / halfLength);
                 if (e <= 1.0) {
-                    crushColumn(level, breaker, x, z, footY, e < 0.45 ? 2 : 1, random, floorY);
+                    crushColumn(level, breaker, x, z, footY, e < 0.45 ? deep : shallow, random, floorY);
                 }
             }
         }

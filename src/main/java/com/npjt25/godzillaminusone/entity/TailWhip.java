@@ -69,11 +69,17 @@ public final class TailWhip {
     public static final int LEAD_IN = GodzillaEntity.ANIM_TRANSITION;
     /**
      * How long his tail whip takes (ticks): its duration in the config (Minus Zero's or Minus One's), played tailWhipSpeed
-     * times as fast (1.5 by default). Everything in it keeps pace: its animation, blows, sounds and shaking.
+     * times as fast (1.5 by default), Minus Zero's godzillaMinusZeroTailAttackSpeed times as fast again (1.5). Everything in
+     * it keeps pace: its animation, blows, sounds and shaking.
      */
     public static int ticks(boolean minusZero) {
         int base = minusZero ? Config.TAIL_WHIP_MINUS_ZERO_TICKS.get() : Config.TAIL_WHIP_MINUS_ONE_TICKS.get();
-        return Math.max(15, (int) Math.round(base / Config.TAIL_WHIP_SPEED.get()));
+        return Math.max(15, (int) Math.round(base / (Config.TAIL_WHIP_SPEED.get() * (minusZero ? Config.MINUS_ZERO_TAIL_SPEED.get() : 1.0))));
+    }
+
+    /** How long a part of one of Minus Zero's other tail attacks takes, at the speed his go (godzillaMinusZeroTailAttackSpeed). */
+    public static int minusZeroTicks(int ticks) {
+        return Math.max(1, (int) Math.round(ticks / Config.MINUS_ZERO_TAIL_SPEED.get()));
     }
 
     /** Its joints: each of his six tail bones' pivots, then the tip. */
@@ -346,7 +352,7 @@ public final class TailWhip {
         }
         double thinnest = this.path.radius(JOINTS - 2) * 0.6 * s;
         // (steps between where it was and where it is: none further apart than its thinnest, so nothing slips through)
-        int steps = Mth.clamp(Mth.ceil(moved / Math.max(0.75, thinnest)), 1, 10);
+        int steps = Mth.clamp(Mth.ceil(moved / Math.max(0.75, thinnest)), 1, 16);
         AABB all = new AABB(to[0], to[0]);
         for (int j = 0; j < JOINTS; j++) {
             all = all.minmax(new AABB(from[j], to[j]));

@@ -122,25 +122,68 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         addRenderLayer(new BeamLayer(this));
     }
 
+    /** Ticks he takes to come out of his whip into how he'd be drawn without it (if there's any difference left). */
+    private static final double WHIP_OUT_TICKS = 6.0;
+    /** This frame: which way his whip has him turned (or is letting him go from), or NaN. */
+    private float drawYaw = Float.NaN;
+
     @Override
     public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
         this.upperJaw = entity.upperJaw(partialTick);
         getGeoModel().getBone(MOUTH_BONE).ifPresent(bone -> bone.setTrackingMatrices(true));
         this.mouthLocal = null;
-        // in his tail whip, drawn where it has him (turning about the foot he pivots on), from its own clock
-        double wx = Mth.lerp(partialTick, entity.xo, entity.getX());
-        double wz = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        // in his tail whip, drawn where it has him (turning about the foot he pivots on), from its own clock; eased into it
+        // over its lead-in from how he was drawn before it, and out of it from how it left him
+        double x = Mth.lerp(partialTick, entity.xo, entity.getX());
+        double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
+        float yaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        double now = entity.level().getGameTime() + (double) partialTick;
+        double drawX = x;
+        double drawZ = z;
+        float drawYaw = yaw;
+        boolean turned = false;
+        GodzillaEntity.WhipDrawn drawn = entity.whipDrawn;
         net.minecraft.world.phys.Vec3 whipAt = entity.tailWhipOrigin(partialTick, 0.0);
-        boolean moved = whipAt != null;
-        if (moved) {
-            poseStack.pushPose();
-            poseStack.translate(whipAt.x - wx, 0.0, whipAt.z - wz);
+        if (whipAt != null) {
+            drawX = whipAt.x;
+            drawZ = whipAt.z;
+            drawYaw = entity.tailWhipYaw(partialTick);
+            float k = entity.tailWhipLeadIn(partialTick);
+            if (k < 1.0F && !Double.isNaN(drawn.x) && Math.abs(drawn.x - drawX) + Math.abs(drawn.z - drawZ) < 16.0) {
+                k = k * k * (3.0F - 2.0F * k);
+                drawX = Mth.lerp(k, drawn.x, drawX);
+                drawZ = Mth.lerp(k, drawn.z, drawZ);
+                drawYaw = Mth.rotLerp(k, drawn.yaw, drawYaw);
+            }
+            drawn.whipX = drawX;
+            drawn.whipZ = drawZ;
+            drawn.whipYaw = drawYaw;
+            drawn.whipAt = now;
+            turned = true;
+        } else {
+            double since = now - drawn.whipAt;
+            if (drawn.whipAt >= 0.0 && since >= 0.0 && since < WHIP_OUT_TICKS
+                    && Math.abs(drawn.whipX - x) + Math.abs(drawn.whipZ - z) < 24.0) {
+                float k = (float) (since / WHIP_OUT_TICKS);
+                k = k * k * (3.0F - 2.0F * k);
+                drawX = Mth.lerp(k, drawn.whipX, x);
+                drawZ = Mth.lerp(k, drawn.whipZ, z);
+                drawYaw = Mth.rotLerp(k, drawn.whipYaw, yaw);
+                turned = true;
+            }
+            drawn.x = drawX;
+            drawn.z = drawZ;
+            drawn.yaw = drawYaw;
+        }
+        this.drawYaw = turned ? drawYaw : Float.NaN;
+        poseStack.pushPose();
+        if (turned) {
+            poseStack.translate(drawX - x, 0.0, drawZ - z);
         }
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-        if (moved) {
-            poseStack.popPose();
-        }
+        poseStack.popPose();
+        this.drawYaw = Float.NaN;
         this.upperJaw = 1.0F;
         // where his mouth was just drawn (relative to where he's drawn), for a mine held in it
         org.joml.Vector3d local = this.mouthLocal;
@@ -153,8 +196,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     /** In his tail whip, turned as it turns him (entity.TailWhip), between ticks too. */
     @Override
     protected void applyRotations(GodzillaEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick) {
-        float whip = entity.tailWhipYaw(partialTick);
-        super.applyRotations(entity, poseStack, ageInTicks, Float.isNaN(whip) ? rotationYaw : whip, partialTick);
+        super.applyRotations(entity, poseStack, ageInTicks, Float.isNaN(this.drawYaw) ? rotationYaw : this.drawYaw, partialTick);
     }
 
     /**

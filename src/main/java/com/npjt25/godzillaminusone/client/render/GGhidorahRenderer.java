@@ -48,7 +48,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
     private enum Pass { NONE, PLATES, CRACKS }
 
     private Pass pass = Pass.NONE;
-    private float plateCharge;
+    private float plateSeconds;
     private float plateBase;
 
     public GGhidorahRenderer(EntityRendererProvider.Context context) {
@@ -85,26 +85,18 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
-    /** Where a plate comes in his charge's lighting, 0 (his shoulders) to 1 (his tails' tips). */
-    static float plateOrder(String name) {
-        int i;
-        try {
-            i = Integer.parseInt(name.substring(name.lastIndexOf('_') + 1)) - 1;
-        } catch (NumberFormatException e) {
-            i = 0;
-        }
-        if (name.startsWith("gplate_m_")) {
-            return i / 6.0F * 0.55F;
-        }
-        if (name.startsWith("gplate_r_") || name.startsWith("gplate_l_")) {
-            return 0.1F + i / 5.0F * 0.55F;
-        }
-        return 0.65F + i * 0.06F;
-    }
-
+    /**
+     * How brightly a plate glows: dark till he charges his breath, then lit as it punches up (over 0.4 s, a flash as it's
+     * thrown up, pulsing as the charge builds: as Godzilla's), all of them ablaze as he fires, out as he's done.
+     */
     private float plateGlow(String name) {
-        float lit = Mth.clamp((this.plateCharge * 1.25F - plateOrder(name)) / 0.18F, 0.0F, 1.0F);
-        return Math.max(this.plateBase, lit);
+        float since = this.plateSeconds - GGhidorahEntity.punchTime(name);
+        if (since <= 0.0F) {
+            return this.plateBase;
+        }
+        float x = Mth.clamp(since / 0.4F, 0.0F, 1.0F);
+        float lit = x * x * (3.0F - 2.0F * x) * (0.8F + 0.12F * Mth.sin(this.plateSeconds * 7.0F)) + 0.25F * (float) Math.exp(-since * 5.0F) * x;
+        return Math.max(this.plateBase, Math.min(1.0F, lit));
     }
 
     @Override
@@ -230,18 +222,21 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             }
             float now = entity.level().getGameTime() % 24000L + partialTick;
             float t = (float) gg.getActionTicks(partialTick);
-            float base = 0.3F + 0.08F * Mth.sin(now * 0.12F);
+            // (dark, his own black, unless he's charging his breath, firing it or dying of Minus Zero's)
+            float base = 0.0F;
             float charge = 0.0F;
             if (gg.isCharging()) {
-                charge = Mth.clamp(t / Math.max(1, gg.chargeLength()), 0.0F, 1.0F);
+                charge = t / 20.0F;
             } else if (gg.isFiringAtomic() || gg.isDyingAtomic()) {
                 base = 0.9F + 0.1F * Mth.sin(now * 1.9F);
             } else if (gg.getAction() == GGhidorahEntity.ACTION_G_RECOVER) {
-                base = Mth.lerp(Mth.clamp(t / Math.max(1, gg.recoverLength()), 0.0F, 1.0F), 1.0F, base);
+                base = 1.0F - Mth.clamp(t / 24.0F, 0.0F, 1.0F);     // (out as they slam back in)
             }
-            this.g.plateCharge = charge;
+            this.g.plateSeconds = charge;
             this.g.plateBase = base;
-            pass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(GLOW), partialTick, 1.0F);
+            if (charge > 0.0F || base > 0.01F) {
+                pass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(GLOW), partialTick, 1.0F);
+            }
             if (gg.isDyingAtomic()) {
                 float k = Mth.clamp((t - 10.0F) / (gg.deathLength() * 0.7F), 0.0F, 1.0F);
                 k = k * (0.85F + 0.15F * Mth.sin(now * 2.7F));

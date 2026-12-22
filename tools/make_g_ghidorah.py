@@ -150,10 +150,11 @@ G_VARIANT = {'c': {'w': 1.03, 'brow': 1.06, 'blade': 1.0, 'seed': 171},
              'l': {'w': 1.0, 'brow': 1.0, 'blade': 1.08, 'seed': 172},
              'r': {'w': 0.99, 'brow': 1.02, 'blade': 0.94, 'seed': 173}}
 # his muzzle: broad and blunt, in steps from the cranium to its flat front (z0, z1, half its width, its top)
-G_SKULL = [(-12.6, -8.4, 4.35, 5.5), (-16.2, -12.6, 3.95, 4.75), (-19.0, -16.2, 3.55, 4.05)]
+# (its top low behind the nose: his eyes sit on the front of the cranium, over it, in the open)
+G_SKULL = [(-12.6, -8.4, 4.35, 3.55), (-16.2, -12.6, 3.95, 3.5), (-19.0, -16.2, 3.55, 3.45)]
 G_JAW = [(-18.8, -16.0, 3.1), (-16.0, -12.4, 3.55), (-12.4, -8.4, 3.85), (-8.4, -4.0, 4.05)]
-G_EYE = (3.45, 4.55, -10.9)
-G_EYE_OUT = 16.0
+G_EYE = (3.3, 4.62, -10.7)
+G_EYE_OUT = 30.0            # (degrees out of straight ahead, as King Ghidorah's 28)
 
 
 def g_skull_half(z):
@@ -211,7 +212,7 @@ def g_head(m, side):
             B((sgn * (half - 0.36) - 0.3, lip - 0.17, z0 + 0.1), (0.6, 0.2, z1 - z0 - 0.2), 'gum')
             # its rounded upper edges
             B((sgn * (half - 0.6) - 0.65, top - 0.5, z0 + 0.3), (1.3, 0.75, z1 - z0 - 0.5), 'face', (0, 0, sgn * 22))
-    B((-3.2 * wk, lip + 0.45, -19.45), (6.4 * wk, 3.4, 0.55), 'face')                 # its flat front
+    B((-3.2 * wk, lip + 0.45, -19.45), (6.4 * wk, 2.9, 0.55), 'face')                 # its flat front
     B((-2.6 * wk, lip, -19.5), (5.2 * wk, 0.9, 0.6), 'lip')
     # inside his cheeks, dark walls down to his jaw
     for sgn in (-1.0, 1.0):
@@ -220,33 +221,34 @@ def g_head(m, side):
             B((sgn * hw - 0.1, jaw_top + 0.05, z0), (0.2, lip - jaw_top - 0.05, z1 - z0), 'mouth')
     # the nose: broad, flat nostrils at the top of its front, under a heavy bridge; bony bumps up the bridge
     for sgn in (-1.0, 1.0):
-        C((sgn * 1.55, 3.15, -19.25), (1.3, 0.7, 0.9), 'nostril', (0, sgn * 14, 0))
-        C((sgn * 1.55, 3.7, -19.05), (1.8, 0.5, 1.4), 'brow', (-6, sgn * 14, 0))
-    R((0.0, 4.15, -18.8), (0.0, 5.85, -11.2), 2.6 * wk, 0.85, 'brow')
+        C((sgn * 1.55, 2.75, -19.25), (1.3, 0.7, 0.9), 'nostril', (0, sgn * 14, 0))
+        C((sgn * 1.55, 3.35, -19.05), (1.8, 0.5, 1.4), 'brow', (-6, sgn * 14, 0))
+    R((0.0, 3.65, -18.8), (0.0, 5.1, -11.2), 2.4 * wk, 0.95, 'brow')
     for k, z in enumerate((-17.6, -15.8, -14.0, -12.4)):
-        B((-0.7, 4.55 + 0.25 * k, z), (1.4, 0.55, 1.2), 'armor')
+        B((-0.7, 4.1 + 0.3 * k, z), (1.4, 0.55, 1.2), 'armor')
     for k in range(6):
         sgn = 1.0 if k % 2 else -1.0
         z = -18.0 + 1.3 * k + rng.uniform(-0.2, 0.2)
         x = g_skull_half(z) * wk - 0.9
-        B((sgn * x - 0.4, 3.6 + 0.15 * k, z), (0.8, 0.5, 0.9), 'armor', (0, sgn * 10, 0))
-    # the eyes: small, set forward, deep in their sockets under the brow (looking ahead, a little out)
+        B((sgn * x - 0.4, 3.45, z), (0.8, 0.5, 0.9), 'armor', (0, sgn * 10, 0))
+    # the eyes: as big as King Ghidorah's, on the front corners of the cranium over the muzzle, nothing in front of
+    # them; dark sockets round them, a heavy lid over, a lighter one under
     for sgn in (-1.0, 1.0):
         e = np.array((sgn * G_EYE[0] * wk, G_EYE[1], G_EYE[2]))
         out = math.radians(G_EYE_OUT)
         look = np.array((sgn * math.sin(out), 0.0, -math.cos(out)))
-        R(e - look * 0.1, e - look * 1.0, 2.1, 1.3, 'socket')
-        eye = R(e, e - look * 0.45, 1.55, 0.78, 'eye')
+        R(e - look * 0.15, e - look * 2.6, 3.3, 2.1, 'socket')
+        eye = R(e, e - look * 0.6, 2.7, 1.4, 'eye')
         eye['head_x'] = float(P[0])
-        R(e + (0, 0.62, 0) + look * 0.35, e + (0, 0.62, 0) - look * 0.8, 2.4, 0.62, 'brow')     # the heavy upper lid
-        R(e + (0, -0.55, 0) + look * 0.2, e + (0, -0.55, 0) - look * 0.7, 2.0, 0.38, 'face')    # the lower
-    # the brows: thick, low ridges straight across over the eyes (a frown), meeting in a heavy bulge over the bridge
+        R(e + (0, 0.92, 0) + look * 0.2, e + (0, 0.92, 0) - look * 1.6, 3.1, 0.5, 'brow')       # the heavy upper lid
+        R(e + (0, -0.86, 0) + look * 0.08, e + (0, -0.86, 0) - look * 1.4, 2.8, 0.36, 'face')   # the lower
+    # the brows: thick, low ridges over the eyes (a frown: low at the bridge, up and back outwards), meeting in a bulge
     bw = v['brow']
     for sgn in (-1.0, 1.0):
-        R((sgn * 0.6, 6.05, -12.6), (sgn * 4.95 * wk, 5.85, -9.4), 2.5 * bw, 1.9 * bw, 'brow', across=(0, 0, 1))
-        R((sgn * 4.7 * wk, 5.8, -10.0), (sgn * 4.9 * wk, 5.4, -5.0), 2.3 * bw, 1.7 * bw, 'brow')
-        R((sgn * 4.6 * wk, 5.3, -5.4), (sgn * 4.3 * wk, 5.6, -0.8), 2.4 * bw, 1.9 * bw, 'brow')
-    C((0.0, 6.25, -12.0), (2.6 * bw, 1.5 * bw, 2.6), 'brow', (-8, 0, 0))
+        R((sgn * 0.8, 5.75, -11.9), (sgn * 4.9 * wk, 6.75, -8.6), 2.1 * bw, 1.25 * bw, 'brow', across=(0, 0, 1))
+        R((sgn * 4.7 * wk, 6.5, -9.0), (sgn * 4.8 * wk, 5.9, -4.6), 2.2 * bw, 1.6 * bw, 'brow')
+        R((sgn * 4.6 * wk, 5.6, -5.0), (sgn * 4.3 * wk, 5.7, -0.8), 2.4 * bw, 1.9 * bw, 'brow')
+    C((0.0, 5.7, -11.3), (2.5 * bw, 1.5 * bw, 2.4), 'brow', (-8, 0, 0))
     # the cheekbones and jaw muscles: the widest of him
     for sgn in (-1.0, 1.0):
         C((sgn * 4.75 * wk, 0.8, -4.8), (1.9, 4.8, 8.2), 'brow', (0, sgn * 10, 0))
@@ -404,60 +406,118 @@ class Frame:
         self.out = mg.unit(np.cross(self.up, self.back))
 
 
-# his dorsal plates: (row, z along his back, height); the middle row's largest from his shoulders to the middle of
-# his back, the rows either side smaller and leaning out
-PLATES_MIDDLE = [(-2.0, 15.6), (2.2, 26.4), (6.4, 31.2), (10.6, 28.8), (14.8, 22.8), (19.0, 16.8), (22.8, 12.0)]
-PLATES_SIDE = [(0.2, 12.0), (4.4, 18.0), (8.6, 19.2), (12.8, 15.6), (17.0, 12.0), (21.0, 9.0)]
+# his dorsal plates: (where along his back: degrees round SPINE from straight up, towards his tails; height); the middle
+# row's largest from his shoulders to the middle of his back, the rows either side smaller and leaning out
+PLATES_MIDDLE = [(-6.0, 15.6), (5.0, 26.4), (17.0, 31.2), (31.0, 28.8), (52.0, 22.8), (78.0, 16.8), (104.0, 12.0)]
+PLATES_SIDE = [(0.0, 12.0), (12.0, 18.0), (26.0, 19.2), (42.0, 15.6), (64.0, 12.0), (88.0, 9.0)]
+SPINE = (40.0, 4.0)     # (y, z in the middle of him: his back's an arc round it from his neck to his tails)
 SIDE_X = 4.6
 TAIL_PLATES = [8.0, 7.0, 6.0, 5.0, 4.2, 3.4]
 PLATE_ORDER = []       # (in the order they erupt)
+PLATE_UP = {}          # (which way each points: it punches up out of him that way)
 
 
-def back_top(m, mats, z, x=0.0):
-    """How high his back is at z (bind pose): the top of his body bones' cubes there, near x."""
-    best = None
-    for bn in ('pelvis', 'torso', 'chest'):
-        M = mats[bn]
-        for c in m.by_name[bn]['cubes']:
-            if c['kind'] in ('dorsal', 'spike'):
-                continue
-            C = M
-            if 'rotation' in c:
-                px, py, pz = c['pivot']
-                rx, ry, rz = c['rotation']
-                C = M @ rp.about_pivot([-px, py, pz], rp.rot_matrix(math.radians(-rx), math.radians(-ry), math.radians(rz)))
-            (ox, oy, oz), (w, hh, dd) = c['origin'], c['size']
-            for cx in (ox, ox + w):
-                for cy in (oy, oy + hh):
-                    for cz in (oz, oz + dd):
-                        r = C @ np.array([-cx, cy, cz, 1.0])
-                        wx, wy, wz = -r[0], r[1], r[2]
-                        if abs(wx - x) < 3.0 and abs(wz - z) < 2.2:
-                            best = wy if best is None else max(best, wy)
-    return best
+class Skin:
+    """The outside of some of his bones' cubes in his bind pose: where a ray first meets them."""
+
+    def __init__(self, m, bones):
+        mats = rp.bone_matrices(m.bones)
+        self.cubes = []
+        for bn in bones:
+            for c in m.by_name[bn]['cubes']:
+                if c['kind'] in ('dorsal', 'spike', 'horn', 'membrane'):
+                    continue
+                C = mats[bn]
+                if 'rotation' in c:
+                    px, py, pz = c['pivot']
+                    rx, ry, rz = c['rotation']
+                    C = C @ rp.about_pivot([-px, py, pz], rp.rot_matrix(math.radians(-rx), math.radians(-ry), math.radians(rz)))
+                o, s = np.asarray(c['origin'], float), np.asarray(c['size'], float)
+                lo = np.array([-(o[0] + s[0]), o[1], o[2]])
+                self.cubes.append((bn, np.linalg.inv(C), lo, lo + s))
+
+    def cast(self, origin, d):
+        """(the point, the bone) a ray from origin towards d first meets, or None."""
+        flip = np.array([-1.0, 1.0, 1.0])
+        o, d = np.asarray(origin, float) * flip, mg.unit(np.asarray(d, float)) * flip
+        best = None
+        for bn, inv, lo, hi in self.cubes:
+            oo, dd = (inv @ np.append(o, 1.0))[:3], inv[:3, :3] @ d
+            dd = np.where(np.abs(dd) < 1e-9, 1e-9, dd)
+            a, b = (lo - oo) / dd, (hi - oo) / dd
+            t0, t1 = np.minimum(a, b).max(), np.maximum(a, b).min()
+            if 0.0 < t0 <= t1 and (best is None or t0 < best[0]):
+                best = (t0, bn)
+        return None if best is None else ((o + d * best[0]) * flip, best[1])
+
+
+def seat(skin, x, deg, W, D):
+    """Where a plate W across, D deep stands on his back at `deg` round SPINE: (its foot, its frame, the bone it's on).
+    Its foot is sunk to the lowest of what's under its corners, so no edge of it stands clear of him."""
+    r = math.radians(deg)
+    n = np.array([0.0, math.cos(r), math.sin(r)])
+    along = np.array([0.0, -math.sin(r), math.cos(r)])
+    out = np.array([x, SPINE[0], SPINE[1]]) + n * 80.0
+    top, bone = skin.cast(out, -n)
+    lowest = 0.0
+    for dx in (-0.6, 0.0, 0.6):
+        for dz in (-0.45, 0.0, 0.45):
+            hit = skin.cast(out + np.array([dx * W, 0.0, 0.0]) + along * dz * D, -n)
+            if hit is not None:
+                lowest = max(lowest, float(np.dot(top - hit[0], n)))
+    base = top - n * (min(lowest, 4.0) + 0.6)
+    # (more upright than his back is, where it slopes away; leaning out, off the middle)
+    u = math.radians(12.0 + 0.8 * deg)
+    lean = math.radians(20.0) * (0.0 if x == 0.0 else math.copysign(1.0, x))
+    fr = Frame((math.sin(lean), math.cos(lean) * math.cos(u), math.cos(lean) * math.sin(u)), (0.0, -math.sin(u), math.cos(u)))
+    return base, fr, bone
+
+
+def rise_of(name):
+    """How far a plate punches up."""
+    return 1.6 if name.startswith('gplate_t') else 4.0 if name.startswith('gplate_m_') else 3.0
+
+
+ROOTS = {}
+
+
+def check_rooted():
+    """Every plate on his back in him, all four corners of its foot, punched all the way up as well as at rest."""
+    for name, (skin, base, fr, hw, hd, deep) in ROOTS.items():
+        for k in (0.0, 1.0):
+            foot = base - fr.up * (deep - rise_of(name) * k)
+            for a in (-1, 1):
+                for b in (-1, 1):
+                    corner = foot + fr.out * hw * a + fr.back * hd * b
+                    n = np.array([0.0, corner[1] - SPINE[0], corner[2] - SPINE[1]])
+                    r = float(np.linalg.norm(n))
+                    n /= r
+                    hit = skin.cast(np.array([corner[0], SPINE[0], SPINE[1]]) + n * 80.0, -n)
+                    out = r - float(np.dot(hit[0] - np.array([corner[0], SPINE[0], SPINE[1]]), n)) if hit else 99.0
+                    if out > 0.5:
+                        raise SystemExit('%s stands %.1f clear of his back (punched %.0f)' % (name, out, k))
 
 
 def plates(m):
     """His crystalline dorsal plates (Godzilla Minus Zero's formations: make_minus_zero_dorsals), each on its own bone."""
-    mats = rp.bone_matrices(m.bones)
+    skin = Skin(m, ('pelvis', 'torso', 'chest'))
     seed = 1200
-    rows = [('m', 0.0, PLATES_MIDDLE, 0.0)] + [(r, sgn * SIDE_X, PLATES_SIDE, sgn * 20.0) for r, sgn in (('r', -1.0), ('l', 1.0))]
-    for row, x, table, tilt in rows:
-        for i, (z, H) in enumerate(table):
-            top = back_top(m, mats, z, x)
-            if top is None:
-                continue
-            parent = 'chest' if z < 8.0 else 'torso' if z < 15.5 else 'pelvis'
-            base = np.array([x, top - 1.6, z])
+    for row, x, table in (('m', 0.0, PLATES_MIDDLE), ('r', -SIDE_X, PLATES_SIDE), ('l', SIDE_X, PLATES_SIDE)):
+        for i, (deg, H) in enumerate(table):
+            W = 2.6 if row == 'm' else 1.8
+            D = 5.0 if row == 'm' else 3.6
+            base, fr, parent = seat(skin, x, deg, W, D)
             name = m.bone('gplate_%s_%d' % (row, i + 1), parent, base)
             G_ONLY.add(name)
             PLATE_ORDER.append(name)
+            PLATE_UP[name] = fr.up
             seed += 7
-            lean_out = math.radians(abs(tilt))
-            fr = Frame((math.sin(lean_out) * (1.0 if x > 0 else -1.0 if x < 0 else 0.0), math.cos(lean_out), 0.0), (0.0, 0.0, 1.0))
-            W = 2.6 if row == 'm' else 1.8
-            D = 5.0 if row == 'm' else 3.6
-            mzd.formation(m, name, fr, base, H, W, D, seed, lean=12.0, branches=3 if H >= 14 else 2, smalls=3 if H >= 14 else 2)
+            mzd.formation(m, name, fr, base, H, W, D, seed, lean=12.0, branches=3 if H >= 14 else 2, smalls=2 if H >= 14 else 1)
+            # (its root's foot, deep enough in him that it's still in him with the plate punched all the way up)
+            deep = rise_of(name) + 1.6
+            c = m.rod(name, base - fr.up * deep, base, W * 1.3, D * 0.8, 'dorsal', across=fr.out)
+            c['swatch'] = 'root'
+            ROOTS[name] = (skin, base, fr, W * 0.65, D * 0.4, deep)
     for s in ('r', 'l'):
         for i, H in enumerate(TAIL_PLATES):
             bone = 'tail_%s_%d' % (s, i + 1)
@@ -472,6 +532,7 @@ def plates(m):
             name = m.bone('gplate_t%s_%d' % (s, i + 1), bone, base)
             G_ONLY.add(name)
             PLATE_ORDER.append(name)
+            PLATE_UP[name] = upv
             seed += 7
             mzd.formation(m, name, Frame(upv, d), base, H, 1.5, 3.0, seed, lean=18.0, branches=2, smalls=2, tail=True)
     # (each cube of them dorsal: drawn in his dorsal ramp, lit in his glow; their own region, so none shares its
@@ -613,6 +674,42 @@ RECOVERY_LEN = 4.0      # 80 ticks
 DEATH_LEN = 8.0         # 160 ticks
 
 
+# his plates punching up out of him as he charges, as Godzilla's do: each in turn from his tails' ends up his tails and
+# his back to his shoulders, thrown up in 0.15 s, settling a little, held out while he fires, slammed back in after
+PUNCH_FROM, PUNCH_TAILS, PUNCH_BACK, PUNCH_TO = 0.4, 2.6, 3.0, 6.6      # (GGhidorahRenderer's plates light at these)
+
+
+def punch_times():
+    """When each plate punches up in his charge (seconds)."""
+    times = {}
+    for name in PLATE_ORDER:
+        i = int(name.rsplit('_', 1)[1]) - 1
+        if name.startswith('gplate_t'):
+            times[name] = PUNCH_TAILS - (PUNCH_TAILS - PUNCH_FROM) * i / (len(TAIL_PLATES) - 1)
+        elif name.startswith('gplate_m_'):
+            times[name] = PUNCH_TO - (PUNCH_TO - PUNCH_BACK) * i / (len(PLATES_MIDDLE) - 1)
+        else:
+            times[name] = PUNCH_TO - (PUNCH_TO - PUNCH_BACK) * (i + 0.5) / (len(PLATES_MIDDLE) - 1)
+    return times
+
+
+def punched(p, name, k):
+    """A plate k (0-1) of the way punched up out of him."""
+    p.add(name, 'position', [float(v) for v in PLATE_UP[name] * rise_of(name) * k])
+
+
+def punch(u):
+    """How far up a plate is u seconds after it's thrown: up in 0.15 s, back a little, held."""
+    if u <= 0.0:
+        return 0.0
+    if u < 0.15:
+        return u / 0.15
+    return 1.0 - 0.13 * smooth((u - 0.15) / 0.1)
+
+
+PUNCH_HELD = 0.87
+
+
 def atomic_charge(t):
     """His triple atomic breath charging (8 s): from his stance, his chest swelling in deeper breaths, his three heads
     drawing back and up out of step, necks coiling under the strain, his wings spreading and quivering, his tails
@@ -635,6 +732,10 @@ def atomic_charge(t):
                             4 * back + 3 * aim], yaw=SIDE[h] * (14 * back - 6 * aim), roll=SIDE[h] * 6 * back)
         mg.head_look(p, h, -24 * back + 8 * aim + 1.5 * tremor, SIDE[h] * 6 * back, 0, jaw=6 * back + 10 * aim + 3 * tremor * back)
     mg.tails(p, t, CHARGE_LEN, 3.0 + 6 * build, 3, low=4.0)       # (at 0: his idle's tails)
+    for name, at in punch_times().items():
+        punched(p, name, punch(t - at))
+        # (each throw of a plate jolting his back)
+        p.rot('chest', -0.6 * math.exp(-((t - at - 0.15) / 0.1) ** 2))
     return p
 
 
@@ -649,6 +750,8 @@ def atomic_fire_pose(p, t, length, unstable):
         mg.neck_curl(p, h, [3, 3, 2, 1, 0, 2, 3, 3], yaw=-SIDE[h] * 4)
         mg.head_look(p, h, 6 + 1.2 * jolt, 0.6 * jolt * SIDE[h], 0, jaw=62 + 3 * jolt)
     mg.tails(p, t, 1.2, 5.0 * k_, 1, low=2.0)
+    for name in PLATE_ORDER:
+        punched(p, name, PUNCH_HELD)
 
 
 def atomic_fire(t):
@@ -676,6 +779,9 @@ def atomic_recovery(t):
         shake = math.sin(TAU * 3.0 * t + k * 1.3) * sag
         mg.neck_curl(p, h, [2 * sag, 3 * sag, 3 * sag, 3 * sag, 2 * sag, 1, 0, 0], yaw=SIDE[h] * 6 * sag)
         mg.head_look(p, h, 14 * sag + 2 * pant, 8 * shake, 4 * shake, jaw=40 * left * (1 - smooth(t / 1.2)) + 14 * sag * max(0, pant))
+    # (his plates slammed back in, all of them, a little deeper than they stand, and out to it)
+    for name in PLATE_ORDER:
+        punched(p, name, PUNCH_HELD * (1 - smooth(t / 0.12)) - 0.12 * window(t, 0.06, 0.12, 0.13, 0.3))
     return p
 
 
@@ -698,6 +804,8 @@ def atomic_death(t):
         mg.neck_curl(p, h, [-6 * rear, -5 * rear, -4 * rear, -3 * rear, -2 * rear + 4 * thrash, 3 * thrash, 3 * thrash, 2],
                      yaw=SIDE[h] * (18 * rear + 12 * thrash) + 14 * thrash * (1 if k == 0 else 0), roll=SIDE[h] * 10 * thrash)
         mg.head_look(p, h, -30 * rear + 10 * thrash + 2 * shake, 8 * thrash, 6 * thrash, jaw=50 * rear + 12 * abs(thrash))
+    for name in PLATE_ORDER:
+        punched(p, name, PUNCH_HELD * smooth(t / 0.15))
     mg.tails(p, t, DEATH_LEN, 8.0 * (1.0 - stiff) + 1.5 * abs(shake), 4, lift=4.0 * rear, low=2.0)
     return p
 
@@ -841,6 +949,7 @@ def t_animations(bones):
 # ---------------------------------------------------------------- it all
 def main():
     m = build()
+    check_rooted()
     used = mg.layout(m)
     kg_tex, _ = mg.paint(m)
     with palette():

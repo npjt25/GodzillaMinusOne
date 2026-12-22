@@ -243,18 +243,21 @@ public final class PlayerGodzilla {
                     swipeLength = TailWhip.LEAD_IN + TailWhip.ticks(zero) + 4;
                     break;
                 }
-                later(state, player, 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, 0.7F));
+                later(state, player, zero ? TailWhip.minusZeroTicks(17) : 17, () -> tailSweep(player, 0.0, 30.0 * s, 0.4F, 0.7F));
                 if (!shape.tailStrikes()) {
                     // (as Minus One, his tail attack cuts off King Ghidorah's left head; Minus Zero's tail strike does)
                     later(state, player, 17, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
                 }
-                later(state, player, 26, () -> tailSweep(player, 30.0 * s, 38.0 * s, 0.35F, 1.0F));
+                if (zero) {
+                    swipeLength = TailWhip.minusZeroTicks(move.length);
+                }
+                later(state, player, zero ? TailWhip.minusZeroTicks(26) : 26, () -> tailSweep(player, 30.0 * s, 38.0 * s, 0.35F, 1.0F));
             }
             case TAIL_STRIKE -> {
                 if (Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get()) {
                     // the plate at the tip of his tail punched up and lit, then the add-on's tail swipe as the strike
                     // (twice as hard, destroying whatever it hits), the plate lit through it
-                    int glow = GodzillaEntity.STRIKE_GLOW_TICKS;
+                    int glow = GodzillaEntity.strikeGlowTicks();
                     boolean left = swipe(state, player, true, s, glow, true);
                     later(state, player, glow, () -> ModNetwork.sendNear(level, player.position(), 512.0,
                             new GodzillaMovePacket(player.getId(), Move.TAIL_STRIKE.ordinal(), breathCooldown(player), left ? SWIPE_LEFT : SWIPE_RIGHT)));
@@ -263,9 +266,10 @@ public final class PlayerGodzilla {
                     break;
                 }
                 float power = GodzillaEntity.TAIL_STRIKE_POWER;
-                later(state, player, 37, () -> tailStrike(player, 0.0, 30.0 * s, 0.4F * power, 1.2F));
-                later(state, player, 37, () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
-                later(state, player, 46, () -> tailStrike(player, 30.0 * s, 38.0 * s, 0.35F * power, 1.5F));
+                later(state, player, TailWhip.minusZeroTicks(37), () -> tailStrike(player, 0.0, 30.0 * s, 0.4F * power, 1.2F));
+                later(state, player, TailWhip.minusZeroTicks(37), () -> GodzillaEntity.tailCutsHead(level, player.position(), 38.0 * s));
+                swipeLength = TailWhip.minusZeroTicks(move.length);
+                later(state, player, TailWhip.minusZeroTicks(46), () -> tailStrike(player, 30.0 * s, 38.0 * s, 0.35F * power, 1.5F));
             }
             case SCRATCH -> {
                 state.leftSwipe = !state.leftSwipe;
@@ -552,7 +556,7 @@ public final class PlayerGodzilla {
     /** How long a player's tail strike (Minus Zero's) has him busy: lit, then (Config minusZeroTailSwipe) the tail swipe. */
     public static int tailStrikeLength() {
         return Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get()
-                ? GodzillaEntity.STRIKE_GLOW_TICKS + TailWhip.LEAD_IN + TailWhip.ticks(true) + 4 : Move.TAIL_STRIKE.length;
+                ? GodzillaEntity.strikeGlowTicks() + TailWhip.LEAD_IN + TailWhip.ticks(true) + 4 : TailWhip.minusZeroTicks(Move.TAIL_STRIKE.length);
     }
 
     /** The animation names a player's swipe is sent as (client.PlayerGodzillaControls sets his shape's whip from them). */
@@ -719,6 +723,9 @@ public final class PlayerGodzilla {
             ModNetwork.sendNear(player.serverLevel(), foot, 256.0, new FxPacket(FxPacket.Type.STOMP, foot, 1.5F, 0.0F));
         }
         ModNetwork.shake(player.serverLevel(), foot, 128.0, 1.2F, 2.0F);
+        if (Config.PLAYER_GODZILLA_FOOTPRINTS.get() && Config.FOOTPRINTS.get() && mayDestroy(player)) {
+            Destruction.stompCrater(player.serverLevel(), player, foot, player.yBodyRot, s);
+        }
     }
 
     /** His claws raking across in front of him ({@code side} 1: his right hand; {@code scratches}: the add-on's, higher and further out). */

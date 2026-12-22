@@ -347,7 +347,7 @@ public class TailWhipGameTests {
 
     /**
      * Minus Zero's tail strike (the add-on's tail swipe on): the plate at the tip of his tail punches up and lights
-     * (1 s, GodzillaEntity.STRIKE_GLOW_TICKS), then his tail swipe comes round as the strike (TailWhip's strike: twice
+     * (GodzillaEntity.strikeGlowTicks), then his tail swipe comes round as the strike (TailWhip's strike: twice
      * as hard), the plate lit all through it, and dark again once it's over. Minus One has no tail strike.
      */
     @GameTest(template = FLOOR, batch = "gmo_tail_strike_swipe", timeoutTicks = 400)
@@ -357,7 +357,7 @@ public class TailWhipGameTests {
         GodzillaEntity g = spawn(helper, com.npjt25.godzillaminusone.registry.ModEntities.GODZILLA_MINUS_ZERO.get(), at);
         helper.assertTrue(g.tailStrikes(), "Minus Zero has the tail strike");
         boolean swipeOn = com.npjt25.godzillaminusone.Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get();
-        int glow = GodzillaEntity.STRIKE_GLOW_TICKS;
+        int glow = GodzillaEntity.strikeGlowTicks();
         int duration = TailWhip.ticks(true);
         long[] started = {-1};
         boolean[] swiped = {false};

@@ -4,6 +4,7 @@ import com.npjt25.godzillaminusone.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
@@ -125,6 +126,15 @@ public final class SettlementFinder {
                     }
                 });
             }
+        }
+        return list;
+    }
+
+    /** The heart of each building of a village: its beds, its bells, its villagers' places of work, where it's loaded. */
+    public static List<BlockPos> buildings(ServerLevel level, BlockPos center, int range) {
+        List<BlockPos> list = new ArrayList<>();
+        for (PoiRecord r : inLoaded(level, h -> h.is(PoiTypeTags.VILLAGE), center, range)) {
+            list.add(r.getPos());
         }
         return list;
     }

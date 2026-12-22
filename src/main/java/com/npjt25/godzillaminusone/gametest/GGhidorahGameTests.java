@@ -203,8 +203,8 @@ public class GGhidorahGameTests {
 
     /**
      * His transformation lasts exactly gGhidorahTransformationDurationTicks (400): at its end King Ghidorah is gone
-     * (no corpse, no loot), and exactly one G-Ghidorah stands where he stood, facing as he faced, his health whole
-     * (gGhidorahPostTransformationHealthPercent), already charging his triple atomic breath.
+     * (no corpse, no loot), and exactly one G-Ghidorah stands where he stood, facing as he faced, a quarter of his
+     * health left (gGhidorahHealthLeftAfterTransformation), already charging his triple atomic breath.
      */
     @GameTest(template = FLOOR, batch = "gmo_g_handoff", timeoutTicks = 480)
     public static void theTransformationLasts400TicksThenGGhidorahTakesOver(GameTestHelper helper) {
@@ -244,7 +244,8 @@ public class GGhidorahGameTests {
             helper.assertTrue(g.position().distanceTo(where[0]) < 0.05, "where he stood: " + where[0] + ", " + g.position());
             helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(g.yBodyRot - yaw[0])) < 0.5F && g.isNoAi(),
                     "facing as he faced (" + yaw[0] + ", " + g.yBodyRot + "), his AI off as King Ghidorah's was");
-            helper.assertTrue(Math.abs(g.getHealth() - g.getMaxHealth() * Config.G_POST_HEALTH.get()) < 1.0F, "his health, " + g.getHealth());
+            helper.assertTrue(Config.G_POST_HEALTH.get() == 0.25 && Math.abs(g.getHealth() - g.getMaxHealth() * 0.25F) < 1.0F,
+                    "a quarter of his health left, not " + g.getHealth() + " of " + g.getMaxHealth());
             helper.assertTrue(!Config.G_IMMEDIATE_BREATH.get() || g.isCharging(), "charging his triple atomic breath at once");
             // (gone without dying, so no loot, no XP: not by what's lying about, which the tests round this one drop too)
             helper.assertTrue(king.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.DISCARDED && !king.isDeadOrDying(),
@@ -403,7 +404,7 @@ public class GGhidorahGameTests {
         helper.succeed();
     }
 
-    /** His own moves, and King Ghidorah's still his: his bites, his stomp, his gravity beams. */
+    /** King Ghidorah's moves are still his (his bites, his stomp), but not the gravity beams or the lift: nobody can have him fire them. */
     @GameTest(template = FLOOR, batch = "gmo_g_inherits", timeoutTicks = 20)
     public static void kingGhidorahsAttacksAreStillHis(GameTestHelper helper) {
         GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
@@ -411,8 +412,12 @@ public class GGhidorahGameTests {
         helper.assertTrue(g.getAction() == KingGhidorahEntity.ACTION_BITE, "his bite");
         g.startStomp();
         helper.assertTrue(g.getAction() == KingGhidorahEntity.ACTION_STOMP, "his stomp");
-        g.startBeam(g.position().add(0.0, 0.0, 80.0));
-        helper.assertTrue(g.getAction() == KingGhidorahEntity.ACTION_BEAM, "his gravity beams");
+        net.minecraft.world.entity.animal.Pig pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, 4, 3, 4);
+        pig.moveTo(g.getX(), g.getY(), g.getZ() + 80.0);
+        g.startBeam(pig.position());
+        g.startLift(pig);
+        helper.assertTrue(g.getAction() == KingGhidorahEntity.ACTION_STOMP && !g.canFireBeam(pig), "no gravity beams, no lift: " + g.getAction());
+        pig.discard();
         helper.assertFalse(g.finishable(), "not finished off by Minus Zero's finishing beam (his breath kills him its own way)");
         g.discard();
         helper.succeed();

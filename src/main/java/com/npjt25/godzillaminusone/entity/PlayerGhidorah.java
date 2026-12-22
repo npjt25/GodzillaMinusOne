@@ -59,7 +59,7 @@ import java.util.UUID;
  *       recharge.</li>
  *   <li>{@link Move#LIFT}: his beams seize what he's looking at (up to 160 blocks off), haul it 34 blocks up and let it
  *       fall. 20 s to recharge.</li>
- *   <li>{@link Move#ATOMIC_BREATH}: playing as G-Ghidorah (who has all of these), his triple atomic breath, as the mob's:
+ *   <li>{@link Move#ATOMIC_BREATH}: playing as G-Ghidorah (who has all of these but the gravity beams and the lift), his triple atomic breath, as the mob's:
  *       its charge, three beams from his three mouths where he's looking, each thrown about by its recoil, an atomic blast
  *       where each ends, his recovery; standing on the ground, rooted all through it. Then it recharges
  *       (gGhidorahAtomicBreathCooldownSeconds).</li>
@@ -191,6 +191,9 @@ public final class PlayerGhidorah {
         State state = STATES.computeIfAbsent(player.getUUID(), id -> new State());
         if (state.move != null) {
             return false;
+        }
+        if (shape instanceof GGhidorahEntity && (move == Move.GRAVITY_BEAM || move == Move.LIFT)) {
+            return false;                   // (G-Ghidorah has no gravity beams, nor the lift, which is them too)
         }
         int action;
         switch (move) {

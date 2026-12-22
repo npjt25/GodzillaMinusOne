@@ -1,6 +1,13 @@
 package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.Config;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import com.npjt25.godzillaminusone.encounter.Settlements;
+import com.npjt25.godzillaminusone.block.AirRaidSirenBlockEntity;
+import com.npjt25.godzillaminusone.encounter.SettlementFinder;
+import com.npjt25.godzillaminusone.encounter.KaijuEncounterManager;
+import com.npjt25.godzillaminusone.encounter.EncounterData;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
@@ -135,6 +142,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_PURSUE = 12;
     /** Flying over to a player he's seen on the ground far off, to have a look at him, and down near him (Flight.VISIT). */
     public static final int ACTION_VISIT = 13;
+    /** Flying to the village he's going to destroy (seekVillage). (17 to 20 are G-Ghidorah's.) */
+    public static final int ACTION_CONQUER = 21;
     /**
      * Up off the ground as Godzilla Minus Zero breathes in for his opening breath at him, hanging there, wings beating,
      * as he fires, and down again once the breath is done (Flight.HOVER).
@@ -310,7 +319,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Where a flight is: up off the ground, after its prey, carrying it up, diving, landing; or fleeing. */
     private enum Flight {
-        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, HOVER, LAND
+        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, HOVER, CONQUER, LAND
     }
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.king_ghidorah.idle");
@@ -490,6 +499,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(2, new HuntGoal(this));
+        this.goalSelector.addGoal(3, new RazeGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 64.0F) {
             @Override
             public boolean canUse() {
@@ -838,6 +848,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 setTarget(rival);
             }
         }
+        if (this.conquering && !isNoAi()) {
+            conquestTick(level);
+        }
         LivingEntity target = getTarget();
         if (target != null && (!target.isAlive() || !isValidTarget(target))) {
             setTarget(null);
@@ -846,7 +859,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (target == null && !isBusy() && this.tickCount % 100 == 0 && getHealth() < getMaxHealth()) {
             heal((float) (getMaxHealth() * Config.CALM_REGEN_PERCENT.get() / 100.0));     // (as Godzilla does)
         }
-        if (target != null && target != this.lastTarget && !isBusy()) {
+        if (target != null && target != this.lastTarget && !isBusy()
+                && !(target instanceof AbstractVillager && this.lastTarget instanceof AbstractVillager)) {     // (one roar for them all)
             standardRoar();                 // (he lets what he's found to hunt know it)
         }
         if (target != null) {
@@ -939,7 +953,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
-            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER -> flightTick(level, action, target);
+            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER, ACTION_CONQUER -> flightTick(level, action, target);
             case ACTION_G_TRANSFORM -> gTransformTick(level, t);
             default -> {
                 if (!tickOwnAction(level, action, t, target)) {
@@ -1903,7 +1917,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 v = new Vec3(0.0, 1.1, 0.0);
                 if (this.flightTicks >= 18) {
                     next(action == ACTION_GRAB ? Flight.APPROACH : action == ACTION_PURSUE ? Flight.CHASE
-                            : action == ACTION_VISIT ? Flight.VISIT : action == ACTION_HOVER ? Flight.HOVER : Flight.FLEE);
+                            : action == ACTION_VISIT ? Flight.VISIT : action == ACTION_HOVER ? Flight.HOVER
+                            : action == ACTION_CONQUER ? Flight.CONQUER : Flight.FLEE);
                 }
             }
             case APPROACH -> {
@@ -2014,6 +2029,29 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 double climb = Mth.clamp((ground + HOVER_ALTITUDE - getY()) * 0.2, -0.6, 1.0);
                 v = new Vec3(0.0, Math.abs(climb) < 0.02 ? 0.0 : climb, 0.0);
                 faceTowards(z.position());
+            }
+            case CONQUER -> {
+                if (this.village == null || this.flightTicks % 5 == 0 && Rivals.nearest(level, this) != null) {
+                    next(Flight.LAND);      // (Godzilla Minus Zero near: down he comes for him, and on to it afterwards)
+                    break;
+                }
+                Vec3 to = Vec3.atBottomCenterOf(this.village).subtract(position()).multiply(1.0, 0.0, 1.0);
+                double d = to.length();
+                if (d < CONQUEST_LANDS) {
+                    arriveAtVillage(level);
+                    next(Flight.LAND);
+                    break;
+                }
+                if (d < 200.0) {
+                    alarmVillage(level);
+                }
+                Vec3 way = to.scale(1.0 / d);
+                if (!level.isPositionEntityTicking(BlockPos.containing(position().add(way.scale(24.0))))) {
+                    KingGhidorahConquest.carry(level, this);     // (out of where anything's simulated: on from there in the world's record)
+                    return;
+                }
+                faceTowards(position().add(way.scale(20.0)));
+                v = way.scale(flySpeed()).add(0.0, Mth.clamp((ground + CONQUEST_ALTITUDE - getY()) * 0.05, -0.6, 0.9), 0.0);
             }
             case LAND -> {
                 v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
@@ -2183,6 +2221,254 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Off to have a look at a player he's seen far off on the ground: flying over (Flight.VISIT). */
     public void startVisit() {
         beginFlight(ACTION_VISIT);
+    }
+
+    // ------------------------------------------------------------------ the nearest village, destroyed (0.2.0)
+
+    /** How high he flies there, how near its middle he comes down, and how far off he'd rather fly than walk. */
+    static final double CONQUEST_ALTITUDE = 55.0;
+    private static final double CONQUEST_LANDS = 20.0;
+    private static final double CONQUEST_WALKS = 60.0;
+    /** How far from its middle its villagers and buildings are his to destroy; and how long he stays at the most (ticks). */
+    private static final int VILLAGE_RADIUS = 72;
+    private static final int CONQUEST_MAX_TICKS = 20 * 600;
+
+    /** Risen, he's making for the nearest village to destroy it, or is there destroying it. (Saved, with where.) */
+    private boolean conquering;
+    @Nullable
+    private BlockPos village;
+    @Nullable
+    private String villageName;
+    private boolean atVillage;
+    private boolean alarmed;
+    private int conquestTicks;
+    /** What's left of it to knock down (null: not looked over yet), and which he's at, how long. */
+    @Nullable
+    private List<BlockPos> toRaze;
+    @Nullable
+    private BlockPos razing;
+    private int razingTicks;
+
+    /** Off to the nearest village, to destroy it: its villagers and its buildings (kingGhidorahDestroysNearestVillage). */
+    public void seekVillage() {
+        if (Config.KING_GHIDORAH_RAZES_VILLAGE.get()) {
+            this.conquering = true;
+            this.conquestTicks = 0;
+            this.village = null;
+            this.villageName = null;
+            this.atVillage = false;
+            this.alarmed = false;
+            this.toRaze = null;
+            this.razing = null;
+        }
+    }
+
+    /** ...or to a village there (game tests). */
+    public void seekVillage(BlockPos at) {
+        seekVillage();
+        this.village = at;
+    }
+
+    /** For the game tests' messages: how far he's got with it. */
+    public String conquestState() {
+        return "conquering " + this.conquering + ", village " + this.village + ", there " + this.atVillage + ", " + this.conquestTicks
+                + " ticks, left to raze " + this.toRaze;
+    }
+
+    public boolean isConquering() {
+        return this.conquering;
+    }
+
+    /** The village he's after (null: none, or not chosen yet). */
+    @Nullable
+    public BlockPos conquestVillage() {
+        return this.village;
+    }
+
+    public boolean atVillage() {
+        return this.atVillage;
+    }
+
+    private void endConquest() {
+        this.conquering = false;
+        this.toRaze = null;
+        this.razing = null;
+    }
+
+    /** Each tick of it, on the ground and at nothing else: choosing the village, setting off, his next victim, its end. */
+    private void conquestTick(ServerLevel level) {
+        if (isBusy() || isFlying() || isTransformingToG() || inEntrance()) {
+            return;
+        }
+        this.conquestTicks++;
+        if (this.village == null) {
+            // (a moment, risen, then off)
+            if (this.conquestTicks >= 40 && !chooseVillage(level)) {
+                endConquest();
+            }
+            return;
+        }
+        LivingEntity target = getTarget();
+        if (!this.atVillage) {
+            if (target == null) {
+                if (position().subtract(Vec3.atBottomCenterOf(this.village)).horizontalDistance() > CONQUEST_WALKS) {
+                    beginFlight(ACTION_CONQUER);
+                } else {
+                    arriveAtVillage(level);
+                }
+            }
+            return;
+        }
+        if (this.toRaze == null) {
+            surveyVillage(level);
+        }
+        if (this.conquestTicks % 400 == 0) {
+            this.alarmed = false;
+            alarmVillage(level);
+        }
+        if (target == null && this.conquestTicks % 10 == 0) {
+            AbstractVillager nearest = null;
+            for (AbstractVillager v : level.getEntitiesOfClass(AbstractVillager.class, new AABB(this.village).inflate(VILLAGE_RADIUS, 48.0, VILLAGE_RADIUS))) {
+                if (v.isAlive() && (nearest == null || v.distanceToSqr(this) < nearest.distanceToSqr(this))) {
+                    nearest = v;
+                }
+            }
+            if (nearest != null) {
+                setTarget(nearest);
+            } else if (this.toRaze.isEmpty()) {
+                endConquest();              // (nobody and nothing left of it: he's himself again)
+            }
+        }
+        if (this.conquestTicks > CONQUEST_MAX_TICKS) {
+            endConquest();
+        }
+    }
+
+    /**
+     * The nearest village or registered settlement to him; or, with no village that counts as one near, the nearest
+     * villager's home about him; or the nearest village the world's laid out (as /locate finds it). False if there's none.
+     */
+    private boolean chooseVillage(ServerLevel level) {
+        int range = Config.KING_GHIDORAH_VILLAGE_SEARCH.get();
+        SettlementFinder.Found f = SettlementFinder.nearest(level, blockPosition(), range, false, EncounterData.get(level.getServer()));
+        if (f != null) {
+            this.village = f.center();
+            this.villageName = f.name();
+            return true;
+        }
+        AbstractVillager v = level.getNearestEntity(level.getEntitiesOfClass(AbstractVillager.class, getBoundingBox().inflate(128.0, 64.0, 128.0)),
+                TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting().range(200.0), this, getX(), getY(), getZ());
+        this.village = v != null ? v.blockPosition() : SettlementFinder.locate(level, blockPosition(), range);
+        return this.village != null;
+    }
+
+    private void arriveAtVillage(ServerLevel level) {
+        alarmVillage(level);
+        this.atVillage = true;
+        this.conquestTicks = 1;
+        if (this.villageName != null) {
+            Settlements data = Settlements.get(level.getServer());
+            Settlements.Settlement s = data.find(this.villageName);
+            if (s != null) {
+                data.invaded(s, level.getGameTime());
+            }
+        }
+    }
+
+    /** Its sirens, its villagers running for shelter (once as he comes, and now and then while he's there). */
+    private void alarmVillage(ServerLevel level) {
+        if (this.alarmed || this.village == null) {
+            return;
+        }
+        this.alarmed = true;
+        Vec3 at = Vec3.atBottomCenterOf(this.village);
+        AirRaidSirenBlockEntity.alert(level, this.village, 220);
+        KaijuEncounterManager.shelter(level, at, 96.0);
+        KaijuEncounterManager.scatter(level, at, position(), 96.0, false);
+    }
+
+    /** What there is to knock down: the heart of each building (its beds, bells, places of work), or, with none, all about it. */
+    private void surveyVillage(ServerLevel level) {
+        this.toRaze = new ArrayList<>();
+        for (BlockPos p : SettlementFinder.buildings(level, this.village, VILLAGE_RADIUS)) {
+            if (this.toRaze.stream().noneMatch(q -> q.distSqr(p) < 25.0)) {       // (one for each building, not each bed)
+                this.toRaze.add(p);
+            }
+        }
+        if (this.toRaze.isEmpty()) {
+            for (int i = 0; i < 12; i++) {
+                double r = i < 4 ? 20.0 : 44.0;
+                double a = Mth.TWO_PI * (i < 4 ? i / 4.0 : (i - 4) / 8.0);
+                BlockPos p = this.village.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
+                if (level.isLoaded(p)) {
+                    this.toRaze.add(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p).below());
+                }
+            }
+        }
+    }
+
+    /** Loaded or put back where he's got to, on his way: he flies on (KingGhidorahConquest). */
+    void resumeConquest() {
+        beginFlight(ACTION_CONQUER);
+        this.flight = Flight.CONQUER;
+    }
+
+    /**
+     * Its villagers dead or not to be found, he knocks down its buildings, the nearest first: his beams from off, his
+     * feet on what he's come to, and all he walks through (smashBlocks).
+     */
+    static class RazeGoal extends Goal {
+        private final KingGhidorahEntity g;
+
+        RazeGoal(KingGhidorahEntity ghidorah) {
+            this.g = ghidorah;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.g.conquering && this.g.atVillage && this.g.toRaze != null && !this.g.toRaze.isEmpty()
+                    && this.g.getTarget() == null && !this.g.isBusy() && !this.g.isFlying();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            KingGhidorahEntity g = this.g;
+            if (!(g.level() instanceof ServerLevel level) || g.toRaze == null) {
+                return;
+            }
+            g.toRaze.removeIf(p -> level.isLoaded(p) && level.getBlockState(p).isAir());       // (gone already)
+            if (g.razing == null || !g.toRaze.contains(g.razing) || ++g.razingTicks > 400) {
+                if (g.razing != null) {
+                    g.toRaze.remove(g.razing);
+                }
+                g.razing = g.toRaze.stream().min(java.util.Comparator.comparingDouble(p -> p.distSqr(g.blockPosition()))).orElse(null);
+                g.razingTicks = 0;
+                if (g.razing == null) {
+                    return;
+                }
+            }
+            Vec3 at = Vec3.atCenterOf(g.razing);
+            double d = at.subtract(g.position()).horizontalDistance();
+            if (g.beamCooldown <= 0 && d > BEAM_MIN_RANGE && d < BEAM_RANGE) {
+                g.faceTowards(at);
+                g.startBeam(at);
+                return;
+            }
+            if (d < STOMP_RADIUS * 0.6) {
+                if (g.stompCooldown <= 0) {
+                    g.startStomp();
+                    g.toRaze.remove(g.razing);
+                }
+                return;
+            }
+            g.getMoveControl().setWantedPosition(at.x, at.y, at.z, 1.0);
+        }
     }
 
     protected void faceTowards(Vec3 point) {
@@ -2649,6 +2935,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             seen.add(net.minecraft.nbt.NbtUtils.createUUID(id));
         }
         tag.put("Inspected", seen);
+        tag.putBoolean("Conquering", this.conquering);
+        if (this.conquering) {
+            tag.putInt("ConquestTicks", this.conquestTicks);
+            tag.putBoolean("AtVillage", this.atVillage);
+            if (this.village != null) {
+                tag.putLong("Village", this.village.asLong());
+            }
+            if (this.villageName != null) {
+                tag.putString("VillageName", this.villageName);
+            }
+        }
     }
 
     @Override
@@ -2660,6 +2957,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.inspected.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
         }
         this.beamCooldown = tag.getInt("BeamCooldown");
+        this.conquering = tag.getBoolean("Conquering");
+        this.conquestTicks = tag.getInt("ConquestTicks");
+        this.atVillage = tag.getBoolean("AtVillage");
+        this.village = tag.contains("Village") ? BlockPos.of(tag.getLong("Village")) : null;
+        this.villageName = tag.contains("VillageName") ? tag.getString("VillageName") : null;
+        this.toRaze = null;                 // (looked over again: what's still standing)
         this.entranceDone = tag.getBoolean("EntranceDone");
         this.wantsEntrance = false;
         if (tag.contains("EntranceTicks")) {
@@ -2928,7 +3231,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return false;       // (down, collapsing or lying dead: nothing more to fight)
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
-                || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity || entity instanceof TankEntity;
+                || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity || entity instanceof TankEntity
+                || this.conquering && entity instanceof AbstractVillager;
     }
 
     static class Prey extends NearestAttackableTargetGoal<LivingEntity> {
@@ -2943,7 +3247,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return !((KingGhidorahEntity) this.mob).inEntrance() && super.canUse();
+            // (making for a village, or destroying it, he goes for its villagers and whoever hurts him: nobody else)
+            KingGhidorahEntity g = (KingGhidorahEntity) this.mob;
+            return !g.inEntrance() && !g.conquering && super.canUse();
         }
     }
 

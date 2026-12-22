@@ -150,11 +150,38 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int RITUAL_TICKS = 1200;
     /**
      * Its ritual's strikes when it turns into King Ghidorah through it (ghidorahTransformation): each on a stage of his
-     * growth (tools/make_transformation.py's STRIKES, in ticks): its collapse, twice as it lies dead, as it stirs, as
+     * growth (tools/make_transformation.py's STRIKES): its collapse, as it begins, as it stirs, as it's grown over, as
      * his body comes through its hide, as each new neck pushes out, as its tail splits, as his spikes and wings come,
      * and the last as he stands there whole.
      */
-    public static final int[] TRANSFORMATION_STRIKES = {30, 120, 240, 400, 560, 596, 760, 860, 960, RITUAL_TICKS};
+    public static final int[] TRANSFORMATION_STRIKES;
+    /**
+     * Turning into King Ghidorah, first it lies still: down (its collapse, 3 s), then this long as it fell, nothing
+     * stirring; then it begins, with a strike. (In the transformation's own time, its clip's, it's held at HELD_AT
+     * meanwhile and goes on from STIRS_AT, its corpse lying just the same at both.)
+     */
+    public static final int LIE_STILL_TICKS = 200;
+    public static final int TRANSFORMATION_BEGINS = 60 + LIE_STILL_TICKS;
+    private static final int HELD_AT = 80;
+    private static final int STIRS_AT = 200;
+    /** All of it, from its death to King Ghidorah standing there (ticks). */
+    public static final int TRANSFORMATION_TICKS = TRANSFORMATION_BEGINS + RITUAL_TICKS - STIRS_AT;
+
+    static {
+        int[] at = {30, 200, 280, 400, 560, 596, 760, 860, 960, RITUAL_TICKS};
+        TRANSFORMATION_STRIKES = Arrays.stream(at).map(GhidorahEntity::ritualTickOf).toArray();
+    }
+
+    /** How far into its transformation's own time (its clip: ticks, to RITUAL_TICKS) it is, {@code ticks} after it died. */
+    public static float transformationTime(float ticks) {
+        return ticks < TRANSFORMATION_BEGINS ? Math.min(ticks, HELD_AT) : STIRS_AT + ticks - TRANSFORMATION_BEGINS;
+    }
+
+    /** When (ticks after it died) its transformation's own time comes to {@code time} (ticks). */
+    public static int ritualTickOf(int time) {
+        return time <= HELD_AT ? time : TRANSFORMATION_BEGINS + Math.max(0, time - STIRS_AT);
+    }
+
     private static final int FIRST_STRIKE_MIN = 20;
     private static final int FIRST_STRIKE_MAX = 50;
     private static final int RESURRECT_RETRY = 100;
@@ -1735,12 +1762,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * (both sides) How far into its transformation it is (seconds, 0 to 60): by the game's clock from when its ritual
+     * (both sides) How far into its transformation it is (its clip's seconds, 0 to 60, held a while as it lies still
+     * first: transformationTime): by the game's clock from when its ritual
      * began, the same on every client (one who comes along halfway through sees it from there).
      */
     public float transformationSeconds(float partialTick) {
         float ticks = (float) (level().getGameTime() - this.entityData.get(DATA_RITUAL_START)) + partialTick;
-        return Mth.clamp(ticks / 20.0F, 0.0F, RITUAL_TICKS / 20.0F);
+        return Mth.clamp(transformationTime(ticks) / 20.0F, 0.0F, RITUAL_TICKS / 20.0F);
     }
 
     public boolean isRitualPending() {
@@ -1773,7 +1801,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             this.entityData.set(DATA_RITUAL_START, start);
         }
         if (this.transforming) {
-            transformationTick(level, this.ritualTicks);
+            if (this.ritualTicks >= TRANSFORMATION_BEGINS) {
+                transformationTick(level, (int) transformationTime(this.ritualTicks));
+            }
         }
         while (this.strikesDone < this.strikes.length && this.ritualTicks >= this.strikes[this.strikesDone]) {
             strike(level, this.strikesDone);
@@ -1787,15 +1817,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * Its transformation's sounds and the ground shaking under it (ghidorahTransformationCameraShake), at each stage of
-     * it (ticks into its ritual): rumbling inside it as it lies there; his body bursting through its hide; each new neck
+     * it (ticks into its own time: transformationTime): rumbling inside it as it lies there; his body bursting through its hide; each new neck
      * pushing out, and its cries; the left head's and right head's first snaps; its tail splitting; his spikes coming;
      * his wings; his getting up; his wings spreading; and his roar. (tools/make_transformation.py: when each happens.)
      */
     private void transformationTick(ServerLevel level, int tick) {
         Vec3 at = position().add(0.0, 8.0, 0.0);
         switch (tick) {
-            case 100 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 8.0F, 0.75F);
-            case 200 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 10.0F, 0.55F);
+            case 200, 300 -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), at, 10.0F, 0.55F);
             case 360 -> {
                 sound(ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), at, 10.0F, 0.8F);
                 transformationShake(level, 0.45F, 2.0F);
@@ -1913,6 +1942,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         level.addFreshEntity(raised);
         if (!turned) {
             sound(ModSounds.GHIDORAH_ENTRANCE_ROAR.get(), position(), 30.0F, 1.0F);   // (turned into him, he's roared already)
+        }
+        if (raised instanceof KingGhidorahEntity king) {
+            king.seekVillage();             // (off to the nearest village, to destroy it)
         }
         endRitual();
         discard();
@@ -2126,6 +2158,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.ritualChunkForced = tag.getBoolean("RitualChunk");
         this.resurrected = tag.getBoolean("Resurrected");
         this.transforming = tag.getBoolean("Transforming");
+        if (this.transforming && !this.resurrected && !Arrays.equals(this.strikes, TRANSFORMATION_STRIKES)) {
+            // (saved as it turned, by a version that kept other time: on from the same moment of it, by this one's)
+            this.ritualTicks = ritualTickOf(this.ritualTicks);
+            this.strikes = TRANSFORMATION_STRIKES.clone();
+            this.strikesDone = (int) Arrays.stream(this.strikes).filter(s -> s <= this.ritualTicks).count();
+        }
         this.entityData.set(DATA_TRANSFORMING, this.transforming);
         this.entityData.set(DATA_RITUAL_START, (int) (level().getGameTime() - this.ritualTicks));
         // (its phase and action sent on, as if they began when they did)
