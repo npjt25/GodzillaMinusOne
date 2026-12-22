@@ -2084,6 +2084,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** For the game tests' messages: where he is in his flight. */
+    public String flightState() {
+        return "flying " + isFlying() + ", action " + getAction() + ", " + this.flight + " " + this.flightTicks + " ticks, ground "
+                + groundBelow() + ", facing " + getYRot() + ", at " + position();
+    }
+
     /** Whether his last dive slammed what he carried into the ground (game tests). */
     public boolean hasSlammed() {
         return this.slammed;

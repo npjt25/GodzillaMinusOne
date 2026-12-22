@@ -3095,6 +3095,60 @@ public final class ModGameTests {
         });
     }
 
+    /** TEMPORARY: his grab, 40 times over, to see where it hangs. */
+    @GameTest(template = FLOOR, batch = "gmo_tmp_grabs", timeoutTicks = 40000)
+    public static void tmpGrabs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 0));
+        List<ChunkPos> path = new ArrayList<>();
+        List<Runnable> release = new ArrayList<>();
+        for (int z = base.getZ() - 16; z <= base.getZ() + 4 + 30 + 80; z += 16) {
+            int cx = base.getX() >> 4;
+            int cz = z >> 4;
+            level.setChunkForced(cx, cz, true);
+            path.add(new ChunkPos(cx, cz));
+        }
+        KingGhidorahEntity[] g = {null};
+        Pig[] pig = {null};
+        long[] at = {0, -1, -1, 0};   // spawned, started, slammed, runs
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (at[3] >= 40) {
+                helper.succeed();
+                return;
+            }
+            if (g[0] == null) {
+                g[0] = spawnGhidorah(helper);
+                g[0].setNoAi(false);
+                pig[0] = cellPig(helper, 4 + 30, release);
+                pig[0].setInvulnerable(false);
+                at[0] = now;
+                at[1] = -1;
+                at[2] = -1;
+                return;
+            }
+            if (at[1] < 0) {
+                if (findable(helper, g[0], pig[0])
+                        && ChunkWaits.notTicking(level, path.stream().map(c -> c.getMiddleBlockPosition(base.getY())).toList()).isEmpty()) {
+                    at[1] = now;
+                    g[0].startGrab(pig[0]);
+                }
+                return;
+            }
+            if (at[2] < 0 && g[0].hasSlammed()) {
+                at[2] = now;
+            }
+            boolean landed = at[2] >= 0 && !g[0].isFlying() && g[0].getAction() == KingGhidorahEntity.ACTION_NONE;
+            if (landed || now - at[1] > 600) {
+                GodzillaMinusOne.LOGGER.info("GMO-TMP grab {} {}: waited {}, slam at {}, over at {}, base {}, ticking {}, {}", at[3], landed ? "ok" : "HUNG",
+                        at[1] - at[0], at[2] - at[1], now - at[1], base, level.isPositionEntityTicking(g[0].blockPosition()), g[0].flightState());
+                remove(g[0], pig[0]);
+                g[0] = null;
+                at[3]++;
+            }
+        });
+    }
+
     /** His grab: he takes off, seizes a pig in his talons, carries it up, and dives, slamming it into the ground. */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_grab", timeoutTicks = 600)
     public static void kingGhidorahGrabsCarriesAndSlams(GameTestHelper helper) {
@@ -3143,7 +3197,7 @@ public final class ModGameTests {
             helper.assertTrue(carried[0], "he should have seized the pig in his talons");
             helper.assertTrue(slammed[0], "he should have dived and slammed it down (flying " + ghidorah.isFlying() + ", action "
                     + ghidorah.getAction() + ", at " + ghidorah.position() + ")");
-            helper.assertTrue(landed[0], "he should have landed");
+            helper.assertTrue(landed[0], "he should have landed (" + ghidorah.flightState() + ")");
             helper.assertTrue(letGo[0], "he should have let it go");
             remove(ghidorah, pig);
             release.forEach(Runnable::run);
