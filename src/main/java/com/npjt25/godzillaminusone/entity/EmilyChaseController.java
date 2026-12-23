@@ -768,10 +768,10 @@ public final class EmilyChaseController {
         }
         this.over = true;
         boolean chased = this.elapsed > 0;
-        if (chased && this.took < 0 && "under way".equals(this.result)) {
-            this.result = String.format(java.util.Locale.ROOT, "away, %.2f blocks from his jaws", this.clearance);
-        } else if (why != null) {
-            this.result = why;
+        if (!chased || "under way".equals(this.result)) {
+            // (caught, or given up on, that's how it ended whatever came after)
+            this.result = why != null ? why : this.clearance == Double.MAX_VALUE ? "over before he'd a chance at her"
+                    : String.format(java.util.Locale.ROOT, "away, %.2f blocks from his jaws", this.clearance);
         }
         if (!this.plane.isRemoved()) {
             this.plane.setChase(null);

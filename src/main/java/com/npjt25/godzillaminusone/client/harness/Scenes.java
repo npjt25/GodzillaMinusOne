@@ -112,6 +112,7 @@ final class Scenes {
         kingGhidorahGround();
         minusZeroHeldUp();
         ghidorahStatues();
+        FightScenes.script();
         RoarShakeScenes.script();
         TankScenes.script();
         EmilyScenes.script();
@@ -1709,6 +1710,22 @@ final class Scenes {
         waitTicks(5);
     }
 
+    /** A grapple statue's head close to, at night: his teeth no brighter than the rest of him ({@code alone}: nothing else there to shine). */
+    private static void teethAtNight(String which, boolean alone) {
+        commands("time set 18000");
+        camera("statues: his teeth at night, " + which, GRAPPLE_AT.add(-17.0, 62.0, 42.0), GRAPPLE_AT.add(0.0, 58.0, 13.0), 50);
+        waitTicks(40);
+        shot("statue_teeth_night_" + which);
+        if (alone) {
+            noShine("his grapple statue's head");
+        }
+        commands("time set 6000");
+        camera("statues: the grapple, from low down in front, after " + which, new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 10.0, GRAPPLE_AT.z + 96.0),
+                new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 50.0, GRAPPLE_AT.z), 72);
+        waitTicks(20);
+        shot("statue_teeth_day_" + which);
+    }
+
     /** Where the King Ghidorah statues are put up (ghidorahStatues): ground of their own. */
     private static final Vec3 AIR_STATUE_AT = new Vec3(1200.5, -60.0, 1000.5);
     private static final Vec3 GRAPPLE_AT = new Vec3(1400.5, -60.0, 1000.5);
@@ -1748,6 +1765,7 @@ final class Scenes {
         shot("statue_grapple_roar");
         checkServer("statues: Minus Zero's grapple roar on his own, no King Ghidorah set beside him", level ->
                 level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty() ? null : "a King Ghidorah came with him");
+        teethAtNight("grapple_roar", true);
         commands("kill @e[type=godzillaminusone:minus_zero_pose_grapple_roar]");
         waitTicks(10);
         commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:king_ghidorah_pose_grapple %.1f %.1f %.1f",
@@ -1776,6 +1794,7 @@ final class Scenes {
                 new Vec3(GRAPPLE_AT.x, GRAPPLE_AT.y + 56.0, GRAPPLE_AT.z - 6.0), 80);
         waitTicks(20);
         shot("statue_grapple_three_quarters");
+        teethAtNight("grapple", false);
         commands("kill @e[type=godzillaminusone:minus_zero_pose_grapple]");
         untilServer("statues: King Ghidorah goes with Minus Zero", level ->
                 level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty(), 120);
@@ -1793,6 +1812,7 @@ final class Scenes {
         }, 100);
         waitTicks(20);
         shot("statue_grapple2");
+        teethAtNight("grapple2", false);
         checkServer("statues: grapple2's King Ghidorah is the one without beams", level ->
                 level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE2.get(), e -> true).size() == 1
                         && level.getEntities(ModEntities.KING_GHIDORAH_POSE_GRAPPLE.get(), e -> true).isEmpty() ? null : "not just the one without beams");

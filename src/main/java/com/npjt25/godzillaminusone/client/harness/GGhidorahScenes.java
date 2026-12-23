@@ -289,6 +289,18 @@ final class GGhidorahScenes {
         checkServer("g: nothing left of him", level -> onServer(level, GGhidorahEntity.class) == null ? null : "still there");
         waitTicks(10);
         shot("g_ghidorah_11_blown_apart");
+        // he looks down, spent, for 5 s; and roars
+        until("g: Minus Zero spent, looking down", () -> client(GodzillaMinusZeroEntity.class) != null && client(GodzillaMinusZeroEntity.class).isSpent(), 200);
+        during("g: his camera", 40, () -> {
+            GodzillaMinusZeroEntity z = client(GodzillaMinusZeroEntity.class);
+            Vec3 fore = Vec3.directionFromRotation(0.0F, z.yBodyRot);
+            view(z.position().add(fore.scale(58.0)).add(-fore.z * 40.0, 44.0, fore.x * 40.0), z.position().add(0.0, 42.0, 0.0));
+            return z.isSpent() ? null : "not spent any more";
+        }, () -> "spent");
+        shot("g_ghidorah_13_spent");
+        until("g: ...and then done with that", () -> client(GodzillaMinusZeroEntity.class) != null && !client(GodzillaMinusZeroEntity.class).isSpent(), 120);
+        waitTicks(GodzillaMinusZeroEntity.ROAR_SOUND_AT[2] + 20);
+        shot("g_ghidorah_14_roar_3");
         commands("kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]",
                 "kill @e[type=godzillaminusone:godzilla_minus_zero]", "gamerule mobGriefing true");
         once("g: the camera back, seeing 8 chunks again", () -> {

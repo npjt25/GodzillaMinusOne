@@ -346,17 +346,13 @@ public class EmilyChaseGameTests {
                         near(helper, "round behind her", Math.toDegrees(Math.atan2(-off.x, off.z)), 2.0, 0.5);
                         // they get out: he gives it up
                         crew.forEach(Entity::stopRiding);
-                    } else if (t == 745) {
                         next.run();
-                    }
-                    if (t > 740) {
-                        since[0] = t < 745 ? since[0] : 745;
                     }
                 }
                 default -> {
                 }
             }
-            if (step[0] == 5) {
+            if (step[0] == 5 && t == 5) {
                 himself(helper, sea, zero[0], "they left her:");
                 need(helper, zero[0].canChase() || zero[0].inScriptedAction() || zero[0].getTarget() != null, "having waited for nothing, he won't wait again");
                 crew.forEach(Entity::discard);
@@ -514,16 +510,6 @@ public class EmilyChaseGameTests {
                     need(this.helper, !this.zero.canChase(), "ready for another at once");
                     need(this.helper, this.plane.chase() == null, "she's still in it");
                 }
-                if (tick == 5) {
-                    this.zero.forgetChase();
-                }
-                // her own figures again, a little after
-                return tick >= 70 && check(Math.abs(this.plane.flight().settings.takeoffTicks() - EmilyEntity.settings().takeoffTicks()) < 1
-                        && Math.abs(this.plane.flight().settings.airAcceleration() - EmilyEntity.settings().airAcceleration()) < 1.0E-6, "she doesn't fly as she did");
-            }
-
-            private boolean check(boolean ok, String otherwise) {
-                need(this.helper, ok, otherwise);
                 return true;
             }
         };
@@ -616,8 +602,14 @@ public class EmilyChaseGameTests {
             @Override
             boolean after(int tick) {
                 need(this.helper, this.plane.chase() == null, "she's still in it");
-                if (tick == 70) {
-                    need(this.helper, Math.abs(this.plane.flight().settings.takeoffTicks() - EmilyEntity.settings().takeoffTicks()) < 1, "she doesn't fly as she did");
+                if (tick == 0) {
+                    need(this.helper, this.chase.result().startsWith("he was gone"), "it ended with: " + this.chase.result());
+                    need(this.helper, this.plane.flight().settings.takeoffTicks() > EmilyEntity.settings().takeoffTicks() * 1.5, "she took off as ever, with him after her");
+                } else if (tick == 70) {
+                    // (her own figures again, a little after)
+                    EmilyFlight.Settings now = this.plane.flight().settings;
+                    need(this.helper, Math.abs(now.takeoffTicks() - EmilyEntity.settings().takeoffTicks()) < 1
+                            && Math.abs(now.airAcceleration() - EmilyEntity.settings().airAcceleration()) < 1.0E-6, "she doesn't fly as she did: " + now);
                 }
                 return tick >= 70;
             }
