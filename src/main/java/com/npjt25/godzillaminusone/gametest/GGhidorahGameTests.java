@@ -432,25 +432,32 @@ public class GGhidorahGameTests {
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
         level.addFreshEntity(zero);
         boolean[] flew = {false};
-        helper.runAfterDelay(20, () -> {
-            g.fromTransformation(zero);
-            helper.assertTrue(g.isWithdrawing() && !g.isRetreating() && !g.isCharging(), "off to face him from further away");
-            helper.onEachTick(() -> {
-                flew[0] |= g.isFlying();
-                if (g.isWithdrawing()) {
-                    helper.assertFalse(g.isCharging(), "not charging before he's there");
-                    return;
-                }
-                double away = g.position().subtract(zero.position()).horizontalDistance();
-                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
-                helper.assertTrue(flew[0] && away >= Config.G_WITHDRAW_DISTANCE.get() - 5.0 && away < Config.G_WITHDRAW_DISTANCE.get() + 40.0,
-                        "about 150 blocks off, " + away + (flew[0] ? "" : ", without flying"));
-                helper.assertTrue(g.isCharging() && !g.isFlying(), "down, charging his breath: " + g.getAction());
-                level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, false);
-                zero.discard();
-                g.discard();
-                helper.succeed();
-            });
+        // (all of it from one step every tick: the game test framework crashes if a step sets up others)
+        boolean[] begun = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 20 || g.isRemoved() && !begun[0]) {
+                return;
+            }
+            if (!begun[0]) {
+                begun[0] = true;
+                g.fromTransformation(zero);
+                helper.assertTrue(g.isWithdrawing() && !g.isRetreating() && !g.isCharging(), "off to face him from further away");
+                return;
+            }
+            flew[0] |= g.isFlying();
+            if (g.isWithdrawing()) {
+                helper.assertFalse(g.isCharging(), "not charging before he's there");
+                return;
+            }
+            double away = g.position().subtract(zero.position()).horizontalDistance();
+            level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+            helper.assertTrue(flew[0] && away >= Config.G_WITHDRAW_DISTANCE.get() - 5.0 && away < Config.G_WITHDRAW_DISTANCE.get() + 40.0,
+                    "about 150 blocks off, " + away + (flew[0] ? "" : ", without flying"));
+            helper.assertTrue(g.isCharging() && !g.isFlying(), "down, charging his breath: " + g.getAction());
+            level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, false);
+            zero.discard();
+            g.discard();
+            helper.succeed();
         });
     }
 
@@ -484,39 +491,46 @@ public class GGhidorahGameTests {
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
         level.addFreshEntity(zero);
         int[] seen = {-1, -1, -1};     // Minus Zero's charge ticks as G-Ghidorah breathes in, fires and is struck
-        helper.runAfterDelay(40, () -> {
-            helper.assertTrue(level.isPositionEntityTicking(under) && zero.onGround(), "Minus Zero should be on his feet, ticking");
-            g.startAtomicBreath(zero);
-            helper.assertTrue(zero.isBreathCharging(), "Minus Zero charges as he does");
-            helper.assertTrue(g.isClashing() && g.getAction() == GGhidorahEntity.ACTION_G_CHARGE, "he's answering him");
-            helper.onEachTick(() -> {
-                int z = zero.getChargeTicks();
-                if (seen[0] < 0 && g.inhale(1.0F) > 0.0F) {
-                    seen[0] = z;
-                }
-                if (seen[1] < 0 && g.isFiringAtomic()) {
-                    seen[1] = z;
-                }
-                if (seen[2] < 0 && g.isDyingAtomic()) {
-                    seen[2] = z;
-                }
-                if (g.isRemoved()) {
-                    String at = "breathed in at " + seen[0] + ", fired at " + seen[1] + ", struck at " + seen[2] + ", gone at " + z;
-                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
-                    helper.assertTrue(seen[0] > com.npjt25.godzillaminusone.entity.GodzillaEntity.INHALE_START_TICK && seen[1] > seen[0]
-                            && seen[1] < com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK && seen[2] > seen[1]
-                            && seen[2] <= com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK + 4
-                            && z > com.npjt25.godzillaminusone.entity.GodzillaEntity.SURGE_TICK, at);
-                    zero.discard();
-                    for (int cx = -2; cx <= 2; cx++) {
-                        for (int cz = -2; cz <= 2; cz++) {
-                            level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, false);
-                        }
+        // (all of it from one step every tick: the game test framework crashes if a step sets up others)
+        boolean[] begun = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() < 40 || g.isRemoved() && !begun[0]) {
+                return;
+            }
+            if (!begun[0]) {
+                begun[0] = true;
+                helper.assertTrue(level.isPositionEntityTicking(under) && zero.onGround(), "Minus Zero should be on his feet, ticking");
+                g.startAtomicBreath(zero);
+                helper.assertTrue(zero.isBreathCharging(), "Minus Zero charges as he does");
+                helper.assertTrue(g.isClashing() && g.getAction() == GGhidorahEntity.ACTION_G_CHARGE, "he's answering him");
+                return;
+            }
+            int z = zero.getChargeTicks();
+            if (seen[0] < 0 && g.inhale(1.0F) > 0.0F) {
+                seen[0] = z;
+            }
+            if (seen[1] < 0 && g.isFiringAtomic()) {
+                seen[1] = z;
+            }
+            if (seen[2] < 0 && g.isDyingAtomic()) {
+                seen[2] = z;
+            }
+            if (g.isRemoved()) {
+                String at = "breathed in at " + seen[0] + ", fired at " + seen[1] + ", struck at " + seen[2] + ", gone at " + z;
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+                helper.assertTrue(seen[0] > com.npjt25.godzillaminusone.entity.GodzillaEntity.INHALE_START_TICK && seen[1] > seen[0]
+                        && seen[1] < com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK && seen[2] > seen[1]
+                        && seen[2] <= com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK + 4
+                        && z > com.npjt25.godzillaminusone.entity.GodzillaEntity.SURGE_TICK, at);
+                zero.discard();
+                for (int cx = -2; cx <= 2; cx++) {
+                    for (int cz = -2; cz <= 2; cz++) {
+                        level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, false);
                     }
-                    com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
-                    helper.succeed();
                 }
-            });
+                com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
+                helper.succeed();
+            }
         });
     }
 

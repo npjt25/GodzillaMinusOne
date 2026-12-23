@@ -311,6 +311,9 @@ the blue one a player.*
   manned Shinden blown up, armor stands and any other thing gone, and **every block in its sweep**, from the ground he
   stands on up to as high as his tail goes (rock, earth and trees as well as what's built; not liquids or bedrock;
   with `breaksBlocks` and mobGriefing on, as all his block breaking).
+- **How deep he swims:** under the water only where the sea's deeper than he is tall, about 68 blocks. Anywhere shallower,
+  which is most of Minecraft's oceans, he swims at the surface with his dorsal fins out of it. Set `minusZeroDiveDepth` to
+  have him go under in less.
 - **His underwater intimidation display** (Minus Zero's alone): when he's in the sea, swimming, and a player is under
   the water near him (**eyes and all**: not swimming with their head out, not standing in the shallows, not in a pocket
   of air or a dry room under the water, not in a boat or aboard the Shinsei Maru, not on land, not a spectator), within
@@ -375,8 +378,8 @@ the blue one a player.*
   walks on over it (his legs are worked out frame by frame for where each foot must be), then lifts and swings
   forward. **Every footfall is like Godzilla's**: the ground shakes, everything close by is hurt (`stepDamage`,
   `stepRadius`; not Minus Zero), and **a small crater is left where it came down**: a bowl 7 blocks across and 2
-  deep at its middle, its floor rubble and a broken rim round it, smaller than Godzilla's footprints (his stomp's: 10
-  across and 3 deep; `footprints`; from Y 60 up, `walkBreaksFromY`; needs `breaksBlocks` and `mobGriefing`). A player
+  deep at its middle, its floor rubble and a broken rim round it, smaller than Godzilla's footprints (`footprints`; from
+  Y 60 up, `walkBreaksFromY`; needs `breaksBlocks` and `mobGriefing`). **His stomp leaves a great one**, the same as Godzilla Minus Zero's stomp does (`stompCraterScale`). A player
   as him leaves them as they walk, too. **Each head has a mind of its own**: it looks about at its own pace, out of step with the
   others, turning towards what he's looking at but never quite all together.
 - **Minus Zero's health and durability, and his ways**: Minus Zero's `maxHealth` and `attackDamage`; only naval
@@ -401,8 +404,8 @@ the blue one a player.*
   - **His roar shakes the ground**: whenever he roars (his roar, his entrance roar, a head grown back, and playing as
     him), the view of every player **on the ground** within 160 blocks shakes for a few seconds; a player **flying**
     (creative flight, an elytra, a plane in the air) or otherwise up in the air feels nothing.
-  - **Stomp**: his right foot raised high and brought down on whatever is under him, crushing a footprint (from Y 60
-    up, as his walk).
+  - **Stomp**: his right foot raised high and brought down on whatever is under him, leaving a crater like Minus
+    Zero's stomp's (from Y 60 up, as his walk).
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
     sweep and sweeping away what's built.
   - **Gravity beams**, from 40 to 160 blocks: he braces, his wings half open, and his three heads fire in turn:
@@ -1524,6 +1527,9 @@ three roars and his atomic charge's plate-by-plate timing) are retargeted from t
 Add-On" v0.1.0 by GojiDraw and Wan Mine** (Bedrock), supplied by the mod's owner, by `tools/retarget_bedrock.py`: their
 movement is carried onto the mod's own models. The add-on's model, textures, sounds and scripts aren't included. As
 with GojiDraw's other add-on, ask before publishing.
+
+The Kawanishi H8K2 "Emily" (model, texture, animation file, and the flight figures its behaviour is built on) is the mod's
+owner's own Emily V2; the files are used unchanged. Her sounds are synthesized by `tools/make_emily_assets.py`.
 
 Ghidorah's meteor (its shape, blocks, textures and renderer) is the mod's own. Its look was guided by **"Oh My,
 Meteors!"** v1.6.0 by **Emafire003 and SlayerTheChikken** (MIT licence), supplied by the mod's owner. Nothing of it is
