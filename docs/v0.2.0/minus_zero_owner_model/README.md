@@ -4,11 +4,15 @@ His model as you made it in Blockbench, sent as `godzilla_minus_zero.geo.json` (
 `tools/owner_edits/godzilla_minus_zero.model.geo.json`). `tools/make_minus_zero_owner_model.py` makes it ready for the
 game; it runs after his other generators.
 
-These are offline renders of the files, brightened so the dark parts can be told apart. They aren't game screenshots.
+The first two pictures are offline renders of the files, brightened so the dark parts can be told apart.
 
 ![Before (top) and after (bottom)](before_and_after.webp)
 
 ![All round](all_round.webp)
+
+In the game (run 51267761418, commit `e3dab63`), beside Minus One; the yellow posts are the test's height markers:
+
+![In the game](in_game.webp)
 
 **Kept as sent:** every shape and its place, the pieces you took off, and his jaw, 25 degrees open at rest.
 

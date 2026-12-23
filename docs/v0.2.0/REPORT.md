@@ -133,6 +133,7 @@ and the Emily):
 | `b0253c7` | 51260355769 | **All 207 game tests passed.** The client jobs failed checks of the scenes' own making (the second beam looked for too late, and the view already in third person before boarding). But the pictures showed **the Emily missing as she flew**: a real bug. The game doesn't draw what's in terrain it hasn't built yet, and she flies into it. She's now drawn anyway. |
 | `16071d8` | 51261731768 | All 207 game tests passed. The client job failed one check only, the view before boarding. The clash was driven through to the end and its pictures looked at: he was 101 blocks back as the second beam drove him. |
 | `efaf010` | 51263878679 | All 207 game tests passed, and 5 of 6 jobs. The Emily's drawn all the way (the game had left her out of 77 frames), and her pictures were looked at. The Walkers job failed one check: she hitched half a block, twice in 3 seconds, when an update came late. She now works such slips off gently. |
+| `e3dab63` | 51267761418 | **All 6 jobs passed**, all 207 game tests. Minus Zero has the owner's model, and his pictures in the game were looked at. |
 
 **Not verified:** the Emily with more than one real player aboard, or on a dedicated server; her sounds, which were made
 and measured but never listened to; how the clash and her flight look in motion (the pictures are stills); a fight with
