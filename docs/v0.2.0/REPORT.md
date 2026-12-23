@@ -35,8 +35,8 @@ The server decides everything new. Clients only draw it and play its sounds.
   - **The Emily chase:** the server moves him and her, times it, and tests his bite. What he's at, since when, his speed
     and heading are synced entity data, so whoever comes along part way sees him where he's got to. Each client draws his
     pose from that, and makes the water itself. Nobody's camera is taken over.
-- **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him, and as he lies in wait those between
-  him and her, loaded with tickets that lapse by themselves after 3 seconds.
+- **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him and on towards her loaded, with tickets
+  that lapse by themselves after 3 seconds. That goes on for as long as he's after her, in the sea or on land.
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
   - The meteor is laid down only in loaded chunks, and carries on when they load again.
   - Villages are found only from what's already loaded.
@@ -167,6 +167,23 @@ without and with shaders):
 made and measured but never listened to; how it looks at full speed (the pictures are stills, taken in slow motion, though
 his place is checked frame by frame); a natural ocean, with waves of land, kelp and wrecks about; his fight with King
 Ghidorah seen in motion.
+
+**The tenth round** (the chase on her tail, after her in the air, the mist, cruise control, and the fight's fixes):
+
+| Commit | Run | Result |
+|---|---|---|
+| `27f498d` | 51383494084 | Three game tests written first, **and all three failed, on the faults reported**: the roar after his breath, King Ghidorah's attack on sight, and his bites without end. |
+| `ba9917d` | 51384762019 | The fight's fixes. **All 226 game tests passed.** The chase with shaders failed one check: that machine stalled so much there was too little to judge his swimming by. |
+| `1ce7cdc` | 51387862723 | Didn't compile (the chase, first go). |
+| `22df834` | 51388222736 | The 7 client jobs passed: the main client's 419 checks, with the roar after his breath, and the chase's 50 without shaders and 50 with. 1 of 229 game tests failed: its sea was too short, and the Emily stopped dead at the end of the loaded world. |
+| `1ae28f0`, `f3a89df` | 51390220526, 51391243468 | 1 of 229 game tests failed, by a slip of its own: it put King Ghidorah down where the world wasn't loaded, so Minus Zero couldn't find him. `f3a89df` has the new mist. |
+| `802ff5c` | 51392716927 | **All 8 jobs passed,** and all 229 game tests, with King Ghidorah put down where he could be found. In the pictures the mist came only halfway up his fins, and the sea cut it off in hard lines. |
+| `a60a80b` | 51393998186 | The mist higher, and faded out at the water. **All 8 jobs passed,** but the pictures with shaders showed **the mist broken into jagged facets, a real fault**: the shader pack gives each triangle one opacity. |
+| `8af6ddf` | 51396872887 | Low mist sits on the water instead, flattened. **All 229 game tests passed,** and the chase's 50 checks without shaders and 50 with; in the pictures the mist is whole both ways. The pictures in [emily_chase/](emily_chase/README.md) are from here. **The jar to download is this run's.** |
+
+**Not verified:** the chase with real players on a dedicated server, one joining part way, or several aboard; a natural
+ocean, with islands, kelp and wrecks about; following her for many minutes, or thousands of blocks; how it looks at full
+speed (the pictures are stills, taken in slow motion); the chase's sounds, never listened to; the fight seen in motion.
 
 ## Missing assets
 

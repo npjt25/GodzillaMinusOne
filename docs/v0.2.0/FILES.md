@@ -289,6 +289,8 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 - **The chase:** `entity/EmilyChaseController.java`, `EmilyChasePlan.java`, `EmilyChasePose.java`, `EmilyChaseState.java`
   (`AFTER_HER` is new), `EmilyChaseEffects.java`, `ChaseWater.java`, and Minus Zero's going on after her in
   `entity/GodzillaMinusZeroEntity.java`.
+- **Mist that doesn't cut holes in itself, and sits on the water:** `client/particle/FxParticle.java`, `Fx.java` (a soft kind of
+  particle).
 - **Cruise control:** `entity/EmilyFlight.java`, `EmilyEntity.java`, `network/EmilyPacket.java`, `client/EmilyControls.java`,
   `EmilyHud.java`, `ShinseiMaruControls.java`.
 - **The fight:** `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`,

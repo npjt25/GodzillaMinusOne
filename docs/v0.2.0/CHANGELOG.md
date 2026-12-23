@@ -363,7 +363,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **The Emily chase:**
 - **On her tail from the start.** He lies in wait 12 blocks behind her, not 160, and swims about 8 blocks behind her tail.
-- **The mist** is a thick white bank as high as his fins, spreading out to both sides and trailing behind him, as in the film.
+- **The mist** is a thick white bank that covers most of his fins, spreads out to both sides and towers up behind him, as in
+  the film.
 - **He goes on after her** once she's away, in any deep water, as fast as she flies at 67% throttle. If she comes down within
   his reach, he tries for her again.
 - **At land** he's himself again and still after her, on foot. Back in deep water he swims after her again.
