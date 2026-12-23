@@ -255,12 +255,14 @@ final class BeamScenes {
             return g == null ? "gone" : GGhidorahScenes.headsAlongBeams("beams", g, -90.0, head -> g.beamEnd(head, g.position().add(g.drawnMouths[head.ordinal()]), g.getAim()));
         });
         shot("beams_gold_side");
+        tryGold("side");
         camera("beams: golden, where they strike", AT.add(60.0, 18.0, 132.0), THIRD.add(-20.0, 16.0, -14.0), 80);
         waitTicks(6);       // (the land there has to be drawn first)
         shot("beams_gold_strike");
         camera("beams: golden, his mouths", AT.add(52.0, 62.0, 78.0), AT.add(14.0, 58.0, 18.0), 60);
         waitTicks(4);
         shot("beams_gold_mouths");
+        tryGold("mouths");
         slow(1);
         idle("the golden ones over");
         commands("time set 18000");
@@ -270,6 +272,7 @@ final class BeamScenes {
         his("his gravity beams, by night", THIRD, (level, g) -> g.startBeam(THIRD.add(-8.0, 0.0, 0.0)));
         at("all three firing by night", KingGhidorahEntity.ACTION_BEAM, 44);
         shot("beams_gold_night");
+        tryGold("night");
         slow(1);
         idle("done");
         commands("time set 6000", "kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=villager]", "kill @e[type=item]");
@@ -279,5 +282,21 @@ final class BeamScenes {
             Minecraft.getInstance().options.simulationDistance().set(8);
         });
         waitTicks(5);
+    }
+
+    /** TEMPORARY: his golden beams at several brightnesses under a shader pack. */
+    private static void tryGold(String where) {
+        float[][][] tries = {
+                {{1.0F, 1.0F, 1.0F}, {1.0F, 1.0F, 1.0F}},
+                {{0.80F, 0.60F, 0.10F}, {0.90F, 0.76F, 0.25F}},
+                {{0.50F, 0.40F, 0.05F}, {0.70F, 0.58F, 0.12F}},
+                {{0.38F, 0.30F, 0.03F}, {0.58F, 0.48F, 0.08F}},
+                {{0.28F, 0.21F, 0.02F}, {0.46F, 0.37F, 0.05F}}};
+        for (int i = 0; i < tries.length; i++) {
+            float[][] by = tries[i];
+            once("gold " + i, () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = by);
+            shot("try_gold_" + where + "_" + i);
+        }
+        once("gold as it is", () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = null);
     }
 }

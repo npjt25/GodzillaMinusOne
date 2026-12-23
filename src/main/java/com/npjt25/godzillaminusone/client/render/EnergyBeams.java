@@ -34,7 +34,7 @@ import java.util.List;
  * beam has to keep its colour against a bright sky (light added to it only whitens), its heart is laid over it, solid; and
  * hides what's behind it: the dust and clouds drawn after it would be painted over it otherwise.
  */
-final class EnergyBeams {
+public final class EnergyBeams {
     /** Light, brightest down its middle, nothing at its edges: added to what's behind it (black: none). */
     private static final ResourceLocation LIGHT = KingGhidorahRenderer.BEAM_GLOW;
     /** The same, white, its opacity what fades: laid over what's behind it. */
@@ -65,15 +65,32 @@ final class EnergyBeams {
     /** (a heart's colours are its texture's own) */
     private static final float[] AS_IT_IS = {1.0F, 1.0F, 1.0F};
 
+    /**
+     * With a shader pack on, his golden beam's colours by these: a pack lights what glows several times over, the more so
+     * the brighter it is, and what's bright yellow already comes out white. First the beam's, then its lightning's.
+     */
+    private static final float[][] PACK_GOLD = {{0.62F, 0.48F, 0.12F}, {0.78F, 0.64F, 0.20F}};
+    /** (the in-game pictures' alone, to compare them: client.harness) */
+    @org.jetbrains.annotations.Nullable
+    public static float[][] tryGold;
+
+    private static final float[] NO_PACK = {1.0F, 1.0F, 1.0F};
+
     private final PoseStack.Pose pose;
     private final MultiBufferSource buffers;
     /** Where whoever's looking is, from the drawn thing's own place. */
     private final Vec3 eye;
+    private final float[] beamBy;
+    private final float[] boltBy;
 
     EnergyBeams(PoseStack poseStack, MultiBufferSource buffers, Vec3 origin) {
         this.pose = poseStack.last();
         this.buffers = buffers;
         this.eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(origin);
+        float[][] by = tryGold != null ? tryGold : PACK_GOLD;
+        boolean pack = SearchlightRenderer.ShaderPacks.inUse();
+        this.beamBy = pack ? by[0] : NO_PACK;
+        this.boltBy = pack ? by[1] : NO_PACK;
     }
 
     // ------------------------------------------------------------------ the two of them
@@ -94,10 +111,10 @@ final class EnergyBeams {
         float now = Mth.lerp(time - tick, FLICKER[Math.floorMod(tick, FLICKER.length)], FLICKER[Math.floorMod(tick + 1, FLICKER.length)]);
         float half = now * GodzillaRenderer.SCALE / 16.0F * width;
         // the glow round it, its golden body, and its heart: solid, bright yellow
-        strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_BEAM_GLOW);
-        strip(body(), false, a, b, half * 3.6F, GOLD_HAZE);
-        strip(body(), false, a, b, half * 2.3F, GOLD_BODY);
-        strip(this.buffers.getBuffer(Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
+        strip(light(LIGHT), true, a, b, half * 4.2F, by(GOLD_BEAM_GLOW, this.beamBy));
+        strip(body(), false, a, b, half * 3.6F, by(GOLD_HAZE, this.beamBy));
+        strip(body(), false, a, b, half * 2.3F, by(GOLD_BODY, this.beamBy));
+        strip(this.buffers.getBuffer(Types.GOLD_BEAM), false, a, b, half * 1.5F, this.beamBy);
         // energy swirling along it, out from his jaws
         Vec3 dir = d.scale(1.0 / length);
         Vec3 u = level(dir);
@@ -244,6 +261,15 @@ final class EnergyBeams {
         return dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
     }
 
+    /** A colour (its opacity, if it has one, as it is) by another. */
+    private static float[] by(float[] c, float[] k) {
+        float[] to = c.clone();
+        for (int i = 0; i < 3; i++) {
+            to[i] *= k[i];
+        }
+        return to;
+    }
+
     private VertexConsumer light(ResourceLocation texture) {
         return this.buffers.getBuffer(RenderType.eyes(texture));
     }
@@ -290,11 +316,11 @@ final class EnergyBeams {
         boolean gold = this.lines.get(0).gold;
         VertexConsumer glow = gold ? body() : light(LIGHT);
         for (Line line : this.lines) {
-            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
+            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? by(GOLD_GLOW, this.beamBy) : BLUE_GLOW);
         }
         VertexConsumer heart = heart(gold);
         for (Line line : this.lines) {
-            strips(heart, false, line.pts, line.half * 1.3F, AS_IT_IS);
+            strips(heart, false, line.pts, line.half * 1.3F, gold ? this.boltBy : AS_IT_IS);
         }
         this.lines.clear();
     }
