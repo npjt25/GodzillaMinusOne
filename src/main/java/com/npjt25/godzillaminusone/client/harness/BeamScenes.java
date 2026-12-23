@@ -28,6 +28,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.slow;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
@@ -44,6 +45,9 @@ final class BeamScenes {
     private static final Vec3 STREET = AT.add(0.0, 0.0, 85.0);
     private static final Vec3 SECOND = AT.add(-120.0, 0.0, 85.0);
     private static final Vec3 THIRD = AT.add(120.0, 0.0, 85.0);
+
+    /** How many times slower than real his beams are here with a shader pack on (there's no graphics card to draw them with). */
+    static final int PACE = ShotsHarness.SCENE.equals("beams") ? 6 : 2;
 
     private BeamScenes() {
     }
@@ -179,6 +183,7 @@ final class BeamScenes {
         });
         waitTicks(40);
         shot("beams_street_before");
+        slow(PACE);
 
         // the blue ones
         his("his anti-gravity beams at the street", STREET, (level, g) -> {
@@ -199,6 +204,7 @@ final class BeamScenes {
         shot("beams_blue_street");
         camera("beams: under it", STREET.add(26.0, 3.0, -20.0), STREET.add(-4.0, 20.0, 4.0), 85);
         shot("beams_blue_street_below");
+        slow(1);
         until("beams: slammed down", () -> floating() == 0 && client(AntiGravityFieldEntity.class) == null, 300);
         checkServer("beams: nothing left floating", level -> level.getEntitiesOfClass(LiftedBlocksEntity.class, new AABB(AT, AT).inflate(300.0)).isEmpty()
                 ? null : "some still there");
@@ -218,6 +224,7 @@ final class BeamScenes {
         });
         camera("beams: Minus Zero and him", SECOND.add(-75.0, 38.0, -110.0), SECOND.add(48.0, 42.0, -40.0), 95);
         waitTicks(40);
+        slow(PACE);
         his("his anti-gravity beams at Minus Zero", SECOND, (level, g) -> {
             GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
             if (zero != null) {
@@ -232,26 +239,35 @@ final class BeamScenes {
             return zero != null && zero.getY() > -45.0 && zero.isHeldAloft() ? null : "not lifted";
         });
         shot("beams_blue_minus_zero");
+        slow(1);
         idle("slammed down again");
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
 
         // the golden ones
         camera("beams: golden, from the side", AT.add(130.0, 30.0, -55.0), AT.add(60.0, 26.0, 40.0), 85);
         waitTicks(60);
+        slow(PACE);
         his("his gravity beams at the third street", THIRD, (level, g) -> g.startBeam(THIRD.add(0.0, 4.0, 0.0)));
         at("all three firing", KingGhidorahEntity.ACTION_BEAM, 44);
+        check("beams: his heads face along their beams", () -> {
+            KingGhidorahEntity g = client(KingGhidorahEntity.class);
+            return g == null ? "gone" : GGhidorahScenes.headsAlongBeams("beams", g, -90.0, head -> g.beamEnd(head, g.position().add(g.drawnMouths[head.ordinal()]), g.getAim()));
+        });
         shot("beams_gold_side");
         camera("beams: golden, where they strike", THIRD.add(34.0, 16.0, 42.0), THIRD.add(-16.0, 16.0, -14.0), 85);
         shot("beams_gold_strike");
         camera("beams: golden, his mouths", AT.add(52.0, 62.0, 78.0), AT.add(14.0, 58.0, 18.0), 60);
         shot("beams_gold_mouths");
+        slow(1);
         idle("the golden ones over");
         commands("time set 18000");
         camera("beams: golden, by night", AT.add(-55.0, 24.0, 120.0), AT.add(26.0, 34.0, 26.0), 85);
         waitTicks(60);
+        slow(PACE);
         his("his gravity beams, by night", THIRD, (level, g) -> g.startBeam(THIRD.add(-8.0, 0.0, 0.0)));
         at("all three firing by night", KingGhidorahEntity.ACTION_BEAM, 44);
         shot("beams_gold_night");
+        slow(1);
         idle("done");
         commands("time set 6000", "kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=villager]", "kill @e[type=item]");
         once("beams: the camera back, seeing 8 chunks again", () -> {

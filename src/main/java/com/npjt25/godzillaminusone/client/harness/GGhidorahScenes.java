@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Function;
 
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
@@ -27,6 +28,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.slow;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
@@ -81,6 +83,9 @@ final class GGhidorahScenes {
         level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(AT, AT).inflate(REACH)).forEach(Entity::discard);
     }
 
+    /** How many times slower than real it all goes with a shader pack on (there's no graphics card to draw it with). */
+    private static final int PACE = ShotsHarness.SCENE.equals("beams") ? 5 : 1;
+
     static void script() {
         commands("time set 6000", "weather clear", "gamerule mobGriefing false",
                 "kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]");
@@ -126,6 +131,7 @@ final class GGhidorahScenes {
         camera("g: in front of him", AT.add(45.0, 45.0, 100.0), AT.add(0.0, 42.0, 0.0), 80);
         waitTicks(40);
         shot("g_ghidorah_00_king_ghidorah_before");
+        slow(PACE);
         server("g: brought to a quarter of his health: he transforms", level -> {
             KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
             if (king != null) {
@@ -168,6 +174,9 @@ final class GGhidorahScenes {
             return g != null && g.isCharging() && g.getActionTicks() >= 100;
         }, 200);
         shot("g_ghidorah_02_charging");
+        camera("g: his mouths", AT.add(22.0, 58.0, 78.0), AT.add(0.0, 60.0, 14.0), 50);
+        shot("g_ghidorah_15_mouths_charging");
+        camera("g: from behind his shoulder again", AT.add(-85.0, 75.0, -75.0), AT.add(0.0, 40.0, 25.0), 80);
         until("g: firing", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             return g != null && g.isFiringAtomic() && g.getActionTicks() >= 20;
@@ -196,6 +205,7 @@ final class GGhidorahScenes {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             return g != null && !g.isFiringAtomic() && !g.isCharging();
         }, 200);
+        slow(1);
         waitTicks(100);
         // his death by Minus Zero's breath
         server("g: him away", GGhidorahScenes::clear);
@@ -230,6 +240,7 @@ final class GGhidorahScenes {
         });
         waitTicks(10);
         // (part way through his longest roar, 8.3 s: it's to be cut as he starts to charge, not play on over it)
+        slow(PACE);
         server("g: Minus Zero roaring", level -> {
             GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
             if (zero != null) {
@@ -277,6 +288,13 @@ final class GGhidorahScenes {
             return zero != null && zero.isBeamKept() ? null : "not on him";
         });
         shot("g_ghidorah_09_driven_back");
+        once("g: his heads, close to", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            if (g != null) {
+                view(g.position().add(48.0, 62.0, 52.0), g.position().add(0.0, 64.0, 8.0));
+            }
+        });
+        shot("g_ghidorah_16_heads_up");
         // (high up, to see the ground he's ripped open; near enough to Minus Zero that he's still sent to this client)
         camera("g: his death, further back", DEATH_AT.add(110.0, 85.0, 10.0), DEATH_AT.add(0.0, 10.0, -45.0), 90);
         until("g: the second beam", () -> {
@@ -305,6 +323,7 @@ final class GGhidorahScenes {
         until("g: ...and then done with that", () -> client(GodzillaMinusZeroEntity.class) != null && !client(GodzillaMinusZeroEntity.class).isSpent(), 120);
         waitTicks(GodzillaMinusZeroEntity.ROAR_SOUND_AT[2] + 20);
         shot("g_ghidorah_14_roar_3");
+        slow(1);
         commands("kill @e[type=godzillaminusone:g_ghidorah]", "kill @e[type=godzillaminusone:king_ghidorah]",
                 "kill @e[type=godzillaminusone:godzilla_minus_zero]", "gamerule mobGriefing true");
         once("g: the camera back, seeing 8 chunks again", () -> {
@@ -324,6 +343,11 @@ final class GGhidorahScenes {
         if (g == null || !g.beamsOut()) {
             return g == null ? "gone" : "his beams aren't out";
         }
+        return headsAlongBeams("g", g, up, g::beamEnd);
+    }
+
+    /** The same of any King Ghidorah whose beams go to {@code ends} ({@code who}: what the log calls him). */
+    static String headsAlongBeams(String who, KingGhidorahEntity g, double up, Function<KingGhidorahEntity.Head, Vec3> ends) {
         StringBuilder wrong = new StringBuilder();
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             Vec3 mouth = g.drawnMouths[head.ordinal()];
@@ -332,12 +356,12 @@ final class GGhidorahScenes {
                 return head + " not drawn";
             }
             Vec3 facing = mouth.subtract(neck).normalize();
-            Vec3 beam = g.beamEnd(head).subtract(g.position().add(mouth)).normalize();
+            Vec3 beam = ends.apply(head).subtract(g.position().add(mouth)).normalize();
             double off = Math.toDegrees(Math.acos(Mth.clamp(facing.dot(beam), -1.0, 1.0)));
             double raised = Math.toDegrees(Math.asin(Mth.clamp(facing.y, -1.0, 1.0)));
             String is = String.format("%s faces %.0f degrees up, its beam goes %.0f up, %.0f apart", head, raised,
                     Math.toDegrees(Math.asin(Mth.clamp(beam.y, -1.0, 1.0))), off);
-            log("g: " + is);
+            log(who + ": " + is);
             if (off > 30.0 || raised < up) {
                 wrong.append(is).append("; ");
             }

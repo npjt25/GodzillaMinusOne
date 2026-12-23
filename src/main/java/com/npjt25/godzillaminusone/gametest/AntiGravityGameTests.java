@@ -137,8 +137,8 @@ public class AntiGravityGameTests {
     }
 
     /**
-     * He lifts a pig in the middle of a street: up with it go a villager, a minecart, a tank, a boat as big as the Shinsei
-     * Maru, a second Godzilla, the house and some of the ground; he slams it all down, and none of it's left in the air.
+     * He lifts a pig in the middle of a street: up with it go a villager, a minecart, a tank, the Shinsei Maru, the house
+     * and some of the ground; he slams it all down, and none of it's left in the air.
      */
     @GameTest(template = FLOOR, batch = "gmo_anti_gravity", timeoutTicks = 420)
     public static void theBlueBeamLiftsAWholeStreetAndSlamsItDown(GameTestHelper helper) {
@@ -150,12 +150,8 @@ public class AntiGravityGameTests {
         Minecart cart = put(street, EntityType.MINECART, -3.0, -6.0);
         TankEntity tank = put(street, ModEntities.TANK.get(), 8.0, -6.0);
         ShinseiMaruEntity ship = put(street, ModEntities.SHINSEI_MARU.get(), -13.0, -10.0);
-        GodzillaEntity godzilla = put(street, ModEntities.GODZILLA.get(), 0.0, 13.0);
-        godzilla.skipIntro();
-        godzilla.setNoAi(true);
-        godzilla.setWalkFloorY(Integer.MIN_VALUE);
-        Entity[] floats = {pig, villager, cart, tank, ship, godzilla};
-        String[] names = {"the pig", "the villager", "the minecart", "the tank", "the Shinsei Maru", "Godzilla"};
+        Entity[] floats = {pig, villager, cart, tank, ship};
+        String[] names = {"the pig", "the villager", "the minecart", "the tank", "the Shinsei Maru"};
         double[] highest = new double[floats.length];
         long[] from = {-1};
         int[] bricks = {0};
@@ -167,7 +163,6 @@ public class AntiGravityGameTests {
                     from[0] = helper.getTick();
                     helper.assertTrue(street.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING), "(mobGriefing's on here)");
                     bricks[0] = street.bricks();
-                    godzilla.setNoAi(false);
                     health[0] = villager.getHealth();
                     g.startLift(pig);
                 }
@@ -202,8 +197,7 @@ public class AntiGravityGameTests {
             }
             if (t == KingGhidorahEntity.BEAM_END_AT + 45) {
                 helper.assertTrue(street.pieces().isEmpty(), street.pieces().size() + " pieces still in the air");
-                helper.assertTrue(pig.getY() < SKY + 6.0 && godzilla.getY() < SKY + 6.0, "the pig " + (pig.getY() - SKY) + " and Godzilla "
-                        + (godzilla.getY() - SKY) + " blocks up still");
+                helper.assertTrue(pig.getY() < SKY + 6.0, "the pig " + (pig.getY() - SKY) + " blocks up still");
                 helper.assertTrue(!villager.isAlive() || villager.getHealth() < health[0] - 3.0F, "the villager should be hurt, " + villager.getHealth());
                 helper.assertTrue(cart.isRemoved() && !tank.isAlive() && ship.isRemoved(), "what he slammed down should be wrecked: the minecart "
                         + cart.isRemoved() + ", the tank " + !tank.isAlive() + ", the Shinsei Maru " + ship.isRemoved());
@@ -220,7 +214,7 @@ public class AntiGravityGameTests {
         });
     }
 
-    /** With mobGriefing off it lifts creatures, and not a block; and cut short, what it held just falls. */
+    /** With mobGriefing off it lifts creatures (Godzilla, who happens to be there, too), and not a block; and cut short, what it held just falls. */
     @GameTest(template = FLOOR, batch = "gmo_anti_gravity_spares", timeoutTicks = 260)
     public static void withoutMobGriefingItLeavesTheStreetAlone(GameTestHelper helper) {
         MobGriefing.off(helper);
@@ -228,6 +222,12 @@ public class AntiGravityGameTests {
         KingGhidorahEntity g = ghidorah(street);
         Pig pig = put(street, EntityType.PIG, 0.0, 0.0);
         Pig other = put(street, EntityType.PIG, -6.0, 4.0);
+        pig.setInvulnerable(true);
+        other.setInvulnerable(true);
+        GodzillaEntity godzilla = put(street, ModEntities.GODZILLA.get(), 0.0, 14.0);
+        godzilla.skipIntro();
+        godzilla.setNoAi(true);
+        godzilla.setWalkFloorY(Integer.MIN_VALUE);
         long[] from = {-1};
         int[] bricks = {0};
         AntiGravityFieldEntity[] field = {null};
@@ -236,6 +236,7 @@ public class AntiGravityGameTests {
                 if (street.ready() && pig.onGround()) {
                     from[0] = helper.getTick();
                     bricks[0] = street.bricks();
+                    godzilla.setNoAi(false);        // (a mob with its AI off isn't moved)
                     g.startLift(pig);
                 }
                 return;
@@ -246,6 +247,7 @@ public class AntiGravityGameTests {
                 helper.assertTrue(field[0] != null && field[0].torn() == 0 && street.pieces().isEmpty(), "no blocks torn loose");
                 helper.assertTrue(street.bricks() == bricks[0] && street.holes() == 0, "the street as it was");
                 helper.assertTrue(other.getY() > SKY + 8.0, "the other pig floating, " + (other.getY() - SKY));
+                helper.assertTrue(godzilla.getY() > SKY + 12.0 && godzilla.isHeldAloft(), "Godzilla floating, " + (godzilla.getY() - SKY));
                 g.discard();
             }
             if (t == 84) {
@@ -253,6 +255,8 @@ public class AntiGravityGameTests {
             }
             if (t == 200) {
                 helper.assertTrue(field[0].isRemoved() && other.getY() < SKY + 2.0, "it's over, and the pig's down");
+                helper.assertTrue(godzilla.getY() < SKY + 2.0 && !godzilla.isHeldAloft(), "and Godzilla: " + (godzilla.getY() - SKY));
+                godzilla.discard();
                 pig.discard();
                 other.discard();
                 street.close();

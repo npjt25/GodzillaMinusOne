@@ -3,6 +3,9 @@ package com.npjt25.godzillaminusone.client.render;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
@@ -101,8 +104,95 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
                 });
             }
         }
+        aimAlongBeams(entity, state.getPartialTick());
         // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);
+    }
+
+    /** Firing (his gravity beams or his anti-gravity ones), each head faces the way its own beam goes, turned to it as it fires. */
+    protected void aimAlongBeams(KingGhidorahEntity entity, float partialTick) {
+        int action = entity.getAction();
+        if (action != KingGhidorahEntity.ACTION_BEAM && action != KingGhidorahEntity.ACTION_LIFT) {
+            return;
+        }
+        float t = entity.getActionTicks() + partialTick;
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            float over = KingGhidorahEntity.beamEndAt(action) + head.ordinal() * 2;
+            float w = Math.min(smooth((t - head.fireAt + 6.0F) / 8.0F), 1.0F - smooth((t - over) / 10.0F));
+            if (w > 0.0F && !entity.isSevered(head)) {
+                Vec3 mouth = entity.beamMouth(head);
+                face(entity, head, entity.beamEnd(head, mouth, entity.getAim()).subtract(mouth), w, partialTick);
+            }
+        }
+    }
+
+    private static float smooth(float t) {
+        float k = Mth.clamp(t, 0.0F, 1.0F);
+        return k * k * (3.0F - 2.0F * k);
+    }
+
+    /** How far below the way a head faces its mouth is, seen from where it joins its neck (degrees). */
+    private static final float MOUTH_BELOW = 2.9F;
+
+    /**
+     * Turns a head, and the top of its neck with it, to face along {@code way} (in the world), {@code w} (0 to 1) of the
+     * way there from however his animation has it: worked out from his whole neck as it's bent now.
+     */
+    protected void face(KingGhidorahEntity entity, KingGhidorahEntity.Head head, Vec3 way, float w, float partialTick) {
+        GeoBone bone = getBone("head_" + head.bone).orElse(null);
+        double flat = Math.sqrt(way.x * way.x + way.z * way.z);
+        if (bone == null || flat < 1.0E-3 && Math.abs(way.y) < 1.0E-3) {
+            return;
+        }
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        float to = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+        float yaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -75.0F, 75.0F);
+        float pitch = Mth.clamp((float) (Mth.atan2(way.y, flat) * Mth.RAD_TO_DEG), -70.0F, 80.0F) + MOUTH_BELOW;
+        float[] now = facing(bone);
+        yaw = now[0] + Mth.wrapDegrees(yaw - now[0]) * w;
+        pitch = Mth.lerp(w, now[1], pitch);
+        // the top of its neck takes nearly half of it, the head the rest
+        // (as a bone's turned: up is more about x, to his right less about y)
+        float share = 0.1125F;
+        float neckYaw = Mth.wrapDegrees(yaw - now[0]) * share;
+        float neckPitch = (pitch - now[1]) * share;
+        for (int seg = 5; seg <= 8; seg++) {
+            getBone("neck_" + head.bone + "_" + seg).ifPresent(b -> {
+                b.setRotY(b.getRotY() - neckYaw * Mth.DEG_TO_RAD);
+                b.setRotX(b.getRotX() + neckPitch * Mth.DEG_TO_RAD);
+            });
+        }
+        // (its neck's bent every way at once: that way as it is from the end of its neck, and the head turned to it)
+        float up = Mth.cos(pitch * Mth.DEG_TO_RAD);
+        Vector3f v = new Vector3f(Mth.sin(yaw * Mth.DEG_TO_RAD) * up, Mth.sin(pitch * Mth.DEG_TO_RAD), -Mth.cos(yaw * Mth.DEG_TO_RAD) * up);
+        intoNeck(bone.getParent(), v);
+        v.rotateZ(-bone.getRotZ());
+        float y = (float) Mth.atan2(-v.x, -v.z);
+        float x = (float) Math.asin(Mth.clamp(v.y, -1.0F, 1.0F));
+        if (Math.abs(y) > Mth.HALF_PI) {
+            // (further back than straight up from its neck: bent on over, not turned about)
+            y -= Math.signum(y) * Mth.PI;
+            x = Mth.PI - x;
+        }
+        bone.setRotY(y);
+        bone.setRotX(x);
+    }
+
+    /** {@code v}, a way in his own space, as it is in {@code bone}'s as he's posed now. */
+    private static void intoNeck(GeoBone bone, Vector3f v) {
+        if (bone != null) {
+            intoNeck(bone.getParent(), v);
+            v.rotateZ(-bone.getRotZ()).rotateY(-bone.getRotY()).rotateX(-bone.getRotX());
+        }
+    }
+
+    /** Which way a bone faces in his own space as he's posed now: degrees to his right, and up. */
+    private static float[] facing(GeoBone bone) {
+        Vector3f v = new Vector3f(0.0F, 0.0F, -1.0F);
+        for (GeoBone b = bone; b != null; b = b.getParent()) {
+            v.rotateX(b.getRotX()).rotateY(b.getRotY()).rotateZ(b.getRotZ());
+        }
+        return new float[] {(float) (Mth.atan2(v.x, -v.z) * Mth.RAD_TO_DEG), (float) (Math.asin(Mth.clamp(v.y, -1.0F, 1.0F)) * Mth.RAD_TO_DEG)};
     }
 
     /**
@@ -119,7 +209,7 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float want = seen != null ? 1.0F : 0.0F;
         entity.stareBlend += (want - entity.stareBlend) * (1.0F - (float) Math.exp(-dt * 0.15F));
         if (seen != null) {
-            net.minecraft.world.phys.Vec3 eye = seen.getEyePosition(partialTick);
+            Vec3 eye = seen.getEyePosition(partialTick);
             double dx = eye.x - entity.getX();
             double dz = eye.z - entity.getZ();
             float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
