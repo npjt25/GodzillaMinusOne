@@ -5,7 +5,7 @@ He lies in wait on the sea floor behind a parked Emily, and comes after her as s
 
 ## Setting it off
 
-1. Find sea at least 8 blocks deep, with 160 blocks or more of it behind the Emily and a long clear run ahead.
+1. Find sea at least 8 blocks deep, with about 60 blocks of it behind the Emily and a long clear run ahead.
 2. Have a living Godzilla Minus Zero within 600 blocks (`/summon godzillaminusone:godzilla_minus_zero`).
 3. Get in. He goes under and can't be seen or heard, but a Monster Radar still finds him. Wait as long as you like.
 4. Press **W**, and hold it.
@@ -14,8 +14,8 @@ To try it without the wait or the distance, get in and use `/godzilla emily star
 [COMMANDS.md](../COMMANDS.md#the-emily), and every setting is in the `emily_chase` section of
 [CONFIGURATION.md](../CONFIGURATION.md).
 
-**To see the breach,** set your render distance to 14 chunks or more. On a server, `view-distance` in
-`server.properties` has to be 14 too, because players aren't told of anything further off.
+**To see him** from her controls, press **F5** twice for the view from in front, or hold **Left Control** and look behind.
+In the usual view he's behind the camera.
 
 ## What happens when
 
@@ -26,15 +26,28 @@ To try it without the wait or the distance, get in and use `/godzilla emily star
 | 6–8 | 120–160 | `SURFACE_BREACH` | Head, neck, chest and shoulders burst out. |
 | 8–10 | 160–200 | `FORWARD_DIVE` | He throws himself forward and comes down on his chest. |
 | 10–13 | 200–260 | `SWIM_ACCELERATION` | Level in the water, tail driving, faster and faster. |
-| 13–29 | 260–580 | `HIGH_SPEED_PURSUIT` | Flat out, always at the same speed. She leaves the water at 26 s. |
+| 13–29 | 260–580 | `HIGH_SPEED_PURSUIT` | About 8 blocks behind her tail, as fast as she goes. She leaves the water at 26 s. |
 | 29–30 | 580–600 | `BITE_PREPARATION` | His head comes up and his jaw opens. |
 | 30–30.75 | 600–615 | `UPWARD_LUNGE` | He lunges up at her tail. |
 | 30.75–31.25 | 615–625 | `BITE_CLOSURE` | His jaws snap shut. |
 | 31.25–33.15 | 625–663 | `MISSED_BITE_RECOVERY` | He falls back into the sea. |
-| after | 663–713 | `SUBMERGE` | He goes under, and is himself again. |
+| after | 663 on | `AFTER_HER` | He goes on after her, for as long as there's deep water ahead of him. |
 
 Before it he's at `AMBUSH_POSITIONING` and `AMBUSH_WAITING`. If he catches her, `SUCCESSFUL_BITE` comes in place of the
-rest. `COOLDOWN` is the 5 minutes he leaves Emilys alone afterwards.
+rest, and he goes under (`SUBMERGE`). `COOLDOWN` is the 5 minutes he leaves Emilys alone afterwards.
+
+## Once she's away
+
+- **His speed** is hers, up to 32.2 blocks a second, which is hers at 67% throttle (`emilyChaseGoesOnThrottle`). Any faster
+  and she leaves him behind.
+- **Slower than that,** he closes to 8 blocks behind her tail and stays there, under her if she's high up.
+- **Low over the water,** within his reach, he tries for her again, 8 seconds or more after the last time.
+- **Land, shallows or ice ahead:** he's himself again, on his feet and still after her. Back in deep water, with her in the
+  air, he swims after her again.
+- **King Ghidorah within 160 blocks:** he drops her and goes for him.
+- **On land with her over 480 blocks off,** he still heads her way, but goes for anyone he meets.
+- **He gives her up** once there's nobody aboard.
+- To have him go under after the bite instead, as before, turn `emilyChaseGoesOn` off.
 
 ## Pictures
 

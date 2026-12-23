@@ -148,7 +148,7 @@ For trying out the [chase](emily_chase/README.md) (operators, permission level 2
 | `/godzilla emily stop` | He gives it up and is himself again. |
 | `/godzilla emily status` | What he's at, how long he has been, and how far behind her. |
 | `/godzilla emily report [ticks]` | The last chase, a line every so many ticks, in the server's log. |
-| `/godzilla emily simulate [distance]` | The chase worked out on paper with your settings: speeds, distances and by how much she gets away. All of it is in the server's log. Nothing in the world moves. |
+| `/godzilla emily simulate [distance]` | The chase worked out on paper with your settings (he starts that many blocks behind her, 2 to 100): speeds, distances and by how much she gets away. All of it is in the server's log. Nothing in the world moves. |
 
 ## Moves while playing as a monster (any player)
 

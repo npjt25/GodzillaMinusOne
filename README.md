@@ -698,7 +698,7 @@ with him behind her, not 12.
   him behind; under it he's right below her, and if she comes down within his reach he tries for her again.
 - **At land** he's himself again, on his feet and still after her. Back in deep water he takes up swimming after her.
 - **King Ghidorah** within 160 blocks takes his mind off her, chase or no chase.
-- **He forgets her** once nobody's aboard, or she's more than 480 blocks off.
+- **He forgets her** once nobody's aboard.
 - **Where:** water at least 8 deep, about 60 blocks of it behind her, and room to take off ahead.
 - **To see him** from her controls, press **F5** twice for the view from in front, or hold Left Control and look behind.
 - **Settings:** the common config's `emily_chase` section has every time, distance and speed, the water, the shaking,
