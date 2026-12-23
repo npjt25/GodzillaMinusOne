@@ -369,6 +369,8 @@ unchanged. See the README's [Emily section](../../README.md#kawanishi-h8k2-emily
   flying.
 - **Her propellers, flaps, ailerons, elevators and rudder move** with what she's doing. She throws up spray and leaves a
   long wake, leans into turns, stalls when too slow, and comes down on the water and floats.
+- **She doesn't vanish at speed:** the game leaves out anything in terrain it hasn't built yet, and she's fast enough to
+  outrun that. She's drawn anyway.
 - **The view** is 31 blocks back; **Left Control** looks round, behind her too, without turning her. The pilot has
   instruments (F1 hides them).
 - **23 settings:** 16 in the `emily` section of the common config, 7 in the client's.

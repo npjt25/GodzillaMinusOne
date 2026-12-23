@@ -899,6 +899,9 @@ public class EmilyEntity extends Entity implements GeoEntity {
         return false;
     }
 
+    /** (client) Drawn this frame already: see EmilyUnbuilt. */
+    public boolean drawn;
+
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 320.0 * 320.0;

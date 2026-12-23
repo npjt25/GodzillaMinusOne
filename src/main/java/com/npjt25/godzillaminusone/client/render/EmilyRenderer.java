@@ -90,6 +90,7 @@ public class EmilyRenderer extends GeoEntityRenderer<EmilyEntity> {
 
     @Override
     public void render(EmilyEntity plane, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        plane.drawn = true;
         this.elevator = elevator(plane, partialTick) * Mth.DEG_TO_RAD;
         super.render(plane, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         float rpm = plane.getDrawnRPM();

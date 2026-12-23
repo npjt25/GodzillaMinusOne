@@ -117,7 +117,10 @@ final class EmilyScenes {
         shot("emily_02_side");
         beside("her bow", new Vec3(9.0, 5.0, 24.0), new Vec3(0.0, 3.0, 5.0), 2);
         shot("emily_03_bow");
-        once("emily: camera back", () -> view(null, null));
+        once("emily: camera back", () -> {
+            view(null, null);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        });
 
         server("emily: aboard", level -> {
             var player = serverPlayer(level);
@@ -159,6 +162,8 @@ final class EmilyScenes {
         once("emily: how she moves, from here", () -> last[0] = Double.NaN);
         during("emily: climbing", 60, () -> smooth(last), () -> "smooth");
         shot("emily_10_climbing");
+        // (the frames she'd have been missing from, flying into what isn't built yet)
+        check("emily: drawn all the way, on this client", () -> plane().drawn ? null : "not drawn; filled in " + com.npjt25.godzillaminusone.client.render.EmilyUnbuilt.filled());
         once("emily: D down", () -> mc.options.keyRight.setDown(true));
         during("emily: turning right", 40, () -> {
             most[0] = Math.max(most[0], plane() == null ? 0.0F : plane().getBank(1.0F));
@@ -231,6 +236,8 @@ final class EmilyScenes {
         });
         waitTicks(10);
         check("emily: first person again", () -> mc.options.getCameraType().isFirstPerson() ? null : "still " + mc.options.getCameraType());
+        once("emily: frames the game left her out of", () -> log("emily: drawn in " + com.npjt25.godzillaminusone.client.render.EmilyUnbuilt.filled()
+                + " frames the game left her out of"));
         once("emily: HUD off", () -> mc.options.hideGui = true);
     }
 
