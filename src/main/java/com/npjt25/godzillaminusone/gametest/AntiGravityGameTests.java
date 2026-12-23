@@ -189,7 +189,10 @@ public class AntiGravityGameTests {
                 int floating = pieces.stream().filter(p -> p.made().stream().anyMatch(s -> s.is(Blocks.BRICKS))).mapToInt(LiftedBlocksEntity::count).sum();
                 helper.assertTrue(floating >= bricks[0] * 0.9, "its bricks should all be floating there: " + floating + " of " + bricks[0]);
                 helper.assertTrue(street.holes() > 40, "and some of the ground: " + street.holes());
-                helper.assertTrue(pieces.stream().allMatch(p -> p.getY() > SKY - 1.0 && !p.isFalling()), "all of it up in the air");
+                // (a piece of the ground is the top half of its four blocks: its own place is two under its lowest)
+                double lowest = pieces.stream().mapToDouble(Entity::getY).min().orElse(-99.0) + 2.0;
+                helper.assertTrue(lowest > SKY && pieces.stream().noneMatch(LiftedBlocksEntity::isFalling), "all of it up in the air, the lowest "
+                        + (lowest - SKY) + " blocks up");
                 return;
             }
             if (t > KingGhidorahEntity.BEAM_END_AT + 4 && t < KingGhidorahEntity.BEAM_END_AT + 45) {
@@ -255,7 +258,8 @@ public class AntiGravityGameTests {
             }
             if (t == 200) {
                 helper.assertTrue(field[0].isRemoved() && other.getY() < SKY + 2.0, "it's over, and the pig's down");
-                helper.assertTrue(godzilla.getY() < SKY + 2.0 && !godzilla.isHeldAloft(), "and Godzilla: " + (godzilla.getY() - SKY));
+                // (on the ground, or on the house he came down on: it's 7 high, and still there)
+                helper.assertTrue(godzilla.getY() < SKY + 7.5 && godzilla.onGround() && !godzilla.isHeldAloft(), "and Godzilla: " + (godzilla.getY() - SKY));
                 godzilla.discard();
                 pig.discard();
                 other.discard();
