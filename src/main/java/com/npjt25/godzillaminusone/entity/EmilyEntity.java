@@ -509,6 +509,13 @@ public class EmilyEntity extends Entity implements GeoEntity {
         }
     }
 
+    /**
+     * Just sat down at the controls, his W does nothing for this long (ticks): held from walking up to her, it isn't him
+     * taking off (which would have Godzilla after her, and nothing calls him off: EmilyChaseController).
+     */
+    private static final int SETTLES = 20;
+    private int settling;
+
     private void fly(ServerLevel level) {
         if ((this.tickCount + getId()) % 20 == 0) {
             EmilyChaseController.watch(level, this);
@@ -526,6 +533,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
             this.lastPilot = pilot;
             this.freeLook = false;
             this.nose = 0.0;
+            this.settling = this.flight.isOnWater() && this.flight.speed < 0.5 ? SETTLES : 0;       // (not one taking over from another as she flies)
         }
         boolean power = this.autoPower;
         boolean brake = this.autoBrake;
@@ -533,9 +541,12 @@ public class EmilyEntity extends Entity implements GeoEntity {
         boolean manned = pilot != null || this.auto;
         if (pilot != null) {
             // (his keys, as the game sends any passenger's; nobody else's are looked at)
-            power = pilot.zza > 0.01F;
+            power = pilot.zza > 0.01F && this.settling <= 0;
             brake = pilot.zza < -0.01F;
             turn = Math.abs(pilot.xxa) < 0.01F ? 0.0 : -Math.signum(pilot.xxa);
+            if (this.settling > 0) {
+                this.settling--;
+            }
             if (!this.freeLook) {
                 this.nose = -pilot.getXRot();
             }
@@ -1055,6 +1066,16 @@ public class EmilyEntity extends Entity implements GeoEntity {
             }
         }
         return at(new Vec3(0.0, 6.2, 3.0), position(), getYRot(), 0.0, 0.0);
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (!level().isClientSide && passenger instanceof LivingEntity living) {
+            // (the server still has the keys he held on whatever he last rode, till his client next sends them)
+            living.zza = 0.0F;
+            living.xxa = 0.0F;
+        }
     }
 
     @Override

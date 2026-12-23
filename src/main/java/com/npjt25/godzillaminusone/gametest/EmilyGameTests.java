@@ -309,6 +309,7 @@ public class EmilyGameTests {
             crew.add(player);
         }
         EmilyPart part = plane.getParts()[2];
+        crew.get(0).zza = 1.0F;             // (W, held as he got off something else)
         for (int i = 0; i < 4; i++) {
             part.interact(crew.get(i), InteractionHand.MAIN_HAND);
             need(helper, crew.get(i).getVehicle() == plane, "number " + (i + 1) + " couldn't climb aboard");
@@ -316,6 +317,7 @@ public class EmilyGameTests {
         part.interact(crew.get(4), InteractionHand.MAIN_HAND);
         need(helper, crew.get(4).getVehicle() == null, "a fifth got aboard");
         need(helper, plane.getPilot() == crew.get(0), "the first aboard isn't the pilot");
+        need(helper, crew.get(0).zza == 0.0F, "the W he held before he got in still counts");
         need(helper, plane.getControllingPassenger() == null, "a client would be let move her itself");
         for (int i = 0; i < 4; i++) {
             Vec3 seat = plane.at(EmilyEntity.SEATS[i]);
@@ -330,8 +332,12 @@ public class EmilyGameTests {
                 return;
             }
             int t = plane.tickCount - start;
-            if (t == 40) {
-                near(helper, "the co-pilot's W moved her", plane.position().distanceTo(at), 0.0, 0.15);
+            if (t < 15) {
+                crew.get(0).zza = 1.0F;         // (held from walking up to her, and let go: she isn't off)
+            } else if (t < 40) {
+                crew.get(0).zza = 0.0F;
+            } else if (t == 40) {
+                near(helper, "the co-pilot's W, or the pilot's as he got in, moved her", plane.position().distanceTo(at), 0.0, 0.15);
                 plane.setFreeLook(crew.get(1), true);
                 crew.get(0).zza = 1.0F;
                 crew.get(0).xxa = -1.0F;        // (D: to the right)

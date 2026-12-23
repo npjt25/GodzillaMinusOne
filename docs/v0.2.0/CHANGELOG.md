@@ -363,6 +363,7 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **The Emily chase** (new): Godzilla Minus Zero lies in wait behind a parked Emily, and comes after her as she takes off.
 How to set it off, pictures and figures: [emily_chase/README.md](emily_chase/README.md).
+Sitting down at her controls with **W** already held no longer sets her off: it counts from a second after you're in.
 
 **Godzilla Minus Zero against King Ghidorah:**
 - **Every third blow landed knocks the one hit about 25 blocks back.** They face each other again and come on afresh.
@@ -370,6 +371,7 @@ How to set it off, pictures and figures: [emily_chase/README.md](emily_chase/REA
   what had held him, as if he'd got off a horse.
 - **King Ghidorah bites him where he lies:** 5 or 6 times, one head after another. He squirms, and each bite leaves a scar
   that stays on him, saved with the world. The bites take no more health: he's down already.
+  They come before anything else, even for a King Ghidorah on his way to destroy a village.
 - **Then he's left alone.** King Ghidorah hunts players and villagers till Minus Zero is up again.
 
 **G-Ghidorah:**
