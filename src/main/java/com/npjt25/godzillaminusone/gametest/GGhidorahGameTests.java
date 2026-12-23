@@ -348,8 +348,9 @@ public class GGhidorahGameTests {
     }
 
     /**
-     * One beam of Godzilla Minus Zero's atomic breath kills him, all his health left or not: he dies on his feet (gGhidorahAtomicDeathDurationTicks, 160),
-     * nothing more hurting him, then blows apart: gone, his loot dropped once, no corpse.
+     * One beam of Godzilla Minus Zero's atomic breath kills him, all his health left or not: he dies on his feet
+     * (gGhidorahAtomicDeathDurationTicks, 160), driven back 10 blocks a second, then 30 for the last 2 seconds, nothing
+     * more hurting him, then blows apart: gone, his loot dropped once, no corpse.
      */
     @GameTest(template = FLOOR, batch = "gmo_g_atomic_death", timeoutTicks = 260)
     public static void minusZerosBreathKillsHimOnHisFeetThenHeBlowsApart(GameTestHelper helper) {
@@ -363,6 +364,7 @@ public class GGhidorahGameTests {
         g.setSparesTerrain(true);
         int length = Config.G_DEATH_TICKS.get();
         long[] from = {-1};
+        Vec3 stood = g.position();
         helper.onEachTick(() -> {
             if (from[0] < 0) {
                 helper.assertTrue(g.getHealth() == g.getMaxHealth(), "all his health to begin with");
@@ -389,6 +391,13 @@ public class GGhidorahGameTests {
             long t = helper.getTick() - from[0];
             if (t < length - 1) {
                 helper.assertTrue(!g.isRemoved() && g.isDyingAtomic(), "still dying at " + t);
+                helper.assertTrue(Math.abs(g.pushSpeed((int) t) - (t < length - GGhidorahEntity.SECOND_PUSH_TICKS ? 0.5 : 1.5)) < 1.0E-6,
+                        "driven back at " + g.pushSpeed((int) t) * 20.0 + " blocks a second at " + t);
+                if (t == length - 3) {
+                    double away = stood.z - g.getZ();
+                    helper.assertTrue(away > 40.0 && Math.abs(away - g.pushedFar()) < 1.0, "driven straight back from him: " + away
+                            + ", " + g.pushedFar());
+                }
                 return;
             }
             if (!g.isRemoved()) {
@@ -400,6 +409,114 @@ public class GGhidorahGameTests {
             zero.discard();
             com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
             helper.succeed();
+        });
+    }
+
+    /**
+     * Turned into G-Ghidorah near Minus Zero, he isn't charging where he stands: he flies off from him till he's 150
+     * blocks away (gGhidorahWithdrawDistance), comes down there, and only then charges his breath, Minus Zero his too.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_g_withdraw", timeoutTicks = 1000)
+    public static void justTransformedHeFliesOffBeforeTheirClash(GameTestHelper helper) {
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        ServerLevel level = helper.getLevel();
+        g.setNoAi(false);
+        g.setSparesTerrain(true);
+        GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+        Vec3 zat = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 60.5));
+        zero.moveTo(zat.x, zat.y, zat.z, 180.0F, 0.0F);
+        zero.skipIntro();
+        ChunkWaits.notTicking(level, List.of(BlockPos.containing(zat)));
+        level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, true);
+        boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        level.addFreshEntity(zero);
+        boolean[] flew = {false};
+        helper.runAfterDelay(20, () -> {
+            g.fromTransformation(zero);
+            helper.assertTrue(g.isWithdrawing() && !g.isRetreating() && !g.isCharging(), "off to face him from further away");
+            helper.onEachTick(() -> {
+                flew[0] |= g.isFlying();
+                if (g.isWithdrawing()) {
+                    helper.assertFalse(g.isCharging(), "not charging before he's there");
+                    return;
+                }
+                double away = g.position().subtract(zero.position()).horizontalDistance();
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+                helper.assertTrue(flew[0] && away >= Config.G_WITHDRAW_DISTANCE.get() - 5.0 && away < Config.G_WITHDRAW_DISTANCE.get() + 40.0,
+                        "about 150 blocks off, " + away + (flew[0] ? "" : ", without flying"));
+                helper.assertTrue(g.isCharging() && !g.isFlying(), "down, charging his breath: " + g.getAction());
+                level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, false);
+                zero.discard();
+                g.discard();
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Their clash: Minus Zero begins his breath at him and he answers it; he breathes in after Minus Zero has begun to,
+     * fires an instant before Minus Zero's beam's out, and it's too late: dying the moment it is, till Minus Zero's
+     * second beam ends him.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_g_clash", timeoutTicks = 620)
+    public static void heFiresAnInstantTooLateAndDiesOfBothBeams(GameTestHelper helper) {
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        ServerLevel level = helper.getLevel();
+        g.setSparesTerrain(true);
+        g.setHealth(g.getMaxHealth() * 0.25F);
+        GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+        Vec3 zat = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 90.5));
+        zero.moveTo(zat.x, zat.y, zat.z, 180.0F, 0.0F);
+        zero.setYBodyRot(180.0F);
+        zero.skipIntro();
+        BlockPos under = BlockPos.containing(zat).below();
+        for (BlockPos p : BlockPos.betweenClosed(under.offset(-6, 0, -6), under.offset(6, 0, 6))) {
+            level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2);
+        }
+        ChunkWaits.notTicking(level, List.of(under));
+        for (int cx = -2; cx <= 2; cx++) {
+            for (int cz = -2; cz <= 2; cz++) {
+                level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, true);
+            }
+        }
+        boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        level.addFreshEntity(zero);
+        int[] seen = {-1, -1, -1};     // Minus Zero's charge ticks as G-Ghidorah breathes in, fires and is struck
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(level.isPositionEntityTicking(under) && zero.onGround(), "Minus Zero should be on his feet, ticking");
+            g.startAtomicBreath(zero);
+            helper.assertTrue(zero.isBreathCharging(), "Minus Zero charges as he does");
+            helper.assertTrue(g.isClashing() && g.getAction() == GGhidorahEntity.ACTION_G_CHARGE, "he's answering him");
+            helper.onEachTick(() -> {
+                int z = zero.getChargeTicks();
+                if (seen[0] < 0 && g.inhale(1.0F) > 0.0F) {
+                    seen[0] = z;
+                }
+                if (seen[1] < 0 && g.isFiringAtomic()) {
+                    seen[1] = z;
+                }
+                if (seen[2] < 0 && g.isDyingAtomic()) {
+                    seen[2] = z;
+                }
+                if (g.isRemoved()) {
+                    String at = "breathed in at " + seen[0] + ", fired at " + seen[1] + ", struck at " + seen[2] + ", gone at " + z;
+                    level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+                    helper.assertTrue(seen[0] > com.npjt25.godzillaminusone.entity.GodzillaEntity.INHALE_START_TICK && seen[1] > seen[0]
+                            && seen[1] < com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK && seen[2] > seen[1]
+                            && seen[2] <= com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK + 4
+                            && z > com.npjt25.godzillaminusone.entity.GodzillaEntity.SURGE_TICK, at);
+                    zero.discard();
+                    for (int cx = -2; cx <= 2; cx++) {
+                        for (int cz = -2; cz <= 2; cz++) {
+                            level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, false);
+                        }
+                    }
+                    com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
+                    helper.succeed();
+                }
+            });
         });
     }
 

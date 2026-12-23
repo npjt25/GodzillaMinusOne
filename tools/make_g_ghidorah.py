@@ -30,7 +30,7 @@ same cubes where they're his, so he looks at the end of the transformation exact
 (_glow.png: his dorsal plates and eyes, atomic cyan) and his death's cracks (_cracks.png). His animations
 (animations/entity/g_ghidorah.animation.json): every one of King Ghidorah's (he moves as King Ghidorah does) and his
 own: animation.g_ghidorah.atomic_charge (8 s), atomic_fire, atomic_fire_unstable (10 s, held), atomic_recovery (4 s),
-atomic_death (8 s).
+atomic_death (8 s), atomic_clash_charge (15.1 s).
 
 Transformation timeline (seconds; the renderer's greying and glow by KingGhidorahRenderer.GTransform):
   0-3    pain: convulsions, the heads thrashing out of step, wings flailing, crouching lower.
@@ -672,6 +672,9 @@ CHARGE_LEN = 8.0        # 160 ticks (GGhidorahEntity.CHARGE_TICKS)
 FIRE_LEN = 10.0         # (held at its end if his beams fire longer: gGhidorahAtomicBreathDurationTicks, 100 by default)
 RECOVERY_LEN = 4.0      # 80 ticks
 DEATH_LEN = 8.0         # 160 ticks
+SECOND_AT = 6.0         # ...Minus Zero's second beam on him from here (GGhidorahEntity.SECOND_PUSH_TICKS before the end)
+CLASH_LEN = 15.1        # 302 ticks (GodzillaEntity.BEAM_START_TICK less GGhidorahEntity.FIRES_BEFORE)
+INHALE_AT = 11.7        # ...breathing in from here (GGhidorahEntity.INHALE_TICKS, 68, before the end)
 
 
 # his plates punching up out of him as he charges, as Godzilla's do: each in turn from his tails' ends up his tails and
@@ -785,28 +788,66 @@ def atomic_recovery(t):
     return p
 
 
-def atomic_death(t):
-    """Killed by Godzilla Minus Zero's atomic breath (8 s): struck in the chest, he rears back, his chest arched, wings
-    flung out and shaking, heads thrashing and shrieking out of step; then stiffening, the cracks spreading through
-    him (the renderer's), held, rigid and trembling, until he blows apart."""
-    p = Pose()
-    mg.crouch(p, 1.0 - 0.6 * smooth(t / 1.2))
-    rear = smooth(t / 1.0)
-    stiff = smooth((t - 4.5) / 1.5)
-    shake = math.sin(TAU * 11 * t) * (0.3 + 0.7 * stiff)
-    mg.blend_wings(p, [(mg.STANCE, 1.0 - rear), (mg.SPREAD, rear)])
-    p.sym('wing_shoulder', -6 * rear, 0, 10 * rear + 4 * shake)
-    p.rot('torso', -12 * rear + 1.5 * shake)
-    p.rot('chest', -14 * rear + 2 * shake)
-    p.add('chest', 'scale', [1 + 0.05 * stiff, 1 + 0.03 * stiff, 1 + 0.05 * stiff])
+def atomic_clash_charge(t):
+    """Charging in answer to Godzilla Minus Zero's breath (15.15 s, CLASH_LEN: GGhidorahEntity.answerBreath): his
+    ordinary charge, his plates punching up through it, then braced, glaring, his heads weaving; then (from INHALE_AT)
+    one long breath in: heads drawn back and up, chest swelling, his jaws a little open (the blue light in them is the
+    renderer's); at the very last his heads snap down level at him, jaws wide."""
+    build = smooth(t / 6.0)
+    inhale = smooth((t - INHALE_AT) / (CLASH_LEN - INHALE_AT - 0.35))
+    snap = smooth((t - (CLASH_LEN - 0.3)) / 0.25)
+    p = stance_still()
+    back = max(smooth(t / 3.0) * (1.0 - smooth((t - 7.0) / 1.5)) * 0.8, inhale) * (1.0 - snap)
+    spread = smooth((t - 0.8) / 2.2)
+    mg.blend_wings(p, [(mg.SPREAD, spread * (0.7 + 0.2 * inhale))])
+    p.sym('wing_shoulder', 0, 0, (2 + 3 * build) * math.sin(TAU * t * 0.8) * spread + 1.5 * math.sin(TAU * t * 5) * inhale)
+    p.rot('chest', -4 * build * math.sin(TAU * t * 0.4) * (1 - inhale) - 8 * inhale * (1 - snap) - 2 * build)
+    swell = 0.03 * build + 0.07 * inhale * (1 - 0.6 * snap)
+    p.add('chest', 'scale', [1 + swell, 1 + swell * 0.6, 1 + swell])
+    p.rot('torso', -3 * build - 3 * inhale * (1 - snap) + 4 * snap)
     for k, h in enumerate(HEADS):
-        thrash = math.sin(TAU * (1.4 + 0.3 * k) * t + 1.7 * k) * (1.0 - stiff)
-        mg.neck_curl(p, h, [-6 * rear, -5 * rear, -4 * rear, -3 * rear, -2 * rear + 4 * thrash, 3 * thrash, 3 * thrash, 2],
-                     yaw=SIDE[h] * (18 * rear + 12 * thrash) + 14 * thrash * (1 if k == 0 else 0), roll=SIDE[h] * 10 * thrash)
-        mg.head_look(p, h, -30 * rear + 10 * thrash + 2 * shake, 8 * thrash, 6 * thrash, jaw=50 * rear + 12 * abs(thrash))
+        weave = math.sin(TAU * (0.35 + 0.07 * k) * t + 2.1 * k) * build * (1 - inhale)
+        tremor = math.sin(TAU * (7 + k) * t + k) * (0.4 * build + 0.6 * inhale)
+        mg.neck_curl(p, h, [-5 * back, -6 * back, -6 * back, -4 * back + weave, -2 * back + 2 * weave, 2 * back + 3 * snap,
+                            3 * back + 3 * snap, 4 * back + 3 * snap], yaw=SIDE[h] * (12 * back - 4 * snap) + 5 * weave,
+                     roll=SIDE[h] * 5 * back)
+        jaw = 5 * build * (1 - inhale) + 2 * abs(weave) + 15 * inhale * (1 - snap) + 62 * snap + 0.8 * tremor
+        mg.head_look(p, h, -20 * back + 4 * weave + 6 * snap + 1.2 * tremor, SIDE[h] * 5 * back + 4 * weave, 0, jaw=max(0.0, jaw))
+    mg.tails(p, t, CLASH_LEN, 3.0 + 5 * build, 5, low=4.0)
+    for name, at in punch_times().items():
+        punched(p, name, punch(t - at))
+        p.rot('chest', -0.6 * math.exp(-((t - at - 0.15) / 0.1) ** 2))
+    return p
+
+
+def atomic_death(t):
+    """Killed by Godzilla Minus Zero's atomic breath (8 s: GGhidorahEntity.pushBack): struck in the chest as he fires,
+    he's driven back on his feet, dug in and leaning into it, his wings flung forward and shaking, tails streaming out
+    ahead of him, his heads thrown back with their beams still tearing out of them (GGhidorahModel turns each to where
+    its beam goes, up into the sky: here they're level, whatever his body does). From SECOND_AT the second beam folds
+    him up and carries him off, his feet dragging, stiffening, until he blows apart."""
+    p = Pose()
+    hit = smooth(t / 0.25)
+    second = smooth((t - SECOND_AT) / 0.3)
+    mg.crouch(p, 1.0 + 0.35 * hit - 0.8 * second)
+    heave = math.sin(TAU * 1.1 * t) * (1.0 - second)
+    shake = math.sin(TAU * 11 * t) * (0.35 * hit + 0.65 * second)
+    mg.blend_wings(p, [(mg.STANCE, 1.0 - hit), (mg.SPREAD, hit)])
+    p.sym('wing_shoulder', -8 * hit - 10 * second, 10 * second, 8 * hit + 3 * heave + 4 * shake)
+    torso = -9 * hit - 13 * second + 1.5 * heave + 1.2 * shake
+    chest = -8 * hit - 9 * second + 1.5 * heave + 1.6 * shake
+    p.rot('torso', torso)
+    p.rot('chest', chest)
+    p.add('chest', 'scale', [1 + 0.05 * second, 1 + 0.03 * second, 1 + 0.05 * second])
+    level = -(torso + chest)       # (what his body's thrown back by, taken off again up his necks)
+    for k, h in enumerate(HEADS):
+        thrash = math.sin(TAU * (0.9 + 0.2 * k) * t + 1.7 * k) * hit
+        mg.neck_curl(p, h, [level * 0.25 + 3 * thrash, level * 0.25 + 3 * thrash, level * 0.2, level * 0.15, level * 0.15, 0, 0, 0],
+                     yaw=SIDE[h] * 8 * hit + 5 * thrash, roll=SIDE[h] * 5 * thrash)
+        mg.head_look(p, h, 4 * shake, 2 * shake, 3 * thrash, jaw=64 + 4 * shake)
     for name in PLATE_ORDER:
-        punched(p, name, PUNCH_HELD * smooth(t / 0.15))
-    mg.tails(p, t, DEATH_LEN, 8.0 * (1.0 - stiff) + 1.5 * abs(shake), 4, lift=4.0 * rear, low=2.0)
+        punched(p, name, PUNCH_HELD)
+    mg.tails(p, t, DEATH_LEN, 6.0 * (1.0 - second) + 1.5 * abs(shake), 6, lift=5.0 * hit + 3.0 * second, low=2.0)
     return p
 
 
@@ -926,6 +967,7 @@ def transform(t):
 
 G_CLIPS = {
     'atomic_charge': (atomic_charge, CHARGE_LEN, False),
+    'atomic_clash_charge': (atomic_clash_charge, CLASH_LEN, False),
     'atomic_fire': (atomic_fire, FIRE_LEN, False),
     'atomic_fire_unstable': (atomic_fire_unstable, FIRE_LEN, False),
     'atomic_recovery': (atomic_recovery, RECOVERY_LEN, False),

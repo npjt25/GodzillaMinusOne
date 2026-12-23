@@ -118,7 +118,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
      * jaws open (ticks in).
      */
     public static final String[] ROARS = {"roar_1", "roar_2", "roar_3"};
-    public static final int[] ROAR_LENGTHS = {ACTION_BLEND + 313, ACTION_BLEND + 353, ACTION_BLEND + 208};
+    public static final int[] ROAR_LENGTHS = {ACTION_BLEND + 140, ACTION_BLEND + 165, ACTION_BLEND + 165};
     public static final int[] ROAR_SOUND_AT = {ACTION_BLEND + 23, ACTION_BLEND + 26, ACTION_BLEND + 32};
     /** The last of them he let out (never the same one twice running), -1 none yet. */
     private int lastRoar = -1;
@@ -329,6 +329,30 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         }
         BlockPos waist = BlockPos.containing(getX(), getY() + getBbHeight() * 0.25, getZ());
         return level().getFluidState(waist).is(FluidTags.WATER);
+    }
+
+    /** Whatever he's after within this far of him (blocks, on the level) at the surface, he comes up for. */
+    private static final double SURFACES_FOR = 60.0;
+
+    /**
+     * He swims under the water only where it's deeper than he is tall (minusZeroDiveDepth); anywhere shallower he's at
+     * the surface, his dorsal fins out of it, whoever would have him hide. Down there he comes up for something he's
+     * after once he's near it, to breathe his breath, and with a mine gone off in his face.
+     */
+    @Override
+    protected boolean swimsUnder(double depth) {
+        int least = Config.MINUS_ZERO_DIVE_DEPTH.get();
+        if (depth <= (least > 0 ? least : REAL_HEIGHT * bodyScale()) || isCharging() || isReared() || isStunned() || getJawTicks() > 0) {
+            return false;
+        }
+        if (isIntimidating()) {
+            return true;
+        }
+        Entity after = getHuntedBoat() != null ? getHuntedBoat() : getTarget();
+        if (after == null || eyesUnderWater(after)) {
+            return true;
+        }
+        return after.position().subtract(position()).horizontalDistance() > SURFACES_FOR;
     }
 
     /** Whether {@code entity}'s eyes are under water (all the way: not in a pocket of air, not at the surface). */

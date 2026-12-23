@@ -11,7 +11,8 @@ import software.bernie.geckolib.core.animation.AnimationState;
  * G-Ghidorah's model (tools/make_g_ghidorah.py: geo/entity/g_ghidorah.geo.json, his texture and his animations, King
  * Ghidorah's and his own). Everything King Ghidorah's model does (his heads' minds of their own, his membranes), and as
  * he fires his triple atomic breath each head is thrown about by its own beam's recoil: turned and pitched (its neck's
- * top with it) to where its beam is going now (GGhidorahEntity.drawnBeamEnd, the server's), each on its own.
+ * top with it) to where its beam is going now (GGhidorahEntity.drawnBeamEnd, the server's), each on its own: so too, driven back by
+ * Minus Zero's breath, up into the sky.
  */
 public class GGhidorahModel extends KingGhidorahModel {
     public GGhidorahModel() {
@@ -21,7 +22,7 @@ public class GGhidorahModel extends KingGhidorahModel {
     @Override
     public void setCustomAnimations(KingGhidorahEntity entity, long instanceId, AnimationState<KingGhidorahEntity> state) {
         super.setCustomAnimations(entity, instanceId, state);
-        if (!(entity instanceof GGhidorahEntity g) || !g.isFiringAtomic()) {
+        if (!(entity instanceof GGhidorahEntity g) || !g.beamsOut()) {
             return;
         }
         float partial = state.getPartialTick();
@@ -38,7 +39,7 @@ public class GGhidorahModel extends KingGhidorahModel {
             }
             float to = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
             float yaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -75.0F, 75.0F);
-            float pitch = Mth.clamp((float) (Mth.atan2(d.y, flat) * Mth.RAD_TO_DEG), -60.0F, 70.0F);
+            float pitch = Mth.clamp((float) (Mth.atan2(d.y, flat) * Mth.RAD_TO_DEG), -60.0F, 78.0F);
             // (its fire pose holds it level and ahead: its head takes most of the turn, the top of its neck the rest)
             float headYaw = yaw * 0.55F;
             float headPitch = -pitch * 0.55F;

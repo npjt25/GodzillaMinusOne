@@ -5,6 +5,7 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -44,10 +45,15 @@ import software.bernie.geckolib.core.animation.RawAnimation;
  * (gGhidorahAtomicBlastRadiusMultiplier of Godzilla Minus One's). Then his recovery ({@link #ACTION_G_RECOVER}).
  * Straight after his transformation he charges it at once (gGhidorahImmediateAtomicBreath); a Godzilla he fights starts
  * charging his own at the same moment (gGhidorahSynchronizedGodzillaBreath).</li>
- * <li>His death ({@link #ACTION_G_DEATH}, gGhidorahCinematicDeath): killed by Godzilla Minus Zero's atomic breath, he
- * dies on his feet, Minus Zero's beam held on his chest (GodzillaEntity.holdBeamOn), cracks of atomic light spreading
- * through him (the renderer's), until he blows apart: an atomic blast, his loot dropped once, nothing left of him. Any
- * other death is King Ghidorah's.</li>
+ * <li>His clash with Godzilla Minus Zero ({@link #answerBreath}): both charge at once, Minus Zero breathing in and firing
+ * first. G-Ghidorah breathes in after him, his jaws a little open and blue light gathering in them, and fires an
+ * instant before Minus Zero's beam lands on him: too late. Turning into G-Ghidorah in the middle of their fight, he
+ * first flies off to about gGhidorahWithdrawDistance (150) blocks from him ({@link #withdrawFrom}).</li>
+ * <li>His death ({@link #ACTION_G_DEATH}, gGhidorahCinematicDeath): struck by Godzilla Minus Zero's atomic breath, he's
+ * driven back by it on his feet, his own three beams torn up into the sky, the ground ripped open behind him: at
+ * gGhidorahPushBackSpeed (10 blocks a second) by Minus Zero's first beam, at gGhidorahSecondPushBackSpeed (30) by his
+ * second, cracks of atomic light spreading through him (the renderer's), until he blows apart with it: an atomic
+ * blast, his loot dropped once, nothing left of him. Any other death is King Ghidorah's.</li>
  * </ul>
  * He never transforms again, nor is he finished off by Minus Zero's finishing beam as King Ghidorah is.
  */
@@ -64,6 +70,9 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     private static final int RECOIL_RAMP = 20;
 
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_charge");
+    /** ...answering Minus Zero's from the start of it (15 s): his plates punched up, then braced, then the long breath in. */
+    private static final RawAnimation CLASH_CHARGE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_clash_charge");
+    private static final int CLASH_CLIP_FROM = 280;
     private static final RawAnimation FIRE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_fire");
     private static final RawAnimation FIRE_UNSTABLE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_fire_unstable");
     private static final RawAnimation RECOVER = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_recovery");
@@ -83,7 +92,30 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     /** Whether his beams are unstable (the recoil's), for the clients' animations. */
     private static final EntityDataAccessor<Boolean> DATA_UNSTABLE = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** Whether the breath he's charging answers Minus Zero's (their clash). */
+    private static final EntityDataAccessor<Boolean> DATA_CLASH = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Whether, dying, his three beams are out (torn up into the sky). */
+    private static final EntityDataAccessor<Boolean> DATA_SKYWARD = SynchedEntityData.defineId(GGhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** In their clash, how long before Minus Zero's beam lands he fires (ticks): an instant. */
+    private static final int FIRES_BEFORE = 2;
+    /** ...how long he breathes in for before that: from a second and a half after Minus Zero starts to. */
+    public static final int INHALE_TICKS = GodzillaEntity.INHALE_TICKS - 30 - FIRES_BEFORE;
+    /** Dying: how long Minus Zero's second beam drives him back before he blows apart (his second blast's moment). */
+    public static final int SECOND_PUSH_TICKS = GodzillaEntity.SECOND_BLAST_TICK - GodzillaEntity.SURGE_TICK;
+
     private int breathCooldown = 40;
+    /** Just transformed: the Minus Zero he's flying off from, to face him from further away (server side). */
+    @Nullable
+    private GodzillaMinusZeroEntity withdrawingFrom;
+    private int withdrawTicks;
+    /** Dying: the way he's driven back, and from which tick of it Minus Zero's second beam does it. */
+    @Nullable
+    private Vec3 pushedAlong;
+    private int secondPushAt;
+    /** Dying: how far he's been driven since the ground was last ripped up under him, and altogether. */
+    private double sinceRipped;
+    private double pushedFar;
     /** This breath's recoil (its seed: each breath's own). */
     private int recoilSeed;
     @Nullable
@@ -132,6 +164,8 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         this.entityData.define(DATA_RECOVER_LEN, 80);
         this.entityData.define(DATA_DEATH_LEN, 160);
         this.entityData.define(DATA_UNSTABLE, true);
+        this.entityData.define(DATA_CLASH, false);
+        this.entityData.define(DATA_SKYWARD, false);
     }
 
     @Override
@@ -189,9 +223,32 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return getAction() == ACTION_G_FIRE;
     }
 
+    /** Whether his atomic beams are out: he's firing them, or being driven back with them torn up into the sky. */
+    public boolean beamsOut() {
+        return isFiringAtomic() || isDyingAtomic() && this.entityData.get(DATA_SKYWARD);
+    }
+
     /** Whether this head's atomic beam is out. */
     public boolean isFiringAtomic(Head head) {
-        return isFiringAtomic() && !isSevered(head);
+        return beamsOut() && !isSevered(head);
+    }
+
+    /** How long his beams are out for, this time (ticks of what he's doing). */
+    public int beamsLength() {
+        return isFiringAtomic() ? fireLength() : deathLength();
+    }
+
+    /** Whether he's charging, or firing, in answer to Minus Zero's breath (their clash). */
+    public boolean isClashing() {
+        return this.entityData.get(DATA_CLASH);
+    }
+
+    /** How far into his in-breath he is, in their clash (0: not breathing in yet, to 1: about to fire). */
+    public float inhale(float partialTick) {
+        if (!isCharging() || !isClashing()) {
+            return 0.0F;
+        }
+        return Mth.clamp((float) (getActionTicks(partialTick) - (chargeLength() - INHALE_TICKS)) / INHALE_TICKS, 0.0F, 1.0F);
     }
 
     public boolean isDyingAtomic() {
@@ -255,7 +312,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     @Nullable
     protected RawAnimation actionClip(int action, boolean flying) {
         return switch (action) {
-            case ACTION_G_CHARGE -> CHARGE;
+            case ACTION_G_CHARGE -> isClashing() && chargeLength() >= CLASH_CLIP_FROM ? CLASH_CHARGE : CHARGE;
             case ACTION_G_FIRE -> isUnstable() ? FIRE_UNSTABLE : FIRE;
             case ACTION_G_RECOVER -> RECOVER;
             case ACTION_G_DEATH -> DEATH_CLIP;
@@ -275,10 +332,108 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         if (target != null && target.isAlive()) {
             setTarget(target);
         }
+        if (level() instanceof ServerLevel level && Config.G_WITHDRAW_DISTANCE.get() > 0.0 && !isNoAi()
+                && Rivals.nearest(level, this) instanceof GodzillaMinusZeroEntity zero) {
+            withdrawFrom(zero);
+            return;
+        }
         if (Config.G_IMMEDIATE_BREATH.get()) {
             this.breathCooldown = 0;
             startAtomicBreath(target);
         }
+    }
+
+    // ------------------------------------------------------------------ away from Minus Zero, and their clash
+
+    /**
+     * Server side: he takes off and flies away from {@code zero} until he's gGhidorahWithdrawDistance blocks from him
+     * (Minus Zero roaring after him), comes down there, and their clash begins ({@link #answerBreath}).
+     */
+    public void withdrawFrom(GodzillaMinusZeroEntity zero) {
+        this.withdrawingFrom = zero;
+        this.withdrawTicks = 0;
+        setTarget(zero);
+        startRetreat(zero.position());
+        zero.roarAfter(this);
+    }
+
+    /** Whether he's flying off to face Minus Zero from further away (or just down from it, about to begin). */
+    public boolean isWithdrawing() {
+        return this.withdrawingFrom != null;
+    }
+
+    /** (He isn't fleeing: Minus Zero stands and waits for him.) */
+    @Override
+    public boolean isRetreating() {
+        return super.isRetreating() && this.withdrawingFrom == null;
+    }
+
+    @Override
+    @Nullable
+    protected Vec3 fleeingFrom() {
+        return this.withdrawingFrom != null ? this.withdrawingFrom.position() : super.fleeingFrom();
+    }
+
+    @Override
+    protected double fleeDistance() {
+        return this.withdrawingFrom != null ? Config.G_WITHDRAW_DISTANCE.get() : super.fleeDistance();
+    }
+
+    @Override
+    protected void farEnoughAway() {
+        if (this.withdrawingFrom == null) {
+            super.farEnoughAway();
+        }
+    }
+
+    /** Longer than this over it (ticks) and he gives it up. */
+    private static final int WITHDRAWS_FOR = 800;
+
+    private void tickWithdrawing(ServerLevel level) {
+        GodzillaMinusZeroEntity zero = this.withdrawingFrom;
+        if (zero == null) {
+            return;
+        }
+        if (this.doomed || !zero.isAlive() || zero.isRemoved() || !zero.isActive() || ++this.withdrawTicks > WITHDRAWS_FOR) {
+            this.withdrawingFrom = null;
+            return;
+        }
+        keepLoaded(level, position());
+        keepLoaded(level, position().add(position().subtract(zero.position()).multiply(1.0, 0.0, 1.0).normalize().scale(56.0)));
+        keepLoaded(level, zero.position());
+        if (isFlying() || isBusy() || !onGround() || isSinking()) {
+            return;
+        }
+        // (down, 150 blocks from him, face to face)
+        faceTowards(zero.position());
+        this.withdrawingFrom = null;
+        setTarget(zero);
+        startAtomicBreath(zero);
+    }
+
+    /** Chunks kept running round where the two of them are, however far that is from anyone watching. */
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> CLASH_TICKET =
+            net.minecraft.server.level.TicketType.create("godzillaminusone_clash",
+                    java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 60);
+
+    private void keepLoaded(ServerLevel level, Vec3 at) {
+        if (this.tickCount % 10 == 0 || isDyingAtomic() && getActionTicks() <= 1) {
+            net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(BlockPos.containing(at));
+            level.getChunkSource().addRegionTicket(CLASH_TICKET, chunk, 4, chunk);
+        }
+    }
+
+    /**
+     * Godzilla Minus Zero has begun charging his breath at him: he charges his own in answer, if he can (their clash).
+     * Whether he is.
+     */
+    public boolean answerBreath(GodzillaMinusZeroEntity zero) {
+        if (level().isClientSide || this.doomed || isFlying() || isBusy() || isWithdrawing() || !onGround() || !isAlive()
+                || !Config.G_SYNC_GODZILLA_BREATH.get()) {
+            return isClashing() && this.breathTarget == zero;
+        }
+        startAtomicBreath(zero);
+        return isClashing();
     }
 
     /** He never flees: he comes out of his transformation near where King Ghidorah would, and it's his last stand. */
@@ -362,8 +517,17 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         getNavigation().stop();
         startAction(ACTION_G_CHARGE);
         sound(level, locator(new Vec3(0.0, 60.0, 0.0).scale(UNIT)), ModSounds.GODZILLA_CHARGE.get(), 18.0F, 0.75F);
+        this.entityData.set(DATA_CLASH, false);
         if (target instanceof GodzillaEntity godzilla && Config.G_SYNC_GODZILLA_BREATH.get()) {
-            godzilla.startBreathAt(this);       // (Minus Zero, facing him, starts his own at the same moment)
+            godzilla.startBreathAt(this);       // (Godzilla, facing him, starts his own at the same moment)
+            if (godzilla instanceof GodzillaMinusZeroEntity zero && zero.isBreathCharging() && !zero.isFullPower()) {
+                // their clash: he goes by Minus Zero's charge, to fire an instant before his beam's on him
+                int left = GodzillaEntity.BEAM_START_TICK - FIRES_BEFORE - zero.getChargeTicks();
+                if (left >= INHALE_TICKS + 20) {
+                    this.entityData.set(DATA_CHARGE_LEN, left);
+                    this.entityData.set(DATA_CLASH, true);
+                }
+            }
         }
     }
 
@@ -389,8 +553,11 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && this.breathCooldown > 0 && !isBusy()) {
-            this.breathCooldown--;
+        if (level() instanceof ServerLevel level) {
+            if (this.breathCooldown > 0 && !isBusy()) {
+                this.breathCooldown--;
+            }
+            tickWithdrawing(level);
         }
     }
 
@@ -430,10 +597,22 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 sound(level, from, ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), tail ? 6.0F : 12.0F, 0.75F + 0.25F * k);
             }
         }
+        if (isClashing()) {
+            keepLoaded(level, position());
+            if (this.breathTarget != null) {
+                keepLoaded(level, this.breathTarget.position());
+            }
+            if (t == length - INHALE_TICKS) {
+                sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.GODZILLA_CHARGE.get(), 14.0F, 1.25F);
+            }
+        }
         if (t == length - 20) {
             sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 20.0F, 0.7F);
         }
-        if (t >= length) {
+        // (in their clash by Minus Zero's own charge, whatever either's been held up by: an instant before his beam)
+        boolean now = isClashing() && this.breathTarget instanceof GodzillaMinusZeroEntity zero && zero.isBreathCharging()
+                ? zero.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK - FIRES_BEFORE : t >= length;
+        if (now) {
             startAction(ACTION_G_FIRE);
             sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), 24.0F, 0.9F);
             if (Config.G_SHAKE.get()) {
@@ -666,8 +845,28 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         this.doomed = true;
         this.killer = zero;
         this.deathSource = source;
+        this.withdrawingFrom = null;
+        boolean firing = isFiringAtomic();
         int length = Config.G_DEATH_TICKS.get();
+        this.secondPushAt = Math.max(0, length - SECOND_PUSH_TICKS);
+        if (zero != null && zero.isBeamFiring()) {
+            // by Minus Zero's own two beams: driven back by the first till the second joins it, and gone as that one's
+            // blast would go off (his Full Power breath, one beam: the same, squeezed into it)
+            boolean two = zero.doubleBeam();
+            int now = zero.getChargeTicks();
+            int second = two ? GodzillaEntity.SURGE_TICK : GodzillaEntity.CHARGE_BLAST_TICK;
+            int end = two ? GodzillaEntity.SECOND_BLAST_TICK : GodzillaEntity.BEAM_END_TICK - 4;
+            if (now > end - 20) {
+                end = now + 20;         // (caught by the very end of it)
+            }
+            length = end - now;
+            this.secondPushAt = Math.max(0, second - now);
+        }
+        this.pushedAlong = awayFrom(zero != null ? zero : source.getEntity());
+        this.sinceRipped = 0.0;
+        this.pushedFar = 0.0;
         this.entityData.set(DATA_DEATH_LEN, length);
+        this.entityData.set(DATA_SKYWARD, true);
         if (isFlying()) {
             setFlying(false);
         }
@@ -675,7 +874,10 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         getNavigation().stop();
         startAction(ACTION_G_DEATH);
         if (zero != null) {
-            zero.holdBeamOn(this, length);
+            zero.keepBeamOn(this);
+        }
+        if (!firing) {
+            sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), 18.0F, 0.9F);
         }
         sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_DEATH.get(), 24.0F, 0.6F);
         if (Config.G_SHAKE.get()) {
@@ -723,23 +925,123 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return locator(new Vec3(0.0, 54.0, 2.0).scale(UNIT));
     }
 
+    /** The way he's driven back: from {@code from} to him, on the level (nobody: the way he faces, backwards). */
+    private Vec3 awayFrom(@Nullable Entity from) {
+        Vec3 d = from == null ? Vec3.ZERO : position().subtract(from.position()).multiply(1.0, 0.0, 1.0);
+        return d.lengthSqr() > 1.0E-4 ? d.normalize() : Vec3.directionFromRotation(0.0F, getYRot()).reverse();
+    }
+
+    /** For the game tests and the in-game checks: how far he's been driven back (blocks). */
+    public double pushedFar() {
+        return this.pushedFar;
+    }
+
+    /** How fast he's driven back {@code t} ticks into his death (blocks a tick). */
+    public double pushSpeed(int t) {
+        return (t < this.secondPushAt ? Config.G_PUSH_SPEED.get() : Config.G_SECOND_PUSH_SPEED.get()) / 20.0;
+    }
+
+    /** Half as far apart as his feet are (blocks). */
+    private static final double PUSH_FOOT = WALK_FOOT.x * UNIT;
+
+    /**
+     * Driven back a tick's worth, along the ground, on his feet: what stands in his way knocked down, and behind him the
+     * ground ripped open where his feet were dragged through it (deeper by the second beam).
+     */
+    private void pushBack(ServerLevel level, int t) {
+        double speed = pushSpeed(t);
+        Vec3 along = this.pushedAlong != null ? this.pushedAlong : awayFrom(this.killer);
+        Vec3 side = new Vec3(-along.z, 0.0, along.x);
+        Vec3 to = position().add(along.scale(speed));
+        boolean second = t >= this.secondPushAt;
+        if (speed > 0.0 && level.isPositionEntityTicking(BlockPos.containing(to))) {
+            // (the ground ahead of him: the lowest of three spots, so no tree or house lifts him onto it)
+            int ground = Integer.MAX_VALUE;
+            for (int i = -1; i <= 1; i++) {
+                Vec3 p = to.add(along.scale(PUSH_FOOT)).add(side.scale(i * PUSH_FOOT));
+                ground = Math.min(ground, groundBelow(p.x, p.z));
+            }
+            boolean grief = grief(level) && Config.G_PUSH_RIPS.get();
+            this.sinceRipped += speed;
+            if (this.sinceRipped >= 3.0) {
+                this.sinceRipped = 0.0;
+                if (grief) {
+                    for (int i = -1; i <= 1; i += 2) {
+                        Destruction.crater(level, this, position().add(side.scale(i * PUSH_FOOT)), second ? 7.0 : 5.0, second ? 6 : 4,
+                                level.getMinBuildHeight());
+                    }
+                    Destruction.tearThrough(level, this, to.add(0.0, 14.0, 0.0), 13.0, along.scale(0.8).add(0.0, 0.5, 0.0));
+                }
+                for (int i = -1; i <= 1; i += 2) {
+                    Vec3 foot = position().add(side.scale(i * PUSH_FOOT));
+                    level.sendParticles(ParticleTypes.EXPLOSION, foot.x, foot.y + 1.0, foot.z, second ? 6 : 3, 3.0, 1.0, 3.0, 0.0);
+                    level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, foot.x, foot.y + 1.0, foot.z, 8, 3.0, 0.5, 3.0, 0.04);
+                }
+            }
+            setPos(to.x, Mth.approach((float) getY(), ground, 1.2F), to.z);
+            this.pushedFar += speed;
+        }
+        // (held up by the beam, not falling into what's ripped open under him)
+        setNoGravity(true);
+        setDeltaMovement(Vec3.ZERO);
+        this.hasImpulse = true;
+        keepLoaded(level, position());
+        for (int ahead = 40; ahead <= 120; ahead += 40) {
+            keepLoaded(level, position().add(along.scale(ahead)));     // (where he's going, ready before he's there)
+        }
+        if (this.killer != null) {
+            keepLoaded(level, this.killer.position());
+        }
+    }
+
+    /**
+     * His three beams as he's driven back: he'd only just fired them at Minus Zero; his heads are thrown back and they
+     * swing up off him into the sky, each its own way, till he's gone.
+     */
+    private void beamsSkyward(ServerLevel level, int t) {
+        Vec3 along = this.pushedAlong != null ? this.pushedAlong : awayFrom(this.killer);
+        float facing = (float) (Mth.atan2(-along.z, -along.x) * Mth.RAD_TO_DEG) - 90.0F;
+        double thrown = Mth.clamp((t - 2) / 12.0, 0.0, 1.0);
+        thrown = thrown * thrown * (3.0 - 2.0 * thrown);
+        boolean grief = grief(level);
+        for (Head head : Head.values()) {
+            if (isSevered(head)) {
+                continue;
+            }
+            double out = head == Head.RIGHT ? 1.0 : head == Head.LEFT ? -1.0 : 0.0;
+            double up = 66.0 + 6.0 * Math.sin(t * 0.19 + head.ordinal() * 2.1) + 4.0 * Math.sin(t * 0.47 + head.ordinal());
+            double yaw = 14.0 * out + 9.0 * Math.sin(t * 0.15 + head.ordinal() * 1.7);
+            Vec3 mouth = locator(head.beamMouth);
+            Vec3 dir = Vec3.directionFromRotation((float) -(up * thrown), facing + (float) (yaw * thrown));
+            BlockHitResult hit = castBeam(level, this, mouth, dir);
+            this.entityData.set(DATA_ENDS[head.ordinal()], hit.getLocation().toVector3f());
+            strikeWithBeam(level, this, mouth, hit, grief);
+        }
+    }
+
     private void deathTick(ServerLevel level, int t) {
         getNavigation().stop();
-        setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
         int length = deathLength();
         float k = Mth.clamp(t / (float) length, 0.0F, 1.0F);
         GodzillaMinusZeroEntity zero = this.killer;
-        if (zero != null && zero.isAlive()) {
-            if (t % 10 == 0) {
-                zero.holdBeamOn(this, length - t);
+        if (this.pushedAlong != null) {
+            faceTowards(position().subtract(this.pushedAlong.scale(20.0)));     // (he's driven back facing the beam)
+        }
+        pushBack(level, t);
+        beamsSkyward(level, t);
+        if (t == this.secondPushAt) {
+            sound(level, chest(), ModSounds.KING_GHIDORAH_HURT.get(), 24.0F, 0.5F);
+            if (Config.G_SHAKE.get()) {
+                ModNetwork.shake(level, position(), 320.0, 2.0F, 2.0F);
             }
-            Vec3 c = chest();
-            if (zero.distanceTo(this) < 400.0F) {
-                faceTowards(zero.position());
+            if (Config.G_PARTICLES.get()) {
+                Vec3 at = chest();
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 3, 5.0, 5.0, 5.0, 0.0);
             }
-            if (Config.G_PARTICLES.get() && t % 2 == 0) {
-                level.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 1, 0.0, 0.0, 0.0, 0.0);
-            }
+        }
+        if (zero != null && zero.isAlive() && zero.isBeamFiring() && Config.G_PARTICLES.get() && t % 2 == 0) {
+            Vec3 at = chest();
+            level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
         Vec3 c = chest();
         if (Config.G_PARTICLES.get()) {
@@ -786,9 +1088,6 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 dropAllDeathLoot(source);
             }
         }
-        if (this.killer != null && this.killer.isAlive()) {
-            this.killer.holdBeamOn(this, 0);
-        }
         bossBar().removeAllPlayers();
         level.broadcastEntityEvent(this, (byte) 60);
         remove(RemovalReason.KILLED);
@@ -802,6 +1101,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         tag.putInt("GBreathCooldown", this.breathCooldown);
         if (isDyingAtomic()) {
             tag.putInt("GDeathTicks", getActionTicks());
+            tag.putInt("GDeathLength", deathLength());
         }
     }
 
@@ -810,10 +1110,13 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         super.readAdditionalSaveData(tag);
         this.breathCooldown = tag.getInt("GBreathCooldown");
         if (tag.contains("GDeathTicks")) {
-            // (saved as he died: he goes on dying from there; the beam that killed him isn't held again)
+            // (saved as he died: he goes on dying from there, driven back the way he faces away from)
             this.doomed = true;
             restartAction(ACTION_G_DEATH, tag.getInt("GDeathTicks"));
-            this.entityData.set(DATA_DEATH_LEN, Config.G_DEATH_TICKS.get());
+            int length = tag.contains("GDeathLength") ? tag.getInt("GDeathLength") : Config.G_DEATH_TICKS.get();
+            this.entityData.set(DATA_DEATH_LEN, length);
+            this.entityData.set(DATA_SKYWARD, true);
+            this.secondPushAt = Math.max(0, length - SECOND_PUSH_TICKS);
         }
     }
 }

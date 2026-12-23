@@ -203,12 +203,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final double WALK_FOOT_HALF_LENGTH = 8.1;
     /**
      * The small craters his feet leave (blocks): as he walks, {@link #WALK_CRATER_RADIUS} round and
-     * {@link #WALK_CRATER_DEPTH} deep at the middle; his stomp's a little bigger. Godzilla's footprints are bigger still.
+     * {@link #WALK_CRATER_DEPTH} deep at the middle; Godzilla's footprints are bigger. His stomp's is another matter:
+     * as big as Minus Zero's stomp leaves (Destruction.stompCrater).
      */
     public static final double WALK_CRATER_RADIUS = 3.5;
     public static final int WALK_CRATER_DEPTH = 2;
-    public static final double STOMP_CRATER_RADIUS = 5.0;
-    public static final int STOMP_CRATER_DEPTH = 3;
     /**
      * The ditch he drives into the ground coming down out of the sky (Destruction.ditch: flat-bottomed out to its floor
      * radius, sloping up to the ground at its radius; blocks), and the hole he hauls himself out of at his entrance, dug
@@ -1451,7 +1450,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
         }
         if (breaksBlocks(level) && Config.FOOTPRINTS.get()) {
-            Destruction.crater(level, this, foot, STOMP_CRATER_RADIUS, STOMP_CRATER_DEPTH);
+            Destruction.stompCrater(level, this, foot, this.yBodyRot, GodzillaMinusZeroEntity.SCALE);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, foot.x, foot.y + 1.0, foot.z, 2, 4.0, 0.5, 4.0, 0.0);
     }
@@ -1763,6 +1762,27 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         beginFlight(ACTION_RETREAT);
     }
 
+    /** Whether he's still going down into the ditch he dug, landing. */
+    protected boolean isSinking() {
+        return !Double.isNaN(this.sinkTo);
+    }
+
+    /** What he's flying away from, retreating (where he was hurt; G-Ghidorah's, Minus Zero wherever he is now). */
+    @Nullable
+    protected Vec3 fleeingFrom() {
+        return this.fleeFrom;
+    }
+
+    /** How far from it he comes down again (blocks, on the level). */
+    protected double fleeDistance() {
+        return 220.0;
+    }
+
+    /** That far away: he forgets whoever he fled from. */
+    protected void farEnoughAway() {
+        setTarget(null);
+    }
+
     private void beginFlight(int action) {
         this.flight = Flight.TAKEOFF;
         this.flightTicks = 0;
@@ -1862,9 +1882,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * flies through what's in his way), out of it the nearer way: up onto it, or down to the floor of the space under it.
      */
     private int groundBelow() {
+        return groundBelow(getX(), getZ());
+    }
+
+    /** ...at (atX, atZ), from as high up as he is. */
+    protected int groundBelow(double atX, double atZ) {
         Level level = level();
-        int x = Mth.floor(getX());
-        int z = Mth.floor(getZ());
+        int x = Mth.floor(atX);
+        int z = Mth.floor(atZ);
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         int y = Mth.floor(getY() + 0.01);
         if (y >= top) {
@@ -1963,14 +1988,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case FLEE -> {
-                Vec3 from = this.fleeFrom != null ? this.fleeFrom : position();
+                Vec3 from = fleeingFrom() != null ? fleeingFrom() : position();
                 Vec3 away = position().subtract(from).multiply(1, 0, 1);
                 away = away.lengthSqr() > 1.0E-4 ? away.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
                 double climb = Mth.clamp((ground + 50.0 - getY()) * 0.05, -0.6, 0.9);
                 v = away.scale(flySpeed()).add(0.0, climb, 0.0);
                 faceTowards(position().add(away));
-                if (this.flightTicks > 320 || position().subtract(from).horizontalDistance() > 220.0) {
-                    setTarget(null);
+                if (this.flightTicks > 320 || position().subtract(from).horizontalDistance() >= fleeDistance()) {
+                    farEnoughAway();
                     next(Flight.LAND);
                 }
             }

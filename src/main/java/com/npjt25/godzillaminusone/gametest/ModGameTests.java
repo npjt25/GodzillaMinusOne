@@ -1107,6 +1107,113 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /** King Ghidorah's stomp leaves the crater Minus Zero's stomp does: as wide, as long, as deep. */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_stomp_crater", timeoutTicks = 100)
+    public static void kingGhidorahsStompCraterIsMinusZeros(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // (on a slab of stone, up in the open air over the test)
+        BlockPos at = helper.absolutePos(new BlockPos(4, 0, 4)).atY(270);
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        ghidorah.setNoGravity(true);
+        ghidorah.setWalkFloorY(Integer.MIN_VALUE);
+        ghidorah.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.0F, 0.0F);
+        ghidorah.setYBodyRot(0.0F);
+        BlockPos foot = BlockPos.containing(ghidorah.stompFoot()).atY(at.getY());
+        BlockPos from = foot.offset(-22, -6, -22);
+        BlockPos to = foot.offset(22, -1, 22);
+        java.util.function.IntSupplier dug = () -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.betweenClosed(from, to)) {
+                n += level.getBlockState(p).isAir() ? 1 : 0;
+            }
+            return n;
+        };
+        for (BlockPos p : BlockPos.betweenClosed(from, to)) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        Destruction.stompCrater(level, ghidorah, ghidorah.stompFoot(), 0.0F, GodzillaMinusZeroEntity.SCALE);
+        int zeros = dug.getAsInt();
+        for (BlockPos p : BlockPos.betweenClosed(from, to)) {
+            level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        }
+        long[] began = {-1};
+        helper.onEachTick(() -> {
+            if (began[0] < 0) {
+                if (!findable(helper, ghidorah)) {
+                    return;
+                }
+                ghidorah.startStomp();
+                began[0] = helper.getTick();
+            }
+            if (helper.getTick() - began[0] < KingGhidorahEntity.STOMP_HIT_AT + 4) {
+                return;
+            }
+            int his = dug.getAsInt();
+            for (BlockPos p : BlockPos.betweenClosed(from, to.above(4))) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+            remove(ghidorah);
+            GodzillaMinusOne.LOGGER.info("stomp: Minus Zero's crater {} blocks, King Ghidorah's {}", zeros, his);
+            helper.assertTrue(zeros > 200 && Math.abs(his - zeros) <= zeros / 10, "his crater, " + his + " blocks, Minus Zero's, " + zeros);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Minus Zero's roars: his clips end as he's done roaring (no long pause at the end of them), and he's rooted for just
+     * as long as they last.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_zero_roars", timeoutTicks = 40)
+    public static void minusZeroIsRootedNoLongerThanHeRoars(GameTestHelper helper) {
+        com.google.gson.JsonObject clips;
+        try (java.io.Reader in = new java.io.InputStreamReader(ModGameTests.class.getResourceAsStream(
+                "/assets/godzillaminusone/animations/entity/godzilla_minus_zero.animation.json"), java.nio.charset.StandardCharsets.UTF_8)) {
+            clips = com.google.gson.JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject("animations");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        for (int i = 0; i < GodzillaMinusZeroEntity.ROARS.length; i++) {
+            String name = GodzillaMinusZeroEntity.ROARS[i];
+            String clip = clips.keySet().stream().filter(k -> k.endsWith("." + name)).findFirst().orElseThrow();
+            double ticks = clips.getAsJsonObject(clip).get("animation_length").getAsDouble() * 20.0;
+            helper.assertTrue(ticks <= 170.0 && Math.abs(GodzillaMinusZeroEntity.ROAR_LENGTHS[i] - GodzillaEntity.ACTION_BLEND - ticks) <= 1.0,
+                    name + ": rooted for " + GodzillaMinusZeroEntity.ROAR_LENGTHS[i] + " ticks, its clip " + ticks);
+        }
+        helper.succeed();
+    }
+
+    /** Minus Zero swims under water only where it's deeper than he's tall (or minusZeroDiveDepth): else along its surface. */
+    @GameTest(template = FLOOR, batch = "gmo_zero_swim_depth", timeoutTicks = 500)
+    public static void minusZeroSwimsUnderOnlyInWaterDeeperThanHim(GameTestHelper helper) {
+        int depth = 40;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        removeLeftoverGodzillas(helper);
+        GodzillaMinusZeroEntity zero = helper.spawn(ModEntities.GODZILLA_MINUS_ZERO.get(), 4, floor + 2, 4);
+        zero.skipIntro();
+        double surface = helper.absoluteVec(new Vec3(0, floor + depth + 1, 0)).y - 0.1;
+        double high = surface - GodzillaEntity.SWIM_SINK * GodzillaMinusZeroEntity.SCALE;
+        int before = Config.MINUS_ZERO_DIVE_DEPTH.get();
+        Config.MINUS_ZERO_DIVE_DEPTH.set(0);
+        long[] up = {-1};
+        helper.onEachTick(() -> {
+            if (up[0] < 0) {
+                if (zero.isSwimmingAtSurface() && Math.abs(zero.getY() - high) < 1.0) {
+                    helper.assertFalse(zero.isSwimmingUnder(), "40 blocks of water is less than he's tall: along its surface");
+                    up[0] = helper.getTick();
+                    Config.MINUS_ZERO_DIVE_DEPTH.set(30);       // (deep enough now: under he goes)
+                }
+                return;
+            }
+            if (zero.isSwimmingUnder() && zero.getY() < high - 4.0) {
+                Config.MINUS_ZERO_DIVE_DEPTH.set(before);
+                remove(zero);
+                fillPool(helper, floor, depth, true);
+                helper.succeed();
+            }
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "gmo_plane_item")
     public static void hittingAPlaneKnocksItIntoItsItem(GameTestHelper helper) {
         ShindenEntity plane = helper.spawn(ModEntities.SHINDEN.get(), 4, 1, 4);

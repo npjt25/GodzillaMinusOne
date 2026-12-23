@@ -347,7 +347,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Minus Zero's tail strike wound up: the plate at the end of his tail punched up and glowing. */
     private static final EntityDataAccessor<Boolean> DATA_TAIL_GLOW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** (0.2.0) His beam held where it is (on G-Ghidorah's chest as he dies: GGhidorahEntity), his charge's clock stopped. */
-    private static final EntityDataAccessor<Boolean> DATA_BEAM_HOLD = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** Held up off the ground by King Ghidorah: seized in his talons, or hauled up by his lift's beams (heldAnimation). */
     private static final EntityDataAccessor<Boolean> DATA_HELD = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** The naval mine he's caught in his jaws (its entity id), or -1. */
@@ -571,7 +570,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_FULL_POWER, false);
         this.entityData.define(DATA_FULL_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
-        this.entityData.define(DATA_BEAM_HOLD, false);
         this.entityData.define(DATA_HELD, false);
         this.entityData.define(DATA_MOUTH_MINE, -1);
         this.entityData.define(DATA_JAW, 0);
@@ -603,11 +601,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         super.onSyncedDataUpdated(accessor);
         if (DATA_CHARGE.equals(accessor)) {
             this.chargeChangedTick = this.tickCount;
-            if (getChargeState() != CHARGE_COOLING) {
-                this.beamHeldFor = 0;       // (kept as his beam ends: his clip's still that far behind, to the end of his roar)
-            }
             if (getChargeState() == CHARGE_GLOWING && level().isClientSide && actionController() != null) {
-                // (whatever he was doing cut there and then: his roar at seeing a rival, up to 17.6 s of it, played on over
+                // (whatever he was doing cut there and then: his roar at seeing a rival, up to 8 s of it, played on over
                 // his charge when G-Ghidorah's breath set his off part way through it)
                 actionController().cut();
             }
@@ -697,6 +692,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         this.chargeTicks = -1;
+        this.breathVictim = null;
         this.breathAfterRoar = false;
         this.breathCooldown = Math.max(this.breathCooldown, Config.ATOMIC_BREATH_COOLDOWN.get() * 20);
         this.entityData.set(DATA_AIM, 0.0F);
@@ -729,6 +725,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * Ghidorah again once he has (breathedAtGhidorah).
      */
     protected boolean holdsBreathAt(@Nullable LivingEntity target) {
+        if (target instanceof GGhidorahEntity g && g.isWithdrawing()) {
+            return true;        // (he's flying off to face him from further away: his breath waits till he's down)
+        }
         if (target instanceof KingGhidorahEntity && !(target instanceof GGhidorahEntity) && this.breathedAtGhidorah && !finishingBreathAt(target)) {
             return true;        // (his one breath at King Ghidorah fired: they just fight now)
         }
@@ -756,48 +755,32 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ (0.2.0) with G-Ghidorah
 
-    /** Server side: ticks his beam is still to be held, and on what. */
-    private int beamHoldTicks;
     /**
-     * Where his charge's clock stops while his beam's held: a second after it fires. (Its first hit can be the one that
-     * kills, on the very tick it fires: stopped there, his clip and every client are still short of the beam coming out,
-     * his head halfway through snapping forward.) Before CHARGE_BLAST_TICK.
+     * Server side: G-Ghidorah, struck by this breath of his (Minus Zero's) and dying of it: both his beams stay on his
+     * chest as he's driven back, and neither sets off a blast of its own (he blows apart as his second would have).
      */
-    private static final int BEAM_HOLD_FROM = BEAM_START_TICK + 20;
     @Nullable
-    private LivingEntity beamHoldAt;
-    /** (Either side) how many ticks his beam has been held this charge (his charge animation held back that much). */
-    private int beamHeldFor;
-
-    /** Whether his beam is held where it is (G-Ghidorah's death), his charge's clock stopped. */
-    public boolean isBeamHeld() {
-        return this.entityData.get(DATA_BEAM_HOLD);
-    }
-
-    /** (Client side) how many ticks his beam's been held this charge: his charge animation is that far behind. */
-    public int beamHeldFor() {
-        return this.beamHeldFor;
-    }
+    private GGhidorahEntity breathVictim;
+    /** ...and where his chest was last. */
+    @Nullable
+    private Vec3 breathVictimAt;
 
     /** Whether his beam is out (firing, not yet dying away). */
     public boolean isBeamFiring() {
         return this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < beamEndTick();
     }
 
-    /**
-     * Server side: his beam, firing now, held on {@code at} for {@code ticks} (G-Ghidorah's death: on his chest as cracks
-     * of light spread through him). Whether it's held (only while his beam is out).
-     */
-    public boolean holdBeamOn(LivingEntity at, int ticks) {
-        if (!(level() instanceof ServerLevel) || !isBeamFiring() || this.chargeTicks >= beamEndTick() - 2) {
-            return false;
+    /** Server side: his beam, firing now, has struck G-Ghidorah and is the end of him: it stays on him to the last. */
+    void keepBeamOn(GGhidorahEntity g) {
+        if (isBeamFiring()) {
+            this.breathVictim = g;
+            this.breathVictimAt = g.chest();
         }
-        this.beamHoldAt = at;
-        this.beamHoldTicks = Math.max(this.beamHoldTicks, ticks);
-        if (this.chargeTicks >= BEAM_HOLD_FROM) {
-            this.entityData.set(DATA_BEAM_HOLD, true);      // (else once it's all the way out: tickCharge)
-        }
-        return true;
+    }
+
+    /** For the game tests and the in-game checks: whether his beam's on G-Ghidorah, dying of it. */
+    public boolean isBeamKept() {
+        return this.breathVictim != null && isBeamFiring();
     }
 
     /**
@@ -836,6 +819,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private void beginCharge(boolean fullPower) {
         this.chargeTicks = 0;
+        this.breathVictim = null;
         setStyle(STYLE_LEGACY_CHARGE, legacyCharge());
         this.chargeStartTime = level().getGameTime();
         this.entityData.set(DATA_FULL_POWER, fullPower && hasFullPower());
@@ -890,21 +874,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
-        float partial = isBeamHeld() ? 0.0F : partialTick;      // (held: quite still)
-        return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partial - ANIM_TRANSITION) / 20.0F;
+        return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
     }
-
-    /**
-     * (Client side) where his charge's clip is, in ticks, by the charge's own clock (the one his plates and beam go by):
-     * how it's played once his beam's been held, from then until his roar's over.
-     */
-    private double chargeClipTick(float partialTick) {
-        return getChargeState() == CHARGE_COOLING ? beamEndTick() - ANIM_TRANSITION + getCoolingSeconds(partialTick) * 20.0
-                : getChargeSeconds(partialTick) * 20.0;
-    }
-
-    /** (Client side) the tick of his held charge's clip last drawn (-1: none), for the in-game checks. */
-    public double heldClipTick = -1.0;
 
     /** Seconds since the beam ended (client side), for the plates fading out. */
     public float getCoolingSeconds(float partialTick) {
@@ -1024,11 +995,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
-        if (isBeamHeld()) {
-            // (his beam held: his charge's clock stopped, here and on every client, so it stays where it is)
-            this.chargeChangedTick++;
-            this.beamHeldFor++;
-        }
         if (!(level() instanceof ServerLevel level)) {
             this.aimO = this.aimClient;
             this.aimClient = Mth.approach(this.aimClient, this.entityData.get(DATA_AIM), 4.0F);
@@ -1204,14 +1170,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.breathAfterRoar = false;
                 // (his Full Power breath if it's his to use: always so after his roar on first seeing King Ghidorah;
                 // his finishing beam at King Ghidorah is his ordinary one)
-                beginCharge(fullPowerReady() && !finishingBreathAt(target));
+                // (and G-Ghidorah's is his ordinary one: it's his two beams that end him)
+                beginCharge(fullPowerReady() && !finishingBreathAt(target) && !(target instanceof GGhidorahEntity));
+                if (target instanceof GGhidorahEntity g && this instanceof GodzillaMinusZeroEntity zero) {
+                    g.answerBreath(zero);
+                }
             }
         }
 
         if (this.rearTicks >= 0) {
             tickRear();
         }
-        if (isSwimmingAtSurface() && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
+        if (isSwimmingAtSurface() && !this.swimsUnder && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
                 && !isIntimidating()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 startPeek();
@@ -1345,6 +1315,30 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         getNavigation().stop();
         this.roaringTicks = roarFor(RoarMood.AGGRESSIVE);
         this.breathAfterRoar = true;
+    }
+
+    /**
+     * G-Ghidorah, just transformed, flies off to face him from further away ({@link GGhidorahEntity#withdrawFrom}): he
+     * stands where he is and roars after him, whatever he was about cut short. (A beam of his that's out already isn't.)
+     */
+    void roarAfter(GGhidorahEntity g) {
+        this.rivalSeen = g.getUUID();
+        if (!isActive() || isNoAi() || isBeamFiring() || this.stunTicks > 0 || isSwimmingAtSurface() || isPassenger() || isIntimidating()) {
+            return;
+        }
+        if (isCharging()) {
+            cancelBreath();
+        }
+        if (this.whip != null) {
+            endTailWhip();
+        }
+        this.pendingAttack = null;
+        this.pendingHitTicks = -1;
+        this.breathAfterRoar = false;
+        setTarget(g);
+        getNavigation().stop();
+        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+        this.roaringTicks = roarFor(RoarMood.AGGRESSIVE);
     }
 
     /** For the in-game checks and tests: whether his breath is to follow his roar at his rival. */
@@ -1552,7 +1546,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double surface = top + 0.9;
         double depth = surface - bed;
         // (an encounter's or his own: kept under, out of sight, where the water's deep enough; else at the surface)
-        double sink = keepsUnder() ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
+        this.swimsUnder = swimsUnder(depth);
+        double sink = this.swimsUnder ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
                 : SWIM_SINK * bodyScale();
         this.swimY = surface - sink;
         if (isSwimmingAtSurface()) {
@@ -1605,41 +1600,20 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathMinDistance = blocks;
     }
 
-    /** Where his held beam's aimed: G-Ghidorah's chest as he dies (his middle's down by his hips). */
-    private static Vec3 heldAimPoint(LivingEntity at) {
-        return at instanceof GGhidorahEntity g ? g.chest() : at.getBoundingBox().getCenter();
-    }
-
     private void tickCharge(ServerLevel level, @Nullable LivingEntity target) {
         if (isPassenger() || offTheGround() || this.chargeTicks < BEAM_START_TICK && holdsBreathAt(target)) {
             // (carried off in King Ghidorah's talons or by anything, hauled up by his lift, falling: his breath is over;
             // it never fires from the air. Nor at a Shinden: Minus Zero, his target turned to one, chases it instead)
-            this.beamHoldTicks = 0;
-            this.entityData.set(DATA_BEAM_HOLD, false);
             cancelBreath();
             return;
         }
-        boolean bursting = this.beamHoldTicks > 0 && this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < BEAM_HOLD_FROM;
-        if (bursting) {
-            // (to be held, but only just fired: it bursts all the way out first, on him)
-            this.beamHoldTicks--;
-            if (this.beamHoldAt != null && this.beamHoldAt.isAlive()) {
-                target = this.beamHoldAt;
+        if (this.breathVictim != null) {
+            // (his beams on G-Ghidorah as they drive him back, and on where he was once he's blown apart)
+            boolean there = this.breathVictim.isAlive() && !this.breathVictim.isRemoved();
+            if (there) {
+                this.breathVictimAt = this.breathVictim.chest();
             }
-        } else if (this.beamHoldTicks > 0 && this.chargeTicks >= BEAM_HOLD_FROM && this.chargeTicks < beamEndTick() - 2) {
-            // (0.2.0) his beam held on G-Ghidorah's chest as he dies: it goes on as it is, where it is
-            this.beamHoldTicks--;
-            this.entityData.set(DATA_BEAM_HOLD, this.beamHoldTicks > 0);
-            LivingEntity at = this.beamHoldAt != null && this.beamHoldAt.isAlive() ? this.beamHoldAt : null;
-            if (at != null) {
-                faceTowards(at, 2.0F, BEAM_YAW);
-                updateAim(heldAimPoint(at));
-            }
-            return;
-        }
-        if (!bursting && (this.beamHoldTicks > 0 || isBeamHeld())) {
-            this.beamHoldTicks = 0;
-            this.entityData.set(DATA_BEAM_HOLD, false);
+            target = there ? this.breathVictim : null;
         }
         this.chargeTicks++;
         if (this.chargeTicks == BEAM_START_TICK && target instanceof KingGhidorahEntity) {
@@ -1654,7 +1628,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         } else if (this.breathAt != null && this.chargeTicks < BEAM_START_TICK) {
             faceTowards(this.breathAt.x, this.breathAt.z, 4.0F);
         }
-        updateAim(this.chargeTicks >= beamEndTick() ? null : target != null ? bursting ? heldAimPoint(target) : target.getBoundingBox().getCenter() : this.breathAt);
+        updateAim(this.chargeTicks >= beamEndTick() ? null : this.breathVictim != null ? this.breathVictimAt
+                : target instanceof GGhidorahEntity g ? g.chest() : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
 
         if (this.chargeTicks % 4 == 0 && this.chargeTicks < BEAM_START_TICK && !isHarmless()) {
             // animation.gojira.powered timeline: everything freezes, and it burns to stand close to him.
@@ -1687,7 +1662,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             ModNetwork.shake(level, position(), 220.0, 1.2F, 3.0F);
         }
         if (blastsAt(this.chargeTicks)) {
-            fireAtomicBlast(level);
+            if (this.breathVictim != null) {
+                this.breathCooldown = Config.ATOMIC_BREATH_COOLDOWN.get() * 20;     // (his blast is G-Ghidorah's end: blowApart)
+            } else {
+                fireAtomicBlast(level);
+            }
         }
         if (this.chargeTicks == beamEndTick()) {
             setChargeState(CHARGE_COOLING);
@@ -1713,6 +1692,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             // back to his normal stance: nothing left over from before the charge, and on his way again
             this.chargeTicks = -1;
             this.breathAt = null;
+            this.breathVictim = null;
             this.angryTicks = 0;
             this.roaringTicks = 0;
             this.pendingHitTicks = -1;
@@ -4316,6 +4296,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.encounterOrder != null ? this.encounterOrder : this.personalOrder;
     }
 
+    /** (Server) whether he's swimming under the water, fins and all, rather than along its surface. */
+    private boolean swimsUnder;
+
+    /** Whether he's swimming under the water, fins and all (server side), rather than with them out of it. */
+    public boolean isSwimmingUnder() {
+        return isSwimmingAtSurface() && this.swimsUnder;
+    }
+
+    /**
+     * Whether, in water {@code depth} blocks deep, he swims under it. Minus One: only when he's kept out of sight; Minus
+     * Zero: wherever it's deeper than he is tall, and never where it isn't (GodzillaMinusZeroEntity).
+     */
+    protected boolean swimsUnder(double depth) {
+        return keepsUnder();
+    }
+
     /** Whether he's kept under the water (swimming lower, out of sight). */
     boolean keepsUnder() {
         EncounterOrder order = currentOrder();
@@ -4378,7 +4374,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         // out of sight under the water, following them: no boss bar to give him away
-        boolean hidden = steeredByPersonality() && keepsUnder();
+        boolean hidden = steeredByPersonality() && keepsUnder() && (this.swimsUnder || !isSwimmingAtSurface());
         if (this.bossEvent.isVisible() == hidden) {
             this.bossEvent.setVisible(!hidden);
         }
@@ -4716,13 +4712,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (playing && this.currentAnimation != null && this.animatable.isTailWhipping()
                     && this.currentAnimation.animation().name().startsWith("animation.gojira.tail_whip")) {
                 return this.animatable.tailWhipAnimTick(tick - Math.floor(tick));
-            }
-            int held = this.animatable.beamHeldFor();
-            if (held > 0 && playing && this.currentAnimation != null
-                    && this.currentAnimation.animation().name().startsWith("animation.gojira.charge")) {
-                // (his beam held on G-Ghidorah's chest: his charge on its own clock, stopped as long, its beam out all the while)
-                this.animatable.heldClipTick = this.animatable.chargeClipTick((float) (tick - Math.floor(tick)));
-                return this.animatable.heldClipTick;
             }
             return t;
         }

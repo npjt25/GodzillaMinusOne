@@ -58,8 +58,33 @@ public final class GhidorahEffects {
             entrance(level, g, g.getActionTicks());
         } else if (action == KingGhidorahEntity.ACTION_BEAM || action == KingGhidorahEntity.ACTION_LIFT) {
             beams(level, g, action == KingGhidorahEntity.ACTION_BEAM);
-        } else if (g instanceof GGhidorahEntity gg && gg.isFiringAtomic() && Config.G_PARTICLES.get()) {
+        } else if (g instanceof GGhidorahEntity gg && gg.beamsOut() && Config.G_PARTICLES.get()) {
             atomicImpacts(level, gg);
+        } else if (g instanceof GGhidorahEntity gg && gg.isClashing() && gg.isCharging() && Config.G_PARTICLES.get()) {
+            breathIn(level, gg);
+        }
+    }
+
+    /** Breathing in before he fires at Minus Zero: blue sparks drawn in through the air to each of his mouths. */
+    private static void breathIn(ClientLevel level, GGhidorahEntity g) {
+        float k = g.inhale(1.0F);
+        if (k <= 0.0F) {
+            return;
+        }
+        RandomSource r = g.getRandom();
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, g.yBodyRot);
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            if (g.isSevered(head)) {
+                continue;
+            }
+            Vec3 mouth = g.beamMouth(head);
+            for (int i = 0; i < 2 + (int) (4 * k); i++) {
+                Vec3 from = mouth.add(ahead.scale(6.0 + r.nextDouble() * 14.0))
+                        .add((r.nextDouble() - 0.5) * 16.0, (r.nextDouble() - 0.5) * 14.0, (r.nextDouble() - 0.5) * 16.0);
+                Vec3 in = mouth.subtract(from).scale(0.055);
+                level.addParticle(r.nextInt(3) == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SOUL_FIRE_FLAME, true,
+                        from.x, from.y, from.z, in.x, in.y, in.z);
+            }
         }
     }
 

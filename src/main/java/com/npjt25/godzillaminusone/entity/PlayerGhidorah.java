@@ -501,7 +501,7 @@ public final class PlayerGhidorah {
             }
         }
         if (PlayerGodzilla.mayDestroy(player) && Config.FOOTPRINTS.get()) {
-            Destruction.crater(level, player, foot, KingGhidorahEntity.STOMP_CRATER_RADIUS, KingGhidorahEntity.STOMP_CRATER_DEPTH);
+            Destruction.stompCrater(level, player, foot, player.yBodyRot, GodzillaMinusZeroEntity.SCALE);
         }
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, foot.x, foot.y + 1.0, foot.z, 2, 4.0, 0.5, 4.0, 0.0);
     }

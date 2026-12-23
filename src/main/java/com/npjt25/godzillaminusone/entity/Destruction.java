@@ -63,7 +63,7 @@ public final class Destruction {
     }
 
     /**
-     * The crater Godzilla's stomp leaves ({@code scale} his size): his footprint stompCraterScale times as wide, as long
+     * The crater Godzilla's stomp leaves, and King Ghidorah's ({@code scale} his size): his footprint stompCraterScale times as wide, as long
      * and as deep. (An attack, not a step: it breaks the ground wherever his blows do, whatever walkBreaksFromY is.)
      */
     public static void stompCrater(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double scale) {
@@ -105,7 +105,11 @@ public final class Destruction {
      * {@link #walkFloorY}; under water the ground is left alone).
      */
     public static void crater(ServerLevel level, LivingEntity breaker, Vec3 foot, double radius, int depth) {
-        int floorY = walkFloorY(breaker);
+        crater(level, breaker, foot, radius, depth, walkFloorY(breaker));
+    }
+
+    /** The same, nothing below {@code floorY} (G-Ghidorah's feet dragged through the ground by Minus Zero's breath). */
+    static void crater(ServerLevel level, LivingEntity breaker, Vec3 foot, double radius, int depth, int floorY) {
         RandomSource random = level.getRandom();
         int footY = Mth.floor(breaker.getY() + 0.01);
         int reach = Mth.ceil(radius + 1.5);

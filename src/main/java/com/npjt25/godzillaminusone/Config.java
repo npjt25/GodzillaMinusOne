@@ -99,6 +99,10 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue G_SYNC_GODZILLA_BREATH;
     public static final ForgeConfigSpec.BooleanValue G_CINEMATIC_DEATH;
     public static final ForgeConfigSpec.IntValue G_DEATH_TICKS;
+    public static final ForgeConfigSpec.DoubleValue G_PUSH_SPEED;
+    public static final ForgeConfigSpec.DoubleValue G_SECOND_PUSH_SPEED;
+    public static final ForgeConfigSpec.BooleanValue G_PUSH_RIPS;
+    public static final ForgeConfigSpec.DoubleValue G_WITHDRAW_DISTANCE;
     public static final ForgeConfigSpec.BooleanValue G_DEATH_TERRAIN;
     public static final ForgeConfigSpec.DoubleValue G_DEATH_RADIUS;
     public static final ForgeConfigSpec.BooleanValue G_PARTICLES;
@@ -160,6 +164,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue INTIMIDATION_CHANCE;
     public static final ForgeConfigSpec.IntValue INTIMIDATION_COOLDOWN;
     public static final ForgeConfigSpec.DoubleValue INTIMIDATION_SWIM_SPEED;
+    public static final ForgeConfigSpec.IntValue MINUS_ZERO_DIVE_DEPTH;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION_LINE_OF_SIGHT;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION_ENDING;
     public static final ForgeConfigSpec.BooleanValue INTIMIDATION_GLOW;
@@ -330,7 +335,7 @@ public final class Config {
                 .comment("Radius of the walking shockwave. Add-on: 20.")
                 .defineInRange("stepRadius", 20, 0, 128);
         STOMP_CRATER_SCALE = BUILDER
-                .comment("How big the crater Godzilla's stomp attack leaves is, as many times a footprint of his as he walks (as wide,",
+                .comment("How big the crater a stomp attack of Godzilla's (or King Ghidorah's) leaves is, as many times Godzilla's footprint (as wide,",
                         "as long and as deep: it needs footprints and breaksBlocks on, and mobGriefing). 0: none.")
                 .defineInRange("stompCraterScale", 1.5, 0.0, 4.0);
         FOOTPRINTS = BUILDER
@@ -588,11 +593,25 @@ public final class Config {
                 .comment("As he starts charging, a Godzilla he's fighting starts charging his own breath at him (if he can).")
                 .define("gGhidorahSynchronizedGodzillaBreath", true);
         G_CINEMATIC_DEATH = BUILDER
-                .comment("Killed by Godzilla Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks",
-                        "of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does.")
+                .comment("Killed by Godzilla Minus Zero's atomic breath, he is driven back on his feet, his own beams torn up",
+                        "into the sky, cracks of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does.")
                 .define("gGhidorahCinematicDeath", true);
+        G_PUSH_SPEED = BUILDER
+                .comment("How fast Minus Zero's first beam drives him back as he dies (blocks a second).")
+                .defineInRange("gGhidorahPushBackSpeed", 10.0, 0.0, 60.0);
+        G_SECOND_PUSH_SPEED = BUILDER
+                .comment("...and how fast his second beam does, until he blows apart with it.")
+                .defineInRange("gGhidorahSecondPushBackSpeed", 30.0, 0.0, 60.0);
+        G_PUSH_RIPS = BUILDER
+                .comment("Whether his feet rip the ground open as he's driven back (also needs mobGriefing).")
+                .define("gGhidorahPushBackRipsTerrain", true);
+        G_WITHDRAW_DISTANCE = BUILDER
+                .comment("Turned into G-Ghidorah in the middle of a fight with Minus Zero, he flies off until he's this many blocks",
+                        "from him, and there they charge their breaths at each other. 0: he stays where he is.")
+                .defineInRange("gGhidorahWithdrawDistance", 150.0, 0.0, 250.0);
         G_DEATH_TICKS = BUILDER
-                .comment("How long that death takes (ticks), before he blows apart.")
+                .comment("How long that death takes (ticks), before he blows apart: by a player's breath as Minus Zero, or a blow.",
+                        "(By Godzilla Minus Zero's own two beams it goes by them: 160 from the first, blowing apart with the second.)")
                 .defineInRange("gGhidorahAtomicDeathDurationTicks", 160, 40, 1200);
         G_DEATH_TERRAIN = BUILDER
                 .comment("Whether his death's explosion breaks the ground and what's built (also needs mobGriefing).")
@@ -808,6 +827,11 @@ public final class Config {
         INTIMIDATION_SWIM_SPEED = BUILDER
                 .comment("How fast he swims during it, as many times his usual speed.")
                 .defineInRange("underwaterIntimidationSwimmingSpeedMultiplier", 0.35, 0.0, 2.0);
+        MINUS_ZERO_DIVE_DEPTH = BUILDER
+                .comment("Minus Zero swims under the water only where it's deeper than this many blocks; anywhere shallower he swims at",
+                        "the surface, his dorsal fins out of it. 0: his own height (about 68 blocks; most of Minecraft's oceans are",
+                        "shallower, so there he's always at the surface).")
+                .defineInRange("minusZeroDiveDepth", 0, 0, 320);
         INTIMIDATION_LINE_OF_SIGHT = BUILDER
                 .comment("Whether he has to be able to see the player to start it (water doesn't hide him; rock does).")
                 .define("underwaterIntimidationRequiresLineOfSight", true);

@@ -117,24 +117,26 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         float now = g.level().getGameTime() % 24000L + partialTick;
         if (g.isCharging()) {
             // light gathering in his mouths as his charge ends
-            float k = Mth.clamp((float) (g.getActionTicks(partialTick) / Math.max(1, g.chargeLength())) * 1.6F - 0.6F, 0.0F, 1.0F);
+            // (answering Minus Zero's breath, from when he starts to breathe in: a blue glow between his jaws, growing)
+            float k = g.isClashing() ? g.inhale(partialTick)
+                    : Mth.clamp((float) (g.getActionTicks(partialTick) / Math.max(1, g.chargeLength())) * 1.6F - 0.6F, 0.0F, 1.0F);
             if (k > 0.0F) {
                 for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
                     Vec3 mouth = g.drawnMouths[head.ordinal()];
                     if (mouth != null && !g.isSevered(head)) {
-                        flare(poseStack, bufferSource, mouth, (1.2F + 1.4F * k) * (0.85F + 0.15F * Mth.sin(now * 1.7F + head.ordinal())), k);
+                        flare(poseStack, bufferSource, mouth, (g.isClashing() ? 1.2F + 3.4F * k : 1.2F + 1.4F * k) * (0.85F + 0.15F * Mth.sin(now * 1.7F + head.ordinal())), k);
                     }
                 }
             }
             return;
         }
-        if (!g.isFiringAtomic()) {
+        if (!g.beamsOut()) {
             return;
         }
         // (bursting out over two ticks; dying out, narrower and narrower, over his breath's last five)
         float t = (float) g.getActionTicks(partialTick);
-        float grow = Mth.clamp(t / 2.0F, 0.0F, 1.0F);
-        float fade = Mth.clamp((g.fireLength() - t) / 5.0F, 0.2F, 1.0F);
+        float grow = g.isFiringAtomic() ? Mth.clamp(t / 2.0F, 0.0F, 1.0F) : 1.0F;
+        float fade = Mth.clamp((g.beamsLength() - t) / 5.0F, 0.2F, 1.0F);
         float width = (float) (COLUMN_WIDTH * Config.G_BEAM_WIDTH.get()) * fade;
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             Vec3 mouth = g.drawnMouths[head.ordinal()];
@@ -229,7 +231,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         if (super.shouldRender(entity, frustum, camX, camY, camZ)) {
             return true;
         }
-        if (!(entity instanceof GGhidorahEntity g) || !g.isFiringAtomic()) {
+        if (!(entity instanceof GGhidorahEntity g) || !g.beamsOut()) {
             return false;
         }
         AABB box = g.getBoundingBox();
