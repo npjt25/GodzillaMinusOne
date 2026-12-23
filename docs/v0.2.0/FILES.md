@@ -179,7 +179,13 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
   `sounds/emily_*.ogg`:** made for her by `tools/make_emily_assets.py` and `tools/make_icons.py`.
 - **`gametest/EmilyGameTests.java`, `client/harness/EmilyScenes.java`:** her checks.
 
-**Other new file:** `tools/trim_roars.py`, which cuts Minus Zero's roars to the roar.
+**Other new files:** `tools/trim_roars.py`, which cuts Minus Zero's roars to the roar; `client/render/EmilyUnbuilt.java`,
+which draws the Emily where the game leaves her out.
+
+**Minus Zero's new model:** `tools/owner_edits/godzilla_minus_zero.model.geo.json` (as sent),
+`tools/make_minus_zero_owner_model.py`, and `backups/models-0.2.0-minus-zero-2/`. Changed by them:
+`geo/entity/godzilla_minus_zero.geo.json`, `textures/entity/godzilla_minus_zero.png` and `godzilla_minus_zero_dead.png`,
+and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 
 **Changed files**
 

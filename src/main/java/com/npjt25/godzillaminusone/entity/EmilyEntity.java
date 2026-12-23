@@ -740,7 +740,11 @@ public class EmilyEntity extends Entity implements GeoEntity {
             this.moved = false;
             Vec3 on = position().add(v);
             Vec3 off = this.serverPos.subtract(on);
-            Vec3 to = off.lengthSqr() > 256.0 ? this.serverPos : off.lengthSqr() < 1.0E-6 ? on : on.add(off.scale(0.3));
+            // (an update a tick early or late is only a tick's flight out: worked off gently, or she'd hitch at each;
+            // further out than that, she's really elsewhere, and goes there quicker)
+            double tick = v.length();
+            double ease = 0.1 + 0.2 * Mth.clamp((off.length() - 1.25 * tick) / (1.0 + tick), 0.0, 1.0);
+            Vec3 to = off.lengthSqr() > 256.0 ? this.serverPos : off.lengthSqr() < 1.0E-6 ? on : on.add(off.scale(ease));
             setPos(to.x, to.y, to.z);
         }
         setDeltaMovement(v);

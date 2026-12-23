@@ -3923,8 +3923,11 @@ public final class ModGameTests {
             }
         }
         com.google.gson.JsonObject jaw = zero.get("Jew");
-        helper.assertTrue(jaw != null && jaw.has("rotation") && Math.abs(jaw.getAsJsonArray("rotation").get(0).getAsDouble() - 5.0) < 1e-6,
-                "Minus Zero's jaw should be tilted 5 degrees, as the owner set it");
+        helper.assertTrue(jaw != null && jaw.has("rotation") && Math.abs(jaw.getAsJsonArray("rotation").get(0).getAsDouble() - 25.0) < 1e-6,
+                "Minus Zero's jaw should be tilted 25 degrees, as the owner set it");
+        for (String spiked : new String[] {"Head", "Neck", "Right_arm", "Left_arm"}) {
+            helper.assertTrue(zero.get(spiked).getAsJsonArray("cubes").size() >= 30, "Minus Zero's " + spiked + " should have the owner's spikes");
+        }
         // (0.2.0: his dorsal fins remodelled over the owner's plates, tools/make_minus_zero_dorsals.py: branching
         // formations, each cube's faces on the dorsal swatches, and a three-pronged crown near the end of his tail;
         // Minus One's plates as they were)

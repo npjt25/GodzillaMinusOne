@@ -19,8 +19,9 @@
 - **[`king_ghidorah_face/`](king_ghidorah_face/README.md):** his faces reworked, before and after, and Roar 2.
 - **[`minus_zero_dorsals/`](minus_zero_dorsals/README.md):** Minus Zero's remodelled dorsal fins and tail crown,
   against Minus One's and as they were.
+- **[`minus_zero_owner_model/`](minus_zero_owner_model/README.md):** Minus Zero as the owner made him, before and after.
 - **[`g_ghidorah/`](g_ghidorah/README.md):** G-Ghidorah, his transformation, and the breath clash with Minus Zero.
-- **[`emily/`](emily/):** the Emily in the game: afloat, taking off, turning, landing, and the view from her.
+- **[`emily/`](emily/README.md):** the Emily in the game: afloat, taking off, turning, landing, and the view from her.
 
 **Backups** of the replaced animations, models and textures are in [`backups/`](../../backups/). They're not packaged
 in the mod.

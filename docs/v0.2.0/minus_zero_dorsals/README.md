@@ -1,5 +1,7 @@
 # Minus Zero's dorsal fins (0.2.0, second round)
 
+(Since replaced by the owner's own model: see [minus_zero_owner_model](../minus_zero_owner_model/README.md).)
+
 Made by `tools/make_minus_zero_dorsals.py`, from his model and textures as they were (kept in
 `backups/models-0.2.0-minus-zero/`: `make_minus_zero.py`'s, with the owner's Blockbench edits over it). These are
 offline renders of the actual files (`tools/render_preview.py`), not game screenshots.
