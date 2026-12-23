@@ -733,17 +733,22 @@ public class EmilyChaseGameTests {
             }
             if (t == 640) {
                 rival[0] = ModEntities.KING_GHIDORAH.get().create(sea.level);
-                rival[0].moveTo(zero.getX() + 60.0, sea.surface + 20.0, zero.getZ() + 60.0, 0.0F, 0.0F);
+                // (behind him, over the sea: to either side of it the world isn't loaded, and nobody would find him)
+                rival[0].moveTo(zero.getX(), sea.surface + 25.0, zero.getZ() - 90.0, 0.0F, 0.0F);
                 rival[0].setNoAi(true);
                 rival[0].setNoGravity(true);
                 sea.level.addFreshEntity(rival[0]);
             }
-            if (t == 650) {
+            if (t == 641) {
+                need(helper, sea.level.getEntitiesOfClass(KingGhidorahEntity.class, rival[0].getBoundingBox()).contains(rival[0]) && !rival[0].inEntrance(),
+                        "King Ghidorah isn't there to be found");
+            }
+            if (t == 655) {
                 need(helper, zero.getTarget() == rival[0], "King Ghidorah about, and he's after " + zero.getTarget());
                 need(helper, zero.quarry() == null && plane.chase() == null, "King Ghidorah about, and he's after her yet");
                 himself(helper, sea, zero, "King Ghidorah about,");
             }
-            return t >= 650;
+            return t >= 655;
         });
     }
 
