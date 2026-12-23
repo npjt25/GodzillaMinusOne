@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class AntiGravityFieldRenderer extends EntityRenderer<AntiGravityFieldEntity> {
     /** How high the light reaches (blocks). */
-    private static final float HIGH = 40.0F;
+    private static final float HIGH = 50.0F;
 
     public AntiGravityFieldRenderer(EntityRendererProvider.Context context) {
         super(context);

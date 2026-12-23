@@ -191,6 +191,11 @@ jobs:
             mods: oculus embeddium
             shaderpack: complementary-reimagined
             scene: chase
+          # (King Ghidorah's two beams, and G-Ghidorah, with the shader pack on)
+          - with: beams-shaders
+            mods: oculus embeddium
+            shaderpack: complementary-reimagined
+            scene: beams
     steps:
       - uses: actions/checkout@v4
 

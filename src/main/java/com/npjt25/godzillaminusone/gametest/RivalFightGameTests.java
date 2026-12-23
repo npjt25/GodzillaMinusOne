@@ -653,7 +653,7 @@ public class RivalFightGameTests {
         helper.onEachTick(() -> {
             long now = helper.getTick();
             if (from[0] < 0) {
-                if (!ground.ready() || !king.onGround()) {
+                if (!ground.ready()) {
                     return;
                 }
                 from[0] = now;
@@ -730,7 +730,7 @@ public class RivalFightGameTests {
         helper.onEachTick(() -> {
             long now = helper.getTick();
             if (from[0] < 0) {
-                if (ground.ready() && king.onGround()) {
+                if (ground.ready()) {
                     from[0] = now;
                     king.setNoAi(false);
                     king.startGTransform();

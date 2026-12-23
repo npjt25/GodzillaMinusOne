@@ -117,6 +117,7 @@ final class Scenes {
         TankScenes.script();
         EmilyScenes.script();
         WyvernScenes.script();
+        BeamScenes.script();
         GGhidorahScenes.script();
         TailWhipScenes.script();
         IntimidationScenes.script();

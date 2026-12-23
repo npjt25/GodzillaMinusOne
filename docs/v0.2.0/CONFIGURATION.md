@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (285 gameplay settings, 25 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (288 gameplay settings, 25 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -71,6 +71,9 @@ Sections:
 | playable | `playerGodzillaStepHeight` | `20` | 1 to 64 |  | Playing as Godzilla and climbing (not walking through things: each player picks with a key, M by default, or in the config screen): he steps straight up onto anything up to this many blocks high. |
 | playable | `playerOdoBlocksPerSecond` | `12.0` | 1.0 to 20.0 |  | Playing as the Odo Island Monster: how fast he moves, in blocks per second on level ground, whenever he moves (no key to hold; sprinting doesn't add to it). Only the player playing as him. (Replaces playerOdoRunBlocksPerSecond, his speed while a Run key was held, in earlier versions.) |
 | playable | `playerOdoBiteDamage` | `30.0` | 0.0 to 1000.0 |  | Playing as the Odo Island Monster: damage of his bite (left click). |
+| king_ghidorah | `antiGravityBeamRadius` | `24.0` | 4.0 to 40.0 |  | How far round where his blue anti-gravity beams strike everything floats up into the air (creatures, players, Godzilla, vehicles, the street and its buildings) before he slams it all down, in blocks. |
+| king_ghidorah | `antiGravityBeamLiftsBlocks` | `true` |  |  | Whether his anti-gravity beams tear blocks out of buildings and streets too (never with mobGriefing or godzillaBreaksBlocks off). |
+| king_ghidorah | `antiGravityBeamMaxPieces` | `160` | 0 to 400 |  | How many pieces (up to 4 by 4 by 4 blocks each) of them it tears loose at most, each time: fewer is lighter on a slow computer. |
 | king_ghidorah | `retreats` | `true` |  |  | When his health runs low (retreatHealthPercent), King Ghidorah takes to the air and flies away from whatever he's fighting, lands far off and lets it go (healing as Godzilla does while he has no target), and comes back to fight another day. Set false and he fights on to the end. (Also on the in-game config screen.) |
 | king_ghidorah | `retreatHealthPercent` | `20` | 1 to 99 |  | How low his health (percent of its max) must fall before he retreats. |
 | king_ghidorah | `ghidorahCorpseSeconds` | `60` | 0 to 36000 |  | When King Ghidorah dies he collapses and his corpse lies where he fell for this many seconds; then he gets up again or disintegrates (ghidorahGetsUp). Also on the in-game config screen. |
@@ -106,7 +109,7 @@ Sections:
 | g_ghidorah | `gGhidorahPushBackSpeed` | `10.0` | 0.0 to 60.0 |  | How fast Minus Zero's first beam drives him back as he dies (blocks a second). |
 | g_ghidorah | `gGhidorahSecondPushBackSpeed` | `30.0` | 0.0 to 60.0 |  | ...and how fast his second beam does, until he blows apart with it. |
 | g_ghidorah | `gGhidorahPushBackRipsTerrain` | `true` |  |  | Whether his feet rip the ground open as he's driven back (also needs mobGriefing). |
-| g_ghidorah | `gGhidorahWithdrawDistance` | `150.0` | 0.0 to 250.0 |  | Turned into G-Ghidorah in the middle of a fight with Minus Zero, he flies off until he's this many blocks from him, and there they charge their breaths at each other. 0: he stays where he is. |
+| g_ghidorah | `gGhidorahFlyBackDistance` | `60.0` | 0.0 to 120.0 |  | King Ghidorah, struck down to his transformation's threshold, flies this many blocks back from whoever he's fighting, lands and turns into G-Ghidorah there (Godzilla waiting for him); then they charge their breaths at each other. 0: he transforms where he stands. (It replaces gGhidorahWithdrawDistance, which had him fly 150 blocks off after it: that's no longer read.) |
 | g_ghidorah | `gGhidorahAtomicDeathDurationTicks` | `160` | 40 to 1200 |  | How long that death takes (ticks), before he blows apart: by a player's breath as Minus Zero, or a blow. (By Godzilla Minus Zero's own two beams it goes by them: 160 from the first, blowing apart with the second.) |
 | g_ghidorah | `gGhidorahDeathExplosionTerrainDamage` | `true` |  |  | Whether his death's explosion breaks the ground and what's built (also needs mobGriefing). |
 | g_ghidorah | `gGhidorahDeathExplosionRadiusMultiplier` | `0.8` | 0.0 to 3.0 |  | His death's explosion, as many times Godzilla Minus One's atomic blast (radii). |

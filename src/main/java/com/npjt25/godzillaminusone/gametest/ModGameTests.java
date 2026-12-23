@@ -4297,7 +4297,9 @@ public final class ModGameTests {
         long[] struck = {-1L};
         helper.onEachTick(() -> {
             if (struck[0] < 0) {
-                // (seeing his rival he roars first; then, whatever his recharge, his breath)
+                // (seeing his rival he roars first; then, whatever his recharge, his breath. With nobody to fight, his AI off,
+                // King Ghidorah would heal meanwhile, every 5 s: out of a sixth of his health if it's a long roar)
+                ghidorah.setHealth(ghidorah.getMaxHealth() / 6.0F - 1.0F);
                 if (!zero.isCharging()) {
                     return;
                 }

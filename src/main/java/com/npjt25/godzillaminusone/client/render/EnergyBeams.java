@@ -171,7 +171,7 @@ final class EnergyBeams {
      */
     void wisps(float radius, float high, float time, float k, int seed) {
         RandomSource random = RandomSource.create(seed);
-        for (int s = 0; s < 9; s++) {
+        for (int s = 0; s < 14; s++) {
             double start = random.nextDouble() * Mth.TWO_PI;
             double out = radius * (0.35 + 0.65 * random.nextDouble());
             double turns = (0.7 + random.nextDouble() * 0.9) * (s % 4 == 3 ? -1.0 : 1.0);
@@ -190,7 +190,7 @@ final class EnergyBeams {
         }
         // thin blue lightning between them, struck anew every other tick
         RandomSource struck = RandomSource.create(seed * 31L + Mth.floor(time / 2.0F));
-        for (int s = 0; s < 3; s++) {
+        for (int s = 0; s < 5; s++) {
             Vec3 p = inside(struck, radius, high * k);
             bolt(p, p.add(new Vec3(struck.nextGaussian(), struck.nextGaussian() * 0.8, struck.nextGaussian()).scale(5.0)), 0.18F, 0.9, struck,
                     BLUE_GLOW, BLUE_BODY, BLUE_HOT);

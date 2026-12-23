@@ -95,7 +95,8 @@ public final class ShotsHarness {
      * Which script: "all" (the default: every scene, in a flat world), "ocean" (-Dgodzillaminusone.shots.scene=ocean:
      * only the Shinsei Maru on a real ocean, in a normal world, for Physics Mod's waves), or "searchlight" (only the
      * searchlight's scenes, in a flat world: with a shader pack on, CI's "shaders" job), or "chase" (Godzilla Minus Zero
-     * after an Emily, in a world that's all sea, 60 blocks deep).
+     * after an Emily, in a world that's all sea, 60 blocks deep), or "beams" (King Ghidorah's two beams, and G-Ghidorah's
+     * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job).
      */
     static final String SCENE = System.getProperty("godzillaminusone.shots.scene", "all");
     /** Everything has to be done within this many ticks of the world loading (30 minutes). */
@@ -167,6 +168,9 @@ public final class ShotsHarness {
                         Scenes.searchlightScript();
                     } else if (SCENE.equals("chase")) {
                         ChaseScenes.script();
+                    } else if (SCENE.equals("beams")) {
+                        BeamScenes.script();
+                        GGhidorahScenes.script();
                     } else {
                         Scenes.script();
                     }

@@ -1,8 +1,10 @@
 package com.npjt25.godzillaminusone.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.npjt25.godzillaminusone.entity.LiftedBlocksEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
@@ -28,6 +30,12 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.RenderTypeHelper;
 import net.minecraftforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * A piece of a street floating in King Ghidorah's anti-gravity beam (LiftedBlocksEntity): its blocks as they were in the
@@ -51,9 +59,28 @@ public class LiftedBlocksRenderer extends EntityRenderer<LiftedBlocksEntity> {
         // about its own middle
         poseStack.translate(0.0, s / 2.0, 0.0);
         poseStack.mulPose(Axis.YP.rotationDegrees(piece.turned(age)));
-        poseStack.mulPose(Axis.of(new org.joml.Vector3f((float) Math.cos(piece.phase()), 0.0F, (float) Math.sin(piece.phase())))
+        poseStack.mulPose(Axis.of(new Vector3f((float) Math.cos(piece.phase()), 0.0F, (float) Math.sin(piece.phase())))
                 .rotationDegrees(piece.tilt(age)));
         poseStack.translate(-s / 2.0, -s / 2.0, -s / 2.0);
+        List<Layer> layers = this.drawn.computeIfAbsent(piece, p -> layers(p, view));
+        int lit = LightTexture.pack(view.block, view.sky);
+        for (Layer layer : layers) {
+            layer.draw(poseStack.last(), buffers.getBuffer(layer.type), lit);
+        }
+        poseStack.popPose();
+        super.render(piece, yaw, partialTick, poseStack, buffers, light);
+    }
+
+    /**
+     * What a piece looks like, worked out once (its faces, their shading and colours, layer by layer): there may be well
+     * over a hundred of them in the air, each of up to 64 blocks.
+     */
+    private final Map<LiftedBlocksEntity, List<Layer>> drawn = new WeakHashMap<>();
+
+    private List<Layer> layers(LiftedBlocksEntity piece, View view) {
+        int s = LiftedBlocksEntity.SIZE;
+        Map<RenderType, Layer> layers = new LinkedHashMap<>();
+        PoseStack poseStack = new PoseStack();
         RandomSource random = RandomSource.create();
         for (int x = 0; x < s; x++) {
             for (int y = 0; y < s; y++) {
@@ -69,15 +96,101 @@ public class LiftedBlocksRenderer extends EntityRenderer<LiftedBlocksEntity> {
                     poseStack.translate(x, y, z);
                     for (RenderType type : model.getRenderTypes(state, RandomSource.create(seed), ModelData.EMPTY)) {
                         this.blocks.getModelRenderer().tesselateBlock(view, model, state, at, poseStack,
-                                buffers.getBuffer(RenderTypeHelper.getMovingBlockRenderType(type)), true, random, seed, OverlayTexture.NO_OVERLAY,
+                                layers.computeIfAbsent(RenderTypeHelper.getMovingBlockRenderType(type), Layer::new), true, random, seed, OverlayTexture.NO_OVERLAY,
                                 ModelData.EMPTY, type);
                     }
                     poseStack.popPose();
                 }
             }
         }
-        poseStack.popPose();
-        super.render(piece, yaw, partialTick, poseStack, buffers, light);
+        return List.copyOf(layers.values());
+    }
+
+    /** One layer of a piece: its corners as the block renderer gives them, and drawn again wherever it is. */
+    private static final class Layer implements VertexConsumer {
+        /** x, y, z, red, green, blue, alpha, u, v, normal x, y, z. */
+        private static final int EACH = 12;
+
+        final RenderType type;
+        private float[] corners = new float[EACH * 256];
+        private int size;
+        /** (the corner being given, a part at a time) */
+        private final float[] next = new float[EACH];
+
+        Layer(RenderType type) {
+            this.type = type;
+        }
+
+        void draw(PoseStack.Pose pose, VertexConsumer out, int light) {
+            Vector3f at = new Vector3f();
+            Vector3f normal = new Vector3f();
+            float[] c = this.corners;
+            for (int i = 0; i < this.size; i += EACH) {
+                pose.pose().transformPosition(c[i], c[i + 1], c[i + 2], at);
+                normal.set(c[i + 9], c[i + 10], c[i + 11]).mul(pose.normal());
+                out.vertex(at.x, at.y, at.z, c[i + 3], c[i + 4], c[i + 5], c[i + 6], c[i + 7], c[i + 8], OverlayTexture.NO_OVERLAY, light,
+                        normal.x, normal.y, normal.z);
+            }
+        }
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            this.next[0] = (float) x;
+            this.next[1] = (float) y;
+            this.next[2] = (float) z;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int red, int green, int blue, int alpha) {
+            this.next[3] = red / 255.0F;
+            this.next[4] = green / 255.0F;
+            this.next[5] = blue / 255.0F;
+            this.next[6] = alpha / 255.0F;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            this.next[7] = u;
+            this.next[8] = v;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            this.next[9] = x;
+            this.next[10] = y;
+            this.next[11] = z;
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            if (this.size + EACH > this.corners.length) {
+                this.corners = java.util.Arrays.copyOf(this.corners, this.corners.length * 2);
+            }
+            System.arraycopy(this.next, 0, this.corners, this.size, EACH);
+            this.size += EACH;
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+        }
     }
 
     @Override

@@ -349,7 +349,7 @@ public final class GhidorahEffects {
         }
         RandomSource r = field.level().getRandom();
         float radius = field.radius();
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < 20; i++) {
             double angle = r.nextDouble() * Mth.TWO_PI;
             double out = radius * Math.sqrt(r.nextDouble());
             Vec3 at = field.position().add(Math.cos(angle) * out, r.nextDouble() * r.nextDouble() * 30.0, Math.sin(angle) * out);

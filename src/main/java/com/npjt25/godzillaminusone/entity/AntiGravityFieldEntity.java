@@ -64,7 +64,7 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
     private static final int LONGEST = 400;
     private static final int COMES_DOWN = 100;
     /** How many pieces of the street it tears loose a tick. */
-    private static final int PIECES_A_TICK = 4;
+    private static final int PIECES_A_TICK = 6;
     /** How far up a creature floats at least and at most (blocks). */
     private static final double LOWEST = 12.0;
     private static final double HIGHEST = 28.0;
@@ -75,7 +75,7 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
     /** The vehicles in it: {"Held": [{Id, X, Y, Z, Up, At}]}. */
     private static final EntityDataAccessor<CompoundTag> DATA_HELD = SynchedEntityData.defineId(AntiGravityFieldEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
-    private float radius = 14.0F;
+    private float radius = 24.0F;
     private int age;
     /** Whose it is (their entity id). */
     private int ownerId = -1;
