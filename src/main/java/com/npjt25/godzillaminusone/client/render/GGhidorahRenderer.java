@@ -169,9 +169,28 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         float[] to = COLUMN_FLICKER[Math.floorMod(tick + 1, COLUMN_FLICKER.length)];
         Vec3 across = u.scale(Mth.lerp(time - tick, from[0], to[0]) * COLUMN_HALF * width);
         Vec3 up = v.scale(Mth.lerp(time - tick, from[1], to[1]) * COLUMN_HALF * width);
+        // (light alone holds no place in the picture: the clouds behind his beams, drawn after them, cut them to pieces. So
+        // there's a solid white heart inside the light)
+        heart(EnergyBeams.solidBlue(buffers), pose, normal, a, b, across.scale(0.97), up.scale(0.97));
         columnLayer(buffers.getBuffer(RenderType.eyes(GodzillaRenderer.BEAM_CORE)), pose, normal, a, b, across, up, 1.0F, 1.0F, 1.0F);
         columnLayer(buffers.getBuffer(RenderType.energySwirl(GodzillaRenderer.BEAM_SWIRL, (time * 0.03F) % 1.0F, (time * 0.02F) % 1.0F)),
                 pose, normal, a, b, across, up, 0.3F, 0.7F, 1.0F);
+    }
+
+    private static void heart(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 a, Vec3 b, Vec3 across, Vec3 up) {
+        Vec3[] corner = {across.add(up), up.subtract(across), across.add(up).scale(-1.0), across.subtract(up)};
+        for (int i = 0; i < 4; i++) {
+            Vec3 p = corner[i];
+            Vec3 q = corner[(i + 1) % 4];
+            for (Vec3 at : new Vec3[] {a.add(p), a.add(q), b.add(q), b.add(p)}) {
+                vertex(vc, pose, normal, at, 0.5F, 0.5F, 1.0F, 1.0F, 1.0F);
+            }
+        }
+        for (Vec3 end : new Vec3[] {a, b}) {
+            for (Vec3 c : corner) {
+                vertex(vc, pose, normal, end.add(c), 0.5F, 0.5F, 1.0F, 1.0F, 1.0F);
+            }
+        }
     }
 
     private static void columnLayer(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 a, Vec3 b, Vec3 across, Vec3 up,

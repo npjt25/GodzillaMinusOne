@@ -175,6 +175,15 @@ final class GGhidorahScenes {
         }, 200);
         shot("g_ghidorah_02_charging");
         camera("g: his mouths", AT.add(22.0, 58.0, 78.0), AT.add(0.0, 60.0, 14.0), 50);
+        once("g: ...wherever he's facing", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            Vec3 mouth = g == null ? null : g.drawnMouths[KingGhidorahEntity.Head.MIDDLE.ordinal()];
+            if (mouth != null) {
+                Vec3 fore = Vec3.directionFromRotation(0.0F, g.yBodyRot);
+                Vec3 at = g.position().add(mouth);
+                view(at.add(fore.scale(40.0)).add(-fore.z * 26.0, 2.0, fore.x * 26.0), at);
+            }
+        });
         shot("g_ghidorah_15_mouths_charging");
         camera("g: from behind his shoulder again", AT.add(-85.0, 75.0, -75.0), AT.add(0.0, 40.0, 25.0), 80);
         until("g: firing", () -> {

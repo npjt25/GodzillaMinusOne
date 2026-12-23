@@ -120,10 +120,19 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
             float over = KingGhidorahEntity.beamEndAt(action) + head.ordinal() * 2;
             float w = Math.min(smooth((t - head.fireAt + 6.0F) / 8.0F), 1.0F - smooth((t - over) / 10.0F));
             if (w > 0.0F && !entity.isSevered(head)) {
-                Vec3 mouth = entity.beamMouth(head);
-                face(entity, head, entity.beamEnd(head, mouth, entity.getAim()).subtract(mouth), w, partialTick);
+                Vec3 end = entity.beamEnd(head, entity.beamMouth(head), entity.getAim());
+                face(entity, head, end.subtract(neckEnd(entity, head, partialTick)), w, partialTick);
             }
         }
+    }
+
+    /**
+     * Where a head turns from, in the world: the end of its neck as it was last drawn (his real one, however he's posed: from
+     * a guess at where his mouth is, a head was turned well off a beam that ends near him).
+     */
+    protected static Vec3 neckEnd(KingGhidorahEntity entity, KingGhidorahEntity.Head head, float partialTick) {
+        Vec3 drawn = entity.drawnHeads[head.ordinal()];
+        return drawn != null ? entity.getPosition(partialTick).add(drawn) : entity.beamMouth(head);
     }
 
     private static float smooth(float t) {
@@ -147,8 +156,8 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         float to = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
         float yaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -75.0F, 75.0F);
-        float pitch = Mth.clamp((float) (Mth.atan2(way.y, flat) * Mth.RAD_TO_DEG), -70.0F, 80.0F)
-                - THROWN_BACK * getBone("jaw_" + head.bone).map(GeoBone::getRotX).orElse(0.0F) * Mth.RAD_TO_DEG;
+        float pitch = Math.min(80.0F, Math.max(-70.0F, (float) (Mth.atan2(way.y, flat) * Mth.RAD_TO_DEG))
+                - THROWN_BACK * getBone("jaw_" + head.bone).map(GeoBone::getRotX).orElse(0.0F) * Mth.RAD_TO_DEG);
         float[] now = facing(bone);
         yaw = now[0] + Mth.wrapDegrees(yaw - now[0]) * w;
         pitch = Mth.lerp(w, now[1], pitch);

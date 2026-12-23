@@ -249,6 +249,11 @@ final class EnergyBeams {
         return this.buffers.getBuffer(gold ? Types.GOLD : Types.BLUE);
     }
 
+    /** The solid heart of a blue beam, for G-Ghidorah's atomic ones too (white-hot at u 0.5): clouds and smoke behind it stay behind it. */
+    static VertexConsumer solidBlue(MultiBufferSource buffers) {
+        return buffers.getBuffer(Types.BLUE);
+    }
+
     /** A jagged bolt from a to b: {@code jag} blocks either way at its middle. */
     private void bolt(Vec3 a, Vec3 b, float half, double jag, RandomSource random, boolean gold) {
         int n = Mth.clamp((int) (a.distanceTo(b) / 1.4), 3, 12);

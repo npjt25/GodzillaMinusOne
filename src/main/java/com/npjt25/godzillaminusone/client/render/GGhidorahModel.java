@@ -23,7 +23,7 @@ public class GGhidorahModel extends KingGhidorahModel {
         }
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             if (!g.isSevered(head)) {
-                face(g, head, g.drawnBeamEnd(head, partialTick).subtract(g.beamMouth(head)), 1.0F, partialTick);
+                face(g, head, g.drawnBeamEnd(head, partialTick).subtract(neckEnd(g, head, partialTick)), 1.0F, partialTick);
             }
         }
     }

@@ -222,7 +222,8 @@ final class BeamScenes {
             level.addFreshEntity(zero);
             face(zero, AT);
         });
-        camera("beams: Minus Zero and him", SECOND.add(-75.0, 38.0, -110.0), SECOND.add(48.0, 42.0, -40.0), 95);
+        // (within 12 chunks of him: any further off and he isn't running, nor sent to this client)
+        camera("beams: Minus Zero and him", AT.add(-118.0, 38.0, -39.0), AT.add(-60.0, 50.0, 42.0), 78);
         waitTicks(40);
         slow(PACE);
         his("his anti-gravity beams at Minus Zero", SECOND, (level, g) -> {
@@ -254,7 +255,7 @@ final class BeamScenes {
             return g == null ? "gone" : GGhidorahScenes.headsAlongBeams("beams", g, -90.0, head -> g.beamEnd(head, g.position().add(g.drawnMouths[head.ordinal()]), g.getAim()));
         });
         shot("beams_gold_side");
-        camera("beams: golden, where they strike", THIRD.add(34.0, 16.0, 42.0), THIRD.add(-16.0, 16.0, -14.0), 85);
+        camera("beams: golden, where they strike", AT.add(60.0, 18.0, 132.0), THIRD.add(-20.0, 16.0, -14.0), 80);
         shot("beams_gold_strike");
         camera("beams: golden, his mouths", AT.add(52.0, 62.0, 78.0), AT.add(14.0, 58.0, 18.0), 60);
         shot("beams_gold_mouths");
