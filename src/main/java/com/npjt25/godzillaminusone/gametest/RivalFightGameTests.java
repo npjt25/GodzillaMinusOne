@@ -367,6 +367,147 @@ public class RivalFightGameTests {
         });
     }
 
+    /** Whether King Ghidorah's at an attack of his (not a roar, up in the air for Minus Zero's breath, or biting him where he lies). */
+    private static boolean attacking(KingGhidorahEntity g) {
+        int a = g.getAction();
+        return a >= KingGhidorahEntity.ACTION_BITE && a <= KingGhidorahEntity.ACTION_WHIP || a == KingGhidorahEntity.ACTION_GRAB;
+    }
+
+    /**
+     * Struck by Minus Zero before he brought him down (as he always is, in a fight): his fill of him had, he lets him lie.
+     * (Vanilla's HurtByTargetGoal had him as his target again, every tick, for as long as he lay there.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_fight_maul_grudge", timeoutTicks = 1600)
+    public static void hisFillOfHimHadKingGhidorahLetsHimLie(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 5, 5, 6);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity g = ghidorah(helper, 60.0, 180.0F);
+        zero.setDownedTicks(1500);
+        long[] from = {-1};
+        long[] done = {-1};
+        boolean[] mauled = {false};
+        int[] scars = {0};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = now;
+                    zero.beginAnotherBlow();
+                    helper.assertTrue(g.hurt(zero.damageSources().mobAttack(zero), 5.0F), "Minus Zero's blow should land on King Ghidorah");
+                    g.setNoAi(false);
+                }
+                return;
+            }
+            if (now - from[0] < 10) {
+                return;
+            }
+            if (now - from[0] == 10) {
+                helper.assertTrue(g.getTarget() == zero, "he goes for Minus Zero, who's struck him: " + g.getTarget());
+                zero.setHealth(1.0F);
+                Rivals.forget(zero);
+                helper.assertTrue(zero.hurt(g.damageSources().mobAttack(g), 5.0F), "King Ghidorah's blow should land on Minus Zero");
+                helper.assertTrue(zero.liesBeaten(), "brought down, and to get up again: " + zero.getPhase() + ", " + zero.getDefeat());
+                return;
+            }
+            if (done[0] < 0) {
+                mauled[0] |= g.isMauling();
+                if (mauled[0] && !g.isMauling()) {
+                    done[0] = now;
+                    scars[0] = zero.scars();
+                    helper.assertTrue(scars[0] >= KingGhidorahEntity.MAUL_BITES, "he should have had his fill of him: " + scars[0] + " bites");
+                }
+                return;
+            }
+            helper.assertTrue(zero.liesBeaten(), "Minus Zero lies there");
+            helper.assertFalse(attacking(g), (now - done[0]) + " ticks after his last bite he's at him again where he lies: action " + g.getAction());
+            helper.assertTrue(zero.scars() == scars[0], "no more bites");
+            if (now - done[0] > 300) {
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** First contact: King Ghidorah holds off till Minus Zero has roared, charged and fired his breath; then he's at him. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_first_contact", timeoutTicks = 1500)
+    public static void kingGhidorahWaitsForMinusZerosFirstBreath(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 5, 5, 9);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity g = ghidorah(helper, 80.0, 180.0F);
+        long[] from = {-1};
+        long[] fired = {-1};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = now;
+                    zero.setNoAi(false);
+                    g.setNoAi(false);
+                }
+                return;
+            }
+            if (fired[0] < 0) {
+                helper.assertFalse(attacking(g), (now - from[0]) + " ticks after they met, Minus Zero yet to fire, he's at him: action " + g.getAction());
+                helper.assertTrue(now - from[0] < 700, "Minus Zero should have fired by now: charge " + zero.getChargeTicks());
+                if (zero.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK + 5) {
+                    fired[0] = now;
+                    zero.cancelBreath();        // (before its blast goes off up here)
+                    zero.setNoAi(true);
+                }
+                return;
+            }
+            helper.assertTrue(now - fired[0] < 700, "his breath fired, King Ghidorah should have gone for him by now: action " + g.getAction()
+                    + ", target " + g.getTarget());
+            if (attacking(g)) {
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** His beam out, Minus Zero roars in earnest (not a roar's sound over the end of his charge, his pose held), and then he's free. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_roar_after", timeoutTicks = 500)
+    public static void hisBreathOverMinusZeroRoarsInEarnest(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 1, 1, 1);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        long[] from = {-1};
+        long[] roared = {-1};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = now;
+                    zero.startCharging();
+                    zero.setChargeTicks(zero.beamEndTick() - 10);
+                }
+                return;
+            }
+            if (roared[0] < 0) {
+                helper.assertTrue(now - from[0] < 20, "his beam should be out by now: " + zero.getChargeTicks());
+                if (zero.isRoaring()) {
+                    roared[0] = now;
+                    helper.assertTrue(zero.lastRoar() >= 0, "one of his own roars, its animation and all, not its sound alone");
+                }
+                return;
+            }
+            if (!zero.isRoaring()) {
+                helper.assertTrue(Math.abs(now - roared[0] - GodzillaMinusZeroEntity.ROAR_LENGTHS[zero.lastRoar()]) <= 2,
+                        "the whole of it, no more: " + (now - roared[0]) + " ticks");
+                helper.assertTrue(!zero.isCharging(), "and his charge is over with it");
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
     /** On his way to destroy a village as Minus Zero goes down: he bites him first, and then he's off to it. */
     @GameTest(template = FLOOR, batch = "gmo_fight_maul_first", timeoutTicks = 1600)
     public static void kingGhidorahBitesHimBeforeHeMakesForAVillage(GameTestHelper helper) {
