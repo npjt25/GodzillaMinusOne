@@ -31,7 +31,11 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
      */
     @Override
     public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        double lift = entity instanceof GodzillaMinusZeroEntity zero ? zero.chaseLift(partialTick) : 0.0;
+        double lift = 0.0;
+        if (entity instanceof GodzillaMinusZeroEntity zero) {
+            zero.drawn = true;
+            lift = zero.chaseLift(partialTick);
+        }
         if (lift == 0.0) {
             super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
             return;

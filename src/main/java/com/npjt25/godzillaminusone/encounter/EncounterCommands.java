@@ -8,9 +8,14 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.EmilyChaseController;
+import com.npjt25.godzillaminusone.entity.EmilyChasePlan;
+import com.npjt25.godzillaminusone.entity.EmilyEntity;
+import com.npjt25.godzillaminusone.entity.EmilyFlight;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GhidorahMeteor;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.item.MonsterRadarItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -49,7 +54,9 @@ import java.util.Locale;
  *   <li>{@code debug encounter|animation|behavior|radar}; {@code preset survival|horror|cinematic|performance};</li>
  *   <li>{@code ghidorah meteor summon [pos]|land|dormant|awaken|breakout|reveal|roar|takeoff|status},
  *       {@code ghidorah village nearest|target <name>|fly|invade}, {@code ghidorah encounter pause|resume|status|reset},
- *       {@code ghidorah cinematic enable|disable}.</li>
+ *       {@code ghidorah cinematic enable|disable};</li>
+ *   <li>{@code emily start|go|stop|status|report [ticks]|simulate [distance]}: Godzilla Minus Zero after an Emily, for trying
+ *       it out (entity.EmilyChaseController).</li>
  * </ul>
  * Without a selector, a Godzilla command is for the nearest Godzilla within 512 blocks.
  */
@@ -123,6 +130,7 @@ public final class EncounterCommands {
                 .then(Commands.literal("cinematic")
                         .then(Commands.literal("enable").executes(c -> meteorCinematic(c, true)))
                         .then(Commands.literal("disable").executes(c -> meteorCinematic(c, false)))));
+        root.then(emily());
         event.getDispatcher().register(root);
     }
 
@@ -492,6 +500,106 @@ public final class EncounterCommands {
                     GhidorahMeteor.get(c.getSource().getServer()).reset();
                     return reply(c, true, "Ghidorah's meteors forgotten (their rock stays where it is).");
                 }));
+    }
+
+    // ------------------------------------------------------------------ Godzilla Minus Zero after an Emily
+
+    /**
+     * For the mod's developers: {@code start} (the nearest Minus Zero lies in wait for the nearest Emily, whatever the radar's
+     * range and however lately he's been after one; someone has to be aboard), {@code go} (she sets off by herself, full power),
+     * {@code stop}, {@code status}, {@code report [ticks]} (the last chase, a line every so many ticks, in the server's log) and
+     * {@code simulate [distance]} (one worked out on paper from the config as it is).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> emily() {
+        return admin("emily")
+                .then(Commands.literal("start").executes(EncounterCommands::chaseStart))
+                .then(Commands.literal("go").executes(c -> {
+                    EmilyEntity plane = nearestEmily(c);
+                    if (plane == null) {
+                        return reply(c, false, "No Emily near.");
+                    }
+                    plane.autopilot(true, false, 0.0, 0.0);
+                    return reply(c, true, "She's off.");
+                }))
+                .then(Commands.literal("stop").executes(c -> {
+                    EmilyChaseController chase = EmilyChaseController.last(c.getSource().getLevel());
+                    if (chase == null || chase.isOver()) {
+                        return reply(c, false, "No chase to stop.");
+                    }
+                    chase.stop();
+                    return reply(c, true, "Chase stopped.");
+                }))
+                .then(Commands.literal("status").executes(c -> {
+                    EmilyChaseController chase = EmilyChaseController.last(c.getSource().getLevel());
+                    if (chase == null) {
+                        return reply(c, false, "There's been no chase in this world since it was loaded.");
+                    }
+                    return reply(c, true, String.format(Locale.ROOT, "%s, tick %d, %.1f blocks/s, %.1f blocks behind her: %s", chase.state(), chase.elapsed(),
+                            chase.speed(), chase.gap(), chase.result()));
+                }))
+                .then(Commands.literal("report").executes(c -> chaseReport(c, 20))
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 200)).executes(c -> chaseReport(c, IntegerArgumentType.getInteger(c, "ticks")))))
+                .then(Commands.literal("simulate").executes(c -> chaseSimulate(c, Config.EMILY_CHASE_DISTANCE.get().intValue()))
+                        .then(Commands.argument("distance", IntegerArgumentType.integer(50, 400))
+                                .executes(c -> chaseSimulate(c, IntegerArgumentType.getInteger(c, "distance")))));
+    }
+
+    @Nullable
+    private static EmilyEntity nearestEmily(CommandContext<CommandSourceStack> c) {
+        if (c.getSource().getEntity() != null && c.getSource().getEntity().getVehicle() instanceof EmilyEntity plane) {
+            return plane;
+        }
+        Vec3 at = c.getSource().getPosition();
+        EmilyEntity best = null;
+        for (EmilyEntity plane : c.getSource().getLevel().getEntitiesOfClass(EmilyEntity.class, new AABB(at, at).inflate(NEAR))) {
+            if (best == null || plane.distanceToSqr(at) < best.distanceToSqr(at)) {
+                best = plane;
+            }
+        }
+        return best;
+    }
+
+    private static int chaseStart(CommandContext<CommandSourceStack> c) {
+        EmilyEntity plane = nearestEmily(c);
+        if (plane == null || !plane.isCrewed() || !plane.isOnWater()) {
+            return reply(c, false, "No Emily near, on the water with a player aboard.");
+        }
+        if (plane.chase() != null) {
+            return reply(c, false, "There's one after her already: " + plane.chase().state() + ".");
+        }
+        GodzillaMinusZeroEntity best = null;
+        for (GodzillaMinusZeroEntity zero : c.getSource().getLevel().getEntitiesOfClass(GodzillaMinusZeroEntity.class,
+                new AABB(plane.position(), plane.position()).inflate(NEAR * 2.0))) {
+            if (zero.chase() == null && (best == null || zero.distanceToSqr(plane) < best.distanceToSqr(plane))) {
+                best = zero;
+            }
+        }
+        if (best == null) {
+            return reply(c, false, "No Godzilla Minus Zero near.");
+        }
+        best.forgetChase();
+        EmilyChaseController.begin(c.getSource().getLevel(), best, plane, true);
+        return reply(c, true, "He's off to lie in wait for her.");
+    }
+
+    private static int chaseReport(CommandContext<CommandSourceStack> c, int every) {
+        EmilyChaseController chase = EmilyChaseController.last(c.getSource().getLevel());
+        if (chase == null) {
+            return reply(c, false, "There's been no chase in this world since it was loaded.");
+        }
+        GodzillaMinusOne.LOGGER.info("Emily chase:\n{}", chase.report(every));
+        return reply(c, true, chase.state() + ": " + chase.result() + " (all of it is in the server's log)");
+    }
+
+    private static int chaseSimulate(CommandContext<CommandSourceStack> c, int distance) {
+        EmilyChasePlan.Timeline times = EmilyChaseController.times();
+        EmilyChasePlan plan = EmilyChasePlan.solve(new EmilyFlight(), EmilyChaseController.hers(times), times, distance, GodzillaMinusZeroEntity.SCALE,
+                Config.EMILY_CHASE_CLEARANCE.get(), Config.EMILY_CHASE_SPEED.get());
+        EmilyChasePlan.Run run = plan.simulate(new EmilyFlight(), distance, t -> true, true);
+        GodzillaMinusOne.LOGGER.info("Emily chase, on paper, from {} blocks, full power held:\n{}", distance, plan.report(run, 20));
+        return reply(c, true, String.format(Locale.ROOT, "From %d blocks, full power held: his top speed %.1f blocks/s, she's off the water at %.2f s; %s (all of it is in the server's log)",
+                distance, plan.speed * 20.0, run.takeoff() / 20.0,
+                run.caught() < 0 ? String.format(Locale.ROOT, "away, %.2f blocks from his jaws", run.clearance()) : String.format(Locale.ROOT, "caught at %.2f s", run.caught() / 20.0)));
     }
 
     private static int meteorCinematic(CommandContext<CommandSourceStack> c, boolean on) {

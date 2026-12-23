@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -16,7 +17,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * The game leaves out whatever's in a part of the world it hasn't built the look of yet. The Emily's fast enough to fly
- * into those before they're built, and vanished under her pilot; so when the game's left her out, she's drawn here.
+ * into those before they're built, and vanished under her pilot; so when the game's left her out, she's drawn here. So is
+ * Godzilla Minus Zero after her: the part of the sea his feet are in is down out of sight, and may never be built.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, value = Dist.CLIENT)
 public final class EmilyUnbuilt {
@@ -40,22 +42,35 @@ public final class EmilyUnbuilt {
                 } else if (!plane.drawn) {
                     draw(mc, event, plane);
                 }
+            } else if (entity instanceof GodzillaMinusZeroEntity zero) {
+                if (before) {
+                    zero.drawn = false;
+                } else if (!zero.drawn && zero.inChase() && !zero.isLyingInWait()) {
+                    GodzillaMinusZeroEntity.ChaseView view = zero.chaseView(event.getPartialTick());
+                    if (view != null) {
+                        draw(mc, event, zero, new AABB(view.origin(), view.origin()).inflate(110.0, 90.0, 110.0));
+                    }
+                }
             }
         }
     }
 
     private static void draw(Minecraft mc, RenderLevelStageEvent event, EmilyEntity plane) {
+        Vec3 at = plane.getPosition(event.getPartialTick());
+        draw(mc, event, plane, new AABB(at, at).inflate(22.0, 14.0, 22.0));
+    }
+
+    private static void draw(Minecraft mc, RenderLevelStageEvent event, Entity entity, AABB all) {
         float partialTick = event.getPartialTick();
         Vec3 eye = event.getCamera().getPosition();
-        Vec3 at = plane.getPosition(partialTick);
-        AABB all = new AABB(at, at).inflate(22.0, 14.0, 22.0);
-        if (!plane.shouldRender(eye.x, eye.y, eye.z) || !event.getFrustum().isVisible(all)) {
+        Vec3 at = entity.getPosition(partialTick);
+        if (!entity.shouldRender(eye.x, eye.y, eye.z) || !event.getFrustum().isVisible(all)) {
             return;
         }
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        dispatcher.render(plane, at.x - eye.x, at.y - eye.y, at.z - eye.z, Mth.rotLerp(partialTick, plane.yRotO, plane.getYRot()), partialTick,
-                event.getPoseStack(), buffers, dispatcher.getPackedLightCoords(plane, partialTick));
+        dispatcher.render(entity, at.x - eye.x, at.y - eye.y, at.z - eye.z, Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()), partialTick,
+                event.getPoseStack(), buffers, dispatcher.getPackedLightCoords(entity, partialTick));
         buffers.endBatch();
         filled++;
     }

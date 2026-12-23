@@ -994,6 +994,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         setDeltaMovement(v);
     }
 
+    /** (Client) drawn this frame (client.render.EmilyUnbuilt). */
+    public boolean drawn;
+
     /** (Client) him as the chase has him {@code partialTick} through this tick; null: it hasn't. */
     @Nullable
     public ChaseView chaseView(float partialTick) {

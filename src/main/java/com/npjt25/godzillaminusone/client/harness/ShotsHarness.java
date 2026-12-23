@@ -15,6 +15,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -27,7 +28,13 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -57,6 +64,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.BooleanSupplier;
@@ -81,7 +89,8 @@ public final class ShotsHarness {
     /**
      * Which script: "all" (the default: every scene, in a flat world), "ocean" (-Dgodzillaminusone.shots.scene=ocean:
      * only the Shinsei Maru on a real ocean, in a normal world, for Physics Mod's waves), or "searchlight" (only the
-     * searchlight's scenes, in a flat world: with a shader pack on, CI's "shaders" job).
+     * searchlight's scenes, in a flat world: with a shader pack on, CI's "shaders" job), or "chase" (Godzilla Minus Zero
+     * after an Emily, in a world that's all sea, 60 blocks deep).
      */
     static final String SCENE = System.getProperty("godzillaminusone.shots.scene", "all");
     /** Everything has to be done within this many ticks of the world loading (30 minutes). */
@@ -151,6 +160,8 @@ public final class ShotsHarness {
                         Scenes.oceanScript();
                     } else if (SCENE.equals("searchlight")) {
                         Scenes.searchlightScript();
+                    } else if (SCENE.equals("chase")) {
+                        ChaseScenes.script();
                     } else {
                         Scenes.script();
                     }
@@ -262,9 +273,21 @@ public final class ShotsHarness {
         WorldOptions options = new WorldOptions(1954L, false, false);
         log("creating world " + name);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
+                registries -> SCENE.equals("chase") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
                         .getHolderOrThrow(SCENE.equals("ocean") ? WorldPresets.NORMAL : WorldPresets.FLAT).value()
                         .createWorldDimensions());
+    }
+
+    /** A flat world of sand under 60 blocks of water (its surface just under y = 0), a deep ocean as far as anyone goes. */
+    private static WorldDimensions sea(RegistryAccess registries) {
+        FlatLevelGeneratorSettings flat = new FlatLevelGeneratorSettings(Optional.empty(),
+                registries.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.DEEP_OCEAN), List.of());
+        flat.getLayersInfo().add(new FlatLayerInfo(1, Blocks.BEDROCK));
+        flat.getLayersInfo().add(new FlatLayerInfo(3, Blocks.SAND));
+        flat.getLayersInfo().add(new FlatLayerInfo(60, Blocks.WATER));
+        flat.updateLayers();
+        return registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()
+                .replaceOverworldGenerator(registries, new FlatLevelSource(flat));
     }
 
     private static void finish(Minecraft mc) {

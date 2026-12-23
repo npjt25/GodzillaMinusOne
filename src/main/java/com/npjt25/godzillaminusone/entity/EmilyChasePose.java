@@ -310,7 +310,7 @@ public final class EmilyChasePose {
      */
     public record Before(EmilyChaseState state, double in, int ticks, boolean cut) {
         /** Leaving {@code state} for {@code to}, {@code in} of its {@code ticks} ticks in. */
-        static Before leaving(EmilyChaseState state, double in, int ticks, EmilyChaseState to) {
+        public static Before leaving(EmilyChaseState state, double in, int ticks, EmilyChaseState to) {
             boolean on = in >= ticks && state != EmilyChaseState.HIGH_SPEED_PURSUIT && state != EmilyChaseState.AMBUSH_WAITING
                     && EmilyChasePlan.next(state) == to;
             return new Before(state, in, ticks, !on);

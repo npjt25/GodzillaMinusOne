@@ -183,6 +183,14 @@ jobs:
             mods: oculus embeddium
             shaderpack: complementary-reimagined
             scene: searchlight
+          # (only Godzilla Minus Zero after an Emily, in a world that's all sea; and again with the shader pack on)
+          - with: chase
+            mods: ''
+            scene: chase
+          - with: chase-shaders
+            mods: oculus embeddium
+            shaderpack: complementary-reimagined
+            scene: chase
     steps:
       - uses: actions/checkout@v4
 
@@ -258,7 +266,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\).*" client.log || true
 
       - name: Upload screenshots
         if: always()
