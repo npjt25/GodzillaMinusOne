@@ -215,6 +215,7 @@ final class GGhidorahScenes {
         waitTicks(10);
         shot("g_ghidorah_06_at_rest_faces");
         camera("g: back to where he dies", DEATH_AT.add(100.0, 45.0, 60.0), DEATH_AT.add(0.0, 42.0, 20.0), 80);
+        commands("gamerule mobGriefing true");      // (the ground ripped open behind him)
         // (the whole of it, for real: Minus Zero's own breath, charged and fired at him, kills him)
         server("g: Minus Zero facing him", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
@@ -272,10 +273,11 @@ final class GGhidorahScenes {
             return zero != null && zero.isBeamKept() ? null : "not on him";
         });
         shot("g_ghidorah_09_driven_back");
-        camera("g: his death, further back", DEATH_AT.add(150.0, 60.0, -40.0), DEATH_AT.add(0.0, 40.0, -60.0), 90);
+        // (high up, to see the ground he's ripped open; near enough to Minus Zero that he's still sent to this client)
+        camera("g: his death, further back", DEATH_AT.add(110.0, 85.0, 10.0), DEATH_AT.add(0.0, 10.0, -45.0), 90);
         until("g: the second beam", () -> {
-            GodzillaMinusZeroEntity zero = client(GodzillaMinusZeroEntity.class);
-            return zero != null && zero.getChargeSeconds(0.0F) * 20.0F >= GodzillaEntity.SURGE_TICK + 12;
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.isDyingAtomic() && g.getActionTicks() >= GodzillaEntity.SURGE_TICK - GodzillaEntity.BEAM_START_TICK + 22;
         }, 200);
         shot("g_ghidorah_10_second_beam");
         checkServer("g: driven back a long way", level -> {
