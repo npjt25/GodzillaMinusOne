@@ -298,9 +298,7 @@ public final class EmilyChaseController {
             finish("she left the water");
             return;
         }
-        if (this.in % 20 == 0 && Rivals.nearest(this.level, this.zero) instanceof LivingEntity rival) {
-            finish("King Ghidorah came by, and he went for him");
-            this.zero.setTarget(rival);
+        if (this.in % 20 == 0 && offAfterKingGhidorah()) {
             return;
         }
         this.surface = this.plane.waterline();
@@ -324,6 +322,17 @@ public final class EmilyChaseController {
             }
         }
         place();
+    }
+
+    /** King Ghidorah about: that's the end of this, and he's after him. */
+    private boolean offAfterKingGhidorah() {
+        LivingEntity rival = Rivals.nearest(this.level, this.zero);
+        if (rival == null) {
+            return false;
+        }
+        finish("King Ghidorah came by, and he went for him");
+        this.zero.setTarget(rival);
+        return true;
     }
 
     /** She's off. */
@@ -394,9 +403,7 @@ public final class EmilyChaseController {
             this.result = this.took >= 0 || this.state == EmilyChaseState.AFTER_HER ? this.result : "she was gone before he had her";
             go(EmilyChaseState.SUBMERGE);
         }
-        if (this.elapsed % 5 == 0 && this.state.chasing() && !committed() && Rivals.nearest(this.level, this.zero) instanceof LivingEntity rival) {
-            finish("King Ghidorah came by, and he went for him");
-            this.zero.setTarget(rival);
+        if (this.elapsed % 5 == 0 && this.state.chasing() && !committed() && offAfterKingGhidorah()) {
             return;
         }
         int lasts = this.plan.timeline.ticks(this.state);

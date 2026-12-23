@@ -495,9 +495,14 @@ the blue one a player.*
     four times that). **Brought down by King Ghidorah, either Godzilla (Minus One or Minus Zero) lies there a minute
     and gets back up, once**; brought down by him a second time, **he's dead**. (Brought down by anything else, he does
     as before: Minus One evolves or regenerates, Minus Zero falls for good.)
-  - **A Godzilla breathes at King Ghidorah the once**: when they first face off (Minus Zero's roar, then his breath).
-    Meeting him again after that, he doesn't fire his breath at him: **they just fight**. (Kept with him when the
-    world is saved.)
+  - **A Godzilla breathes at each King Ghidorah the once**: when they first face off (Minus Zero's roar, then his breath,
+    then his roar again). Meeting that one again after that, he doesn't fire his breath at him: **they just fight**. (Kept
+    with him when the world is saved.)
+  - **King Ghidorah waits for that breath** before he attacks Minus Zero: he faces him and holds back till it's fired. Struck
+    first, or kept waiting 45 seconds, he waits no longer.
+  - **Every third blow landed knocks the one hit back**, 40 blocks away from the other.
+  - **Minus Zero brought down, King Ghidorah bites him six times** where he lies, and leaves him for other victims till he's
+    up again.
   - **Minus Zero never fires his breath at a Shinden**: he follows it instead, and a charge already under way stops
     when his target turns out to be one. King Ghidorah coming near, Minus Zero goes for him instead.
   - **King Ghidorah retreating, Minus Zero goes after him**: as long as he's flying off (480 blocks), Minus Zero
@@ -655,12 +660,16 @@ The Type 2 flying boat, from the owner's own Emily V2 model (tinted windows): 28
 | **W** / **S** | More power / less |
 | **A** / **D** | Turn left / right (in the air she leans into it) |
 | **Mouse up / down** | Her nose, once she's climbed for a few seconds |
+| **R** | Cruise control: 67%, 55%, 45%, 35% of full throttle, then off. The Vehicle Action key |
 | **Left Control** (hold) | Look round freely, behind her too: she flies on as she was, and A and D still steer. The Shinden's Free Look key |
 | **Left Shift** | Get out |
 | **F5** | Change the view (you start in third person, 31 blocks back) |
 
 - **Flying:** W takes her up to 48 blocks a second, about 22 seconds after starting. Let go and she settles at 32. Under 20
   she loses lift, drops her nose and sinks: give her power. Look level and she holds her height.
+- **Cruise control:** in the air, she holds the setting by herself: 32.2 blocks a second at 67%, 26.4 at 55%, 21.6 at 45%
+  and 16.8 at 35% (her flaps out, so she doesn't sink). W overrides it for as long as you hold it; S, or touching down,
+  switches it off.
 - **Coming down:** ease off, nose down a little, onto water. Her flaps come down by themselves, she runs on and floats.
 - **Running into things** costs her speed and health (200 to start with) but never breaks a block. At no health she blows
   up, and her crew are thrown clear. Empty, a few blows knock her back into her item.
@@ -674,22 +683,27 @@ The Type 2 flying boat, from the owner's own Emily V2 model (tinted windows): 28
 #### Godzilla Minus Zero comes after her
 
 Park her on the sea with someone aboard and a living Godzilla Minus Zero within a radar's range (600 blocks), and he
-slips under water and lies in wait 160 blocks behind her tail. He can't be seen, heard or hurt there, but a **Monster
+slips under water and lies in wait 12 blocks behind her tail. He can't be seen, heard or hurt there, but a **Monster
 Radar still finds him**. He stays put until the pilot presses **W**. If everyone gets out first, he goes back to what he
 was doing.
 
-Then he comes, swimming the whole way. His fins cut up through the water, he breaches, throws himself down on his chest
-and swims after her faster and faster. Her takeoff run is 26 seconds with him behind her, not 12.
+Then he comes, on her tail the whole way. His fins cut up through the water, he breaches, throws himself down on his
+chest and swims after her in a bank of mist as high as his fins, about 8 blocks behind her. Her takeoff run is 26 seconds
+with him behind her, not 12.
 
 - **Hold W from start to finish** and his jaws close about 2 blocks short of her tail as she climbs away.
 - **Let up even for a moment** and he has her. Stopping doesn't call him off. She breaks up in his jaws, and her crew are
   thrown clear, badly hurt.
-- **Afterwards** he goes under, and leaves Emilys alone for 5 minutes.
-- **Where:** water at least 8 deep, 160 blocks or more of it behind her, and room to take off ahead.
-- **To see it all,** set the render distance to 14 chunks or more, and hold Left Control to look behind. On a server, set
-  `view-distance` to 14 too: the server doesn't tell you of anything further off than that.
-- **Settings:** the common config's `emily_chase` section has every time, distance and speed, the water, the shaking, and
-  whether she's destroyed and her crew killed. To make it easier, raise `emilyChaseNearMissClearance`.
+- **Once she's away** he goes on after her, wherever she flies, as fast as she does at 67% throttle. Over that she leaves
+  him behind; under it he's right below her, and if she comes down within his reach he tries for her again.
+- **At land** he's himself again, on his feet and still after her. Back in deep water he takes up swimming after her.
+- **King Ghidorah** within 160 blocks takes his mind off her, chase or no chase.
+- **He forgets her** once nobody's aboard, or she's more than 480 blocks off.
+- **Where:** water at least 8 deep, about 60 blocks of it behind her, and room to take off ahead.
+- **To see him** from her controls, press **F5** twice for the view from in front, or hold Left Control and look behind.
+- **Settings:** the common config's `emily_chase` section has every time, distance and speed, the water, the shaking,
+  whether he goes on after her, and whether she's destroyed and her crew killed. To make it easier, raise
+  `emilyChaseNearMissClearance`.
 - **Trying it out:** `/summon godzillaminusone:godzilla_minus_zero`, get in her, then `/godzilla emily start` (see
   [COMMANDS.md](docs/v0.2.0/COMMANDS.md#the-emily)). Pictures and figures are in
   [docs/v0.2.0/emily_chase](docs/v0.2.0/emily_chase/README.md).

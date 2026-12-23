@@ -182,7 +182,7 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 
 **New files (the fight)**
 
-- **`entity/KnockedBack.java`:** the 25 blocks back after every third blow.
+- **`entity/KnockedBack.java`:** the knock back after every third blow (25 blocks then, 40 since the tenth round).
 - **`client/render/BiteScars.java`, `models/decals/godzilla_minus_zero_scars.json`,
   `textures/entity/godzilla_minus_zero_scars.png`:** the scars.
 - **`client/render/ShadowPass.java`:** tells a shader pack's shadow pass from the real one.
@@ -281,3 +281,17 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 | `client/render/GodzillaModel.java`, `GodzillaRenderer.java` | Attacks and the tail whip eased out of. |
 | `tools/make_g_ghidorah.py`, `make_transformation.py` | His eyes, plates and their punch; the transformation as one body. Their models, textures and animations rebuilt. |
 | `gametest/`, `client/harness/` | New and updated checks. |
+
+## Tenth round
+
+- **New:** `particles/water_bank.json` and `textures/particle/water_bank_0..2.png`, the bank of mist (made by
+  `tools/make_emily_chase_water.py`).
+- **The chase:** `entity/EmilyChaseController.java`, `EmilyChasePlan.java`, `EmilyChasePose.java`, `EmilyChaseState.java`
+  (`AFTER_HER` is new), `EmilyChaseEffects.java`, `ChaseWater.java`, and Minus Zero's going on after her in
+  `entity/GodzillaMinusZeroEntity.java`.
+- **Cruise control:** `entity/EmilyFlight.java`, `EmilyEntity.java`, `network/EmilyPacket.java`, `client/EmilyControls.java`,
+  `EmilyHud.java`, `ShinseiMaruControls.java`.
+- **The fight:** `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`,
+  `GGhidorahEntity.java`, `KnockedBack.java`.
+- **Checks:** `gametest/EmilyChaseGameTests.java`, `EmilyGameTests.java`, `RivalFightGameTests.java`,
+  `client/harness/ChaseScenes.java`.

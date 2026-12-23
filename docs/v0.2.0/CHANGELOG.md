@@ -359,6 +359,31 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Tenth round
+
+**The Emily chase:**
+- **On her tail from the start.** He lies in wait 12 blocks behind her, not 160, and swims about 8 blocks behind her tail.
+- **The mist** is a thick white bank as high as his fins, spreading out to both sides and trailing behind him, as in the film.
+- **He goes on after her** once she's away, in any deep water, as fast as she flies at 67% throttle. If she comes down within
+  his reach, he tries for her again.
+- **At land** he's himself again and still after her, on foot. Back in deep water he swims after her again.
+- **King Ghidorah** within 160 blocks takes his mind off her.
+- **The pilot's camera** stays between her and him, so he doesn't fill the view.
+- **Settings:** `emilyChaseStartGap` replaces `emilyChaseInitialDistance`; `emilyChaseFollowGap`, `emilyChaseGoesOn` and
+  `emilyChaseGoesOnThrottle` are new.
+
+**The Emily's cruise control** (new): **R** goes through 67%, 55%, 45% and 35% of full throttle, then off.
+
+**Godzilla Minus Zero against King Ghidorah:**
+- **After his breath** Minus Zero gets up and gives his whole roar. He'd been held in the last pose of his breath, bent over
+  with his jaws open, while only the roar's sound played.
+- **King Ghidorah holds back** when they first meet, till Minus Zero has fired his breath. Struck first, or kept waiting 45
+  seconds, he waits no longer.
+- **Minus Zero breathes once at each King Ghidorah,** not once ever.
+- **King Ghidorah bites him six times** where he lies, then leaves him. He'd kept coming back, because the game handed him
+  whoever had last hurt him as his next target.
+- **The third blow** knocks the one hit 40 blocks away, not 25.
+
 ## Ninth round
 
 **The Emily chase** (new): Godzilla Minus Zero lies in wait behind a parked Emily, and comes after her as she takes off.

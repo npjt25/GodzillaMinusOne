@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (282 gameplay settings, 25 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (285 gameplay settings, 25 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -18,7 +18,7 @@ Sections:
 - `cinematic_controls`: For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.
 - `ghidorah_meteor`: Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)
 - `emily`: The Kawanishi H8K2 "Emily", the flying boat. Speeds are in blocks a second. Settings that contradict each other (a top speed under her takeoff speed, say) are brought into line as she flies.
-- `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that a clean takeoff just gets away. Nothing here touches him, or her, outside a chase.
+- `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
@@ -285,7 +285,10 @@ Sections:
 | emily | `emilyCollisionDamage` | `1.0` | 0.0 to 10.0 |  | How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off and landing on water never does. |
 | emily_chase | `enableEmilyChase` | `true` |  |  | Whether he does. |
 | emily_chase | `emilyChaseRequiresRadarRange` | `true` |  |  | Only a Godzilla Minus Zero a radar at the plane would find (within radar.maximumDistance blocks). Off: any that's loaded in the same world. |
-| emily_chase | `emilyChaseInitialDistance` | `160.0` | 60.0 to 320.0 |  | How far behind her tail his snout is as he waits (blocks). Where that's land, or too shallow, he waits nearer or further off. |
+| emily_chase | `emilyChaseStartGap` | `12.0` | 2.0 to 60.0 |  | How far behind her tail his snout is as he lies in wait (blocks). Where that's land, or too shallow, he waits further off. |
+| emily_chase | `emilyChaseFollowGap` | `8.0` | 4.0 to 40.0 |  | How far behind her tail his snout is as he swims after her (blocks), in the chase and after it. |
+| emily_chase | `emilyChaseGoesOn` | `true` |  |  | Once she's away he goes on after her, wherever she flies, till there's land in his way (then he's himself again, and still after her) or King Ghidorah's about. Off: he goes under, and leaves her be. |
+| emily_chase | `emilyChaseGoesOnThrottle` | `0.67` | 0.1 to 1.5 |  | ...as fast as she flies at this share of full throttle, at most (0.67: her cruise control's highest setting). |
 | emily_chase | `emilyChaseTakeoffSeconds` | `26.0` | 5.0 to 120.0 |  | How long her takeoff run is with him after her, full power held (outside a chase: emily.emilyTakeoffTimeSeconds). |
 | emily_chase | `emilyChaseDorsalRevealSeconds` | `4.0` | 0.5 to 120.0 |  | His dorsal fins start to come up out of the water. |
 | emily_chase | `emilyChaseBreachSeconds` | `6.0` | 1.0 to 120.0 |  | He breaks the surface. |

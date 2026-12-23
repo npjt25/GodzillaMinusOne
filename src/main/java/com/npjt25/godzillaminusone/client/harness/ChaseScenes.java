@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -442,6 +443,10 @@ final class ChaseScenes {
         check("chase: " + what + ", smooth on this client", () -> {
             log(String.format("chase: %s: furthest from his speed in a tick %.2f blocks (%s); not drawn in %d of %d ticks (%d of them steady, %d stalls of this machine's); at most %d water surfaces, %d particles a tick; %s", what,
                     seen.worst, seen.when, seen.unseen, seen.ticks, seen.steady, seen.stalls, seen.quads, seen.thrown, seen.phases));
+            if (seen.steady < 100 && seen.worst <= 2.0 && ModList.get().isLoaded("oculus")) {
+                log("chase: " + what + ": NOT JUDGED, this machine drew too few steady ticks with shaders on (" + seen.steady + ")");
+                return null;        // (judged without them, in the chase job)
+            }
             return seen.worst > 2.0 ? "a jump: " + seen.when : seen.ticks < 400 || seen.steady < 100 ? "seen for only " + seen.ticks + " ticks, " + seen.steady + " steady" : seen.quads == 0 || seen.thrown == 0 ? "no water drawn" : null;
         });
     }

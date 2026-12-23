@@ -913,12 +913,43 @@ final class Scenes {
             GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
             return z != null && z.getChargeState() != GodzillaEntity.CHARGE_GLOWING;
         }, 300);
+        int[] outAt = {0};
+        once("minus zero: his beam out", () -> outAt[0] = now());
         waitTicks(6);
         shot("minus_zero_burnt_chest");
+        // the roar after it: the whole of roar 1, on his feet, his jaw opening and shutting; and nothing held once it's over
+        camera("minus zero: his roar after his breath", new Vec3(748.0, -2.0, 76.0), new Vec3(700.5, -14.0, 12.0), 70);
+        float[] open = {90.0F, 0.0F};
+        for (int tick : new int[] {22, 44, 80, 120}) {
+            until("minus zero: " + tick + " ticks into his roar", () -> {
+                GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+                if (z != null) {
+                    float jaw = jaw(z);
+                    open[0] = Math.min(open[0], jaw);
+                    open[1] = Math.max(open[1], jaw);
+                }
+                return now() - outAt[0] >= tick;
+            }, 200);
+            check("minus zero: roaring " + tick + " ticks after his beam", () -> {
+                GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+                String clip = clip(z, "action");
+                log("minus zero: " + (now() - outAt[0]) + " ticks after his beam: " + clip + " over " + clip(z, "main") + ", his jaw " + jaw(z) + " degrees open");
+                return clip.endsWith(z.breathRoarClip()) ? null : "his action is " + clip;
+            });
+            shot("minus_zero_breath_roar_" + tick);
+        }
         until("minus zero: his charge over", () -> {
             GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
             return z != null && !z.isCharging();
         }, 300);
+        waitTicks(8);
+        check("minus zero: his roar over, he's standing, his jaw shut, nothing held", () -> {
+            GodzillaMinusZeroEntity z = find(GodzillaMinusZeroEntity.class);
+            log("minus zero: " + (now() - outAt[0]) + " ticks after his beam: " + clip(z, "action") + " over " + clip(z, "main") + ", his jaw " + jaw(z)
+                    + " degrees open; over the roar from " + open[0] + " to " + open[1]);
+            return jaw(z) > 8.0F ? "his jaw's " + jaw(z) + " degrees open" : open[1] - open[0] < 15.0F ? "his jaw hardly moved: " + open[0] + " to " + open[1] : null;
+        });
+        shot("minus_zero_breath_roar_over");
         fullPower(beamCam, cloudCam, backCam);
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
         waitTicks(5);
@@ -3136,6 +3167,13 @@ final class Scenes {
     @Nullable
     private static GodzillaEntity serverGodzilla(ServerLevel level) {
         return GODZILLA[0] != null && level.getEntity(GODZILLA[0]) instanceof GodzillaEntity g ? g : null;
+    }
+
+    /** What one of his animation controllers is playing on this client. */
+    private static String clip(GodzillaEntity godzilla, String controller) {
+        var c = godzilla.getAnimatableInstanceCache().getManagerForId(godzilla.getId()).getAnimationControllers().get(controller);
+        var current = c == null ? null : c.getCurrentAnimation();
+        return current == null ? "nothing" : current.animation().name();
     }
 
     /** His jaw's angle (degrees, from shut) as last drawn. */
