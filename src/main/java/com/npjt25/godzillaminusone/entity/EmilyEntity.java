@@ -533,7 +533,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
             this.lastPilot = pilot;
             this.freeLook = false;
             this.nose = 0.0;
-            this.settling = this.flight.isOnWater() && this.flight.speed < 0.5 ? SETTLES : 0;       // (not one taking over from another as she flies)
+            this.settling = this.flight.speed < 0.5 ? SETTLES : 0;       // (not one taking over from another as she flies)
         }
         boolean power = this.autoPower;
         boolean brake = this.autoBrake;
