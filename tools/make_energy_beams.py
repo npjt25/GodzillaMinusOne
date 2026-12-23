@@ -8,8 +8,10 @@ writes, in textures/entity/
 
     energy_beam_body.png   white, opaque down its middle, clear at its edges (across it): a beam's coloured body, laid over
                            what's behind it (its colour's given where it's drawn)
-    energy_heart_gold.png  across a beam's solid heart: white-hot down its middle, then gold, then nothing at its edges
-    energy_heart_blue.png  the same in blue
+    energy_beam_gold.png   across his golden beam's solid heart: bright yellow down its middle, then deep gold, then nothing
+                           at its edges (no white in it: shader packs brighten it till hardly any colour's left)
+    energy_heart_gold.png  across a bolt of lightning round it: nearly white-hot down its middle, then gold
+    energy_heart_blue.png  across a blue beam's wisps: white-hot down their middle, then blue
     energy_haze.png        a round puff of haze, white, its opacity what fades
     gravity_flare.png      a round blaze of golden light, white-hot in its middle, on black (it's added to what's behind it):
                            atomic_flare.png's own shape, in gold
@@ -43,7 +45,8 @@ def heart(colours, w=64, h=16):
     return Image.fromarray(np.repeat(line[None], h, axis=0), 'RGBA')
 
 
-GOLD = [(0.0, (255, 254, 240)), (0.26, (255, 250, 205)), (0.5, (255, 226, 96)), (0.78, (255, 188, 26)), (1.0, (236, 138, 8))]
+BEAM = [(0.0, (255, 226, 74)), (0.3, (255, 216, 50)), (0.6, (255, 190, 18)), (0.84, (255, 158, 2)), (1.0, (226, 116, 0))]
+GOLD = [(0.0, (255, 250, 196)), (0.3, (255, 242, 140)), (0.6, (255, 214, 56)), (0.82, (255, 178, 14)), (1.0, (236, 132, 4))]
 BLUE = [(0.0, (244, 252, 255)), (0.24, (214, 243, 255)), (0.5, (108, 204, 255)), (0.8, (30, 128, 255)), (1.0, (16, 84, 226))]
 
 
@@ -66,6 +69,7 @@ def flare():
 
 
 if __name__ == '__main__':
+    heart(BEAM).save(os.path.join(OUT, 'energy_beam_gold.png'))
     heart(GOLD).save(os.path.join(OUT, 'energy_heart_gold.png'))
     heart(BLUE).save(os.path.join(OUT, 'energy_heart_blue.png'))
     haze().save(os.path.join(OUT, 'energy_haze.png'))

@@ -39,7 +39,9 @@ final class EnergyBeams {
     private static final ResourceLocation LIGHT = KingGhidorahRenderer.BEAM_GLOW;
     /** The same, white, its opacity what fades: laid over what's behind it. */
     private static final ResourceLocation BODY = GodzillaMinusOne.id("textures/entity/energy_beam_body.png");
-    /** Across a beam's (or a wisp's, or a bolt's) solid heart: white-hot, then its colour, then nothing at its edges. */
+    /** Across his golden beam's solid heart: yellow, then deep gold, then nothing at its edges. */
+    private static final ResourceLocation GOLD_BEAM = GodzillaMinusOne.id("textures/entity/energy_beam_gold.png");
+    /** Across a wisp's, or a bolt's: white-hot, then its colour, then nothing at its edges. */
     private static final ResourceLocation GOLD_HEART = GodzillaMinusOne.id("textures/entity/energy_heart_gold.png");
     private static final ResourceLocation BLUE_HEART = GodzillaMinusOne.id("textures/entity/energy_heart_blue.png");
     /** A round puff of haze, white, its opacity what fades. */
@@ -52,8 +54,11 @@ final class EnergyBeams {
     private static final float[] FLICKER = {1.98F, 2.5F, 2.24F, 2.24F, 2.5F};
 
     /** How each layer of a strip is coloured: red, green, blue. */
-    private static final float[] GOLD_BODY = {1.0F, 0.70F, 0.06F};
-    private static final float[] GOLD_GLOW = {0.62F, 0.38F, 0.03F};
+    private static final float[] GOLD_BODY = {1.0F, 0.66F, 0.02F};
+    private static final float[] GOLD_GLOW = {0.48F, 0.27F, 0.0F};
+    /** (round the beam itself: a golden haze over what's behind it, by day too, where light added to a blue sky is only white) */
+    private static final float[] GOLD_HAZE = {1.0F, 0.68F, 0.05F, 0.4F};
+    private static final float[] GOLD_BEAM_GLOW = {0.34F, 0.18F, 0.0F};
     private static final float[] BLUE_BODY = {0.10F, 0.46F, 1.0F, 0.4F};
     private static final float[] BLUE_GLOW = {0.06F, 0.30F, 0.72F};
     /** (a heart's colours are its texture's own) */
@@ -87,10 +92,11 @@ final class EnergyBeams {
         int tick = Mth.floor(time);
         float now = Mth.lerp(time - tick, FLICKER[Math.floorMod(tick, FLICKER.length)], FLICKER[Math.floorMod(tick + 1, FLICKER.length)]);
         float half = now * GodzillaRenderer.SCALE / 16.0F * width;
-        // the glow round it, its golden body, and its heart: solid, white-hot down its middle
-        strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_GLOW);
+        // the glow round it, its golden body, and its heart: solid, bright yellow
+        strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_BEAM_GLOW);
+        strip(body(), false, a, b, half * 3.6F, GOLD_HAZE);
         strip(body(), false, a, b, half * 2.3F, GOLD_BODY);
-        strip(heart(true), false, a, b, half * 1.5F, AS_IT_IS);
+        strip(this.buffers.getBuffer(Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
         // energy swirling along it, out from his jaws
         Vec3 dir = d.scale(1.0 / length);
         Vec3 u = level(dir);
@@ -364,6 +370,7 @@ final class EnergyBeams {
 
     /** A beam's heart: as bright whatever the light, and hiding what's behind it (what's drawn after it, too). */
     private static final class Types extends RenderType {
+        static final RenderType GOLD_BEAM = heart("gold_beam", EnergyBeams.GOLD_BEAM);
         static final RenderType GOLD = heart("gold", GOLD_HEART);
         static final RenderType BLUE = heart("blue", BLUE_HEART);
 

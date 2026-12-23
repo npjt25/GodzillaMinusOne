@@ -286,7 +286,7 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 
 - **New:** `entity/AntiGravityFieldEntity.java` (where the blue beams strike), `entity/LiftedBlocksEntity.java` (a floating
   piece of the street), `client/render/EnergyBeams.java` (both beams' light), `AntiGravityFieldRenderer.java`,
-  `LiftedBlocksRenderer.java`, `textures/entity/energy_beam_body.png`, `energy_heart_gold.png`,
+  `LiftedBlocksRenderer.java`, `textures/entity/energy_beam_body.png`, `energy_beam_gold.png`, `energy_heart_gold.png`,
   `energy_heart_blue.png`, `energy_haze.png` and `gravity_flare.png` (made by `tools/make_energy_beams.py`),
   `gametest/AntiGravityGameTests.java`, `client/harness/BeamScenes.java`.
 - **His beams:** `entity/KingGhidorahEntity.java`, `PlayerGhidorah.java`, `EmilyEntity.java` (floated), `EffectHooks.java`,
