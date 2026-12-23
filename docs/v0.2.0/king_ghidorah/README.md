@@ -113,6 +113,13 @@ The world size is unchanged. `KingGhidorahEntity.MODEL_HEIGHT` stays at 105.5. T
   - `theModelsCarryTheOwnersEdits` (no knee spurs)
 - **Client checks:** they draw his beams from each mouth and photograph him in the game.
 
+## His beams, in the game
+
+The blue ones pick things up (left without shaders, right with): Godzilla Minus Zero over the street he stood in, and a
+street from below. Taken by `client/harness/BeamScenes.java`.
+
+![Godzilla Minus Zero held up in the air by a twisting blue beam, the street floating in pieces under him; a street torn loose, from below](31_in_game_anti_gravity.webp)
+
 ## Not verified
 
 - **Hand rotations in the game:** the new hand joints were checked offline and their angles are moderate. The CI

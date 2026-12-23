@@ -54,11 +54,12 @@ final class EnergyBeams {
     private static final float[] FLICKER = {1.98F, 2.5F, 2.24F, 2.24F, 2.5F};
 
     /** How each layer of a strip is coloured: red, green, blue. */
-    private static final float[] GOLD_BODY = {1.0F, 0.66F, 0.02F};
-    private static final float[] GOLD_GLOW = {0.48F, 0.27F, 0.0F};
+    private static final float[] GOLD_BODY = {1.0F, 0.76F, 0.03F};
+    /** (round his lightning: laid over what's behind it. As light added up, over three beams, a shader pack turned it all white) */
+    private static final float[] GOLD_GLOW = {1.0F, 0.82F, 0.12F, 0.3F};
     /** (round the beam itself: a golden haze over what's behind it, by day too, where light added to a blue sky is only white) */
-    private static final float[] GOLD_HAZE = {1.0F, 0.68F, 0.05F, 0.4F};
-    private static final float[] GOLD_BEAM_GLOW = {0.34F, 0.18F, 0.0F};
+    private static final float[] GOLD_HAZE = {1.0F, 0.80F, 0.10F, 0.4F};
+    private static final float[] GOLD_BEAM_GLOW = {0.14F, 0.07F, 0.0F};
     private static final float[] BLUE_BODY = {0.10F, 0.46F, 1.0F, 0.4F};
     private static final float[] BLUE_GLOW = {0.06F, 0.30F, 0.72F};
     /** (a heart's colours are its texture's own) */
@@ -287,9 +288,9 @@ final class EnergyBeams {
             return;
         }
         boolean gold = this.lines.get(0).gold;
-        VertexConsumer glow = light(LIGHT);
+        VertexConsumer glow = gold ? body() : light(LIGHT);
         for (Line line : this.lines) {
-            strips(glow, true, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
+            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
         }
         VertexConsumer heart = heart(gold);
         for (Line line : this.lines) {

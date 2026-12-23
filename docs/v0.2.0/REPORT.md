@@ -195,7 +195,7 @@ Ghidorah's golden and blue beams):
 | `ba28c47` | 51455225374 | The new beams. The fly-back passed its tests. 2 game tests failed, and 9 of the new shader scene's 41 checks. |
 | `033ef96`, `d886eb5` | 51457668374, 51458232603 | Heads turned exactly, the glow between his jaws, solid beams. 2 game tests failed, **by slips of their own**: Godzilla had come down on a roof, not the ground, and a slab of road floated lower than allowed for. In the pictures a head was tipped 36 degrees past its beam, and **the golden beam was nearly white by day**. |
 | `6f30c63` | 51460617227 | Heads aimed from the real ends of their necks; a yellow beam. **All 235 game tests passed.** With shaders, 41 of 42 checks: the one that failed compared a head with where its beam went some ticks later. |
-| `a5b9fcb` | 51462856414 | A deeper yellow, and that check made in one picture. Still running as this was written. |
+| `a5b9fcb` | 51462856414 | That check made in one picture: his heads sit 17 degrees over their beams, his open jaws' own tilt. **All 235 game tests passed**, and all 42 checks with shaders. By day, with shaders, his three golden beams together **still bleached to white**. |
 
 ## Missing assets
 

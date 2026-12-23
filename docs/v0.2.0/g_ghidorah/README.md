@@ -97,6 +97,10 @@ His clash with Minus Zero, and his death (run 51261731768, commit `16071d8`):
 
 ![The breath clash, in the game: both breathe in; the first beam strikes, his own thrown up into the sky; the second drives him back, the ground ripped open under him; he blows apart](29_in_game_clash.webp)
 
+Charging, his mouths wide with blue light in them; and blasted, his heads thrown up (left without shaders, right with):
+
+![His three open mouths blazing blue as he charges; his heads and beams thrown up into the sky as Minus Zero's beam strikes him](30_in_game_mouths_and_heads.webp)
+
 The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/harness/GGhidorahScenes.java`):
 
 - King Ghidorah before;

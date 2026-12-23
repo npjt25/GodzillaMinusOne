@@ -418,7 +418,7 @@ the blue one a player.*
     with whoever's in them, and the **street and its buildings, torn loose in pieces**, float up into the air, turning
     slowly. Then he **slams it all down**: vehicles are wrecked, buildings break up into rubble, and whoever's under them
     or in them is hurt. Settings: `antiGravityBeamRadius`, `antiGravityBeamLiftsBlocks`, `antiGravityBeamMaxPieces` (no
-    blocks are lifted with `breaksBlocks` or mobGriefing off).
+    blocks are lifted with `breaksBlocks` or mobGriefing off). [Pictures](docs/v0.2.0/king_ghidorah/31_in_game_anti_gravity.webp).
   - **Grab**: he takes off, flies at his target, **seizes it in his talons** (a player, Godzilla, anything), carries
     it high (48 blocks), and **dives, slamming it into the ground**. A player can't wriggle free.
   - **A Shinden up in the air: he flies after it** (faster than it can fly, for up to 30 s), his body below it and
