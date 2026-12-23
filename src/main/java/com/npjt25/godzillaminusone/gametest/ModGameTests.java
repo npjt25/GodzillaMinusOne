@@ -4282,6 +4282,11 @@ public final class ModGameTests {
      */
     @GameTest(template = FLOOR, batch = "gmo_zero_finishes_ghidorah", timeoutTicks = 800)
     public static void minusZerosLastBeamFinishesKingGhidorah(GameTestHelper helper) {
+        // (gGhidorahTransformation off: that's when there's a King Ghidorah to finish. With it on, any blow of Minus Zero's
+        // before his breath, and he's turning into G-Ghidorah instead: his health's under a quarter)
+        boolean transforms = Config.G_TRANSFORMATION.get();
+        MobGriefing.whenOver(helper, () -> Config.G_TRANSFORMATION.set(transforms));
+        Config.G_TRANSFORMATION.set(false);
         GodzillaMinusZeroEntity zero = spawnZero(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         CompoundTag tag = zero.saveWithoutId(new CompoundTag());
@@ -4297,8 +4302,8 @@ public final class ModGameTests {
         long[] struck = {-1L};
         helper.onEachTick(() -> {
             if (struck[0] < 0) {
-                // (seeing his rival he roars first; then, whatever his recharge, his breath. With nobody to fight, his AI off,
-                // King Ghidorah would heal meanwhile, every 5 s: out of a sixth of his health if it's a long roar)
+                // (seeing his rival he roars first; then, whatever his recharge, his breath. With nobody to fight, King Ghidorah
+                // heals meanwhile, every 5 s, and might be over a sixth of his health again by then)
                 ghidorah.setHealth(ghidorah.getMaxHealth() / 6.0F - 1.0F);
                 if (!zero.isCharging()) {
                     return;
@@ -4306,7 +4311,8 @@ public final class ModGameTests {
                 struck[0] = helper.getTick();
                 zero.setNoAi(true);
                 zero.strikeWithBeam(ghidorah);
-                helper.assertTrue(ghidorah.isDeadOrDying(), "his beam should finish King Ghidorah off");
+                helper.assertTrue(ghidorah.isDeadOrDying(), "his beam should finish King Ghidorah off: his health " + ghidorah.getHealth() + " of "
+                        + ghidorah.getMaxHealth() + ", doing " + ghidorah.getAction() + ", gone " + ghidorah.isRemoved());
                 helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.MIDDLE), "it rips his middle head off");
                 zero.cancelBreath();
                 return;

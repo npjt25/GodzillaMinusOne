@@ -309,9 +309,9 @@ public final class GhidorahEffects {
         }
     }
 
-    /** Where a head's mouth is: as it's drawn, if it has been. */
+    /** Where a head's mouth is, between its jaws: as it's drawn, if it has been. */
     private static Vec3 mouth(KingGhidorahEntity g, KingGhidorahEntity.Head head) {
-        Vec3 drawn = g.drawnMouths[head.ordinal()];
+        Vec3 drawn = g.drawnGapes[head.ordinal()];
         return drawn != null ? g.position().add(drawn) : g.beamMouth(head);
     }
 

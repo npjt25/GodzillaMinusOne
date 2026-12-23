@@ -465,6 +465,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public final Vec3[] drawnMouths = new Vec3[3];
     /** ...and where each head joins its neck: the way from there to its mouth is the way it's facing (the harness). */
     public final Vec3[] drawnHeads = new Vec3[3];
+    /** ...and the middle of each open mouth, between its jaws: where its light gathers, and its beam comes out of. */
+    public final Vec3[] drawnGapes = new Vec3[3];
 
     public KingGhidorahEntity(EntityType<? extends KingGhidorahEntity> type, Level level) {
         super(type, level);

@@ -116,16 +116,18 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
                 Mth.lerp(partialTick, g.zo, g.getZ()));
         float now = g.level().getGameTime() % 24000L + partialTick;
         if (g.isCharging()) {
-            // blue light in his open mouths from the start of it, growing (blazing as he breathes in at Minus Zero): a
-            // wide glow, and the heart of it
+            // blue light between his open jaws from the start of it, growing (blazing as he breathes in at Minus Zero): a
+            // wide glow, the heart of it, and deep in his throat
             float k = g.mouthGlow(partialTick);
             if (k > 0.0F) {
                 for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
                     Vec3 mouth = g.drawnMouths[head.ordinal()];
                     if (mouth != null && !g.isSevered(head)) {
                         float flicker = 0.88F + 0.12F * Mth.sin(now * 1.7F + head.ordinal() * 2.1F);
-                        flare(poseStack, bufferSource, mouth, (2.6F + 3.8F * k) * flicker, 0.35F + 0.65F * k);
-                        flare(poseStack, bufferSource, mouth, (1.2F + 1.8F * k) * flicker, 0.5F + 0.5F * k);
+                        Vec3 between = gape(model, g, head, mouth, 0.75);
+                        flare(poseStack, bufferSource, between, (2.6F + 3.8F * k) * flicker, 0.35F + 0.65F * k);
+                        flare(poseStack, bufferSource, between, (1.2F + 1.8F * k) * flicker, 0.5F + 0.5F * k);
+                        flare(poseStack, bufferSource, gape(model, g, head, mouth, 0.35), (1.6F + 1.6F * k) * flicker, 0.6F + 0.4F * k);
                     }
                 }
             }
@@ -140,7 +142,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         float fade = Mth.clamp((g.beamsLength() - t) / 5.0F, 0.2F, 1.0F);
         float width = (float) (COLUMN_WIDTH * Config.G_BEAM_WIDTH.get()) * fade;
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
-            Vec3 mouth = g.drawnMouths[head.ordinal()];
+            Vec3 mouth = g.drawnGapes[head.ordinal()];
             if (mouth == null || !g.isFiringAtomic(head)) {
                 continue;
             }

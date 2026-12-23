@@ -19,6 +19,12 @@ final class MobGriefing {
     static void off(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean was = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        whenOver(helper, () -> set(level, was));
+        set(level, false);
+    }
+
+    /** Does {@code putBack} as {@code helper}'s test ends, however it ends. */
+    static void whenOver(GameTestHelper helper, Runnable putBack) {
         test(helper).addListener(new GameTestListener() {
             @Override
             public void testStructureLoaded(GameTestInfo info) {
@@ -26,15 +32,14 @@ final class MobGriefing {
 
             @Override
             public void testPassed(GameTestInfo info) {
-                set(level, was);
+                putBack.run();
             }
 
             @Override
             public void testFailed(GameTestInfo info) {
-                set(level, was);
+                putBack.run();
             }
         });
-        set(level, false);
     }
 
     private static void set(ServerLevel level, boolean on) {

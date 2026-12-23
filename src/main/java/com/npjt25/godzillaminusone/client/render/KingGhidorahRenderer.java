@@ -154,29 +154,53 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                 Vector3d at = b.getLocalPosition();
                 entity.drawnHeads[head.ordinal()] = new Vec3(at.x, at.y, at.z);
             });
+            Vec3 gape = gape(model, entity, head, mouth, 0.55);
+            entity.drawnGapes[head.ordinal()] = gape;
             if (!entity.isFiring(head)) {
                 continue;
             }
             Vec3 end = entity.beamEnd(head, origin.add(mouth), entity.getAim()).subtract(origin);
             int ticks = entity.getActionTicks() - head.fireAt;
             float grow = Mth.clamp((ticks + partialTick) / 3.0F, 0.0F, 1.0F);
-            Vec3 to = mouth.lerp(end, grow);
+            Vec3 to = gape.lerp(end, grow);
             float time = entity.level().getGameTime() % 24000L + partialTick;
             // (dying out, narrower and narrower, over its last five ticks)
             int over = KingGhidorahEntity.beamEndAt(entity.getAction()) + head.ordinal() * 2;
             float fade = Mth.clamp((over - entity.getActionTicks() - partialTick) / 5.0F, 0.15F, 1.0F);
             EnergyBeams beams = new EnergyBeams(poseStack, bufferSource, origin);
             if (entity.getAction() == KingGhidorahEntity.ACTION_LIFT) {
-                beams.blue(mouth, to, fade, time, head.ordinal());
+                beams.blue(gape, to, fade, time, head.ordinal());
                 continue;
             }
             // (its lightning struck anew every other tick)
             long seed = entity.getId() * 31L + head.ordinal() * 7919L + entity.level().getGameTime() / 2L;
-            beams.gold(mouth, to, GRAVITY_BEAM_WIDTH * fade, time + head.ordinal() * 1.7F, seed);
+            beams.gold(gape, to, GRAVITY_BEAM_WIDTH * fade, time + head.ordinal() * 1.7F, seed);
             if (grow >= 1.0F) {
                 beams.goldStrike(to, 9.0F * fade * (0.88F + 0.12F * Mth.sin(time * 2.3F + head.ordinal() * 1.7F)), seed);
             }
         }
+    }
+
+    /** From where his jaws hinge to the tip of his snout (jaw_* to mouth_* in his model). */
+    private static final double JAW = 14.1 * KingGhidorahEntity.UNIT;
+
+    /**
+     * Between a head's open jaws (relative to him), {@code out} of the way (0 to 1) from where they hinge to their tips:
+     * its upper jaw is where its mouth is drawn, its lower one as far below that as it's open.
+     */
+    static Vec3 gape(BakedGeoModel model, KingGhidorahEntity entity, KingGhidorahEntity.Head head, Vec3 mouth, double out) {
+        Vec3 neck = entity.drawnHeads[head.ordinal()];
+        if (neck == null || neck.distanceToSqr(mouth) < 1.0E-4) {
+            return mouth;
+        }
+        Vec3 ahead = mouth.subtract(neck).normalize();
+        Vec3 right = ahead.cross(new Vec3(0.0, 1.0, 0.0));
+        if (right.lengthSqr() < 0.01) {
+            right = Vec3.directionFromRotation(0.0F, entity.yBodyRot + 90.0F);      // (its mouth straight up)
+        }
+        Vec3 down = ahead.cross(right.normalize());
+        double half = -0.5 * model.getBone("jaw_" + head.bone).map(b -> (double) b.getRotX()).orElse(0.0);
+        return mouth.subtract(ahead.scale(JAW)).add(ahead.scale(JAW * out * Math.cos(half))).add(down.scale(JAW * out * Math.sin(half)));
     }
 
     /**

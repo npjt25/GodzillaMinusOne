@@ -131,8 +131,8 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         return k * k * (3.0F - 2.0F * k);
     }
 
-    /** How far below the way a head faces its mouth is, seen from where it joins its neck (degrees). */
-    private static final float MOUTH_BELOW = 2.9F;
+    /** How far a head's thrown back as it fires, as a share of how wide its jaws are: its beam comes out between them. */
+    private static final float THROWN_BACK = 0.3F;
 
     /**
      * Turns a head, and the top of its neck with it, to face along {@code way} (in the world), {@code w} (0 to 1) of the
@@ -147,7 +147,8 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         float to = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
         float yaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -75.0F, 75.0F);
-        float pitch = Mth.clamp((float) (Mth.atan2(way.y, flat) * Mth.RAD_TO_DEG), -70.0F, 80.0F) + MOUTH_BELOW;
+        float pitch = Mth.clamp((float) (Mth.atan2(way.y, flat) * Mth.RAD_TO_DEG), -70.0F, 80.0F)
+                - THROWN_BACK * getBone("jaw_" + head.bone).map(GeoBone::getRotX).orElse(0.0F) * Mth.RAD_TO_DEG;
         float[] now = facing(bone);
         yaw = now[0] + Mth.wrapDegrees(yaw - now[0]) * w;
         pitch = Mth.lerp(w, now[1], pitch);
