@@ -409,7 +409,7 @@ the blue one a player.*
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
     sweep and sweeping away what's built.
   - **Gravity beams** (golden: they destroy), from 40 to 160 blocks: he braces, his wings half open, and his three heads
-    fire in turn. Each is **Godzilla's own beam in gold with lightning crackling round it**, white-hot at the core. They
+    fire in turn. Each is **Godzilla's own beam in gold with lightning crackling round it**, bright yellow at its heart. They
     bore straight through whatever is in their way, **leave a trail of explosions where they strike as they sweep**, and
     **vaporize every block 12 blocks round there**, and whatever is caught in it (all but liquids and bedrock;
     `breaksBlocks` and mobGriefing allowing). They blaze for 11.8 s in all and light up the ground and the air round them.

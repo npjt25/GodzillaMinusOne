@@ -185,6 +185,18 @@ Ghidorah seen in motion.
 ocean, with islands, kelp and wrecks about; following her for many minutes, or thousands of blocks; how it looks at full
 speed (the pictures are stills, taken in slow motion); the chase's sounds, never listened to; the fight seen in motion.
 
+**The eleventh round** (King Ghidorah's fly-back, closing in after a knockback, G-Ghidorah's mouths and heads, and King
+Ghidorah's golden and blue beams):
+
+| Commit | Run | Result |
+|---|---|---|
+| `b3a6796` | 51451764743 | Tests written first, on the old code, **and they failed on the faults reported**: standing still after a knockback, and G-Ghidorah's heads bowed as he's blasted. |
+| `9a2d5b6` | 51453028000 | Flying back, waiting, closing in, and the mouths. 3 game tests failed; two client checks still found his heads short of looking up. |
+| `ba28c47` | 51455225374 | The new beams. The fly-back passed its tests. 2 game tests failed, and 9 of the new shader scene's 41 checks. |
+| `033ef96`, `d886eb5` | 51457668374, 51458232603 | Heads turned exactly, the glow between his jaws, solid beams. 2 game tests failed, **by slips of their own**: Godzilla had come down on a roof, not the ground, and a slab of road floated lower than allowed for. In the pictures a head was tipped 36 degrees past its beam, and **the golden beam was nearly white by day**. |
+| `6f30c63` | 51460617227 | Heads aimed from the real ends of their necks; a yellow beam. **All 235 game tests passed.** With shaders, 41 of 42 checks: the one that failed compared a head with where its beam went some ticks later. |
+| `a5b9fcb` | 51462856414 | A deeper yellow, and that check made in one picture. Still running as this was written. |
+
 ## Missing assets
 
 
