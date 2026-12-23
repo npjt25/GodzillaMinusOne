@@ -42,10 +42,13 @@ import java.util.concurrent.CompletableFuture;
  *       else on: he's put, unseen, on the sea floor behind her ({@link #positioning}), and lies there as long as she does
  *       ({@link #waiting}), hidden from everything but radars. All leave her: he's himself again.</li>
  *   <li>Her pilot opens the throttle: he's after her ({@link #pursue}), by the times and speed worked out for it there and
- *       then ({@link EmilyChasePlan}), moved by this alone: no jumps, no waiting for her, the same speed whatever she does.
- *       A clean takeoff just gets away; any other is caught.</li>
+ *       then ({@link EmilyChasePlan}), moved by this alone: right on her tail from first to last, but no jumps, no waiting
+ *       for her, the same speeds whatever she does. A clean takeoff just gets away; any other is caught.</li>
  *   <li>His jaws against her parts, four times a tick as they close ({@link #bite}): if they have her, she's dragged down
  *       in them and wrecked.</li>
+ *   <li>She's away: he goes on after her ({@link #goOn}), swimming flat out under her as far as she flies, as fast as she
+ *       does at 67% throttle, and snaps at her again if she comes down within his reach. Land in his way, he's himself
+ *       again, and after her still ({@link GodzillaMinusZeroEntity#stillAfter}); King Ghidorah about, he goes for him.</li>
  * </ol>
  * It holds the chunks he's in loaded with tickets that run out by themselves in 3 seconds. None of it's saved: after a
  * restart he's himself, wherever he was.
@@ -62,8 +65,13 @@ public final class EmilyChaseController {
     static final double SETS_OFF = 0.2;
     /** Already going when he's found his place: up to this fast, he's after her all the same. */
     private static final double STILL_SETTING_OFF = 6.0;
-    /** Where else he'll wait, further off or nearer than emilyChaseInitialDistance (blocks). */
-    private static final int[] ELSEWHERE = {0, -10, 10, -20, 20, -30, 30, 45, -45, 60};
+    /** Where else he'll wait, further off than emilyChaseStartGap (blocks). */
+    private static final int[] ELSEWHERE = {0, 4, 8, 14, 20, 30, 45};
+    /** She's away: how long after his last bite before he'll try another (ticks), and how he gathers and loses speed (blocks a tick, each tick). */
+    private static final int BITES_AGAIN = 160;
+    private static final double GATHERS = 0.02;
+    /** ...and no slower than this, if she's all but stopped. */
+    private static final double SLOWEST = 0.3;
     /** He has her this long (ticks) before she breaks up in his jaws. */
     private static final int HELD_TICKS = 28;
     /** He gives up on her this long after his bite was due. */
@@ -84,6 +92,8 @@ public final class EmilyChaseController {
     private Vec3 at = Vec3.ZERO;
     private float yaw;
     private double speed;
+    /** How fast he was going as he began what he's at now. */
+    private double from;
     private double aim;
     private EmilyChasePlan plan;
     @Nullable
@@ -101,6 +111,8 @@ public final class EmilyChaseController {
     private double heldOpen;
     private boolean wrecked;
     private boolean over;
+    /** She's got away from him once, and he's still after her. */
+    private boolean follows;
 
     private final List<EmilyChasePlan.Row> rows = new ArrayList<>();
     private double clearance = Double.MAX_VALUE;
@@ -286,6 +298,11 @@ public final class EmilyChaseController {
             finish("she left the water");
             return;
         }
+        if (this.in % 20 == 0 && Rivals.nearest(this.level, this.zero) instanceof LivingEntity rival) {
+            finish("King Ghidorah came by, and he went for him");
+            this.zero.setTarget(rival);
+            return;
+        }
         this.surface = this.plane.waterline();
         if (this.in % 10 == 0) {
             Vec3 ideal = behind(gapNow());
@@ -320,6 +337,7 @@ public final class EmilyChaseController {
         this.plane.leaveAlone(0);
         this.start = this.plane.getTailPosition();
         this.along = Vec3.directionFromRotation(0.0F, this.yaw);
+        this.passing = false;
         this.result = "under way";
         this.elapsed = 0;
         GodzillaMinusOne.LOGGER.debug("Emily chase: she's off, {} blocks ahead of him; {} blocks/s", gap, this.plan.speed * 20.0);
@@ -341,12 +359,13 @@ public final class EmilyChaseController {
         EmilyFlight.Settings hers = hers(times);
         double clear = Config.EMILY_CHASE_CLEARANCE.get();
         double times1 = Config.EMILY_CHASE_SPEED.get();
-        this.planned = CompletableFuture.supplyAsync(() -> EmilyChasePlan.solve(her, hers, times, gap, this.scale, clear, times1), Util.backgroundExecutor());
+        double near = Config.EMILY_CHASE_FOLLOW_GAP.get();
+        this.planned = CompletableFuture.supplyAsync(() -> EmilyChasePlan.solve(her, hers, times, gap, near, this.scale, clear, times1), Util.backgroundExecutor());
     }
 
     private EmilyChasePlan solve(EmilyFlight her, double gap) {
         EmilyChasePlan.Timeline times = times();
-        return EmilyChasePlan.solve(her, hers(times), times, gap, this.scale, Config.EMILY_CHASE_CLEARANCE.get(), Config.EMILY_CHASE_SPEED.get());
+        return EmilyChasePlan.solve(her, hers(times), times, gap, Config.EMILY_CHASE_FOLLOW_GAP.get(), this.scale, Config.EMILY_CHASE_CLEARANCE.get(), Config.EMILY_CHASE_SPEED.get());
     }
 
     /** The config's times, in order. */
@@ -372,8 +391,13 @@ public final class EmilyChaseController {
         }
         boolean there = planeThere();
         if (!there && this.state.chasing()) {
-            this.result = this.took >= 0 ? this.result : "she was gone before he had her";
+            this.result = this.took >= 0 || this.state == EmilyChaseState.AFTER_HER ? this.result : "she was gone before he had her";
             go(EmilyChaseState.SUBMERGE);
+        }
+        if (this.elapsed % 5 == 0 && this.state.chasing() && !committed() && Rivals.nearest(this.level, this.zero) instanceof LivingEntity rival) {
+            finish("King Ghidorah came by, and he went for him");
+            this.zero.setTarget(rival);
+            return;
         }
         int lasts = this.plan.timeline.ticks(this.state);
         if (this.state == EmilyChaseState.HIGH_SPEED_PURSUIT) {
@@ -385,8 +409,19 @@ public final class EmilyChaseController {
                 this.result = "he gave her up";
                 go(EmilyChaseState.SUBMERGE);
             }
+        } else if (this.state == EmilyChaseState.AFTER_HER) {
+            if (!this.plane.isCrewed()) {
+                finish("there was nobody aboard her any more");
+                return;
+            }
         } else if (this.in >= lasts) {
             EmilyChaseState next = EmilyChasePlan.next(this.state);
+            if (next == EmilyChaseState.AFTER_HER) {
+                away();
+                if (!Config.EMILY_CHASE_GOES_ON.get() || !there || !this.plane.isCrewed()) {
+                    next = EmilyChaseState.SUBMERGE;
+                }
+            }
             if (next == EmilyChaseState.COOLDOWN) {
                 finish(null);
                 return;
@@ -394,8 +429,12 @@ public final class EmilyChaseController {
             go(next);
         }
         if (this.state.chasing() && landAhead()) {
-            this.result = "land in his way";
-            go(EmilyChaseState.SUBMERGE);
+            // (himself again, whatever he was in the middle of; and it's her he's still after)
+            finish("land in his way");
+            if (there && Config.EMILY_CHASE_GOES_ON.get()) {
+                this.zero.stillAfter(this.plane);
+            }
+            return;
         }
 
         if (this.wrecked || this.state != EmilyChaseState.SUCCESSFUL_BITE) {
@@ -407,7 +446,7 @@ public final class EmilyChaseController {
         if (there && this.state.chasing()) {
             steer();
         }
-        this.speed = this.plan.speed * EmilyChasePlan.factor(this.state, this.in / (double) this.plan.timeline.ticks(this.state));
+        this.speed = swims(there);
         double target = 0.0;
         if (there && EmilyChasePlan.aiming(this.state)) {
             target = this.plan.aim(this.plane.getTailPosition().y - this.surface
@@ -418,12 +457,15 @@ public final class EmilyChaseController {
         this.aim = EmilyFlight.approach(this.aim, target, EmilyChasePlan.AIMING);
         this.posed = pose(this.in);
         Vec3 way = Vec3.directionFromRotation(0.0F, this.yaw).scale(this.speed);
+        if (this.follows && !this.level.isPositionEntityTicking(BlockPos.containing(this.at.x + way.x * 8.0, this.surface, this.at.z + way.z * 8.0))) {
+            way = Vec3.ZERO;            // (the world there isn't loaded yet: it's on its way)
+        }
         this.at = new Vec3(this.at.x + way.x, this.surface + this.posed.rise + this.aim, this.at.z + way.z);
         place();
         show(this.plan.timeline.ticks(this.state));
         cues();
 
-        if (there && !this.wrecked && this.state.ordinal() >= EmilyChaseState.BITE_PREPARATION.ordinal()) {
+        if (there && !this.wrecked && (this.state == EmilyChaseState.FORWARD_DIVE || this.state.ordinal() >= EmilyChaseState.BITE_PREPARATION.ordinal())) {
             List<AABB> now = this.plane.boxes();
             if (this.state == EmilyChaseState.SUCCESSFUL_BITE) {
                 drag();
@@ -432,8 +474,11 @@ public final class EmilyChaseController {
             }
             this.partsWere = now;
         }
-        if (there) {
+        if (there && !this.follows && this.state != EmilyChaseState.AFTER_HER) {
             write();
+        }
+        if (there && this.state == EmilyChaseState.AFTER_HER) {
+            goOn();
         }
         if (there && (this.state == EmilyChaseState.SWIM_ACCELERATION || this.state == EmilyChaseState.HIGH_SPEED_PURSUIT)) {
             Vec3 off = this.plane.getTailPosition().subtract(this.at);
@@ -455,6 +500,74 @@ public final class EmilyChaseController {
         }
     }
 
+    /** In the middle of a bite: nothing takes him off it. */
+    private boolean committed() {
+        return this.state == EmilyChaseState.BITE_PREPARATION || this.state == EmilyChaseState.UPWARD_LUNGE || this.state == EmilyChaseState.BITE_CLOSURE;
+    }
+
+    /** How fast he goes this tick, blocks a tick. */
+    private double swims(boolean there) {
+        if (!this.state.chasing()) {
+            return this.from * EmilyChasePlan.factor(this.state, this.in / (double) this.plan.timeline.ticks(this.state));
+        }
+        if (!there) {
+            return this.speed;
+        }
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, this.yaw);
+        Vec3 off = this.plane.getTailPosition().subtract(this.at);
+        double behind = off.x * ahead.x + off.z * ahead.z;
+        if (!this.follows && this.state != EmilyChaseState.AFTER_HER) {
+            // (she turns, and he does after her, inside her: he loses as much way by it as he'd gain on her, no more)
+            double turning = Mth.clamp(Vec3.directionFromRotation(0.0F, this.plane.getYRot()).dot(ahead), 0.5, 1.0);
+            return this.plan.way(this.state, this.elapsed, behind) * turning;
+        }
+        Vec3 hers = this.plane.getAircraftVelocity();
+        double wanted = hers.x * ahead.x + hers.z * ahead.z;
+        if (committed()) {
+            wanted += 0.07;                 // (through her tail as his jaws shut, not just up to it)
+        } else {
+            wanted += (behind - this.plan.swims - Config.EMILY_CHASE_FOLLOW_GAP.get()) * 0.03;
+        }
+        return EmilyFlight.approach(this.speed, Mth.clamp(wanted, SLOWEST, most()), GATHERS);
+    }
+
+    /** As fast as he goes after her once she's away: as she does at 67% throttle. Blocks a tick. */
+    private double most() {
+        return EmilyEntity.settings().maximumSpeed() * Config.EMILY_CHASE_GOES_ON_THROTTLE.get() / 20.0;
+    }
+
+    /** She's got away: she's herself again (once she's off the water), and what he does from here on he does by where she is. */
+    private void away() {
+        if (!this.follows) {
+            this.follows = true;
+            if ("under way".equals(this.result)) {
+                this.result = String.format(java.util.Locale.ROOT, "away, %.2f blocks from his jaws", this.clearance);
+            }
+            GodzillaMinusOne.LOGGER.info("Emily chase: after {} ticks she's {}; he goes on after her", this.elapsed, this.result);
+        }
+        this.plane.unlabour();
+    }
+
+    /** Under her, or on his way to be: she's come down within his reach, he's in line with her, and it's a while since his last try: another. */
+    private void goOn() {
+        if (this.plane.isAirborne()) {
+            this.plane.unlabour();
+        }
+        if (this.in < BITES_AGAIN) {
+            return;
+        }
+        Vec3 off = this.plane.getTailPosition().subtract(this.at);
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, this.yaw);
+        double gap = off.x * ahead.x + off.z * ahead.z - this.plan.swims;
+        Vec3 hers = this.plane.getAircraftVelocity();
+        double past = this.plan.past(gap, 0.07);
+        double tail = this.plane.getTailPosition().y - this.surface + hers.y * this.plan.ticksToBite(EmilyChaseState.BITE_PREPARATION, 0.0);
+        if (Math.abs(off.x * ahead.z - off.z * ahead.x) < 8.0 && past > -1.0 && past < 14.0 && this.plan.reaches(tail)) {
+            go(EmilyChaseState.BITE_PREPARATION);
+            show(this.plan.timeline.ticks(this.state));
+        }
+    }
+
     /** His head round to her, and the rest of him after it: no faster than so big a thing can turn. */
     private void steer() {
         if (this.passing) {
@@ -468,7 +581,7 @@ public final class EmilyChaseController {
         float most = switch (this.state) {
             case UNDERWATER_APPROACH, DORSAL_REVEAL -> 0.6F;
             case SURFACE_BREACH, FORWARD_DIVE -> 0.35F;
-            case HIGH_SPEED_PURSUIT -> Math.abs(off) > 12.0F ? 2.2F : 1.0F;
+            case HIGH_SPEED_PURSUIT, AFTER_HER -> Math.abs(off) > 12.0F ? 2.2F : 1.0F;
             default -> 1.0F;
         };
         // (into it and out of it gently)
@@ -492,6 +605,7 @@ public final class EmilyChaseController {
         this.before = this.state.engaged() ? EmilyChasePose.Before.leaving(this.state, this.in, lasts(), to) : null;
         this.state = to;
         this.in = 0;
+        this.from = this.speed;
         GodzillaMinusOne.LOGGER.debug("Emily chase: {} at tick {}", to, this.elapsed);
     }
 
@@ -572,18 +686,15 @@ public final class EmilyChaseController {
 
     /**
      * Somewhere to wait: water at least {@link #LEAST_DEPTH} deep there, round him, and all the way to her; as near
-     * emilyChaseInitialDistance as there is. Null: nowhere (or, {@code patient}, some of it isn't loaded yet).
+     * emilyChaseStartGap as there is. Null: nowhere (or, {@code patient}, some of it isn't loaded yet).
      */
     @Nullable
     private Vec3 spot(boolean patient) {
-        double wanted = Config.EMILY_CHASE_DISTANCE.get();
+        double wanted = Config.EMILY_CHASE_START_GAP.get();
         Vec3 ahead = Vec3.directionFromRotation(0.0F, this.yaw);
         Vec3 side = new Vec3(-ahead.z, 0.0, ahead.x);
         for (int more : ELSEWHERE) {
             double gap = wanted + more;
-            if (gap < 50.0) {
-                continue;
-            }
             Vec3 spot = behind(gap);
             double far = this.plane.position().subtract(spot).horizontalDistance();
             boolean good = true;
@@ -624,10 +735,13 @@ public final class EmilyChaseController {
         return depth;
     }
 
+    private static final double[] SHORE = {20.0, 45.0, 62.0};
+    private static final double[] SHORE_NEAR = {20.0, 45.0};
+
     /** The shore (or an island, or ice) coming up in front of him: he doesn't go on through it. */
     private boolean landAhead() {
         Vec3 ahead = Vec3.directionFromRotation(0.0F, this.yaw);
-        for (double d : new double[] {20.0, 45.0, 62.0}) {
+        for (double d : this.state == EmilyChaseState.AFTER_HER ? SHORE_NEAR : SHORE) {
             Vec3 p = this.at.add(ahead.scale(d));
             if (this.level.hasChunkAt(BlockPos.containing(p)) && depth(p.x, p.z, 4) < 4) {
                 return true;
@@ -661,7 +775,7 @@ public final class EmilyChaseController {
             ticket(this.at.add(ahead.scale(56.0)), 3);
             return;
         }
-        Vec3 spot = behind(Config.EMILY_CHASE_DISTANCE.get());
+        Vec3 spot = behind(Config.EMILY_CHASE_START_GAP.get());
         double far = this.plane.position().subtract(spot).horizontalDistance();
         ticket(spot, 6);
         for (double d = 64.0; d < far; d += 48.0) {
@@ -670,8 +784,21 @@ public final class EmilyChaseController {
     }
 
     private void ticket(Vec3 at, int radius) {
+        ticket(this.level, at, radius);
+    }
+
+    private static void ticket(ServerLevel level, Vec3 at, int radius) {
         ChunkPos chunk = new ChunkPos(BlockPos.containing(at));
-        this.level.getChunkSource().addRegionTicket(TICKET, chunk, radius, chunk);
+        level.getChunkSource().addRegionTicket(TICKET, chunk, radius, chunk);
+    }
+
+    /** The world about {@code at}, and some way on towards {@code to}, kept loaded and going for the next 3 seconds. */
+    static void keep(ServerLevel level, Vec3 at, Vec3 to) {
+        Vec3 way = to.subtract(at).multiply(1.0, 0.0, 1.0);
+        ticket(level, at, 4);
+        if (way.lengthSqr() > 64.0 * 64.0) {
+            ticket(level, at.add(way.normalize().scale(64.0)), 3);
+        }
     }
 
     /** Whether anyone could see him where he is now (he's about to be gone from there). */
@@ -710,31 +837,31 @@ public final class EmilyChaseController {
 
     /**
      * By his clips: the sounds as what makes them happens, and what's felt of it aboard. (The water: client.EmilyChaseEffects.)
-     * How loud: a sound is heard to 16 times that many blocks, fading evenly; he's some 190 behind her pilot as it begins.
+     * How loud: a sound is heard to 16 times that many blocks, fading evenly; he's some 70 behind her pilot all through it.
      */
     private void cues() {
         if (this.state == EmilyChaseState.UNDERWATER_APPROACH && this.in % 55 == 0) {
-            sound(ModSounds.EMILY_CHASE_RUMBLE.get(), "chest", 17.0F, 0.95F + 0.1F * this.level.random.nextFloat());
+            sound(ModSounds.EMILY_CHASE_RUMBLE.get(), "chest", 10.0F, 0.95F + 0.1F * this.level.random.nextFloat());
         }
         if (now(EmilyChaseState.DORSAL_REVEAL, 0.0)) {
-            sound(ModSounds.EMILY_CHASE_SURFACE.get(), "fin_1", 18.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_SURFACE.get(), "fin_1", 11.0F, 1.0F);
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.0)) {
-            sound(ModSounds.EMILY_CHASE_BREACH.get(), "crown", 24.0F, 1.0F);
-            shake("crown", 220.0, 1.1F, 1.4F);
+            sound(ModSounds.EMILY_CHASE_BREACH.get(), "crown", 15.0F, 1.0F);
+            shake("crown", 170.0, 1.0F, 1.4F);
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.35)) {
-            sound(ModSounds.EMILY_CHASE_CASCADE.get(), "chest", 19.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_CASCADE.get(), "chest", 12.0F, 1.0F);
         }
         if (now(EmilyChaseState.FORWARD_DIVE, 0.44)) {
-            sound(ModSounds.EMILY_CHASE_CHEST.get(), "chest", 24.0F, 1.0F);
-            shake("chest", 220.0, 1.6F, 1.2F);
+            sound(ModSounds.EMILY_CHASE_CHEST.get(), "chest", 15.0F, 1.0F);
+            shake("chest", 170.0, 1.4F, 1.2F);
         }
         boolean swimming = this.state == EmilyChaseState.SWIM_ACCELERATION || this.state == EmilyChaseState.HIGH_SPEED_PURSUIT
-                || this.state == EmilyChaseState.BITE_PREPARATION;
+                || this.state == EmilyChaseState.BITE_PREPARATION || this.state == EmilyChaseState.AFTER_HER;
         if (swimming && this.elapsed % 32 == 0) {
-            sound(ModSounds.EMILY_CHASE_SWIM.get(), "neck", (float) (8.0 + 5.0 * this.speed / this.plan.speed), 0.95F + 0.1F * this.level.random.nextFloat());
-            if (gapNow() < 60.0) {
+            sound(ModSounds.EMILY_CHASE_SWIM.get(), "neck", (float) (8.0 + 5.0 * Math.min(1.0, this.speed / 1.3)), 0.95F + 0.1F * this.level.random.nextFloat());
+            if (gapNow() < 60.0 && !this.follows) {
                 shake("neck", 90.0, 0.25F, 1.2F);
             }
         }
@@ -784,6 +911,57 @@ public final class EmilyChaseController {
             LAST.put(this.level, this);
             GodzillaMinusOne.LOGGER.info("Emily chase over after {} ticks: {}", this.elapsed, this.result);
         }
+    }
+
+    /**
+     * {@code zero} after {@code plane}, already flying, with none of what comes before it: he's been after her, there was land
+     * in his way, and there's deep water between them again ({@link GodzillaMinusZeroEntity#stillAfter}). Null: there isn't.
+     */
+    @Nullable
+    public static EmilyChaseController follow(ServerLevel level, GodzillaMinusZeroEntity zero, EmilyEntity plane) {
+        EmilyChaseController chase = new EmilyChaseController(level, zero, plane, false);
+        double surface = plane.waterSurface(zero.getX(), zero.getZ(), zero.getY() + zero.getBbHeight() * 0.5);
+        for (double up = 0.0; Double.isNaN(surface) && up <= 60.0; up += 8.0) {
+            surface = plane.waterSurface(zero.getX(), zero.getZ(), zero.getY() + up);
+        }
+        if (Double.isNaN(surface)) {
+            return null;
+        }
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        while (level.getFluidState(p.set(zero.getX(), surface + 0.5, zero.getZ())).is(FluidTags.WATER) && surface < level.getMaxBuildHeight()) {
+            surface++;
+        }
+        chase.surface = surface;
+        Vec3 to = plane.position().subtract(zero.position());
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+        chase.at = new Vec3(zero.getX(), surface, zero.getZ());
+        chase.yaw = yaw;
+        Vec3 ahead = Vec3.directionFromRotation(0.0F, yaw);
+        for (double d = -16.0; d <= 96.0; d += 8.0) {
+            Vec3 at = chase.at.add(ahead.scale(d));
+            if (!level.hasChunkAt(BlockPos.containing(at)) || chase.depth(at.x, at.z, LEAST_DEPTH) < LEAST_DEPTH) {
+                return null;
+            }
+        }
+        chase.yaw = zero.getYRot();
+        chase.speed = Math.min(chase.most(), zero.getDeltaMovement().horizontalDistance());
+        chase.plan = EmilyChasePlan.following(EmilyEntity.settings(), times(), chase.scale);
+        chase.follows = true;
+        chase.result = "after her again";
+        chase.elapsed = 1;
+        chase.go(EmilyChaseState.AFTER_HER);
+        chase.before = null;
+        chase.posed = chase.pose(0);
+        // (from where he is, up or down to where he swims after her)
+        chase.aim = zero.getY() - (surface + chase.posed.rise);
+        chase.at = new Vec3(zero.getX(), zero.getY(), zero.getZ());
+        ALL.computeIfAbsent(level, l -> new ArrayList<>()).add(chase);
+        plane.setChase(chase);
+        zero.setChase(chase);
+        zero.readyForChase();
+        chase.place();
+        chase.show(chase.lasts());
+        return chase;
     }
 
     /** Broken off by the developers' command (or a test). */

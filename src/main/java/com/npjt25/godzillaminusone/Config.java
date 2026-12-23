@@ -116,7 +116,10 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue EMILY_COLLISION_DAMAGE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_ENABLE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_REQUIRES_RADAR;
-    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_START_GAP;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_FOLLOW_GAP;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_GOES_ON;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_GOES_ON_THROTTLE;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_TAKEOFF;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_REVEAL;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_BREACH;
@@ -1242,8 +1245,9 @@ public final class Config {
         BUILDER.comment("Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player",
                 "aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment",
                 "her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are",
-                "moved along till they are); how fast he swims is worked out from them and from how she flies, so that a clean",
-                "takeoff just gets away. Nothing here touches him, or her, outside a chase.").push("emily_chase");
+                "moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail",
+                "the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land",
+                "in his way. Nothing here touches him, or her, outside a chase.").push("emily_chase");
         EMILY_CHASE_ENABLE = BUILDER
                 .comment("Whether he does.")
                 .define("enableEmilyChase", true);
@@ -1251,10 +1255,19 @@ public final class Config {
                 .comment("Only a Godzilla Minus Zero a radar at the plane would find (within radar.maximumDistance blocks). Off: any that's",
                         "loaded in the same world.")
                 .define("emilyChaseRequiresRadarRange", true);
-        EMILY_CHASE_DISTANCE = BUILDER
-                .comment("How far behind her tail his snout is as he waits (blocks). Where that's land, or too shallow, he waits nearer or",
-                        "further off.")
-                .defineInRange("emilyChaseInitialDistance", 160.0, 60.0, 320.0);
+        EMILY_CHASE_START_GAP = BUILDER
+                .comment("How far behind her tail his snout is as he lies in wait (blocks). Where that's land, or too shallow, he waits further off.")
+                .defineInRange("emilyChaseStartGap", 12.0, 2.0, 60.0);
+        EMILY_CHASE_FOLLOW_GAP = BUILDER
+                .comment("How far behind her tail his snout is as he swims after her (blocks), in the chase and after it.")
+                .defineInRange("emilyChaseFollowGap", 8.0, 4.0, 40.0);
+        EMILY_CHASE_GOES_ON = BUILDER
+                .comment("Once she's away he goes on after her, wherever she flies, till there's land in his way (then he's himself again, and",
+                        "still after her) or King Ghidorah's about. Off: he goes under, and leaves her be.")
+                .define("emilyChaseGoesOn", true);
+        EMILY_CHASE_GOES_ON_THROTTLE = BUILDER
+                .comment("...as fast as she flies at this share of full throttle, at most (0.67: her cruise control's highest setting).")
+                .defineInRange("emilyChaseGoesOnThrottle", 0.67, 0.1, 1.5);
         EMILY_CHASE_TAKEOFF = BUILDER
                 .comment("How long her takeoff run is with him after her, full power held (outside a chase: emily.emilyTakeoffTimeSeconds).")
                 .defineInRange("emilyChaseTakeoffSeconds", 26.0, 5.0, 120.0);

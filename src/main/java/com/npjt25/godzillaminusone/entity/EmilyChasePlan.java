@@ -10,11 +10,12 @@ import java.util.Locale;
 import java.util.function.IntPredicate;
 
 /**
- * One chase worked out before it starts ({@link #solve}): when each part of it comes, how fast he swims flat out, how
- * steeply she's able to climb. Her whole takeoff, full power held, is flown on paper with her own flight model
- * ({@link EmilyFlight}, a copy) and his along with it ({@link EmilyChasePose}); his top speed is what brings his jaws
- * under her tail on the tick they shut, and her climb what takes her tail just clear of them by then. Nothing's changed
- * once it's begun: a pilot who does worse than that is caught, one way or another, by the same swimming.
+ * One chase worked out before it starts ({@link #solve}): when each part of it comes, how fast he's going on each tick of
+ * it, how steeply she's able to climb. Her whole takeoff, full power held, is flown on paper with her own flight model
+ * ({@link EmilyFlight}, a copy) and his along with it ({@link EmilyChasePose}): he's on her tail from first to last
+ * ({@link #behind}), as fast on each tick as keeps him there, his jaws under her tail on the tick they shut; and her climb is
+ * what takes her tail just clear of them by then. Nothing's changed once it's begun: a pilot who does worse than that is
+ * caught, one way or another, by the same swimming.
  *
  * <p>No world in it, so it can be tested (and {@link #report}ed) on its own. Speeds in blocks a tick.
  */
@@ -65,6 +66,7 @@ public final class EmilyChasePlan {
                 case UPWARD_LUNGE -> this.bite - this.lunge;
                 case BITE_CLOSURE -> this.recover - this.bite;
                 case MISSED_BITE_RECOVERY -> this.end - this.recover;
+                case AFTER_HER -> 32;       // (once round his swimming: it goes on as long as she does)
                 case SUCCESSFUL_BITE -> 50;
                 case SUBMERGE -> 50;
                 default -> 1;
@@ -102,23 +104,15 @@ public final class EmilyChasePlan {
     }
 
     /**
-     * How fast he's going, a share of his top speed, {@code part} (0 to 1) of the way through {@code state}: gathering way
-     * under the water, to half of it (so that he's near enough to be seen as he breaches), less of it as he goes up instead
-     * of on, then 25% as he throws himself forward, 35%, 50% as he's down, 70%, 90%, all of it; and all of it until his jaws
-     * have shut.
+     * His jaws shut, how fast he's going, a share of what he was, {@code part} (0 to 1) of the way through {@code state}: he
+     * loses a little of it as he falls back in, and has it again; with her in his jaws, or going under, he loses most of it.
      */
     public static double factor(EmilyChaseState state, double part) {
         return switch (state) {
-            case UNDERWATER_APPROACH -> along(part, 0.0, 0.18, 0.34, 0.46, 0.52);
-            case DORSAL_REVEAL -> along(part, 0.52, 0.50);
-            case SURFACE_BREACH -> along(part, 0.50, 0.38, 0.25);
-            case FORWARD_DIVE -> along(part, 0.25, 0.35, 0.50);
-            case SWIM_ACCELERATION -> along(part, 0.50, 0.70, 0.90, 1.0);
-            case HIGH_SPEED_PURSUIT, BITE_PREPARATION, UPWARD_LUNGE, BITE_CLOSURE -> 1.0;
-            case MISSED_BITE_RECOVERY -> along(part, 1.0, 0.80, 0.55, 0.36);
+            case MISSED_BITE_RECOVERY -> along(part, 1.0, 0.86, 0.80, 0.90);
             case SUCCESSFUL_BITE -> along(part, 1.0, 0.45, 0.30, 0.24);
-            case SUBMERGE -> along(part, 0.36, 0.22);
-            default -> 0.0;
+            case SUBMERGE -> along(part, 1.0, 0.60, 0.40, 0.30);
+            default -> 1.0;
         };
     }
 
@@ -130,8 +124,11 @@ public final class EmilyChasePlan {
 
     public final Timeline timeline;
     public final double scale;
-    /** His top speed, blocks a tick. */
+    /** The most he does in it, blocks a tick; and how fast he's going on each tick of it, till his jaws shut. */
     public final double speed;
+    private final double[] way;
+    /** Till he can bite he's no nearer than this: his model's origin to her tail's end (she's in his way). */
+    private final double closest;
     /** Her figures with him after her, and how steeply and how long she's helped up off the water. */
     public final EmilyFlight.Settings settings;
     public final double climbPitch;
@@ -143,11 +140,18 @@ public final class EmilyChasePlan {
     /** How high his jaws are as they start to shut, by his clip. */
     private final double jawsUp;
 
-    private EmilyChasePlan(Timeline timeline, double scale, double speed, EmilyFlight.Settings settings, double climbPitch, int climbTicks, double lower) {
+    private EmilyChasePlan(Timeline timeline, double scale, double[] way, double closest, EmilyFlight.Settings settings, double climbPitch, int climbTicks,
+                           double lower) {
         this.lower = lower;
         this.timeline = timeline;
         this.scale = scale;
-        this.speed = speed;
+        this.way = way;
+        this.closest = closest;
+        double most = 0.05;
+        for (double v : way) {
+            most = Math.max(most, v);
+        }
+        this.speed = most;
         this.settings = settings;
         this.climbPitch = climbPitch;
         this.climbTicks = climbTicks;
@@ -166,13 +170,14 @@ public final class EmilyChasePlan {
      *
      * @param her        as she is now (she isn't touched), at rest or barely moving on the water
      * @param settings   her figures for the chase ({@link #laboured})
-     * @param distance   from his snout to her tail, on the level
+     * @param distance   from his snout to her tail, on the level, as she sets off
+     * @param near       ...and as he swims after her
      * @param scale      his size ({@code GodzillaEntity.bodyScale})
      * @param clearance  how far a clean takeoff's to pass from his teeth
      * @param multiplier his speed, times what's worked out
      */
-    public static EmilyChasePlan solve(EmilyFlight her, EmilyFlight.Settings settings, Timeline timeline, double distance, double scale, double clearance,
-                                       double multiplier) {
+    public static EmilyChasePlan solve(EmilyFlight her, EmilyFlight.Settings settings, Timeline timeline, double distance, double near, double scale,
+                                       double clearance, double multiplier) {
         int climbTicks = Math.max(EmilyFlight.CLIMB_TICKS, timeline.bite - settings.takeoffTicks() + CLIMB_AFTER);
         // his jaws are where they are; the steeper she climbs, the further over them she passes
         double low = 0.5;
@@ -180,7 +185,7 @@ public final class EmilyChasePlan {
         EmilyChasePlan plan = null;
         for (int i = 0; i < 12; i++) {
             double pitch = (low + high) * 0.5;
-            plan = with(her, settings, timeline, distance, scale, pitch, climbTicks, 0.0);
+            plan = with(her, settings, timeline, distance, near, scale, pitch, climbTicks, 0.0);
             if (plan.simulate(her, distance, tick -> true, false, false).clearance < clearance) {
                 low = pitch;
             } else {
@@ -188,7 +193,7 @@ public final class EmilyChasePlan {
             }
         }
         double pitch = high;
-        plan = with(her, settings, timeline, distance, scale, pitch, climbTicks, 0.0);
+        plan = with(her, settings, timeline, distance, near, scale, pitch, climbTicks, 0.0);
         double lower = 0.0;
         double missed = plan.simulate(her, distance, tick -> true, false, false).clearance;
         if (missed < clearance - 0.1) {
@@ -197,7 +202,7 @@ public final class EmilyChasePlan {
             high = DEEPEST;
             for (int i = 0; i < 10; i++) {
                 lower = (low + high) * 0.5;
-                plan = with(her, settings, timeline, distance, scale, pitch, climbTicks, lower);
+                plan = with(her, settings, timeline, distance, near, scale, pitch, climbTicks, lower);
                 if (plan.simulate(her, distance, tick -> true, false, false).clearance < clearance) {
                     low = lower;
                 } else {
@@ -206,30 +211,110 @@ public final class EmilyChasePlan {
             }
             lower = high;
         }
-        return new EmilyChasePlan(timeline, scale, plan.speed * multiplier, settings, pitch, climbTicks, lower);
+        double[] way = plan.way.clone();
+        for (int t = 0; t < way.length; t++) {
+            way[t] *= multiplier;
+        }
+        return new EmilyChasePlan(timeline, scale, way, plan.closest, settings, pitch, climbTicks, lower);
     }
 
-    /** With her climb settled: his top speed is how far his body has to go to have its jaws under her tail at his bite, over how long he has. */
-    private static EmilyChasePlan with(EmilyFlight her, EmilyFlight.Settings settings, Timeline timeline, double distance, double scale, double pitch,
+    /** For going after her once she's away, with no takeoff to work out: the times and his bite, and nothing else. */
+    public static EmilyChasePlan following(EmilyFlight.Settings settings, Timeline timeline, double scale) {
+        return new EmilyChasePlan(timeline, scale, new double[] {0.0}, 0.0, settings, EmilyFlight.CLIMB_PITCH, EmilyFlight.CLIMB_TICKS, 0.0);
+    }
+
+    /**
+     * With her climb settled: where her tail is on each tick of a clean takeoff, where he's to be behind it ({@link #behind}),
+     * and so how fast he has to be going. (Never backwards: rearing up and throwing himself down he stays where he is, and
+     * it's the length of him coming down that closes on her.)
+     */
+    private static EmilyChasePlan with(EmilyFlight her, EmilyFlight.Settings settings, Timeline timeline, double distance, double near, double scale, double pitch,
                                        int climbTicks, double lower) {
-        EmilyChasePose poses = EmilyChasePose.get();
         Flown flown = new Flown(her, settings, pitch, climbTicks);
-        double from = flown.tail().z - distance - poses.pose(EmilyChaseState.AMBUSH_WAITING, 0.0).at("snout", scale).z;
-        double share = 0.0;
-        double most = Double.MAX_VALUE;
-        double bites = poses.pose(EmilyChaseState.BITE_CLOSURE, 0.0).at("snout", scale).z;
-        int early = timeline.ticks(EmilyChaseState.BITE_PREPARATION) + timeline.ticks(EmilyChaseState.UPWARD_LUNGE);
+        Path behind = behind(timeline, distance, near, scale);
+        double[] way = new double[timeline.bite + 1];
+        double z = flown.tail().z - behind.at(0);
         for (int t = 1; t <= timeline.bite; t++) {
             flown.tick(true);
-            EmilyChaseState state = timeline.at(t);
-            share += factor(state, (t - timeline.start(state)) / (double) timeline.ticks(state));
-            if (t >= timeline.accelerate && t < timeline.prepare) {
-                // (nor so fast that he's caught up with her before her time, and falls back from her again: caughtUp)
-                most = Math.min(most, (flown.tail().z - bites - from + flown.flight.speed / 20.0 * early + UNDER_TAIL + OVERSHOOT - 2.0) / (share + early));
-            }
+            way[t] = Math.max(0.0, flown.tail().z - behind.at(t) - z);
+            z += way[t];
         }
-        double to = flown.tail().z + UNDER_TAIL - bites;
-        return new EmilyChasePlan(timeline, scale, Math.max(0.05, Math.min(most, (to - from) / share)), settings, pitch, climbTicks, lower);
+        return new EmilyChasePlan(timeline, scale, way, behind.least() - 2.0, settings, pitch, climbTicks, lower);
+    }
+
+    /**
+     * How far his model's origin is to be behind her tail's end on each tick of a clean takeoff. Lying in wait his snout's
+     * {@code distance} from it; he closes to {@code near} under the water; comes up out of it right behind her, a length of
+     * neck nearer (his head's back then, not ahead of him); falls forward till he's all but on her; swims {@code near} behind
+     * her; and has his jaws under her tail as they shut.
+     */
+    private static Path behind(Timeline times, double distance, double near, double scale) {
+        double lying = ahead(EmilyChaseState.AMBUSH_WAITING, 0.0, scale);
+        double under = ahead(EmilyChaseState.UNDERWATER_APPROACH, 1.0, scale);
+        double rising = ahead(EmilyChaseState.DORSAL_REVEAL, 1.0, scale);
+        double falling = ahead(EmilyChaseState.FORWARD_DIVE, 0.0, scale);
+        double down = Math.max(ahead(EmilyChaseState.FORWARD_DIVE, 0.5, scale), ahead(EmilyChaseState.FORWARD_DIVE, 0.67, scale));
+        double swims = ahead(EmilyChaseState.HIGH_SPEED_PURSUIT, 0.0, scale);
+        double bites = ahead(EmilyChaseState.BITE_CLOSURE, 0.0, scale);
+        return new Path(new double[] {0.0, times.reveal, times.breach, (times.breach + times.dive) * 0.5, times.dive,
+                Mth.lerp(0.75, times.dive, times.accelerate), times.top, times.prepare, times.bite},
+                new double[] {lying + distance, under + near, rising + near + 1.0, falling + near + 4.0, falling + near + 5.5,
+                        down + near - 1.5, swims + near, swims + near, bites - UNDER_TAIL});
+    }
+
+    /** How far ahead of his model's origin the foremost of him is, {@code part} of the way through {@code state}'s clip. */
+    private static double ahead(EmilyChaseState state, double part, double scale) {
+        EmilyChasePose poses = EmilyChasePose.get();
+        EmilyChasePose.Pose pose = poses.pose(state, Math.min(poses.length(state) * part, poses.length(state) - 1.0E-3));
+        // (his jaws are what counts as they shut)
+        return state == EmilyChaseState.BITE_CLOSURE || state.ordinal() <= EmilyChaseState.DORSAL_REVEAL.ordinal() ? pose.at("snout", scale).z
+                : Math.max(pose.at("snout", scale).z, Math.max(pose.at("crown", scale).z, pose.at("fin_1", scale).z));
+    }
+
+    /** A smooth line through points (times rising), level at both its ends, never past any of them. */
+    private record Path(double[] when, double[] what) {
+        double at(double t) {
+            int n = this.when.length;
+            int i = 0;
+            while (i < n - 2 && t > this.when[i + 1]) {
+                i++;
+            }
+            double h = this.when[i + 1] - this.when[i];
+            double x = Mth.clamp((t - this.when[i]) / h, 0.0, 1.0);
+            double a = slope(i) * h;
+            double b = slope(i + 1) * h;
+            double x2 = x * x;
+            double x3 = x2 * x;
+            return (2.0 * x3 - 3.0 * x2 + 1.0) * this.what[i] + (x3 - 2.0 * x2 + x) * a + (3.0 * x2 - 2.0 * x3) * this.what[i + 1] + (x3 - x2) * b;
+        }
+
+        private double slope(int i) {
+            if (i == 0 || i == this.when.length - 1) {
+                return 0.0;
+            }
+            double a = (this.what[i] - this.what[i - 1]) / (this.when[i] - this.when[i - 1]);
+            double b = (this.what[i + 1] - this.what[i]) / (this.when[i + 1] - this.when[i]);
+            return a * b <= 0.0 ? 0.0 : 2.0 * a * b / (a + b);
+        }
+
+        double least() {
+            double least = Double.MAX_VALUE;
+            for (double w : this.what) {
+                least = Math.min(least, w);
+            }
+            return least;
+        }
+    }
+
+    /**
+     * How fast he goes, blocks a tick, {@code tick} ticks after she set off, till his jaws have shut: as was worked out,
+     * whatever she does; but till he can bite, not on through her if she's stopped right in front of him.
+     *
+     * @param behind how far his model's origin is behind her tail's end
+     */
+    public double way(EmilyChaseState state, int tick, double behind) {
+        double v = this.way[Mth.clamp(tick, 0, this.way.length - 1)];
+        return state.ordinal() <= EmilyChaseState.FORWARD_DIVE.ordinal() ? Mth.clamp(behind - this.closest, 0.0, v) : v;
     }
 
     /** Her, on paper: on the water at 0, running and flying along z. */
@@ -289,6 +374,18 @@ public final class EmilyChasePlan {
         return best - TOUCH;
     }
 
+    /** Whether he could reach her tail's end, {@code tail} blocks above the water as his jaws shut. */
+    public boolean reaches(double tail) {
+        return tail < this.jawsUp + 3.0;
+    }
+
+    /** How far past her tail's end his snout would be as his jaws shut, bringing his head up now ({@link #caughtUp}). */
+    public double past(double gap, double closing) {
+        int ticks = this.timeline.ticks(EmilyChaseState.BITE_PREPARATION) + this.timeline.ticks(EmilyChaseState.UPWARD_LUNGE);
+        double thrown = EmilyChasePose.get().pose(EmilyChaseState.BITE_CLOSURE, 0.0).at("snout", this.scale).z - this.swims;
+        return closing * ticks + thrown - gap;
+    }
+
     /**
      * How far from where his clip has it he throws his bite, up (never: 0 at most) or down, for her tail to be between his
      * teeth as they shut: down at the water, if she's still on it.
@@ -321,9 +418,9 @@ public final class EmilyChasePlan {
         return Math.sqrt(best);
     }
 
-    /** Whether his jaws can close on anything {@code in} ticks into {@code state}: as he lunges, till they're shut. */
+    /** Whether his jaws can close on anything {@code in} ticks into {@code state}: as he lunges, till they're shut; and coming down on it. */
     public boolean biting(EmilyChaseState state, double in) {
-        return state == EmilyChaseState.UPWARD_LUNGE && in >= this.timeline.ticks(state) * 0.2
+        return state == EmilyChaseState.FORWARD_DIVE || state == EmilyChaseState.UPWARD_LUNGE && in >= this.timeline.ticks(state) * 0.2
                 || state == EmilyChaseState.BITE_CLOSURE && in <= this.timeline.ticks(state) * 0.55;
     }
 
@@ -335,10 +432,7 @@ public final class EmilyChasePlan {
      * @param closing how fast it's closing, blocks a tick
      */
     public boolean caughtUp(double gap, double closing) {
-        int ticks = this.timeline.ticks(EmilyChaseState.BITE_PREPARATION) + this.timeline.ticks(EmilyChaseState.UPWARD_LUNGE);
-        EmilyChasePose poses = EmilyChasePose.get();
-        double thrown = poses.pose(EmilyChaseState.BITE_CLOSURE, 0.0).at("snout", this.scale).z - this.swims;
-        return gap - closing * ticks - thrown < -UNDER_TAIL - OVERSHOOT;
+        return past(gap, closing) > UNDER_TAIL + OVERSHOOT;
     }
 
     // ------------------------------------------------------------------ on paper
@@ -377,6 +471,7 @@ public final class EmilyChasePlan {
         int caught = -1;
         int takeoff = -1;
         double aim = 0.0;
+        double bit = 0.0;
         List<AABB> before = List.of();
         for (int t = 1; t <= this.timeline.end + 400; t++) {
             flown.tick(power.test(t));
@@ -387,16 +482,20 @@ public final class EmilyChasePlan {
             if (in >= this.timeline.ticks(state)) {
                 state = next(state);
                 in = 0;
-                if (state == EmilyChaseState.SUBMERGE) {
+                if (state == EmilyChaseState.AFTER_HER) {
                     break;
                 }
             }
-            double his = this.speed * factor(state, in / (double) this.timeline.ticks(state));
+            double his = state == EmilyChaseState.MISSED_BITE_RECOVERY ? bit * factor(state, in / (double) this.timeline.ticks(state)) : way(state, t, flown.tail().z - z);
+            if (state != EmilyChaseState.MISSED_BITE_RECOVERY) {
+                bit = his;
+            }
             z += his;
             Vec3 tail = flown.tail();
-            List<AABB> boxes = state.ordinal() >= EmilyChaseState.BITE_PREPARATION.ordinal() ? flown.boxes() : List.of();
+            boolean near = state == EmilyChaseState.FORWARD_DIVE || state.ordinal() >= EmilyChaseState.BITE_PREPARATION.ordinal();
+            List<AABB> boxes = near ? flown.boxes() : List.of();
             double gap = tail.z - z - this.swims;
-            if (whole || state.ordinal() >= EmilyChaseState.BITE_PREPARATION.ordinal()) {
+            if (whole || near) {
                 double aimed = aim;
                 aim = EmilyFlight.approach(aim, aiming(state) ? aim(tail.y + flown.flight.vy * ticksToBite(state, in)) : 0.0, AIMING);
                 EmilyChasePose.Pose pose = poses.pose(state, this.timeline.clip(state, in));
@@ -407,7 +506,7 @@ public final class EmilyChasePlan {
                     clearance = Math.min(clearance, reach(pose, origin, 0.0F, this.scale, boxes));
                     // (and half way since the last tick, as the real one looks)
                     double half = in - 0.5;
-                    if (half > 0.0) {
+                    if (half > 0.0 && before.size() == boxes.size()) {
                         EmilyChasePose.Pose mid = poses.pose(state, this.timeline.clip(state, half));
                         clearance = Math.min(clearance, reach(mid, new Vec3(0.0, mid.rise + (aim + aimed) * 0.5, z - his * 0.5), 0.0F, this.scale, halfway(before, boxes)));
                     }
@@ -438,7 +537,8 @@ public final class EmilyChasePlan {
 
     /** What comes after {@code state}, his jaws having shut on nothing. */
     public static EmilyChaseState next(EmilyChaseState state) {
-        return state == EmilyChaseState.MISSED_BITE_RECOVERY || state == EmilyChaseState.SUCCESSFUL_BITE ? EmilyChaseState.SUBMERGE
+        return state == EmilyChaseState.MISSED_BITE_RECOVERY ? EmilyChaseState.AFTER_HER
+                : state == EmilyChaseState.AFTER_HER || state == EmilyChaseState.SUCCESSFUL_BITE ? EmilyChaseState.SUBMERGE
                 : state == EmilyChaseState.SUBMERGE ? EmilyChaseState.COOLDOWN : EmilyChaseState.of(state.ordinal() + 1);
     }
 

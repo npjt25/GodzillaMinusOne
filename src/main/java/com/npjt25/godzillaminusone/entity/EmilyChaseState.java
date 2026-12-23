@@ -26,6 +26,8 @@ public enum EmilyChaseState {
     /** Her tail in his jaws, going down with it. */
     SUCCESSFUL_BITE("bite_recovery"),
     SUBMERGE("submerge"),
+    /** She's away, and he's after her still: swimming flat out under her, as far as she goes, till there's land in his way. */
+    AFTER_HER("high_speed_swim"),
     /** Himself again: no other Emily till emilyChaseCooldownSeconds are up. */
     COOLDOWN(null);
 
@@ -54,9 +56,14 @@ public enum EmilyChaseState {
         return this == AMBUSH_WAITING;
     }
 
-    /** After her: from her first moving to his bite. */
+    /** Whether its clip goes round and round (at its own pace), however long he's at it. */
+    public boolean loops() {
+        return this == AMBUSH_WAITING || this == HIGH_SPEED_PURSUIT || this == AFTER_HER;
+    }
+
+    /** After her: from her first moving to his bite, and on after her once she's away. */
     public boolean chasing() {
-        return ordinal() >= UNDERWATER_APPROACH.ordinal() && ordinal() <= BITE_CLOSURE.ordinal();
+        return this == AFTER_HER || ordinal() >= UNDERWATER_APPROACH.ordinal() && ordinal() <= BITE_CLOSURE.ordinal();
     }
 
     public static EmilyChaseState of(int i) {

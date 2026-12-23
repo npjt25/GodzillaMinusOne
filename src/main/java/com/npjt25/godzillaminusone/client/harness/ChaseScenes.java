@@ -27,7 +27,8 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.*;
 
 /**
  * Godzilla Minus Zero after an Emily (entity.EmilyChaseController), for real, on a sea 60 blocks deep: twice with W held
- * down all the way, looked at from alongside, from ahead and from her pilot's seat; and once with W let go for a while.
+ * down all the way, looked at from alongside, from ahead and from her pilot's seat, and on after her once she's up, she on
+ * cruise control; and once with W let go for a while.
  */
 final class ChaseScenes {
     private static final double SURFACE = -1.0 + 8.0 / 9.0;
@@ -246,10 +247,10 @@ final class ChaseScenes {
             EmilyChaseController chase = EmilyChaseController.last(level);
             there[0] = chase.zero().position();
             log(String.format("chase: %s, his snout %.1f blocks behind her tail, he himself %.1f under the water", chase.state(), chase.gap(), SURFACE - chase.zero().getY()));
-            return chase.state() == EmilyChaseState.AMBUSH_WAITING && Math.abs(chase.gap() - 160.0) < 2.5 ? null : chase.state() + ", " + chase.gap() + " blocks";
+            return chase.state() == EmilyChaseState.AMBUSH_WAITING && Math.abs(chase.gap() - 12.0) < 2.5 ? null : chase.state() + ", " + chase.gap() + " blocks";
         });
         once("chase: a look at where he is", () -> {
-            view(new Vec3(there[0].x - 46.0, SURFACE + 26.0, there[0].z + 70.0), new Vec3(there[0].x, SURFACE, there[0].z + 20.0));
+            view(new Vec3(there[0].x - 56.0, SURFACE + 26.0, there[0].z + 70.0), new Vec3(there[0].x, SURFACE, there[0].z + 40.0));
         });
         waitTicks(40);
         check("chase: nothing of him is drawn, lying in wait", () -> (zero() == null || !zero().drawn) && EmilyChaseEffects.thrown() == 0 ? null
@@ -288,15 +289,27 @@ final class ChaseScenes {
         picture("13_lunge");
         besideHer("falling back", new Vec3(-62.0, 16.0, -20.0), new Vec3(0.0, 10.0, -26.0), at(EmilyChaseState.MISSED_BITE_RECOVERY, 14));
         picture("14_falls_back");
-        until("chase: he's gone under, and is himself", () -> {
-            seen.look();
-            return zero() == null || !zero().inChase();
-        }, 300);
-        slow(1);
+        // (she's away: her cruise control on, at the highest it goes, and he goes on after her)
+        once("chase: W up, she's away", () -> mc.options.keyUp.setDown(false));
+        server("chase: cruise control", level -> EmilyChaseController.last(level).plane().nextCruise(serverPlayer(level)));
+        besideHer("on after her", new Vec3(-74.0, 30.0, 0.0), new Vec3(0.0, 9.0, -30.0), at(EmilyChaseState.AFTER_HER, 90));
+        picture("15_after_her_in_the_air");
+        besideHer("on after her, from ahead", new Vec3(-16.0, 8.0, 62.0), new Vec3(0.0, 17.0, -10.0), at(EmilyChaseState.AFTER_HER, 170));
+        picture("16_after_her_from_ahead");
+        checkServer("chase: he's after her in the air as fast as she goes at 67%", level -> {
+            EmilyChaseController chase = EmilyChaseController.last(level);
+            EmilyEntity plane = chase.plane();
+            log(String.format("chase: after her in the air: he %.2f blocks/s, she %.2f at %d%%, %.1f blocks behind her tail, she %.1f up", chase.speed(), plane.getCurrentSpeed(), plane.getCruise(),
+                    chase.gap(), plane.getY() - SURFACE));
+            return chase.state() == EmilyChaseState.AFTER_HER && Math.abs(chase.speed() - 32.16) < 0.05 && plane.getCruise() == 67 ? null : chase.state() + " at " + chase.speed() + ", she at " + plane.getCruise();
+        });
         game();
-        waitTicks(20);
-        shot("chase_15_away");
+        waitTicks(12);
+        shot("chase_17_away_on_cruise_control");
         check("chase: she's away, whole", () -> plane() != null && plane().isAirborne() ? null : "she's " + plane());
+        server("chase: he's called off", level -> EmilyChaseController.last(level).stop());
+        until("chase: he's himself", () -> zero() == null || !zero().inChase(), 100);
+        slow(1);
         checkServer("chase: ...by 1 to 3 blocks", level -> {
             EmilyChaseController chase = EmilyChaseController.last(level);
             log("chase: the first:\n" + chase.report(20));
@@ -344,7 +357,28 @@ final class ChaseScenes {
             return at(EmilyChaseState.HIGH_SPEED_PURSUIT, 120).getAsBoolean();
         }, 500);
         picture("23_pursuit_from_her");
-        beside("close to, his head and shoulders", new Vec3(-27.0, 6.0, 40.0), new Vec3(0.0, 1.0, 12.0), at(EmilyChaseState.HIGH_SPEED_PURSUIT, 170));
+        once("chase: Free Look up, for a moment", () -> ShindenControls.FREE_LOOK.setDown(false));
+        until("chase: her pilot's own view", () -> {
+            seen.look();
+            return at(EmilyChaseState.HIGH_SPEED_PURSUIT, 145).getAsBoolean();
+        }, 300);
+        picture("33_pilots_own_view");
+        check("chase: the pilot's camera is between her and him", () -> {
+            ChaseView view = chase();
+            Vec3 fore = Vec3.directionFromRotation(0.0F, view.yaw());
+            double back = plane().position().subtract(mc.gameRenderer.getMainCamera().getPosition()).dot(fore);
+            double him = plane().position().subtract(view.at("fin_1")).dot(fore);
+            log(String.format("chase: the pilot's camera is %.1f blocks behind her, his highest fin %.1f", back, him));
+            return back > 14.0 && back < him - 2.0 ? null : back + " blocks behind her, his highest fin " + him;
+        });
+        once("chase: from in front of her (F5)", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        until("chase: in front of her", () -> {
+            seen.look();
+            return at(EmilyChaseState.HIGH_SPEED_PURSUIT, 158).getAsBoolean();
+        }, 300);
+        picture("34_from_in_front_f5");
+        once("chase: Free Look again", () -> ShindenControls.FREE_LOOK.setDown(true));
+        beside("close to, his head and shoulders", new Vec3(-27.0, 6.0, 40.0), new Vec3(0.0, 1.0, 12.0), at(EmilyChaseState.HIGH_SPEED_PURSUIT, 182));
         picture("24_swimming_close");
         beside("from over him", new Vec3(-24.0, 44.0, -52.0), new Vec3(0.0, 0.0, 0.0), at(EmilyChaseState.HIGH_SPEED_PURSUIT, 230));
         picture("25_from_above");
@@ -366,10 +400,12 @@ final class ChaseScenes {
         picture("28_jaws");
         besideHer("he falls back, from ahead", new Vec3(-9.0, 3.5, 20.0), new Vec3(2.0, 12.0, -30.0), at(EmilyChaseState.MISSED_BITE_RECOVERY, 12));
         picture("29_falls_back_from_ahead");
-        until("chase: he's gone under again", () -> {
+        until("chase: on after her again", () -> {
             seen.look();
-            return zero() == null || !zero().inChase();
+            return at(EmilyChaseState.AFTER_HER, 6).getAsBoolean();
         }, 300);
+        server("chase: he's called off again", level -> EmilyChaseController.last(level).stop());
+        until("chase: he's himself again", () -> zero() == null || !zero().inChase(), 100);
         slow(1);
         once("chase: Free Look up", () -> ShindenControls.FREE_LOOK.setDown(false));
         report("his swimming, again");

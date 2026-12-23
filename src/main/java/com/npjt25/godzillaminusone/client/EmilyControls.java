@@ -6,6 +6,7 @@ import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.network.EmilyPacket;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import net.minecraft.client.Camera;
@@ -13,6 +14,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -33,7 +35,8 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>Climbing aboard puts you in third person, 31 blocks behind her and a little over her tail (F5 still changes it, and
  * you're put back in first person as you leave, if that's where you were). The camera eases along after her, comes in
- * closer if there's ground or water in the way, and in first person looks out from over her nose, not from inside her.
+ * closer if there's ground or water in the way (or Godzilla, right behind her: {@link #beforeHim}), and in first person
+ * looks out from over her nose, not from inside her.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class EmilyControls {
@@ -51,6 +54,11 @@ public final class EmilyControls {
     private static double distance;
     private static double distanceO;
     private static double clear;
+    /** No nearer to her than this for Godzilla's sake: all of her's still in the frame. */
+    private static final double NEAREST = 17.0;
+    /** The places on him it's kept clear of, and by how much (blocks). */
+    private static final String[] HIM = {"snout", "crown", "neck", "chest", "fin_1", "root_1", "fin_4", "root_4", "fin_2", "root_2", "fin_3", "root_3"};
+    private static final double ROOM = 7.0;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -119,7 +127,12 @@ public final class EmilyControls {
 
     private static void tell(EmilyEntity plane, boolean free) {
         looking = free;
-        ModNetwork.CHANNEL.sendToServer(new EmilyPacket(plane.getId(), free));
+        ModNetwork.CHANNEL.sendToServer(new EmilyPacket(plane.getId(), free, false));
+    }
+
+    /** Vehicle Action, at her controls: her cruise control's next setting. */
+    static void nextCruise(EmilyEntity plane) {
+        ModNetwork.CHANNEL.sendToServer(new EmilyPacket(plane.getId(), looking, true));
     }
 
     /** Whether the view's away from her nose (Free Look held, or still swinging back from it). */
@@ -157,11 +170,37 @@ public final class EmilyControls {
                 free = Math.min(free, hit.getLocation().distanceTo(from) - 0.6);
             }
         }
-        clear = Math.max(2.0, free);
-        // (in at once when something's in the way, back out gently)
-        double back = Math.min(clear, Mth.lerp(partialTick, distanceO, distance));
+        clear = Math.max(2.0, Math.min(free, beforeHim(plane, focus, look, wanted, partialTick)));
+        // (in at once when there's ground in the way, gently for Godzilla, and back out gently)
+        double back = Math.min(Math.max(2.0, free), Mth.lerp(partialTick, distanceO, distance));
         CameraPlacement.place(camera, focus.subtract(look.scale(back)));
         vibrate(event, plane, partialTick);
+    }
+
+    /**
+     * How far back from {@code focus}, looking along {@code look}, the camera can be and still be in front of Godzilla Minus
+     * Zero, on her tail, not in the middle of him or of what he throws up ({@code wanted}, if he's nowhere near).
+     */
+    private static double beforeHim(EmilyEntity plane, Vec3 focus, Vec3 look, double wanted, float partialTick) {
+        double room = wanted;
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (!(entity instanceof GodzillaMinusZeroEntity zero) || zero.distanceToSqr(plane) > 160.0 * 160.0) {
+                continue;
+            }
+            GodzillaMinusZeroEntity.ChaseView him = zero.chaseView(partialTick);
+            if (him == null || him.state().hidden()) {
+                continue;
+            }
+            for (String place : HIM) {
+                Vec3 at = him.at(place);
+                Vec3 off = at.subtract(focus);
+                double back = -off.dot(look);
+                if (back > 0.0 && at.y > him.surface() - 2.0 && off.add(look.scale(back)).lengthSqr() < ROOM * ROOM * 2.0) {
+                    room = Math.min(room, back - ROOM);
+                }
+            }
+        }
+        return Math.max(Math.min(wanted, NEAREST), room);
     }
 
     /** A very slight tremble at high power. */

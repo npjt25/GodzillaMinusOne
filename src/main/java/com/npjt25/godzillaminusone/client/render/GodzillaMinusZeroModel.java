@@ -39,7 +39,11 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
             // after an Emily: exactly as the server has him (his jaws where it looks for them), and none of what's below:
             // his head isn't aimed, his breath's not drawn, nothing's eased out of an attack
             entity.actionPose.clear();
-            pose(chase.pose(), 1.0F);
+            float in = (float) zero.chaseIn(partialTick);
+            if (in < 1.0F) {
+                super.setCustomAnimations(entity, instanceId, animationState);     // (taken up as he swam: out of that, not at a jump)
+            }
+            pose(chase.pose(), in);
             return;
         }
         super.setCustomAnimations(entity, instanceId, animationState);

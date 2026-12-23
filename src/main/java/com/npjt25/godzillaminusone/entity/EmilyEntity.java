@@ -90,6 +90,8 @@ public class EmilyEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_FLYING = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> DATA_HEALTH = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_WOBBLE = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.INT);
+    /** Her cruise control, percent of full throttle (0: off). */
+    private static final EntityDataAccessor<Integer> DATA_CRUISE = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.INT);
 
     /** Points all over her that mustn't be in a solid block (to starboard, up, forward). */
     static final Vec3[] SOLID = solidPoints();
@@ -249,6 +251,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
         this.entityData.define(DATA_FLYING, false);
         this.entityData.define(DATA_HEALTH, 200.0F);
         this.entityData.define(DATA_WOBBLE, 0);
+        this.entityData.define(DATA_CRUISE, 0);
     }
 
     @Override
@@ -336,6 +339,11 @@ public class EmilyEntity extends Entity implements GeoEntity {
     /** 0 to 1. */
     public float getThrottle() {
         return this.entityData.get(DATA_THROTTLE);
+    }
+
+    /** Her cruise control: percent of full throttle she holds by herself in the air; 0: off ({@link EmilyFlight#cruise}). */
+    public int getCruise() {
+        return level().isClientSide ? this.entityData.get(DATA_CRUISE) : (int) Math.round(this.flight.cruise * 100.0);
     }
 
     public float getHealth() {
@@ -483,6 +491,19 @@ public class EmilyEntity extends Entity implements GeoEntity {
         }
     }
 
+    /** From the pilot's client (network.EmilyPacket): her cruise control on to its next setting, then off. Anyone else's is ignored. */
+    public void nextCruise(Player from) {
+        if (from != getPilot()) {
+            return;
+        }
+        int percent = EmilyFlight.nextCruise(getCruise());
+        this.flight.cruise = percent / 100.0;
+        this.entityData.set(DATA_CRUISE, percent);
+        String key = "message.godzillaminusone.emily.cruise";
+        from.displayClientMessage(percent == 0 ? Component.translatable(key + "_off")
+                : Component.translatable(key, percent, String.format(java.util.Locale.ROOT, "%.0f", this.flight.cruiseSpeed())), true);
+    }
+
     /** For the game tests and the in-game checks (server side): flown with nobody at the controls, as these keys would. */
     public void autopilot(boolean power, boolean brake, double turn, double nose) {
         this.auto = true;
@@ -603,6 +624,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
         EmilyFlight.State state = this.flight.state();
         this.entityData.set(DATA_ON_WATER, this.flight.isOnWater());
         this.entityData.set(DATA_FLYING, this.flight.flying);
+        this.entityData.set(DATA_CRUISE, getCruise());
         boolean changed = state.ordinal() != this.entityData.get(DATA_STATE);
         this.entityData.set(DATA_STATE, state.ordinal());
         if (changed || this.tickCount % 2 == 0) {
@@ -654,6 +676,15 @@ public class EmilyEntity extends Entity implements GeoEntity {
     /** Taking off with him after her: longer in the water, slower to climb away. */
     void labour(EmilyChasePlan plan) {
         this.labour = plan;
+    }
+
+    /** She's got away from him, and flies as she always does, a little at a time; but not while she's still on the water. */
+    void unlabour() {
+        if (this.labour != null && this.flight.flying) {
+            this.labouredAir = this.labour.settings.airAcceleration();
+            this.labour = null;
+            this.labourLeft = LABOUR_OUT;
+        }
     }
 
     /** Not to be lain in wait for again for {@code ticks}: there's nowhere to, where she is. */
@@ -1166,6 +1197,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
         this.flight.vy = tag.getDouble("Climb");
         this.flight.flap = tag.getDouble("Flap");
         this.flight.throttle = tag.getDouble("Throttle");
+        this.flight.cruise = Mth.clamp(tag.getInt("Cruise"), 0, 100) / 100.0;
         this.flight.flying = tag.getBoolean("Flying");
         this.flight.landing = tag.getBoolean("Landing");
         this.flight.climb = tag.contains("ClimbTicks") ? tag.getInt("ClimbTicks") : -EmilyFlight.CLIMB_TICKS;
@@ -1186,6 +1218,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
         tag.putDouble("Climb", this.flight.vy);
         tag.putDouble("Flap", this.flight.flap);
         tag.putDouble("Throttle", this.flight.throttle);
+        tag.putInt("Cruise", getCruise());
         tag.putBoolean("Flying", this.flight.flying);
         tag.putBoolean("Landing", this.flight.landing);
         tag.putInt("ClimbTicks", this.flight.climb);

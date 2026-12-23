@@ -539,8 +539,8 @@ public final class EncounterCommands {
                 }))
                 .then(Commands.literal("report").executes(c -> chaseReport(c, 20))
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 200)).executes(c -> chaseReport(c, IntegerArgumentType.getInteger(c, "ticks")))))
-                .then(Commands.literal("simulate").executes(c -> chaseSimulate(c, Config.EMILY_CHASE_DISTANCE.get().intValue()))
-                        .then(Commands.argument("distance", IntegerArgumentType.integer(50, 400))
+                .then(Commands.literal("simulate").executes(c -> chaseSimulate(c, Config.EMILY_CHASE_START_GAP.get().intValue()))
+                        .then(Commands.argument("distance", IntegerArgumentType.integer(2, 100))
                                 .executes(c -> chaseSimulate(c, IntegerArgumentType.getInteger(c, "distance")))));
     }
 
@@ -593,7 +593,8 @@ public final class EncounterCommands {
 
     private static int chaseSimulate(CommandContext<CommandSourceStack> c, int distance) {
         EmilyChasePlan.Timeline times = EmilyChaseController.times();
-        EmilyChasePlan plan = EmilyChasePlan.solve(new EmilyFlight(), EmilyChaseController.hers(times), times, distance, GodzillaMinusZeroEntity.SCALE,
+        EmilyChasePlan plan = EmilyChasePlan.solve(new EmilyFlight(), EmilyChaseController.hers(times), times, distance,
+                Config.EMILY_CHASE_FOLLOW_GAP.get(), GodzillaMinusZeroEntity.SCALE,
                 Config.EMILY_CHASE_CLEARANCE.get(), Config.EMILY_CHASE_SPEED.get());
         EmilyChasePlan.Run run = plan.simulate(new EmilyFlight(), distance, t -> true, true);
         GodzillaMinusOne.LOGGER.info("Emily chase, on paper, from {} blocks, full power held:\n{}", distance, plan.report(run, 20));

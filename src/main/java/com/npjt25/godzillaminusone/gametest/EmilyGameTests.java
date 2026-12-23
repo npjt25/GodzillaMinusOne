@@ -177,6 +177,61 @@ public class EmilyGameTests {
         helper.succeed();
     }
 
+    /** Each setting of her cruise control holds its share of full throttle, level, from above it and from below; W and S come first. */
+    @GameTest(template = FLOOR, batch = "gmo_emily")
+    public static void cruiseControlHoldsWhatItsSetTo(GameTestHelper helper) {
+        int percent = 0;
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            percent = EmilyFlight.nextCruise(percent);
+            all.append(percent).append(' ');
+        }
+        need(helper, all.toString().equals("67 55 45 35 ") && EmilyFlight.nextCruise(percent) == 0, "its settings: " + all + "then " + EmilyFlight.nextCruise(percent));
+        for (int setting : EmilyFlight.CRUISES) {
+            double wanted = 48.0 * setting / 100.0;
+            for (double from : new double[] {48.0, 24.0}) {
+                OnPaper plane = new OnPaper();
+                plane.y = 100.0;
+                plane.flight.flying = true;
+                plane.flight.speed = from;
+                plane.flight.rpm = 820.0;
+                plane.flight.cruise = setting / 100.0;
+                plane.run(700, false, false, 0.0);
+                String what = "at " + setting + "% from " + from + " blocks/s, ";
+                near(helper, what + "speed", plane.flight.speed, wanted, 1.0E-6);
+                near(helper, what + "throttle", plane.flight.throttle, setting / 100.0, 1.0E-6);
+                double up = plane.y;
+                need(helper, up > 97.0, what + "she lost height settling: " + (100.0 - up));
+                plane.run(600, false, false, 0.0);
+                near(helper, what + "height, 30 s on", plane.y, up, 0.05);
+                near(helper, what + "lift", plane.flight.lift(), 1.0, 1.0E-9);
+                need(helper, plane.flight.state() == EmilyFlight.State.AIRBORNE, what + "she's " + plane.flight.state());
+                // she still climbs on it; W opens her right up, and let go she comes back to it; S takes it off
+                plane.run(100, false, false, 12.0);
+                need(helper, plane.y > up + 5.0 && Math.abs(plane.flight.speed - wanted) < 1.0E-6, what + "no climbing: " + (plane.y - up));
+                plane.run(500, true, false, 0.0);
+                near(helper, what + "with W held", plane.flight.speed, 48.0, 1.0E-6);
+                plane.run(700, false, false, 0.0);
+                near(helper, what + "W let go", plane.flight.speed, wanted, 1.0E-6);
+                plane.run(1, false, true, 0.0);
+                need(helper, plane.flight.cruise == 0.0, what + "S didn't take it off");
+            }
+        }
+        // set on the water it does nothing till she's up, and coming down takes it off
+        OnPaper wet = new OnPaper();
+        wet.flight.cruise = 0.67;
+        wet.run(100, false, false, 0.0);
+        near(helper, "speed on the water, nobody's hand on the throttle", wet.flight.speed, 0.0, 1.0E-9);
+        wet.run(260, true, false, 0.0);
+        wet.run(300, false, false, 0.0);
+        near(helper, "speed once she's up", wet.flight.speed, 48.0 * 0.67, 1.0E-6);
+        for (int i = 0; i < 2000 && wet.flight.flying; i++) {
+            wet.run(1, false, false, -8.0);
+        }
+        need(helper, !wet.flight.flying && wet.flight.cruise == 0.0, "still set, down on the water");
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ in the world
 
     private static EmilyEntity plane(GameTestHelper helper, double x, double y, double z, float yaw) {
@@ -351,12 +406,19 @@ public class EmilyGameTests {
                 near(helper, "her velocity", v.horizontalDistance(), plane.getCurrentSpeed() / 20.0, 0.001);
                 need(helper, plane.getFlightDirection().dot(Vec3.directionFromRotation(0.0F, plane.getYRot())) > 0.99, "her direction isn't her heading");
                 need(helper, plane.getTailPosition().subtract(plane.position()).dot(plane.getFlightDirection()) < -12.0, "her tail isn't behind her");
+                // the co-pilot can't touch her cruise control, the pilot can
+                plane.nextCruise(crew.get(1));
+                need(helper, plane.getCruise() == 0, "the co-pilot set her cruise control");
+                plane.nextCruise(crew.get(0));
+                plane.nextCruise(crew.get(0));
+                need(helper, plane.getCruise() == 55, "the pilot's second press set it to " + plane.getCruise());
                 // saved and loaded
                 CompoundTag tag = new CompoundTag();
                 plane.saveWithoutId(tag);
                 EmilyEntity again = ModEntities.EMILY.get().create(level);
                 again.load(tag);
                 near(helper, "loaded: speed", again.getCurrentSpeed(), plane.getCurrentSpeed(), 0.001);
+                need(helper, again.getCruise() == 55, "loaded: cruise control " + again.getCruise());
                 near(helper, "loaded: rpm", again.getCurrentRPM(), plane.getCurrentRPM(), 0.001);
                 near(helper, "loaded: health", again.getHealth(), plane.getHealth(), 0.001);
                 near(helper, "loaded: heading", again.getYRot(), plane.getYRot(), 0.001);

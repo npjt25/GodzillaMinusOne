@@ -119,7 +119,7 @@ public final class ChaseWater {
         }
         double wave = switch (state) {
             case FORWARD_DIVE -> Mth.clamp((view.part() - 0.5) * 2.0, 0.0, 1.0);
-            case SWIM_ACCELERATION, HIGH_SPEED_PURSUIT, BITE_PREPARATION -> 1.0;
+            case SWIM_ACCELERATION, HIGH_SPEED_PURSUIT, BITE_PREPARATION, AFTER_HER -> 1.0;
             case UPWARD_LUNGE -> 1.0 - 0.35 * view.part();
             case BITE_CLOSURE -> 0.65;
             case MISSED_BITE_RECOVERY, SUCCESSFUL_BITE -> 0.65 * (1.0 - view.part());
@@ -167,7 +167,7 @@ public final class ChaseWater {
         double out = 2.2 + 21.0 * Math.pow(s, 0.72);
         double shape = Mth.clamp(s * 9.0, 0.0, 1.0) * Math.exp(-s * 2.1);
         double ragged = 0.82 + 0.18 * Math.sin(s * 23.0 + time * 9.0 + side) + 0.12 * Math.sin(s * 51.0 - time * 14.0 + side * 2.0);
-        double high = (1.6 + 11.5 * fast) * shape * ragged;
+        double high = (2.2 + 15.5 * fast) * shape * ragged;
         return new double[] {out, high, high * (0.5 + 0.5 * s)};
     }
 

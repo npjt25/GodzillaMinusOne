@@ -18,7 +18,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
@@ -31,6 +33,7 @@ import software.bernie.geckolib.core.object.PlayState;
 
 import javax.annotation.Nullable;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -598,6 +601,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
             }
             intimidationTick(level);
             upAgain();
+            if (this.quarry != null && this.chase == null && this.tickCount % 10 == 0) {
+                afterHer(level);
+            }
         } else {
             followChase();
         }
@@ -754,6 +760,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     @Nullable
     private EmilyChaseController chase;
     private int chaseCooldown;
+    /** (Server) an Emily he swam after till there was land in his way: he's himself, and after her still. */
+    @Nullable
+    private EmilyEntity quarry;
 
     // (client) what he's drawn at, and how far into it he was drawn last tick and this
     private EmilyChaseState shown = EmilyChaseState.NORMAL;
@@ -771,6 +780,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     private ChaseView view;
     private float viewAt = Float.NaN;
     private double chaseOverAt = -1.0E6;
+    private double chaseBegunAt = -1.0E6;
 
     /** (Client) him as he's drawn at one moment of a chase: his pose, where his model's origin is, which way he faces. */
     public record ChaseView(EmilyChaseState state, double in, int ticks, EmilyChasePose.Pose pose, Vec3 origin, float yaw, double surface, double speed) {
@@ -795,6 +805,11 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     }
 
     @Override
+    protected boolean chasePosed() {
+        return inChase() && chaseIn(0.0F) >= 1.0;
+    }
+
+    @Override
     public boolean isLyingInWait() {
         return chaseState().hidden();
     }
@@ -811,6 +826,116 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     void setChase(@Nullable EmilyChaseController chase) {
         this.chase = chase;
+        if (chase != null) {
+            this.quarry = null;
+        }
+    }
+
+    /** The Emily he swam after till there was land in his way, and goes after still; null: none. */
+    @Nullable
+    public EmilyEntity quarry() {
+        return this.quarry;
+    }
+
+    /** Land in his way: he's himself again, and after her still, over it; and in the sea beyond it, swimming flat out again. */
+    public void stillAfter(EmilyEntity plane) {
+        this.quarry = plane;
+        if (level() instanceof ServerLevel level) {
+            afterHer(level);
+        }
+    }
+
+    /**
+     * Every half second while he is: her crew his target (within CHASE_RANGE; further off he just heads for her:
+     * AfterHerGoal), the world about him kept loaded so that he does get there; and back to the chase's own way of swimming
+     * once he's in deep water with more of it before him. Till there's nobody aboard her, he's brought down, or King
+     * Ghidorah's about: then he's forgotten her.
+     */
+    private void afterHer(ServerLevel level) {
+        EmilyEntity plane = this.quarry;
+        if (plane == null) {
+            return;
+        }
+        if (!isAlive() || !isActive() || isNoAi() || plane.isRemoved() || plane.level() != level || !plane.isCrewed()
+                || Rivals.foes(this, getTarget()) || Rivals.nearest(level, this) != null) {
+            this.quarry = null;
+            return;
+        }
+        EmilyChaseController.keep(level, position(), plane.position());
+        if (distanceToSqr(plane) < CHASE_RANGE * CHASE_RANGE) {
+            for (Entity rider : plane.getPassengers()) {
+                if (rider instanceof LivingEntity crew && isValidTarget(crew)) {
+                    if (getTarget() == null || getTarget().getVehicle() != plane) {
+                        setTarget(crew);
+                    }
+                    break;
+                }
+            }
+        }
+        if (plane.isAirborne() && plane.chase() == null && isInWater() && fitToChase()) {
+            EmilyChaseController.follow(level, this, plane);
+        }
+    }
+
+    /** (After an Emily, with her anywhere near: nobody but her crew, and King Ghidorah.) */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        EmilyEntity plane = this.quarry;
+        if (target != null && plane != null && !plane.isRemoved() && target.getVehicle() != plane && !Rivals.foes(this, target)
+                && distanceToSqr(plane) < CHASE_RANGE * CHASE_RANGE) {
+            return;
+        }
+        super.setTarget(target);
+    }
+
+    /** (Her crew, whatever sort of mood he's in.) */
+    @Override
+    public boolean isValidTarget(LivingEntity entity) {
+        if (this.quarry != null && entity.getVehicle() == this.quarry && entity instanceof Player player && !player.isCreative() && !player.isSpectator()) {
+            return true;
+        }
+        return super.isValidTarget(entity);
+    }
+
+    /** (While she flies he goes after her, as he does after a Shinden: he doesn't stop to breathe at her.) */
+    @Override
+    protected boolean holdsBreathAt(@Nullable LivingEntity target) {
+        return super.holdsBreathAt(target) || target != null && this.quarry != null && target.getVehicle() == this.quarry && this.quarry.isAirborne();
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new AfterHerGoal(this));
+    }
+
+    /** After an Emily with nobody aboard he can have for a target (too far off, or in creative mode): straight towards her. */
+    private static class AfterHerGoal extends Goal {
+        private final GodzillaMinusZeroEntity zero;
+
+        AfterHerGoal(GodzillaMinusZeroEntity zero) {
+            this.zero = zero;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return this.zero.quarry != null && this.zero.getTarget() == null && this.zero.isActive() && !this.zero.isIntimidating();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            EmilyEntity plane = this.zero.quarry;
+            if (plane != null) {
+                this.zero.getLookControl().setLookAt(plane, 10.0F, 10.0F);
+                this.zero.getMoveControl().setWantedPosition(plane.getX(), plane.getY(), plane.getZ(), 1.0);
+            }
+        }
     }
 
     /** Whether he'd go after an Emily now: nothing else on, and not lately been after one. */
@@ -965,6 +1090,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         if (now != this.shown) {
             boolean fresh = !this.shown.engaged() || this.shown.hidden();
             if (now.engaged()) {
+                if (!this.shown.engaged() && !now.hidden()) {
+                    this.chaseBegunAt = this.tickCount;
+                }
                 boolean cut = (this.entityData.get(DATA_CHASE) & CUT) != 0;
                 this.shownBefore = !this.shown.engaged() ? null
                         : new EmilyChasePose.Before(this.shown, cut ? this.shownIn + 1.0 : this.shownTicks, this.shownTicks, cut);
@@ -1060,6 +1188,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return k * k * (3.0 - 2.0 * k);
     }
 
+    /** (Client) how far out of his own way of going the chase has him by now: 0 as it takes him, 1 when it has all of him. */
+    public double chaseIn(float partialTick) {
+        double k = Mth.clamp((this.tickCount + partialTick - this.chaseBegunAt) / CHASE_OUT_TICKS, 0.0, 1.0);
+        return k * k * (3.0 - 2.0 * k);
+    }
+
     /** (Client) how far above where he really is he's drawn: down in shallower water than he's tall, his model's lower than he can be. */
     public double chaseLift(float partialTick) {
         double y = Mth.lerp(partialTick, this.yo, getY());
@@ -1098,11 +1232,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         super.registerControllers(controllers);
         controllers.add(new AnimationController<GodzillaMinusZeroEntity>(this, "emily_chase", 0, state -> {
-            RawAnimation clip = CHASE_CLIPS.get(chaseState());
+            // (taken up in the middle of his own swimming, he's eased out of that first: chaseIn)
+            RawAnimation clip = chaseIn(0.0F) < 1.0 ? null : CHASE_CLIPS.get(chaseState());
             return clip == null ? PlayState.STOP : state.setAndContinue(clip);
         }).setAnimationSpeedHandler(g -> {
             EmilyChaseState state = g.chaseState();
-            return !state.engaged() || state == EmilyChaseState.HIGH_SPEED_PURSUIT || state.hidden() ? 1.0
+            return !state.engaged() || state.loops() ? 1.0
                     : EmilyChasePose.get().length(state) * 20.0 / Math.max(1, g.entityData.get(DATA_CHASE_TICKS));
         }));
     }
@@ -1113,7 +1248,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         for (EmilyChaseState state : EmilyChaseState.values()) {
             if (state.engaged()) {
                 String clip = "animation.gojira.emily_" + state.clip();
-                CHASE_CLIPS.put(state, state.hidden() || state == EmilyChaseState.HIGH_SPEED_PURSUIT ? RawAnimation.begin().thenLoop(clip)
+                CHASE_CLIPS.put(state, state.loops() ? RawAnimation.begin().thenLoop(clip)
                         : RawAnimation.begin().thenPlayAndHold(clip));
             }
         }

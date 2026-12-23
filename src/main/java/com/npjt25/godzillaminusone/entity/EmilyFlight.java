@@ -50,6 +50,20 @@ public final class EmilyFlight {
     /** Resting on the water, planing she rides this much higher (blocks). */
     private static final double PLANING_RISE = 0.3;
     private static final double TOLERANCE = 1.0E-7;
+    /** What her cruise control can be set to, percent of full throttle, in the order its key goes through them. */
+    public static final int[] CRUISES = {67, 55, 45, 35};
+    /** Cruising, she stays up at speeds this much under the one it's set to (its flaps out, slower than she'd fly otherwise). */
+    private static final double CRUISE_MARGIN = 0.9;
+
+    /** What its key sets it to next after {@code percent}: each in turn, then off (0). */
+    public static int nextCruise(int percent) {
+        for (int i = 0; i < CRUISES.length; i++) {
+            if (percent == CRUISES[i]) {
+                return i + 1 < CRUISES.length ? CRUISES[i + 1] : 0;
+            }
+        }
+        return CRUISES[0];
+    }
 
     public Settings settings = Settings.DEFAULT;
     /** How steeply, and how long (ticks), she's helped up off the water: Godzilla after her, she's slower to get away. */
@@ -70,6 +84,12 @@ public final class EmilyFlight {
     /** Turning to the right, degrees a tick. */
     public double yawRate;
     public boolean flying;
+    /**
+     * Her cruise control: the share of full throttle she's to hold by herself in the air (one of {@link #CRUISES}); 0: off.
+     * It holds the speed that share of her top speed is, up or down to it. W still opens her right up for as long as it's
+     * held; S takes it off.
+     */
+    public double cruise;
     /** Ticks of her climb out left (from CLIMB_TICKS), then on down to -HAND_OVER as it's handed over. */
     public int climb = -HAND_OVER;
     /** Down on the water and still running off her speed: she can't lift off again till she has. */
@@ -98,6 +118,7 @@ public final class EmilyFlight {
         f.steer = this.steer;
         f.yawRate = this.yawRate;
         f.flying = this.flying;
+        f.cruise = this.cruise;
         f.climb = this.climb;
         f.landing = this.landing;
         f.onWater = this.onWater;
@@ -126,12 +147,16 @@ public final class EmilyFlight {
         Settings s = this.settings;
         power &= !brake;
         this.powered = power;
+        if (brake) {
+            this.cruise = 0.0;
+        }
         this.altitude = altitude;
         boolean touched = false;
         if (this.flying && this.climb <= 0 && gap <= 0.0 && this.vy <= 0.0) {
             this.flying = false;
             this.landing = true;
             this.climb = -HAND_OVER;
+            this.cruise = 0.0;
             touched = true;
         }
         this.onWater = gap <= 0.85;
@@ -154,7 +179,7 @@ public final class EmilyFlight {
                 || altitude < 12.0 && this.vy < 0.0 && this.speed < s.takeoffSpeed() + 6.0;
         this.flap = approach(this.flap, flaps ? FLAPS_DOWN : 0.0, 0.3);
         this.throttle = approach(this.throttle, power ? 1.0 : brake || !manned ? 0.0
-                : this.flying ? s.cruiseSpeed() / s.maximumSpeed() : 0.0, 0.05);
+                : this.flying ? this.cruise > 0.0 ? this.cruise : s.cruiseSpeed() / s.maximumSpeed() : 0.0, 0.05);
         double target = power || this.flying || this.speed > 0.05 ? targetRpm(s, this.speed) : 0.0;
         this.rpm = approach(this.rpm, target, (target > this.rpm ? s.spoolUp() : s.spoolDown()) / 20.0);
         return touched;
@@ -193,9 +218,10 @@ public final class EmilyFlight {
     }
 
     private void inTheAir(Settings s, boolean power, boolean brake, double nose, boolean manned) {
-        double wanted = brake || !manned ? 0.0 : power ? s.maximumSpeed() : Math.min(this.speed, s.cruiseSpeed());
-        this.speed = approach(this.speed, wanted, brake ? 0.17 : power ? s.airAcceleration() / 20.0 : 0.05);
-        if (!power && !brake && this.speed < s.minimumSpeed()) {
+        boolean cruising = this.cruise > 0.0 && manned && !power && !brake;
+        double wanted = brake || !manned ? 0.0 : power ? s.maximumSpeed() : cruising ? cruiseSpeed() : Math.min(this.speed, s.cruiseSpeed());
+        this.speed = approach(this.speed, wanted, brake ? 0.17 : power || cruising && this.speed < wanted ? s.airAcceleration() / 20.0 : cruising ? 0.1 : 0.05);
+        if (!power && !brake && this.speed < slowest()) {
             this.speed = Math.max(0.0, this.speed - 0.025);
         }
         double lift = lift();
@@ -214,9 +240,20 @@ public final class EmilyFlight {
         this.vy = approach(this.vy, this.speed / 20.0 * Math.sin(Math.toRadians(this.pitch)) * lift - (1.0 - lift) * 0.48, 0.025);
     }
 
+    /** What her cruise control holds her at, blocks a second; 0: it's off. */
+    public double cruiseSpeed() {
+        return this.cruise * this.settings.maximumSpeed();
+    }
+
+    /** How slowly she can fly: slower with her cruise control set to less than that, her flaps out. */
+    public double slowest() {
+        double min = this.settings.minimumSpeed();
+        return this.cruise > 0.0 ? Math.min(min, Math.max(2.0, cruiseSpeed() * CRUISE_MARGIN)) : min;
+    }
+
     /** How much of her weight her wings carry: all of it from her slowest flying speed, none 8 blocks a second under it. */
     public double lift() {
-        double min = this.settings.minimumSpeed();
+        double min = slowest();
         double none = Math.max(0.0, min - 8.0);
         return Mth.clamp((this.speed - none) / (min - none), 0.0, 1.0);
     }
@@ -239,7 +276,7 @@ public final class EmilyFlight {
     public State state() {
         Settings s = this.settings;
         if (this.flying) {
-            return this.climb > 0 ? State.TAKING_OFF : this.speed < s.minimumSpeed() - 0.5 ? State.STALL
+            return this.climb > 0 ? State.TAKING_OFF : this.speed < slowest() - 0.5 ? State.STALL
                     : this.altitude < 14.0 && this.vy < -0.02 && !this.powered ? State.LANDING : State.AIRBORNE;
         }
         double t = this.speed / s.takeoffSpeed();

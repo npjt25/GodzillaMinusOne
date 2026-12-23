@@ -297,7 +297,7 @@ public final class EmilyChasePose {
      * the clip stretched to that (but those that go round: at their own pace).
      */
     public double clip(EmilyChaseState state, double in, int ticks) {
-        if (state == EmilyChaseState.HIGH_SPEED_PURSUIT || state == EmilyChaseState.AMBUSH_WAITING) {
+        if (state.loops()) {
             return in / 20.0;
         }
         return length(state) * Mth.clamp(in / Math.max(1, ticks), 0.0, 1.0);
@@ -311,8 +311,7 @@ public final class EmilyChasePose {
     public record Before(EmilyChaseState state, double in, int ticks, boolean cut) {
         /** Leaving {@code state} for {@code to}, {@code in} of its {@code ticks} ticks in. */
         public static Before leaving(EmilyChaseState state, double in, int ticks, EmilyChaseState to) {
-            boolean on = in >= ticks && state != EmilyChaseState.HIGH_SPEED_PURSUIT && state != EmilyChaseState.AMBUSH_WAITING
-                    && EmilyChasePlan.next(state) == to;
+            boolean on = in >= ticks && !state.loops() && to != EmilyChaseState.AFTER_HER && EmilyChasePlan.next(state) == to;
             return new Before(state, in, ticks, !on);
         }
     }
@@ -328,8 +327,10 @@ public final class EmilyChasePose {
             return pose(before.state, clip(before.state, before.in + in, before.ticks));
         }
         Pose pose = pose(state, clip(state, Math.max(0.0, in), ticks));
-        if (from && before.cut && in < BLEND) {
-            double k = in / BLEND;
+        // (up again from under the water and on after her, or going under from the top of it: that takes him longer)
+        double blend = state == EmilyChaseState.AFTER_HER || state == EmilyChaseState.SUBMERGE ? BLEND * 5.0 : BLEND;
+        if (from && before.cut && in < blend) {
+            double k = in / blend;
             return pose(before.state, clip(before.state, before.in + in, before.ticks)).blended(pose, k * k * (3.0 - 2.0 * k));
         }
         return pose;

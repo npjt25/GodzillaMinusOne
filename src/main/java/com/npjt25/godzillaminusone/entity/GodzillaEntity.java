@@ -3085,6 +3085,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    /** (Client) whether the chase has the whole of his pose (not still easing him out of his own swimming). */
+    protected boolean chasePosed() {
+        return inChase();
+    }
+
     /** Lying in wait for one: not to be seen, heard, touched or struck (by a radar only). */
     public boolean isLyingInWait() {
         return false;
@@ -4957,7 +4962,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private PlayState mainAnimation(AnimationState<GodzillaEntity> state) {
         this.walkAnimation = false;
-        if (inChase()) {
+        if (chasePosed()) {
             return state.setAndContinue(IDLE);      // (under his "emily_chase" controller's: GodzillaMinusZeroEntity)
         }
         if (isTailWhipping() && getPhase() == Phase.ACTIVE) {

@@ -75,6 +75,8 @@ public final class ShinseiMaruControls {
             }
             if (mc.player.getVehicle() instanceof ShinseiMaruEntity boat && boat.getControllingPassenger() == mc.player) {
                 ModNetwork.CHANNEL.sendToServer(new ShinseiMaruPacket(boat.getId(), true));
+            } else if (mc.player.getVehicle() instanceof com.npjt25.godzillaminusone.entity.EmilyEntity plane && plane.getPilot() == mc.player) {
+                EmilyControls.nextCruise(plane);
             } else if (mc.player.getVehicle() instanceof SearchlightEntity light && light.getOperator() == mc.player) {
                 ModNetwork.CHANNEL.sendToServer(new SearchlightPacket(light.getId()));
             }

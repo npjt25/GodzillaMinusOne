@@ -21,9 +21,10 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> BLACK_RAIN = register("black_rain");
     public static final RegistryObject<SimpleParticleType> GUNLIGHT = register("gunlight");
     public static final RegistryObject<SimpleParticleType> MUSHROOM = register("mushroom");
-    /** The sea Godzilla Minus Zero throws up after an Emily (client.EmilyChaseEffects): flung spray, mist, falling drops. */
+    /** The sea Godzilla Minus Zero throws up after an Emily (client.EmilyChaseEffects): flung spray, mist, great thick banks of it, falling drops. */
     public static final RegistryObject<SimpleParticleType> WATER_SPRAY = register("water_spray");
     public static final RegistryObject<SimpleParticleType> WATER_MIST = register("water_mist");
+    public static final RegistryObject<SimpleParticleType> WATER_BANK = register("water_bank");
     public static final RegistryObject<SimpleParticleType> WATER_DROP = register("water_drop");
 
     private static RegistryObject<SimpleParticleType> register(String name) {

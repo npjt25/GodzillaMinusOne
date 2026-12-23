@@ -35,9 +35,10 @@ import java.util.function.IntPredicate;
 
 /**
  * Godzilla Minus Zero after an Emily (entity.EmilyChaseController): lying in wait unseen, for as long as she's parked, and
- * only then; off after her the moment her pilot is; every part of it on time; a clean takeoff away by a whisker, anything
- * less in his jaws; and himself again after it, however it ends. The chase really happens, over 750 blocks of sea; what's
- * said of its figures alone is worked out on paper by the same code (EmilyChasePlan).
+ * only then; off after her the moment her pilot is, right on her tail from first to last; every part of it on time; a clean
+ * takeoff away by a whisker, anything less in his jaws; on after her across the sea once she's up, till there's land in his
+ * way or King Ghidorah about; and himself again after it, however it ends. The chase really happens, over 750 blocks of sea;
+ * what's said of its figures alone is worked out on paper by the same code (EmilyChasePlan).
  */
 @GameTestHolder(GodzillaMinusOne.MODID)
 @PrefixGameTestTemplate(false)
@@ -61,22 +62,24 @@ public class EmilyChaseGameTests {
     // ------------------------------------------------------------------ on paper
 
     private static EmilyChasePlan solve(EmilyChasePlan.Timeline times, double takeoff, double distance, double clearance) {
-        return EmilyChasePlan.solve(new EmilyFlight(), EmilyChasePlan.laboured(new EmilyFlight().settings, takeoff), times, distance, 1.5, clearance, 1.0);
+        return EmilyChasePlan.solve(new EmilyFlight(), EmilyChasePlan.laboured(new EmilyFlight().settings, takeoff), times, distance, 8.0, 1.5, clearance, 1.0);
     }
 
     @GameTest(template = FLOOR, batch = "gmo_emily_chase_paper")
     public static void aCleanTakeoffJustGetsAwayAndNothingLess(GameTestHelper helper) {
-        EmilyChasePlan plan = solve(EmilyChasePlan.Timeline.DEFAULT, 26.0, 160.0, 2.0);
-        EmilyChasePlan.Run clean = plan.simulate(new EmilyFlight(), 160.0, t -> true, true);
+        EmilyChasePlan plan = solve(EmilyChasePlan.Timeline.DEFAULT, 26.0, 12.0, 2.0);
+        EmilyChasePlan.Run clean = plan.simulate(new EmilyFlight(), 12.0, t -> true, true);
         GodzillaMinusOne.LOGGER.info("[emily chase] on paper, full power held:\n{}", plan.report(clean, 20));
         need(helper, clean.caught() < 0, "full power held, and he had her at tick " + clean.caught());
         need(helper, clean.clearance() >= 1.0 && clean.clearance() <= 3.0, "not by 1 to 3 blocks: " + clean.clearance());
         need(helper, clean.takeoff() >= 505 && clean.takeoff() <= 525, "off the water at tick " + clean.takeoff() + ", not about 520");
-        // the distance closes, once he's up to speed, on every tick till she's off the water; his speed never changes again
-        double top = plan.speed * 20.0;
-        for (int t = 262; t < 580; t++) {
-            near(helper, "his speed at tick " + t, clean.at(t).hisSpeed(), top, 1.0E-6);
-            need(helper, t > 515 || clean.at(t).gap() < clean.at(t - 1).gap(), "she drew away from him at tick " + t);
+        // on her tail from first to last: no further than a length of his neck as he rears up, 8 blocks as he swims, never into her
+        for (int t = 1; t < 600; t++) {
+            double gap = clean.at(t).gap();
+            need(helper, gap > 3.0 && gap < (t < 120 || t > 185 ? 16.0 : 34.0), "his snout " + gap + " blocks behind her tail at tick " + t);
+            if (t >= 262 && t < 580) {
+                near(helper, "how far behind her he swims, tick " + t, gap, 8.0, 0.6);
+            }
         }
         // each part of it when the film has it
         Object[][] when = {{79, EmilyChaseState.UNDERWATER_APPROACH}, {81, EmilyChaseState.DORSAL_REVEAL}, {121, EmilyChaseState.SURFACE_BREACH},
@@ -89,7 +92,7 @@ public class EmilyChaseGameTests {
         // any lapse on the run-up, and he has her
         IntPredicate[] lapses = {t -> t < 200 || t > 210, t -> t < 300 || t > 340, t -> t < 480 || t > 500, t -> t < 100, t -> t < 5};
         for (int i = 0; i < lapses.length; i++) {
-            need(helper, plan.simulate(new EmilyFlight(), 160.0, lapses[i], true).caught() > 0, "lapse " + i + ", and still she got away");
+            need(helper, plan.simulate(new EmilyFlight(), 12.0, lapses[i], true).caught() > 0, "lapse " + i + ", and still she got away");
         }
         helper.succeed();
     }
@@ -104,7 +107,7 @@ public class EmilyChaseGameTests {
                 && muddled.recover() < muddled.end(), "times out of order left so: " + muddled);
         StringBuilder out = new StringBuilder();
         for (EmilyChasePlan.Timeline times : new EmilyChasePlan.Timeline[] {EmilyChasePlan.Timeline.DEFAULT, quick, muddled}) {
-            for (double distance : new double[] {100.0, 160.0, 220.0}) {
+            for (double distance : new double[] {4.0, 12.0, 40.0}) {
                 double takeoff = Math.min(26.0, times.bite() / 20.0 - 4.5);
                 EmilyChasePlan plan = solve(times, takeoff, distance, 2.0);
                 EmilyChasePlan.Run run = plan.simulate(new EmilyFlight(), distance, t -> true, true);
@@ -163,13 +166,18 @@ public class EmilyChaseGameTests {
         private final List<BlockPos> spots = new ArrayList<>();
 
         Sea(GameTestHelper helper, int z0, int z1) {
+            this(helper, z0, z1, 0);
+        }
+
+        /** ({@code beyond}: how much further on it's loaded, with no sea in it, for her to fly over.) */
+        Sea(GameTestHelper helper, int z0, int z1, int beyond) {
             this.level = helper.getLevel();
             this.base = ShinseiMaruGameTests.base(helper);
             this.surface = this.base.getY() + DEPTH + 8.0 / 9.0;
             this.z0 = z0;
             this.z1 = z1;
             for (int cx = (this.base.getX() - WIDE - 1) >> 4; cx <= (this.base.getX() + WIDE + 1) >> 4; cx++) {
-                for (int cz = (this.base.getZ() + z0 - 1) >> 4; cz <= (this.base.getZ() + z1 + 1) >> 4; cz++) {
+                for (int cz = (this.base.getZ() + z0 - 1) >> 4; cz <= (this.base.getZ() + z1 + 1 + beyond) >> 4; cz++) {
                     this.level.setChunkForced(cx, cz, true);
                     this.spots.add(new BlockPos(cx * 16 + 8, this.base.getY(), cz * 16 + 8));
                 }
@@ -236,7 +244,10 @@ public class EmilyChaseGameTests {
         }
 
         Player aboard(GameTestHelper helper, EmilyEntity plane) {
-            Player player = helper.makeMockPlayer();
+            return aboard(helper, plane, helper.makeMockPlayer());
+        }
+
+        Player aboard(GameTestHelper helper, EmilyEntity plane, Player player) {
             player.setPos(plane.getX(), plane.getY() + 2.0, plane.getZ());
             need(helper, player.startRiding(plane, true), "couldn't get aboard");
             return player;
@@ -320,7 +331,7 @@ public class EmilyChaseGameTests {
                     need(helper, chase != null && chase.state() == EmilyChaseState.AMBUSH_WAITING, "stopped lying in wait, " + t + " ticks on, and she'd not moved");
                     need(helper, zero[0].isLyingInWait() && !zero[0].isPickable() && !zero[0].shouldRenderAtSqrDistance(100.0), "he can be seen, or touched");
                     if (t == 5) {
-                        near(helper, "from his snout to her tail", chase.gap(), 160.0, 21.0);
+                        near(helper, "from his snout to her tail", chase.gap(), 12.0, 2.0);
                         near(helper, "facing her way", zero[0].getYRot(), plane.getYRot(), 0.1);
                         near(helper, "straight behind her", zero[0].getX(), plane.getX(), 0.5);
                         need(helper, zero[0].getY() < sea.surface - DEPTH + 2.5 && zero[0].getY() >= sea.surface - DEPTH - 1.0,
@@ -367,6 +378,9 @@ public class EmilyChaseGameTests {
         });
     }
 
+    /** As fast as he goes after her once she's away: as she does at 67% throttle. Blocks a tick. */
+    private static final double AFTER = 48.0 * 0.67 / 20.0;
+
     /** One whole chase: {@code power} says on which ticks (from her setting off) her pilot holds W. */
     private abstract static class Chase {
         final GameTestHelper helper;
@@ -388,15 +402,19 @@ public class EmilyChaseGameTests {
         double furthest;
 
         Chase(GameTestHelper helper, int people, IntPredicate power) {
+            this(helper, people, power, false);
+        }
+
+        Chase(GameTestHelper helper, int people, IntPredicate power, boolean survival) {
             this.helper = helper;
             this.power = power;
-            this.sea = new Sea(helper, -260, 540);
+            this.sea = new Sea(helper, -260, 540, survival ? 260 : 0);
             this.sea.clear();
             this.plane = this.sea.plane(0.0);
             this.zero = this.sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), -150.0);
             this.first = this.plane.position();
             for (int i = 0; i < people; i++) {
-                this.crew.add(this.sea.aboard(helper, this.plane));
+                this.crew.add(this.sea.aboard(helper, this.plane, survival ? GhidorahGameTests.survivalPlayer(helper) : helper.makeMockPlayer()));
             }
             helper.onEachTick(this::tick);
             helper.runAtTickTime(2990, () -> helper.fail("not over: " + (this.chase == null ? "never began" : this.chase.report(20))));
@@ -434,7 +452,7 @@ public class EmilyChaseGameTests {
                 if (this.last != null && this.chase.elapsed() > 1) {
                     Vec3 went = this.zero.position().subtract(this.last);
                     this.furthest = Math.max(this.furthest, went.horizontalDistance());
-                    need(this.helper, went.horizontalDistance() < this.chase.plan().speed * 1.01 + 0.05,
+                    need(this.helper, went.horizontalDistance() < Math.max(this.chase.plan().speed, AFTER) * 1.01 + 0.05,
                             "he went " + went.horizontalDistance() + " blocks in a tick, at " + this.chase.elapsed() + "\n" + this.chase.report(20));
                 }
                 this.last = this.zero.position();
@@ -462,14 +480,21 @@ public class EmilyChaseGameTests {
         }
     }
 
+    /** Full power held all the way: away from his jaws by a whisker; he goes on after her; and at the end of the sea he's himself, and after her yet. */
     @GameTest(template = FLOOR, batch = "gmo_emily_chase_escape", timeoutTicks = 3000)
     public static void fullPowerGetsAwayByAWhisker(GameTestHelper helper) {
-        new Chase(helper, 1, t -> true) {
+        new Chase(helper, 1, t -> t < 670, true) {
+            private int on;
+            private double land;
+
             @Override
             void during(int tick) {
-                double top = this.chase.plan().speed * 20.0;
-                if (tick >= 262 && tick < 624) {
-                    near(this.helper, "his speed at tick " + tick, this.chase.speed(), top, 0.01);
+                double gap = this.chase.gap();
+                if (tick < 600) {
+                    need(this.helper, gap > 2.0 && gap < (tick < 120 || tick > 185 ? 16.0 : 34.0), "not on her tail at tick " + tick + ": " + gap + " blocks");
+                    if (tick >= 262 && tick < 580) {
+                        near(this.helper, "how far behind her he swims, tick " + tick, gap, 8.0, 1.0);
+                    }
                 }
                 if (tick == 60) {
                     need(this.helper, this.chase.point("fin_1").y < this.sea.surface, "his fins are out already");
@@ -489,6 +514,9 @@ public class EmilyChaseGameTests {
                 } else if (tick == 525) {
                     need(this.helper, this.plane.isAirborne(), "not off by tick 525: " + this.plane.getCurrentSpeed());
                 }
+                if (this.chase.state() == EmilyChaseState.AFTER_HER) {
+                    this.on++;
+                }
             }
 
             @Override
@@ -499,18 +527,28 @@ public class EmilyChaseGameTests {
                     need(this.helper, this.chase.clearance() >= 1.0 && this.chase.clearance() <= 3.0, "not by 1 to 3 blocks: " + this.chase.clearance());
                     need(this.helper, !this.plane.isRemoved() && this.plane.getHealth() == Config.EMILY_HEALTH.get().floatValue() && this.plane.isAirborne(), "she's hurt, or down");
                     String[] wanted = {"UNDERWATER_APPROACH@1", "DORSAL_REVEAL@80", "SURFACE_BREACH@120", "FORWARD_DIVE@160", "SWIM_ACCELERATION@200",
-                            "HIGH_SPEED_PURSUIT@260", "BITE_PREPARATION@580", "UPWARD_LUNGE@600", "BITE_CLOSURE@615", "MISSED_BITE_RECOVERY@625", "SUBMERGE@663"};
+                            "HIGH_SPEED_PURSUIT@260", "BITE_PREPARATION@580", "UPWARD_LUNGE@600", "BITE_CLOSURE@615", "MISSED_BITE_RECOVERY@625", "AFTER_HER@663"};
                     for (String phase : wanted) {
                         String name = phase.substring(0, phase.indexOf('@'));
                         int at = Integer.parseInt(phase.substring(phase.indexOf('@') + 1));
                         need(this.helper, this.phases.stream().anyMatch(p -> p.startsWith(name + "@") && Math.abs(Integer.parseInt(p.substring(name.length() + 1)) - at) <= 2),
                                 name + " not at " + at + ": " + this.phases);
                     }
-                    himself(this.helper, this.sea, this.zero, "after it");
+                    need(this.helper, this.on > 15, "he went on after her for only " + this.on + " ticks");
+                    himself(this.helper, this.sea, this.zero, "land in his way,");
                     need(this.helper, !this.zero.canChase(), "ready for another at once");
                     need(this.helper, this.plane.chase() == null, "she's still in it");
+                    need(this.helper, this.zero.quarry() == this.plane, "himself again, he's forgotten her");
+                    this.land = this.zero.getZ();
+                } else if (tick == 25) {
+                    need(this.helper, this.zero.getTarget() == this.crew.get(0), "himself again, it's not her pilot he's after: " + this.zero.getTarget());
+                } else if (tick == 60) {
+                    need(this.helper, this.zero.getZ() > this.land + 1.0, "himself again, he hasn't gone on after her: " + (this.zero.getZ() - this.land));
+                    this.crew.get(0).stopRiding();
+                } else if (tick == 75) {
+                    need(this.helper, this.zero.quarry() == null, "nobody aboard her, and he's after her yet");
                 }
-                return true;
+                return tick >= 75;
             }
         };
     }
@@ -614,5 +652,112 @@ public class EmilyChaseGameTests {
                 return tick >= 70;
             }
         };
+    }
+
+    /**
+     * She's in the air ({@code up} blocks over the sea, on cruise control at {@code percent}%) and he's in it behind her, and
+     * after her as when there's been land in his way: back to swimming flat out. {@code each}: every tick, with how many since;
+     * true: that's all.
+     */
+    private static void overTheSea(GameTestHelper helper, int z1, double up, int percent, String waiting, After each) {
+        Sea sea = new Sea(helper, -70, z1);
+        sea.clear();
+        int[] t = {-1};
+        EmilyEntity[] plane = {null};
+        GodzillaMinusZeroEntity[] zero = {null};
+        Player[] pilot = {null};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) {
+                if (!sea.ready()) {
+                    return;
+                }
+                zero[0] = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 0.0);
+                plane[0] = sea.plane(90.0);
+                plane[0].setPos(plane[0].getX(), sea.surface + up, plane[0].getZ());
+                pilot[0] = sea.aboard(helper, plane[0], GhidorahGameTests.survivalPlayer(helper));
+                plane[0].flight().flying = true;
+                plane[0].flight().speed = 48.0 * percent / 100.0;
+                plane[0].flight().rpm = 820.0;
+                plane[0].flight().cruise = percent / 100.0;
+                zero[0].stillAfter(plane[0]);
+                t[0] = 0;
+                return;
+            }
+            if (t[0] >= 100000) {
+                return;
+            }
+            if (each.done(t[0]++, sea, plane[0], zero[0])) {
+                t[0] = 100000;
+                pilot[0].discard();
+                sea.close();
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2990, () -> helper.fail(waiting + ": " + t[0] + (zero[0] == null ? "" : ", " + zero[0].chaseState())));
+    }
+
+    private interface After {
+        boolean done(int t, Sea sea, EmilyEntity plane, GodzillaMinusZeroEntity zero);
+    }
+
+    /** As fast as she goes at 67%, for as long as she does; slower as she is; and off after King Ghidorah the moment he's about. */
+    @GameTest(template = FLOOR, batch = "gmo_emily_chase_goes_on", timeoutTicks = 3000)
+    public static void heSwimsOnAfterHerTillKingGhidorahComes(GameTestHelper helper) {
+        KingGhidorahEntity[] rival = {null};
+        double[] gap = {0.0};
+        overTheSea(helper, 900, 45.0, 67, "he never got that far after her", (t, sea, plane, zero) -> {
+            EmilyChaseController chase = zero.chase();
+            if (t >= 40 && t < 640) {
+                need(helper, zero.chaseState() == EmilyChaseState.AFTER_HER && chase != null, "he isn't after her, " + t + " ticks on: " + zero.chaseState()
+                        + (EmilyChaseController.last(sea.level) == null ? "" : ", " + EmilyChaseController.last(sea.level).result()));
+                need(helper, plane.isAirborne() && !plane.isSeized(), "she's down");
+                need(helper, chase.speed() <= AFTER * 20.0 + 1.0E-6, "faster than she goes at 67%: " + chase.speed());
+            }
+            if (t >= 130 && t <= 300) {
+                near(helper, "his speed, she at 67%, tick " + t, chase.speed(), AFTER * 20.0, 0.01);
+                near(helper, "hers", plane.getCurrentSpeed(), AFTER * 20.0, 0.01);
+                if (t == 130) {
+                    gap[0] = chase.gap();
+                }
+                near(helper, "how far behind her he is, tick " + t, chase.gap(), gap[0], 0.5);
+            }
+            if (t == 300) {
+                GodzillaMinusOne.LOGGER.info("[emily chase] at 67%: {} blocks/s, {} behind her", chase.speed(), chase.gap());
+                plane.flight().cruise = 0.35;
+            }
+            if (t == 630) {
+                GodzillaMinusOne.LOGGER.info("[emily chase] at 35%: {} blocks/s, {} behind her", chase.speed(), chase.gap());
+                near(helper, "his speed, she at 35%", chase.speed(), 48.0 * 0.35, 0.5);
+                near(helper, "how far behind her he swims", chase.gap(), 8.0, 2.0);
+            }
+            if (t == 640) {
+                rival[0] = ModEntities.KING_GHIDORAH.get().create(sea.level);
+                rival[0].moveTo(zero.getX() + 60.0, sea.surface + 20.0, zero.getZ() + 60.0, 0.0F, 0.0F);
+                rival[0].setNoAi(true);
+                rival[0].setNoGravity(true);
+                sea.level.addFreshEntity(rival[0]);
+            }
+            if (t == 650) {
+                need(helper, zero.getTarget() == rival[0], "King Ghidorah about, and he's after " + zero.getTarget());
+                need(helper, zero.quarry() == null && plane.chase() == null, "King Ghidorah about, and he's after her yet");
+                himself(helper, sea, zero, "King Ghidorah about,");
+            }
+            return t >= 650;
+        });
+    }
+
+    /** She's away, but comes down too near the water with him under her: he tries again. */
+    @GameTest(template = FLOOR, batch = "gmo_emily_chase_low", timeoutTicks = 3000)
+    public static void flyingLowHeSnapsAtHerAgain(GameTestHelper helper) {
+        overTheSea(helper, 760, 7.0, 35, "he never tried again", (t, sea, plane, zero) -> {
+            EmilyChaseController chase = EmilyChaseController.last(sea.level);
+            need(helper, t < 700, "low over him all that time, and he never had her: " + zero.chaseState() + (chase == null ? "" : ", " + chase.gap() + " behind, " + chase.clearance()));
+            if (t < 40 || !plane.isRemoved()) {
+                return false;
+            }
+            need(helper, chase != null && chase.caughtAt() > 0, "gone, and he never had her: " + (chase == null ? null : chase.result()));
+            GodzillaMinusOne.LOGGER.info("[emily chase] flying low: {} after {} ticks", chase.result(), t);
+            return true;
+        });
     }
 }

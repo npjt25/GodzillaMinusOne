@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The Emily's pilot's instruments, at the left of the screen: speed, rpm, altitude, throttle, what she's doing, and,
+ * The Emily's pilot's instruments, at the left of the screen: speed, rpm, altitude, throttle, cruise control, what she's doing, and,
  * running up along the water, how near she is to taking off (by her speed). Not drawn with the HUD hidden (F1), nor with
  * emilyEnableHUD off.
  */
@@ -45,6 +45,7 @@ public final class EmilyHud {
                 Component.translatable(key + "rpm", Math.round(plane.getCurrentRPM())),
                 Component.translatable(key + "altitude", Mth.floor(plane.getAltitude() + 0.01)),
                 Component.translatable(key + "throttle", Math.round(plane.getThrottle() * 100.0F)),
+                plane.getCruise() > 0 ? Component.translatable(key + "cruise", plane.getCruise()) : Component.translatable(key + "cruise_off"),
                 Component.translatable(key + "status", Component.translatable(key + "state." + plane.getFlightState().name().toLowerCase(Locale.ROOT))));
     }
 
