@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * (whatever he runs into stops him; the caller clears what he can break).
  */
 final class KnockedBack {
-    static final double DISTANCE = 25.0;
-    static final int SLIDE_TICKS = 24;
+    static final double DISTANCE = 40.0;
+    static final int SLIDE_TICKS = 28;
     /** His stagger's length (animation knocked_back, 1.8 s). */
     static final int TICKS = 36;
     /** They stand off this much longer once it's over, the two of them, before they're at each other again. */

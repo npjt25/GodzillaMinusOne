@@ -27,8 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Godzilla Minus Zero's fight with King Ghidorah: every third blow that lands drives the one it lands on back 25 blocks;
- * slammed or dropped by King Ghidorah he goes straight down (never up over him again); brought down, he's bitten 5 or 6
+ * Godzilla Minus Zero's fight with King Ghidorah: every third blow that lands drives the one it lands on back 40 blocks;
+ * slammed or dropped by King Ghidorah he goes straight down (never up over him again); brought down, he's bitten 6
  * times where he lies, and scarred for good; and his breath spent on G-Ghidorah, he looks down 5 s, and then roars.
  */
 @GameTestHolder(GodzillaMinusOne.MODID)
@@ -155,7 +155,7 @@ public class RivalFightGameTests {
             long t = helper.getTick() - from[0];
             if (t == 30) {
                 double back = apart(zero, g) - was[0];
-                helper.assertTrue(back > 22.0 && back < 27.0, "driven about 25 blocks back, went " + back);
+                helper.assertTrue(back > 36.0 && back < 42.0, "driven about 40 blocks back, went " + back);
             }
             if (t > 30 && !zero.isKnockedBack()) {
                 helper.assertTrue(t <= 40, "his stagger should have been over by now: " + t);
@@ -196,7 +196,7 @@ public class RivalFightGameTests {
             long t = helper.getTick() - from[0];
             if (t == 30) {
                 double back = apart(zero, g) - was[0];
-                helper.assertTrue(back > 22.0 && back < 27.0, "driven about 25 blocks back, went " + back);
+                helper.assertTrue(back > 36.0 && back < 42.0, "driven about 40 blocks back, went " + back);
             }
             if (t > 30 && !g.isKnockedBack()) {
                 helper.assertTrue(t <= 40 && g.getAction() == KingGhidorahEntity.ACTION_NONE, "his stagger over, nothing left of it: " + t + ", " + g.getAction());
@@ -337,8 +337,7 @@ public class RivalFightGameTests {
                     helper.assertTrue(zero.liesBeaten(), "he lies there through it");
                 } else if (mauled[0]) {
                     scars[0] = zero.scars();
-                    helper.assertTrue(scars[0] >= KingGhidorahEntity.MAUL_BITES && scars[0] <= KingGhidorahEntity.MAUL_BITES + 1,
-                            "5 or 6 bites, a scar each: " + scars[0]);
+                    helper.assertTrue(scars[0] == 6, "6 bites, a scar each: " + scars[0]);
                     villager[0] = put(helper, EntityType.VILLAGER, 62.0, 0.0F);
                 }
                 return;
@@ -415,7 +414,7 @@ public class RivalFightGameTests {
                 if (mauled[0] && !g.isMauling()) {
                     done[0] = now;
                     scars[0] = zero.scars();
-                    helper.assertTrue(scars[0] >= KingGhidorahEntity.MAUL_BITES, "he should have had his fill of him: " + scars[0] + " bites");
+                    helper.assertTrue(scars[0] == 6, "his fill of him is 6 bites, no more, no fewer: " + scars[0]);
                 }
                 return;
             }

@@ -158,14 +158,38 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return this.lastRoar;
     }
 
-    /** His charge from the add-on has his recovery in it, his jaws wide: his roar as his beam dies out is its sound alone. */
+    /** His roar as his beam dies out: his first (the territorial one), whole, on his feet, his crouch over the charge left at once. */
     @Override
     protected void roarAfterBreath() {
-        if (legacyStyle(STYLE_LEGACY_CHARGE)) {
+        if (ownBreathRoar()) {
+            roarNumber(0);
+        } else {
             super.roarAfterBreath();
-            return;
         }
-        roarWith(null, ModSounds.GODZILLA_ROAR.get(), 0);
+    }
+
+    private boolean ownBreathRoar() {
+        return standsToRoar() && Config.ANIM_MINUS_ZERO_ROARS.get();
+    }
+
+    @Override
+    protected boolean standsToRoar() {
+        return !legacyStyle(STYLE_LEGACY_CHARGE);
+    }
+
+    @Override
+    public int breathRoarTicks() {
+        return ownBreathRoar() ? ROAR_LENGTHS[0] : super.breathRoarTicks();
+    }
+
+    @Override
+    public String breathRoarClip() {
+        return ownBreathRoar() ? ROARS[0] : super.breathRoarClip();
+    }
+
+    @Override
+    public int breathRoarSoundAt() {
+        return ownBreathRoar() ? ROAR_SOUND_AT[0] : super.breathRoarSoundAt();
     }
 
     /** G-Ghidorah dead of his breath: he looks down, spent (5 s), and then his third roar. */

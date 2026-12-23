@@ -462,7 +462,7 @@ final class ShapeScenes {
         until("shapes: Minus Zero's first beam would be over (Minus One's whole charge)", () -> now() - pressed[0] > GodzillaEntity.CHARGE_LENGTH + 10, 400);
         checkServer("shapes: still rooted (his breath lasts longer than Minus One's)", level -> PlayerGodzilla.isRooted(serverPlayer(level)) ? null : "free already");
         until("shapes: Minus Zero's charge and the roar after it are over",
-                () -> now() - pressed[0] > GodzillaEntity.SECOND_BEAM_END_TICK + GodzillaEntity.ROAR_TICKS + 20, 400);
+                () -> now() - pressed[0] > GodzillaEntity.SECOND_BEAM_END_TICK + com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity.ROAR_LENGTHS[0] + 20, 400);
         checkServer("shapes: Minus Zero free again after the roar", level -> PlayerGodzilla.isRooted(serverPlayer(level)) ? "still rooted" : null);
         server("shapes: /godzilla tailstrike as Minus One", level -> {
             ServerPlayer player = serverPlayer(level);

@@ -19,6 +19,9 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -87,8 +90,10 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -482,10 +487,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** How many times King Ghidorah has brought him down (the second time, he doesn't get up). */
     private int ghidorahDowns;
     /**
-     * Whether he's fired his breath at King Ghidorah: he does so the once, when they first face off (his roar, then
+     * The King Ghidorahs he's fired his breath at: he does so the once at each, when they first face off (his roar, then
      * his breath); meeting him again after that, he doesn't breathe at him: they just fight.
      */
-    private boolean breathedAtGhidorah;
+    private final Set<UUID> breathedAt = new HashSet<>();
 
     // Client side: when the charge state last changed (for the plate glow), and the smoothed head aim.
     private int chargeChangedTick;
@@ -731,14 +736,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /**
      * Whether he won't use his breath on {@code target}: Minus Zero never fires it at a Shinden (or at its pilot), he
-     * chases it (King Ghidorah coming near, he goes for him instead: preferRival); and neither Godzilla fires it at King
-     * Ghidorah again once he has (breathedAtGhidorah).
+     * chases it (King Ghidorah coming near, he goes for him instead: preferRival); and neither Godzilla fires it at a King
+     * Ghidorah again once he has (breathedAt).
      */
     protected boolean holdsBreathAt(@Nullable LivingEntity target) {
         if (target instanceof GGhidorahEntity g && g.isWithdrawing()) {
             return true;        // (he's flying off to face him from further away: his breath waits till he's down)
         }
-        if (target instanceof KingGhidorahEntity && !(target instanceof GGhidorahEntity) && this.breathedAtGhidorah && !finishingBreathAt(target)) {
+        if (target instanceof KingGhidorahEntity && !(target instanceof GGhidorahEntity) && breathedAt(target) && !finishingBreathAt(target)) {
             return true;        // (his one breath at King Ghidorah fired: they just fight now)
         }
         return this instanceof GodzillaMinusZeroEntity && target != null
@@ -894,9 +899,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** How fast he comes down, hurled (blocks a tick, and faster as he falls). */
     static final double HURLED_SPEED = 2.2;
 
-    /** Every third blow of {@code by}'s (Rivals): driven back 25 blocks, whatever he was doing cut short. False: not now. */
+    /** Every third blow of {@code by}'s (Rivals): driven back 40 blocks, whatever he was doing cut short. False: not now. */
     boolean knockBack(LivingEntity by) {
-        if (!isActive() || isCharging() || isPassenger() || isHeldAloft() || this.hurledDown || this.knocked != null || offTheGround()
+        if (!isActive() || isCharging() && !isRoaringAfterBreath() || isPassenger() || isHeldAloft() || this.hurledDown || this.knocked != null || offTheGround()
                 || isSwimmingAtSurface() || isReared() || holdsMine() || getJawTicks() > 0 || isIntimidating()) {
             return false;
         }
@@ -909,6 +914,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (!(level() instanceof ServerLevel level) || !isActive()) {
             return;
         }
+        cancelBreath();         // (roaring after his breath, say: all of that's over)
         if (this.whip != null) {
             endTailWhip();
         }
@@ -1742,7 +1748,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.chargeTicks++;
         if (this.chargeTicks == BEAM_START_TICK && target instanceof KingGhidorahEntity) {
-            this.breathedAtGhidorah = true;     // (his one breath at him: it's out)
+            this.breathedAt.add(target.getUUID());      // (his one breath at him: it's out)
         }
         if (target != null) {
             if (this.chargeTicks < BEAM_START_TICK) {
@@ -1803,7 +1809,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.entityData.set(DATA_SPENT, true);
                 this.roaringTicks = SPENT_TICKS;
             } else {
-                this.roaringTicks = ROAR_TICKS;
+                this.roaringTicks = breathRoarTicks();
                 roarAfterBreath();
             }
             if (isFullPower()) {
@@ -2184,7 +2190,31 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** His whole charge, to the end of the roar after his beam. */
     public int chargeLength() {
-        return beamEndTick() + ROAR_TICKS;
+        return beamEndTick() + breathRoarTicks();
+    }
+
+    /** The roar after his beam: how long it is (ticks)... */
+    public int breathRoarTicks() {
+        return ROAR_TICKS;
+    }
+
+    /** ...its clip (the "action" controller's)... */
+    public String breathRoarClip() {
+        return "roar";
+    }
+
+    /** ...how far into it its jaws open, and it's heard... */
+    public int breathRoarSoundAt() {
+        return 0;
+    }
+
+    /**
+     * ...and whether his charge's clip is left the moment his beam is out, that roar played over him standing (Minus
+     * Zero's: his charge's clip from the add-on ends in a crouch, his jaws wide, held for seconds). Minus One's charge has
+     * its roar's stance in it.
+     */
+    protected boolean standsToRoar() {
+        return false;
     }
 
     private void atomicHit(LivingEntity entity, DamageSource source) {
@@ -2575,7 +2605,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return ROAR_TICKS;
     }
 
-    /** His roar as his beam dies out (as roarFor; Minus Zero's charge from the add-on has it in it: only its sound). */
+    /** His roar as his beam dies out (breathRoarClip, breathRoarTicks long). */
     protected void roarAfterBreath() {
         roar();
     }
@@ -3706,17 +3736,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.ghidorahDowns;
     }
 
-    /** Whether he's had his one breath at King Ghidorah. */
     /**
      * Whether this charge is his opening breath at {@code ghidorah}: his first at him (his Full Power breath, after
      * his roar on first seeing him), before it fires. King Ghidorah takes to the air as he breathes in for it.
      */
     public boolean openingBreathAt(Entity ghidorah) {
-        return isCharging() && this.chargeTicks < BEAM_START_TICK && !this.breathedAtGhidorah && getTarget() == ghidorah;
+        return isCharging() && this.chargeTicks < BEAM_START_TICK && !breathedAt(ghidorah) && getTarget() == ghidorah;
     }
 
-    public boolean breathedAtGhidorah() {
-        return this.breathedAtGhidorah;
+    /** Whether he's had his one breath at {@code ghidorah} (this King Ghidorah: another one he hasn't met gets his own). */
+    public boolean breathedAt(Entity ghidorah) {
+        return this.breathedAt.contains(ghidorah.getUUID());
+    }
+
+    /** Whether he's letting out the roar that follows his breath (his beam out: not looking down, spent, over G-Ghidorah). */
+    public boolean isRoaringAfterBreath() {
+        return getChargeState() == CHARGE_COOLING && !isSpent();
     }
 
     /**
@@ -4366,7 +4401,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tag.putInt("Burns", getBurnTicks());
         tag.putString("Defeat", this.defeat.name());
         tag.putInt("GhidorahDowns", this.ghidorahDowns);
-        tag.putBoolean("BreathedAtGhidorah", this.breathedAtGhidorah);
+        ListTag breathed = new ListTag();
+        this.breathedAt.forEach(id -> breathed.add(NbtUtils.createUUID(id)));
+        tag.put("BreathedAt", breathed);
         tag.putBoolean("LastStandUsed", this.lastStandUsed);
         tag.putBoolean("AnsweredTanks", this.answeredTanks);
         tag.putInt("FullPowerCooldown", this.fullPowerCooldown);
@@ -4405,7 +4442,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.foe = tag.hasUUID("Foe") ? tag.getUUID("Foe") : null;
         this.ghidorahDowns = tag.getInt("GhidorahDowns");
-        this.breathedAtGhidorah = tag.getBoolean("BreathedAtGhidorah");
+        this.breathedAt.clear();
+        for (Tag id : tag.getList("BreathedAt", Tag.TAG_INT_ARRAY)) {
+            this.breathedAt.add(NbtUtils.loadUUID(id));
+        }
         this.lastStandUsed = tag.getBoolean("LastStandUsed");
         this.answeredTanks = tag.getBoolean("AnsweredTanks");
         this.fullPowerCooldown = tag.getInt("FullPowerCooldown");
@@ -4946,7 +4986,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isSpent()) {
             return state.setAndContinue(BEAM_SPENT);    // (his beam died out: his head hung, breathing hard)
         }
-        if (isCharging()) {
+        if (isCharging() && !(getChargeState() == CHARGE_COOLING && standsToRoar())) {
             return state.setAndContinue(chargeAnimation());
         }
         if (isReared()) {

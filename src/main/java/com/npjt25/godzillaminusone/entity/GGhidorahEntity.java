@@ -195,6 +195,12 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     // ------------------------------------------------------------------ his state, for the clients
 
+    /** (They've met before: he was King Ghidorah. How he and Minus Zero go for each other now is {@link #withdrawFrom}'s.) */
+    @Override
+    public boolean awaitsFirstBreath(GodzillaEntity godzilla) {
+        return false;
+    }
+
     public int chargeLength() {
         return this.entityData.get(DATA_CHARGE_LEN);
     }

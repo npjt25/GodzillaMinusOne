@@ -497,7 +497,7 @@ public final class ModGameTests {
         helper.assertTrue(zero.surges() && zero.blastScale() == 2.0 && zero.blastsAt(GodzillaEntity.CHARGE_BLAST_TICK)
                 && zero.blastsAt(GodzillaEntity.SECOND_BLAST_TICK) && !zero.blastsAt(GodzillaEntity.SURGE_TICK)
                 && GodzillaEntity.SURGE_TICK == GodzillaEntity.CHARGE_BLAST_TICK + 80
-                && zero.beamEndTick() > GodzillaEntity.SECOND_BLAST_TICK && zero.chargeLength() == zero.beamEndTick() + GodzillaEntity.ROAR_TICKS,
+                && zero.beamEndTick() > GodzillaEntity.SECOND_BLAST_TICK && zero.chargeLength() == zero.beamEndTick() + GodzillaMinusZeroEntity.ROAR_LENGTHS[0],
                 "Minus Zero's breath: a blast, his plates dimmed and lit again (4 s), his second laser and a second blast, twice as big");
         helper.assertTrue(zero.beamRadius(GodzillaEntity.SURGE_TICK) > zero.beamRadius(GodzillaEntity.SURGE_TICK - 1)
                 && Math.abs(zero.beamRadius(GodzillaEntity.SURGE_TICK - 1) - 4.0 * GodzillaMinusZeroEntity.SCALE) < 1.0E-9,
@@ -3861,28 +3861,30 @@ public final class ModGameTests {
     }
 
     /**
-     * A Godzilla's breath at King Ghidorah is had the once: when they first face off. Once he's fired it, he doesn't
-     * again (a charge at King Ghidorah stops before the beam): they just fight. One that hasn't charges on.
+     * A Godzilla's breath at a King Ghidorah is had the once: when they first face off. Once he's fired it, he doesn't
+     * again (a charge at him stops before the beam): they just fight. One that hasn't charges on, as he does at another.
      */
     @GameTest(template = FLOOR, batch = "gmo_one_breath_at_ghidorah", timeoutTicks = 40)
     public static void godzillaBreathesAtKingGhidorahOnlyOnce(GameTestHelper helper) {
         GodzillaMinusZeroEntity zero = spawnZero(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
-        helper.assertFalse(zero.breathedAtGhidorah(), "a new Minus Zero hasn't breathed at him yet");
+        helper.assertFalse(zero.breathedAt(ghidorah), "a new Minus Zero hasn't breathed at him yet");
         zero.setTarget(ghidorah);
         zero.startCharging();
         helper.runAtTickTime(4, () -> {
             helper.assertTrue(zero.isBreathCharging(), "the first time, he should be charging at him, at " + zero.getChargeTicks());
             // (as if that breath had been fired: saved and loaded with it)
             CompoundTag tag = zero.saveWithoutId(new CompoundTag());
-            tag.putBoolean("BreathedAtGhidorah", true);
+            net.minecraft.nbt.ListTag breathed = new net.minecraft.nbt.ListTag();
+            breathed.add(net.minecraft.nbt.NbtUtils.createUUID(ghidorah.getUUID()));
+            tag.put("BreathedAt", breathed);
             zero.load(tag);
             zero.cancelBreath();
             zero.setTarget(ghidorah);
             zero.startCharging();
         });
         helper.runAtTickTime(8, () -> {
-            helper.assertTrue(zero.breathedAtGhidorah(), "it should be kept with him");
+            helper.assertTrue(zero.breathedAt(ghidorah) && !zero.breathedAt(zero), "it should be kept with him, and be that one's");
             helper.assertTrue(zero.getChargeTicks() < 0, "having breathed at him once, he shouldn't again, at " + zero.getChargeTicks());
             remove(ghidorah, zero);
             helper.succeed();

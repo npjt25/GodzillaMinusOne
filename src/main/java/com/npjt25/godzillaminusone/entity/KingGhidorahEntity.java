@@ -170,8 +170,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Where each head's jaws are then ({right, up, forward} blocks: measured on the clips; middle, right, left). */
     static final Vec3[] MAUL_JAWS = {new Vec3(0.0, 13.3, 66.0).scale(UNIT), new Vec3(34.0, 16.0, 55.6).scale(UNIT),
             new Vec3(-34.0, 16.0, 55.6).scale(UNIT)};
-    /** He has this many of them out of him, or one more. */
-    public static final int MAUL_BITES = 5;
+    /** He bites him this many times where he lies, and then he's done with him. */
+    public static final int MAUL_BITES = 6;
     /** How high he hangs as Minus Zero fires his opening breath at him (his feet, blocks above the ground). */
     public static final double HOVER_ALTITUDE = 30.0;
 
@@ -524,7 +524,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 return !isBusy() && super.canUse();
             }
         });
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(1, new Revenge(this));
         this.targetSelector.addGoal(2, new Prey(this));
     }
 
@@ -1062,7 +1062,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Ticks till he strides off somewhere else, looking for them. */
     private int prowlIn = 40;
 
-    /** Every third blow of {@code by}'s (Rivals): driven back 25 blocks, whatever he was doing cut short. False: not now. */
+    /** Every third blow of {@code by}'s (Rivals): driven back 40 blocks, whatever he was doing cut short. False: not now. */
     boolean knockBack(LivingEntity by) {
         if (!(level() instanceof ServerLevel level) || !canBeKnockedBack()) {
             return false;
@@ -1145,8 +1145,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * Minus Zero brought down, and to get up again: he strides over to him, plants himself at his flank by his neck, and
-     * bites him MAUL_BITES times or once more, one head after another; Minus Zero squirms at each, and is scarred by it
-     * (GodzillaMinusZeroEntity.mauled). Then he leaves him lying.
+     * bites him MAUL_BITES times, one head after another; Minus Zero squirms at each, and is scarred by it
+     * (GodzillaMinusZeroEntity.mauled). Then he leaves him lying. (Held up on his way to one flank he tries the other, and
+     * then bites from where he's got to if he can reach.)
      */
     static class MaulGoal extends Goal {
         /** How far ahead of Minus Zero's middle his neck lies, and how far off it he plants himself (his jaws' reach). */
@@ -1155,11 +1156,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         private static final int GIVE_UP = 900;
         private static final int STUCK = 100;
         private static final int PAUSE = 7;
+        /** Turning to him no longer than this between bites. */
+        private static final int TURN = 50;
+        /** Near enough to his neck to bite it from where he's got to. */
+        private static final double REACH = STAND + 14.0;
 
         private final KingGhidorahEntity g;
-        private int bites;
         private int bitten;
         private int pause;
+        private int turning;
+        private boolean otherFlank;
+        private boolean planted;
         private int ticks;
         private int stuck;
         private double nearest;
@@ -1196,9 +1203,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.g.setTarget(null);
             this.g.setCurious(null);
             this.g.getNavigation().stop();
-            this.bites = MAUL_BITES + this.g.random.nextInt(2);
             this.bitten = 0;
             this.pause = 0;
+            this.turning = 0;
+            this.otherFlank = false;
+            this.planted = false;
             this.ticks = 0;
             this.stuck = 0;
             this.nearest = Double.MAX_VALUE;
@@ -1224,7 +1233,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 hold(neck);
                 return;
             }
-            if (this.bitten >= this.bites || ++this.ticks > GIVE_UP || this.stuck > STUCK) {
+            if (this.bitten >= MAUL_BITES || ++this.ticks > GIVE_UP) {
                 z.doneMauling();
                 return;
             }
@@ -1234,21 +1243,33 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             Vec3 spot = neck.add(across.scale(this.side * STAND));
             double far = spot.subtract(g.position()).horizontalDistance();
-            if (this.bitten == 0 && far > 3.0) {
+            if (!this.planted && far > 3.0) {
                 if (far < this.nearest - 0.5) {
                     this.nearest = far;
                     this.stuck = 0;
-                } else {
-                    this.stuck++;
+                } else if (++this.stuck > STUCK) {
+                    // (something in his way that he can't break)
+                    if (neck.subtract(g.position()).horizontalDistance() < REACH) {
+                        this.planted = true;
+                    } else if (!this.otherFlank) {
+                        this.otherFlank = true;
+                        this.side = -this.side;
+                        this.nearest = Double.MAX_VALUE;
+                        this.stuck = 0;
+                    } else {
+                        z.doneMauling();
+                    }
+                    return;
                 }
                 g.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, 1.0);
                 return;
             }
+            this.planted = true;
             hold(neck);
             Vec3 local = g.localOf(neck);
             boolean facing = local.z > 0.0 && Math.abs(Math.atan2(local.x, local.z)) < Math.toRadians(5.0);
-            if (!facing || z.getPhase() != GodzillaEntity.Phase.DEAD) {
-                return;     // (turning to him; or he's still going down)
+            if (z.getPhase() != GodzillaEntity.Phase.DEAD || !facing && ++this.turning < TURN) {
+                return;     // (he's still going down; or turning to him)
             }
             if (--this.pause > 0) {
                 return;
@@ -1259,6 +1280,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Head head = order[(this.bitten + i) % order.length];
                 if (!g.isSevered(head)) {
                     this.bitten++;
+                    this.turning = 0;
                     g.startAction(ACTION_MAUL + head.ordinal());
                     return;
                 }
@@ -2537,6 +2559,32 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    /** How long he puts up with Minus Zero neither roaring at him nor charging, waiting for his first breath: 45 s. */
+    public static final int FIRST_BREATH_PATIENCE = 45 * 20;
+    /** Minus Zero he's done waiting for: struck by him, or out of patience with him. */
+    @Nullable
+    private UUID openingOver;
+    private int openingWait;
+
+    /**
+     * Whether he holds off {@code godzilla}, Minus Zero, met for the first time: till he's roared, charged and fired his
+     * breath at him ({@link GodzillaEntity#breathedAt}), or has struck him some other way, or doesn't get round to it.
+     */
+    public boolean awaitsFirstBreath(GodzillaEntity godzilla) {
+        if (!(godzilla instanceof GodzillaMinusZeroEntity) || godzilla.isNoAi() || godzilla.breathedAt(this)
+                || godzilla.getUUID().equals(this.openingOver)) {
+            return false;
+        }
+        if (godzilla.isRoaring() || godzilla.isCharging()) {
+            this.openingWait = 0;
+        } else if (++this.openingWait > FIRST_BREATH_PATIENCE) {
+            this.openingWait = 0;
+            this.openingOver = godzilla.getUUID();
+            return false;
+        }
+        return true;
+    }
+
     /** For the game tests: how long he still waits after Godzilla's breath (ticks). */
     public int breathHold() {
         return this.breathHold;
@@ -2946,6 +2994,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.invulnerableTime = 0;
             boolean hit = super.hurt(Rivals.damage(this, source), rival);
             if (hit) {
+                if (source.getEntity() instanceof GodzillaMinusZeroEntity zero) {
+                    this.openingOver = zero.getUUID();      // (struck by him: no waiting for his breath any more)
+                }
                 Rivals.landed(this, source);
             }
             return hit;
@@ -3604,6 +3655,32 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 || (this.conquering || this.beatenRival != null && this.beatenRival.liesBeaten()) && entity instanceof AbstractVillager;
     }
 
+    /**
+     * Whoever struck him last is his target, for as long as he's one he may go for. (Vanilla's goal hands him back every
+     * tick for as long as he's alive and in sight: Minus Zero, whom he'd brought down, was his target again and again as
+     * he lay there, and he never got away from him.)
+     */
+    static class Revenge extends HurtByTargetGoal {
+        private final KingGhidorahEntity ghidorah;
+
+        Revenge(KingGhidorahEntity ghidorah) {
+            super(ghidorah);
+            this.ghidorah = ghidorah;
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity by = this.ghidorah.getLastHurtByMob();
+            return by != null && this.ghidorah.isValidTarget(by) && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            LivingEntity target = this.ghidorah.getTarget() != null ? this.ghidorah.getTarget() : this.targetMob;
+            return target != null && this.ghidorah.isValidTarget(target) && super.canContinueToUse();
+        }
+    }
+
     static class Prey extends NearestAttackableTargetGoal<LivingEntity> {
         Prey(KingGhidorahEntity ghidorah) {
             super(ghidorah, LivingEntity.class, 20, true, false, ghidorah::isValidTarget);
@@ -3715,9 +3792,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             if (g.curiousOf != null) {
                 g.setCurious(null);
             }
-            if (target instanceof GodzillaEntity godzilla && g.waitsOnBreath(godzilla)) {
-                // Godzilla charging and firing his breath: he holds where he is, facing him, and waits, and for
-                // AFTER_BREATH_WAIT after his beam's done; then he's at him again. Minus Zero's opening breath at him:
+            if (target instanceof GodzillaEntity godzilla
+                    && (g.awaitsFirstBreath(godzilla) | g.waitsOnBreath(godzilla) || godzilla.isRoaringAfterBreath())) {
+                // Minus Zero yet to fire at him, or either Godzilla charging and firing his breath: he holds where he is,
+                // facing him, and waits, and for AFTER_BREATH_WAIT after his beam's done and till his roar after it is over;
+                // then he's at him again. Minus Zero's opening breath at him:
                 // as he breathes in, up he goes, to hang in the air as he fires
                 if (godzilla.openingBreathAt(g) && godzilla.isInhaling() && !g.isFlying()) {
                     g.startHover(godzilla);

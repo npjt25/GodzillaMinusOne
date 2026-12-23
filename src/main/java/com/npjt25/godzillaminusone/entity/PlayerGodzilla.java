@@ -830,12 +830,14 @@ public final class PlayerGodzilla {
             blast(player, beam(player)[1], shape.chargeBlastScale(), shape.chargeBlastDepth());
         }
         if (t == beamEnd) {
-            // the roar as the beam dies out, as the mob's: he stays rooted until it's over (CHARGE_LENGTH)
+            // the roar as the beam dies out, as the mob's: he stays rooted until it's over (chargeLength)
+            ModNetwork.sendNear(level, player.position(), 512.0,
+                    new GodzillaMovePacket(player.getId(), Move.ROAR.ordinal(), breathCooldown(player), shape.breathRoarClip()));
+        }
+        if (t == beamEnd + shape.breathRoarSoundAt()) {
             GodzillaEntity.broadcastRoar(level, player.getX(), player.getY() + 30.0 * shape.bodyScale(), player.getZ(),
                     ModSounds.GODZILLA_ROAR.get(), player.getRandom().nextLong(), GodzillaEntity.roarVolume(shape.bodyScale()));
             roarShatters(player, shape.bodyScale());
-            ModNetwork.sendNear(level, player.position(), 512.0,
-                    new GodzillaMovePacket(player.getId(), Move.ROAR.ordinal(), breathCooldown(player), "roar"));
         }
         if (t == beamEnd + 80 && state.blastAt != null) {
             ModNetwork.sendNear(level, state.blastAt, 640.0, new FxPacket(FxPacket.Type.BLACK_RAIN, state.blastAt, 150.0F, 20.0F));
