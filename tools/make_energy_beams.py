@@ -8,6 +8,9 @@ writes, in textures/entity/
 
     energy_beam_body.png   white, opaque down its middle, clear at its edges (across it): a beam's coloured body, laid over
                            what's behind it (its colour's given where it's drawn)
+    energy_heart_gold.png  across a beam's solid heart: white-hot down its middle, then gold, then nothing at its edges
+    energy_heart_blue.png  the same in blue
+    energy_haze.png        a round puff of haze, white, its opacity what fades
     gravity_flare.png      a round blaze of golden light, white-hot in its middle, on black (it's added to what's behind it):
                            atomic_flare.png's own shape, in gold
 """
@@ -30,6 +33,29 @@ def body(w=32, h=16):
     return Image.fromarray(out, 'RGBA')
 
 
+def heart(colours, w=64, h=16):
+    x = np.abs((np.arange(w) + 0.5) / w * 2 - 1)
+    at = [c[0] for c in colours]
+    rgb = np.stack([np.interp(x, at, [c[1][i] for c in colours]) for i in range(3)], axis=1)
+    k = np.clip((0.985 - x) / 0.2, 0, 1)
+    a = 255 * k * k * (3 - 2 * k)
+    line = np.round(np.column_stack([rgb, a])).astype(np.uint8)
+    return Image.fromarray(np.repeat(line[None], h, axis=0), 'RGBA')
+
+
+GOLD = [(0.0, (255, 254, 240)), (0.26, (255, 250, 205)), (0.5, (255, 226, 96)), (0.78, (255, 188, 26)), (1.0, (236, 138, 8))]
+BLUE = [(0.0, (244, 252, 255)), (0.24, (214, 243, 255)), (0.5, (108, 204, 255)), (0.8, (30, 128, 255)), (1.0, (16, 84, 226))]
+
+
+def haze(n=64):
+    c = (np.arange(n) + 0.5) / n * 2 - 1
+    r = np.hypot(c[None], c[:, None])
+    k = np.clip(1 - r / 0.97, 0, 1)
+    out = np.full((n, n, 4), 255, np.uint8)
+    out[:, :, 3] = np.round(255 * k * k * (3 - 2 * k)).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+
 def flare():
     blue = np.asarray(Image.open(os.path.join(OUT, 'atomic_flare.png')).convert('RGB')).astype(float) / 255
     light = blue.max(axis=2)
@@ -40,5 +66,8 @@ def flare():
 
 
 if __name__ == '__main__':
+    heart(GOLD).save(os.path.join(OUT, 'energy_heart_gold.png'))
+    heart(BLUE).save(os.path.join(OUT, 'energy_heart_blue.png'))
+    haze().save(os.path.join(OUT, 'energy_haze.png'))
     body().save(os.path.join(OUT, 'energy_beam_body.png'))
     flare().save(os.path.join(OUT, 'gravity_flare.png'))
