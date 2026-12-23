@@ -708,29 +708,32 @@ public final class EmilyChaseController {
         return this.state == of && this.in == (int) Math.round(this.plan.timeline.ticks(of) * part);
     }
 
-    /** By his clips: the sounds as what makes them happens, and what's felt of it aboard. (The water: client.EmilyChaseEffects.) */
+    /**
+     * By his clips: the sounds as what makes them happens, and what's felt of it aboard. (The water: client.EmilyChaseEffects.)
+     * How loud: a sound is heard to 16 times that many blocks, fading evenly; he's some 190 behind her pilot as it begins.
+     */
     private void cues() {
         if (this.state == EmilyChaseState.UNDERWATER_APPROACH && this.in % 55 == 0) {
-            sound(ModSounds.EMILY_CHASE_RUMBLE.get(), "chest", 10.0F, 0.95F + 0.1F * this.level.random.nextFloat());
+            sound(ModSounds.EMILY_CHASE_RUMBLE.get(), "chest", 17.0F, 0.95F + 0.1F * this.level.random.nextFloat());
         }
         if (now(EmilyChaseState.DORSAL_REVEAL, 0.0)) {
-            sound(ModSounds.EMILY_CHASE_SURFACE.get(), "fin_1", 9.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_SURFACE.get(), "fin_1", 18.0F, 1.0F);
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.0)) {
-            sound(ModSounds.EMILY_CHASE_BREACH.get(), "crown", 14.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_BREACH.get(), "crown", 24.0F, 1.0F);
             shake("crown", 220.0, 1.1F, 1.4F);
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.35)) {
-            sound(ModSounds.EMILY_CHASE_CASCADE.get(), "chest", 11.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_CASCADE.get(), "chest", 19.0F, 1.0F);
         }
         if (now(EmilyChaseState.FORWARD_DIVE, 0.44)) {
-            sound(ModSounds.EMILY_CHASE_CHEST.get(), "chest", 15.0F, 1.0F);
+            sound(ModSounds.EMILY_CHASE_CHEST.get(), "chest", 24.0F, 1.0F);
             shake("chest", 220.0, 1.6F, 1.2F);
         }
         boolean swimming = this.state == EmilyChaseState.SWIM_ACCELERATION || this.state == EmilyChaseState.HIGH_SPEED_PURSUIT
                 || this.state == EmilyChaseState.BITE_PREPARATION;
         if (swimming && this.elapsed % 32 == 0) {
-            sound(ModSounds.EMILY_CHASE_SWIM.get(), "neck", (float) (4.0 + 6.0 * this.speed / this.plan.speed), 0.95F + 0.1F * this.level.random.nextFloat());
+            sound(ModSounds.EMILY_CHASE_SWIM.get(), "neck", (float) (8.0 + 5.0 * this.speed / this.plan.speed), 0.95F + 0.1F * this.level.random.nextFloat());
             if (gapNow() < 60.0) {
                 shake("neck", 90.0, 0.25F, 1.2F);
             }

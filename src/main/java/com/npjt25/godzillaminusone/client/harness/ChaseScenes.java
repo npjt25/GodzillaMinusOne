@@ -32,6 +32,9 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.*;
 final class ChaseScenes {
     private static final double SURFACE = -1.0 + 8.0 / 9.0;
 
+    /** How many times slower than real he goes after her here (ShotsHarness.slow): there's no graphics card to draw it with. */
+    private static final int PACE = 5;
+
     private ChaseScenes() {
     }
 
@@ -57,10 +60,22 @@ final class ChaseScenes {
         int ticks;
         int quads;
         int thrown;
+        int stalls;
+        int steady;
+        private long looked;
+        private int catchingUp;
         EmilyChaseState was = EmilyChaseState.NORMAL;
         final List<String> phases = new ArrayList<>();
 
         void look() {
+            // (this machine stopped for a moment, building or drawing: a while to catch up with the server after)
+            long at = System.nanoTime();
+            if (this.looked != 0L && at - this.looked > 200_000_000L + 100_000_000L * PACE) {
+                this.stalls++;
+                this.catchingUp = 25;
+            }
+            this.looked = at;
+            this.catchingUp--;
             ChaseView view = chase();
             if (view == null || view.state().hidden()) {
                 this.last = null;
@@ -73,7 +88,8 @@ final class ChaseScenes {
             }
             this.quads = Math.max(this.quads, ChaseWater.quads());
             this.thrown = Math.max(this.thrown, EmilyChaseEffects.thrown());
-            if (this.last != null) {
+            if (this.last != null && this.catchingUp <= 0) {
+                this.steady++;
                 double moved = view.origin().subtract(this.last).horizontalDistance();
                 double off = Math.abs(moved - view.speed());
                 if (off > this.worst) {
@@ -206,7 +222,9 @@ final class ChaseScenes {
             });
             player.startRiding(planes.get(0), true);
         });
-        until("chase: " + name + ": he's lying in wait, on this client", () -> zero() != null && zero().isLyingInWait(), 900);
+        // (as far behind her as he is, this client's told nothing of him till he's nearer: fourteen chunks of land's as far as it sees)
+        untilServer("chase: " + name + ": he's lying in wait", level -> EmilyChaseController.last(level) != null
+                && EmilyChaseController.last(level).state() == EmilyChaseState.AMBUSH_WAITING && serverPlayer(level).getVehicle() == EmilyChaseController.last(level).plane(), 900);
         waitTicks(40);
     }
 
@@ -223,28 +241,30 @@ final class ChaseScenes {
         stage("alongside", 0);
         int[] since = {0};
         double[] gap = {0.0};
+        Vec3[] there = {Vec3.ZERO};
         checkServer("chase: he's lying behind her on the sea floor", level -> {
             EmilyChaseController chase = EmilyChaseController.last(level);
+            there[0] = chase.zero().position();
             log(String.format("chase: %s, his snout %.1f blocks behind her tail, he himself %.1f under the water", chase.state(), chase.gap(), SURFACE - chase.zero().getY()));
             return chase.state() == EmilyChaseState.AMBUSH_WAITING && Math.abs(chase.gap() - 160.0) < 2.5 ? null : chase.state() + ", " + chase.gap() + " blocks";
         });
         once("chase: a look at where he is", () -> {
-            Vec3 there = zero().position();
-            view(there.add(-38.0, 14.0, 60.0), there.add(0.0, 14.0, 30.0));
+            view(new Vec3(there[0].x - 46.0, SURFACE + 26.0, there[0].z + 70.0), new Vec3(there[0].x, SURFACE, there[0].z + 20.0));
         });
-        waitTicks(5);
-        check("chase: nothing of him is drawn, lying in wait", () -> !zero().drawn && EmilyChaseEffects.thrown() == 0 ? null
-                : "drawn " + zero().drawn + ", " + EmilyChaseEffects.thrown() + " particles");
+        waitTicks(40);
+        check("chase: nothing of him is drawn, lying in wait", () -> (zero() == null || !zero().drawn) && EmilyChaseEffects.thrown() == 0 ? null
+                : "drawn, or " + EmilyChaseEffects.thrown() + " particles");
         shot("chase_01_lying_in_wait_unseen");
         game();
         waitTicks(10);
         shot("chase_02_parked");
+        slow(PACE);
         check("chase: he's made no sound", () -> heard(since[0], "emily_chase_rumble").isEmpty() ? null : "heard");
         once("chase: W down", () -> {
             since[0] = now();
             mc.options.keyUp.setDown(true);
         });
-        beside("the approach, under the water", new Vec3(-34.0, -9.0, 44.0), new Vec3(0.0, -15.0, 4.0), at(EmilyChaseState.UNDERWATER_APPROACH, 45));
+        beside("the approach, under the water", new Vec3(-46.0, 26.0, 40.0), new Vec3(0.0, -8.0, 4.0), at(EmilyChaseState.UNDERWATER_APPROACH, 45));
         picture("03_underwater_approach");
         beside("his fins coming up", new Vec3(-46.0, 9.0, 14.0), new Vec3(0.0, 4.0, -8.0), at(EmilyChaseState.DORSAL_REVEAL, 24));
         picture("04_dorsal_reveal");
@@ -272,6 +292,7 @@ final class ChaseScenes {
             seen.look();
             return zero() == null || !zero().inChase();
         }, 300);
+        slow(1);
         game();
         waitTicks(20);
         shot("chase_15_away");
@@ -295,6 +316,7 @@ final class ChaseScenes {
 
         // ------------------------------------------------------------ again, from her, and closer to
         stage("from her", 2000);
+        slow(PACE);
         once("chase: W down again", () -> mc.options.keyUp.setDown(true));
         once("chase: Free Look, round behind", () -> ShindenControls.FREE_LOOK.setDown(true));
         waitTicks(3);
@@ -337,17 +359,24 @@ final class ChaseScenes {
             return at(EmilyChaseState.BITE_PREPARATION, 14).getAsBoolean();
         }, 500);
         picture("26_bite_preparation_from_her");
+        // (as the film ends: from the water ahead, she going over, his fins and then his jaws behind her)
+        besideHer("under her, from ahead", new Vec3(-9.0, 3.5, 40.0), new Vec3(3.0, 15.0, -14.0), at(EmilyChaseState.UPWARD_LUNGE, 7));
+        picture("27_lunge_from_ahead");
         besideHer("his jaws", new Vec3(-26.0, 17.0, -12.0), new Vec3(0.0, 15.0, -18.0), at(EmilyChaseState.UPWARD_LUNGE, 13));
-        picture("27_jaws");
+        picture("28_jaws");
+        besideHer("he falls back, from ahead", new Vec3(-9.0, 3.5, 20.0), new Vec3(2.0, 12.0, -30.0), at(EmilyChaseState.MISSED_BITE_RECOVERY, 12));
+        picture("29_falls_back_from_ahead");
         until("chase: he's gone under again", () -> {
             seen.look();
             return zero() == null || !zero().inChase();
         }, 300);
+        slow(1);
         once("chase: Free Look up", () -> ShindenControls.FREE_LOOK.setDown(false));
         report("his swimming, again");
 
         // ------------------------------------------------------------ and W let go
         stage("caught", 4000);
+        slow(PACE);
         once("chase: W down, the third time", () -> mc.options.keyUp.setDown(true));
         besideHer("swimming at her", new Vec3(-56.0, 16.0, 10.0), new Vec3(0.0, 2.0, -40.0), at(EmilyChaseState.HIGH_SPEED_PURSUIT, 30));
         once("chase: W up", () -> mc.options.keyUp.setDown(false));
@@ -356,6 +385,7 @@ final class ChaseScenes {
         beside("she breaks up", new Vec3(-54.0, 14.0, 34.0), new Vec3(0.0, 4.0, 14.0), () -> plane() == null);
         picture("31_broken_up");
         until("chase: he's gone under with her", () -> zero() == null || !zero().inChase(), 300);
+        slow(1);
         checkServer("chase: caught, once, and her pilot's alive", level -> {
             EmilyChaseController chase = EmilyChaseController.last(level);
             log("chase: the third:\n" + chase.report(20));
@@ -374,9 +404,9 @@ final class ChaseScenes {
 
     private static void report(String what) {
         check("chase: " + what + ", smooth on this client", () -> {
-            log(String.format("chase: %s: furthest from his speed in a tick %.2f blocks (%s); not drawn in %d of %d ticks; at most %d water surfaces, %d particles a tick; %s", what,
-                    seen.worst, seen.when, seen.unseen, seen.ticks, seen.quads, seen.thrown, seen.phases));
-            return seen.worst > 2.0 ? "a jump: " + seen.when : seen.ticks < 400 ? "seen for only " + seen.ticks + " ticks" : seen.quads == 0 || seen.thrown == 0 ? "no water drawn" : null;
+            log(String.format("chase: %s: furthest from his speed in a tick %.2f blocks (%s); not drawn in %d of %d ticks (%d of them steady, %d stalls of this machine's); at most %d water surfaces, %d particles a tick; %s", what,
+                    seen.worst, seen.when, seen.unseen, seen.ticks, seen.steady, seen.stalls, seen.quads, seen.thrown, seen.phases));
+            return seen.worst > 2.0 ? "a jump: " + seen.when : seen.ticks < 400 || seen.steady < 100 ? "seen for only " + seen.ticks + " ticks, " + seen.steady + " steady" : seen.quads == 0 || seen.thrown == 0 ? "no water drawn" : null;
         });
     }
 }

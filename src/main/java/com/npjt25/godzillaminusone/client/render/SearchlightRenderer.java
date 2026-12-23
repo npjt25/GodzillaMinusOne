@@ -78,7 +78,7 @@ public class SearchlightRenderer extends GeoEntityRenderer<SearchlightEntity> {
 
         @SubscribeEvent
         public static void onRenderLevel(RenderLevelStageEvent event) {
-            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || ShadowPass.is(event)) {
                 return;
             }
             Minecraft mc = Minecraft.getInstance();

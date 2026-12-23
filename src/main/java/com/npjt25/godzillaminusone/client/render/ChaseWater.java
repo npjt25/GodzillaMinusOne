@@ -1,7 +1,9 @@
 package com.npjt25.godzillaminusone.client.render;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.EmilyChaseEffects;
 import com.npjt25.godzillaminusone.client.EmilyChaseEffects.Crumb;
@@ -30,7 +32,8 @@ import java.util.Map;
  * The surfaces of the sea Godzilla Minus Zero throws up after an Emily (client.EmilyChaseEffects keeps what's where): the
  * water domed up over him, the rings it's flung out in, the two walls of his bow wave, his fins' wakes, the sheets running
  * off him, his trail of foam. All one see-through texture that tiles (textures/entity/emily_chase_water.png), in the
- * game's own way of drawing see-through things on entities, so shader packs light it as they do those.
+ * game's own way of drawing see-through things on entities, so shader packs light it as they do those; but leaving no depth
+ * behind it, or the spray and mist beyond it would be cut off along its see-through edges.
  */
 public final class ChaseWater {
     private static final ResourceLocation WATER = GodzillaMinusOne.id("textures/entity/emily_chase_water.png");
@@ -64,7 +67,7 @@ public final class ChaseWater {
         float partialTick = event.getPartialTick();
         double now = EmilyChaseEffects.now(partialTick);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderType.entityTranslucent(WATER);
+        RenderType type = Types.SEA;
         PoseStack stack = event.getPoseStack();
         out = buffers.getBuffer(type);
         pose = stack.last().pose();
@@ -386,6 +389,23 @@ public final class ChaseWater {
     private static void vertex(Vec3 p, float u, float v, float thick) {
         out.vertex(pose, (float) (p.x - eye.x), (float) (p.y - eye.y), (float) (p.z - eye.z)).color(0.93F, 0.97F, 1.0F, Mth.clamp(thick, 0.0F, 1.0F)).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal, 0.0F, 1.0F, 0.0F).endVertex();
+    }
+
+    private static final class Types extends RenderType {
+        static final RenderType SEA = create(GodzillaMinusOne.MODID + ":chase_water", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 17, true, true,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                        .setTextureState(new TextureStateShard(WATER, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+
+        private Types(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean crumbling, boolean sort, Runnable setup, Runnable clear) {
+            super(name, format, mode, bufferSize, crumbling, sort, setup, clear);
+        }
     }
 
     private ChaseWater() {

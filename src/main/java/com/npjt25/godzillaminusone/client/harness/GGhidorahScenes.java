@@ -21,6 +21,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.during;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;

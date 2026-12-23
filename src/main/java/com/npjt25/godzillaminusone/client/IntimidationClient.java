@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.client.render.ShadowPass;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.IntimidationAudio;
 import com.npjt25.godzillaminusone.network.CameraPacket;
@@ -375,7 +376,7 @@ public final class IntimidationClient {
     /** The glow on his back: a soft halo, as wide as the config's radius, as bright as the water round him is lit. */
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || DISPLAYS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || DISPLAYS.isEmpty() || ShadowPass.is(event)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

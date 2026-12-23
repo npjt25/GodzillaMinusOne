@@ -9,6 +9,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.Timer;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -57,12 +58,15 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -246,6 +250,71 @@ public final class ShotsHarness {
         SoundInstance sound = event.getOriginalSound();
         if (sound != null) {
             HEARD.add(new Heard(ticks, sound.getLocation(), sound.getX(), sound.getY(), sound.getZ()));
+        }
+    }
+
+    /** How many times slower than it should everything's going, server and client alike ({@link #slow}). */
+    private static volatile int slow = 1;
+    /** What the server keeps the time its next tick's due in: whichever of its times is always the one it says it is. */
+    private static List<Field> nextTick;
+
+    /**
+     * Everything at a {@code times}th of its pace from here on (1: as ever), for what moves too fast for this machine to
+     * draw (there's no graphics card): each tick lasts that much longer, so there's time in it to build the land and draw
+     * it all as a player's machine would, and what's seen from tick to tick is the mod's doing and not the machine's.
+     */
+    static void slow(int times) {
+        once("at 1/" + times + " of the pace", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            try {
+                for (Field f : Minecraft.class.getDeclaredFields()) {
+                    if (f.getType() == Timer.class) {
+                        f.setAccessible(true);
+                        for (Field ms : Timer.class.getDeclaredFields()) {
+                            if (ms.getType() == float.class && Modifier.isPrivate(ms.getModifiers())) {
+                                ms.setAccessible(true);
+                                ms.setFloat(f.get(mc), 50.0F * times);
+                                slow = times;
+                            }
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            log("everything at 1/" + slow + " of its pace");
+        });
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (!ENABLED || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        try {
+            if (nextTick == null) {
+                nextTick = new ArrayList<>();
+                for (Field f : MinecraftServer.class.getDeclaredFields()) {
+                    if (f.getType() == long.class && !Modifier.isStatic(f.getModifiers())) {
+                        f.setAccessible(true);
+                        nextTick.add(f);
+                    }
+                }
+            }
+            if (nextTick.size() > 1) {
+                long next = server.getNextTickTime();
+                for (Iterator<Field> it = nextTick.iterator(); it.hasNext(); ) {
+                    if (it.next().getLong(server) != next) {
+                        it.remove();
+                    }
+                }
+            } else if (slow > 1 && !nextTick.isEmpty()) {
+                // (put off, not slept through: it's what it does while it waits that loads the land)
+                nextTick.get(0).setLong(server, server.getNextTickTime() + 50L * (slow - 1));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 
