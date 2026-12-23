@@ -70,6 +70,15 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
     }
 
     /**
+     * Not on him: the sheet has nothing for his eyes, but it's white where all his teeth take their colour (they shone,
+     * day and night), and has faint light over his feet, legs and body, which shaders brighten.
+     */
+    @Override
+    protected boolean hasEyeGlow() {
+        return false;
+    }
+
+    /**
      * His first charge is his middle row of plates (down the middle of his back from his shoulders, and all his tail's,
      * the plates either side of each of its own with it: T12_side ..., when their plate does): the rows either side of
      * it on his back stay dark till his second (SIDE_TIMES).

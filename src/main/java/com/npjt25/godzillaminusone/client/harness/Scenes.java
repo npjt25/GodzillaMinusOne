@@ -759,6 +759,34 @@ final class Scenes {
         waitTicks(40);
         shot("minus_zero_back");
 
+        // at night: his mouth shut at rest, nothing on him shining (his teeth did, by the eye glow made for Minus One's
+        // model), nor his feet; then his jaw wide open in each of his roars, and shut again after
+        commands("time set 18000");
+        camera("minus zero: his head at night", new Vec3(778.0, 8.0, 46.0), new Vec3(760.5, 3.0, 14.0), 50);
+        waitTicks(40);
+        shot("minus_zero_head_night");
+        noShine("his head");
+        camera("minus zero: his feet at night", new Vec3(778.0, -50.0, 42.0), new Vec3(760.5, -59.0, 8.0), 60);
+        waitTicks(40);
+        shot("minus_zero_feet_night");
+        noShine("his feet");
+        commands("time set 6000");
+        camera("minus zero: his jaw", new Vec3(790.0, 0.0, 40.0), new Vec3(760.5, 1.0, 12.0), 70);
+        waitTicks(40);
+        shot("minus_zero_jaw_shut");
+        for (int i = 0; i < 3; i++) {
+            int roar = i;
+            server("minus zero: roar " + (i + 1), level -> {
+                for (GodzillaMinusZeroEntity z : level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ZERO_AT, ZERO_AT).inflate(20.0))) {
+                    z.triggerAnim("action", GodzillaMinusZeroEntity.ROARS[roar]);
+                }
+            });
+            waitTicks(GodzillaMinusZeroEntity.ROAR_SOUND_AT[i] + 20);
+            shot("minus_zero_jaw_roar_" + (i + 1));
+            waitTicks(GodzillaMinusZeroEntity.ROAR_LENGTHS[i]);
+        }
+        shot("minus_zero_jaw_shut_after");
+
         // Minus One brought down: one Minus Zero gets up where he lay, and Minus One is gone
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
         server("minus zero: Minus One brought down", level -> {
@@ -1825,6 +1853,22 @@ final class Scenes {
     /** The camera Minus Zero's charge is being shot from (zeroChargeShot moves it only when a shot wants another). */
     @Nullable
     private static Object[] zeroCam;
+
+    /** That nothing in the view shines at night (stars, which are small and few, aside). */
+    private static void noShine(String what) {
+        int[] bright = {-1};
+        probe("minus zero: " + what + " at night: the brightest of it", image -> {
+            int n = 0;
+            for (int b : ShotsHarness.brightness(image)) {
+                n += b > 170 ? 1 : 0;
+            }
+            bright[0] = n;
+        });
+        check("minus zero: " + what + " doesn't shine at night", () -> {
+            log("minus zero: " + what + " at night: " + bright[0] + " bright pixels");
+            return bright[0] < 0 ? "not looked at" : bright[0] <= 60 ? null : bright[0] + " bright pixels";
+        });
+    }
 
     /**
      * Minus Zero's Full Power Atomic Breath, from the same place: every fin he has lit as he charges, one beam half as

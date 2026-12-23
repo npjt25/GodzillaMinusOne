@@ -5,7 +5,9 @@ as they sent it), made ready for the game, with the colours they asked for.
 
 This is what his model and skin come from now: it runs last, over tools/make_minus_zero.py and make_minus_zero_dorsals.py
 (it starts from what they left, kept in backups/models-0.2.0-minus-zero-2/, so running it again gives the same result).
-Minus One isn't touched. The owner's shapes, places and jaw stay exactly as sent. Changed here:
+Minus One isn't touched. The owner's shapes and places stay exactly as sent. Changed here:
+
+  - His jaw rests shut (it was sent 25 degrees open, and hung open in the game): his moves open it from there.
 
   - The spikes on his head, jaw, neck, chest, shoulders and arms were in flat blocks of the near-black of the cracks
     between his scales. Each face now has a piece of real scale off the part of him it grows from, at the scale his skin
@@ -185,6 +187,7 @@ def main():
     spikes = reskin(bones, his)
     covered = cover(bones, his)
     seat(bones)
+    bones["Jew"].pop("rotation", None)
     with open(os.path.join(ASSETS, "geo", "entity", NAME + ".geo.json"), "w") as f:
         json.dump(data, f, indent=1)
         f.write("\n")

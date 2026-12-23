@@ -3923,8 +3923,8 @@ public final class ModGameTests {
             }
         }
         com.google.gson.JsonObject jaw = zero.get("Jew");
-        helper.assertTrue(jaw != null && jaw.has("rotation") && Math.abs(jaw.getAsJsonArray("rotation").get(0).getAsDouble() - 25.0) < 1e-6,
-                "Minus Zero's jaw should be tilted 25 degrees, as the owner set it");
+        helper.assertTrue(jaw != null && (!jaw.has("rotation") || Math.abs(jaw.getAsJsonArray("rotation").get(0).getAsDouble()) < 1e-6),
+                "Minus Zero's mouth should be shut at rest (his moves open his jaw from there)");
         for (String spiked : new String[] {"Head", "Neck", "Right_arm", "Left_arm"}) {
             helper.assertTrue(zero.get(spiked).getAsJsonArray("cubes").size() >= 30, "Minus Zero's " + spiked + " should have the owner's spikes");
         }

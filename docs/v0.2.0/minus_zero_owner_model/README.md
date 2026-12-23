@@ -14,7 +14,7 @@ In the game (run 51267761418, commit `e3dab63`), beside Minus One; the yellow po
 
 ![In the game](in_game.webp)
 
-**Kept as sent:** every shape and its place, the pieces you took off, and his jaw, 25 degrees open at rest.
+**Kept as sent:** every shape and its place, and the pieces you took off.
 
 **Changed:**
 
@@ -26,7 +26,6 @@ In the game (run 51267761418, commit `e3dab63`), beside Minus One; the yellow po
   and 18 plain faces that now show at his waist have scales.
 - **Two small points** on his tail touched nothing. They're moved a unit, onto the row.
 
-**His jaw in the game:** his moves were made for a jaw resting 5 degrees open. They open it as wide as they did, no
-wider, and it never closes past 25.
+**His jaw** rests shut. It was sent 25 degrees open, and hung open in the game (as in these pictures, taken before).
 
 His model and skins before are in `backups/models-0.2.0-minus-zero-2/`. Minus One's aren't touched.

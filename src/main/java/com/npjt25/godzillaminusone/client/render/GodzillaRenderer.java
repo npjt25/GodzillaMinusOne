@@ -349,6 +349,11 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         return PLATE_TIMES;
     }
 
+    /** Whether the add-on's eye glow is drawn over him, always (made for Minus One's model: not on Minus Zero). */
+    protected boolean hasEyeGlow() {
+        return true;
+    }
+
     /** His plates' charge glow (Minus Zero's has his own plates in it). */
     protected ResourceLocation plateGlow() {
         return PLATE_GLOW;
@@ -507,7 +512,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             if (phase == GodzillaEntity.Phase.COLLAPSING || phase == GodzillaEntity.Phase.DEAD) {
                 return;
             }
-            this.godzilla.renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F, 1.0F, 1.0F);
+            if (this.godzilla.hasEyeGlow()) {
+                this.godzilla.renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F, 1.0F, 1.0F);
+            }
             this.godzilla.renderIntimidation(poseStack, entity, model, buffers, partialTick);
             float burns = entity.getBurns(partialTick);
             if (entity.getJawTicks() > 0) {

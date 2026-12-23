@@ -359,13 +359,21 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Eighth round
+
+**Godzilla Minus Zero:**
+- **His mouth** is shut at rest, and opens for his roars, bites and breath from there. It hung 25 degrees open, as the
+  Blockbench file had it.
+- **His teeth don't shine.** They took their colour from a spot that an always-on glow layer had white.
+- **No blue on his feet.** The same layer put faint light over his feet, legs and body, which shaders brighten. It's no
+  longer drawn on him; it never lit his eyes. His fins, mouth and burns glow as before.
+
 ## Seventh round
 
 **Godzilla Minus Zero looks as you made him** in Blockbench ([pictures](minus_zero_owner_model/README.md)): your spikes,
-your fins, the pieces you took off, and his mouth a little open at rest.
+your fins, the pieces you took off.
 - **His spikes match him:** they were flat blocks of near-black. Each has real scales off the part of him it grows from.
 - **His dorsal fins are all one dark grey.** Their glow is unchanged.
-- **His roars and breath** open his mouth as wide as before, not wider.
 
 **The Emily** no longer hitches on screen when one of the server's updates comes a little late.
 

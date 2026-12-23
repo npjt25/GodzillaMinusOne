@@ -17,8 +17,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
     private static final ResourceLocation ANIMATIONS = GodzillaMinusOne.id("animations/entity/godzilla_minus_zero.animation.json");
     private static final ResourceLocation NORMAL = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero.png");
     private static final ResourceLocation DEAD = GodzillaMinusOne.id("textures/entity/godzilla_minus_zero_dead.png");
-    /** How much further open his jaw rests in the owner's model than in the one his moves were made for (25 degrees, not 5). */
-    private static final float JAW_FURTHER = 20.0F * Mth.DEG_TO_RAD;
     /** T22's punch in his tail strike (tools/make_minus_zero_animations.py TIP_UP). */
     private static final float TIP_UP_Y = 5.25F;
     private static final float TIP_UP_Z = 7.0F;
@@ -32,12 +30,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
     @Override
     public void setCustomAnimations(GodzillaEntity entity, long instanceId, AnimationState<GodzillaEntity> animationState) {
         super.setCustomAnimations(entity, instanceId, animationState);
-        // (his moves open his jaw from where it rests: they open it as wide as they were made to, not as much wider as
-        // it now hangs open at rest, and it never closes further than that)
-        getBone("Jew").ifPresent(jaw -> {
-            jaw.setRotX(jawAngle(jaw.getRotX(), jaw.getInitialSnapshot().getRotX()));
-            jaw.resetStateChanges();        // (so GeckoLib still eases it back to rest once no move turns it)
-        });
         if (entity.isTailGlowing() && entity.isTailWhipping()) {
             // his tail strike's tail swipe: the plate at the tip of his tail held up and lit through it, as it punched up
             // (animation.gojira.tail_strike_glow's TIP_UP, tools/make_minus_zero_animations.py)
@@ -62,11 +54,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
                 beam.setScaleY(beam.getScaleY() * wider);
             });
         }
-    }
-
-    /** His jaw's turn (radians, open is negative), of the turn his move gives it and the one it rests at. */
-    static float jawAngle(float moved, float rest) {
-        return Math.min(rest, moved + JAW_FURTHER);
     }
 
     @Override
