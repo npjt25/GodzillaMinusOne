@@ -114,6 +114,27 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue EMILY_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue EMILY_HEALTH;
     public static final ForgeConfigSpec.DoubleValue EMILY_COLLISION_DAMAGE;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_ENABLE;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_REQUIRES_RADAR;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_TAKEOFF;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_REVEAL;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_BREACH;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_DIVE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_TOP_SPEED;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_BITE_PREPARE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_BITE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_RECOVERY;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_DURATION;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_CLEARANCE;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_SPEED;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_WATER;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_WATER_DENSITY;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_DESTROYS;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_LETHAL;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_COOLDOWN;
     public static final ForgeConfigSpec.IntValue G_DEATH_TICKS;
     public static final ForgeConfigSpec.DoubleValue G_PUSH_SPEED;
     public static final ForgeConfigSpec.DoubleValue G_SECOND_PUSH_SPEED;
@@ -1216,6 +1237,78 @@ public final class Config {
                 .comment("How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off",
                         "and landing on water never does.")
                 .defineInRange("emilyCollisionDamage", 1.0, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.comment("Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player",
+                "aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment",
+                "her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are",
+                "moved along till they are); how fast he swims is worked out from them and from how she flies, so that a clean",
+                "takeoff just gets away. Nothing here touches him, or her, outside a chase.").push("emily_chase");
+        EMILY_CHASE_ENABLE = BUILDER
+                .comment("Whether he does.")
+                .define("enableEmilyChase", true);
+        EMILY_CHASE_REQUIRES_RADAR = BUILDER
+                .comment("Only a Godzilla Minus Zero a radar at the plane would find (within radar.maximumDistance blocks). Off: any that's",
+                        "loaded in the same world.")
+                .define("emilyChaseRequiresRadarRange", true);
+        EMILY_CHASE_DISTANCE = BUILDER
+                .comment("How far behind her tail his snout is as he waits (blocks). Where that's land, or too shallow, he waits nearer or",
+                        "further off.")
+                .defineInRange("emilyChaseInitialDistance", 160.0, 60.0, 320.0);
+        EMILY_CHASE_TAKEOFF = BUILDER
+                .comment("How long her takeoff run is with him after her, full power held (outside a chase: emily.emilyTakeoffTimeSeconds).")
+                .defineInRange("emilyChaseTakeoffSeconds", 26.0, 5.0, 120.0);
+        EMILY_CHASE_REVEAL = BUILDER
+                .comment("His dorsal fins start to come up out of the water.")
+                .defineInRange("emilyChaseDorsalRevealSeconds", 4.0, 0.5, 120.0);
+        EMILY_CHASE_BREACH = BUILDER
+                .comment("He breaks the surface.")
+                .defineInRange("emilyChaseBreachSeconds", 6.0, 1.0, 120.0);
+        EMILY_CHASE_DIVE = BUILDER
+                .comment("He throws himself forward.")
+                .defineInRange("emilyChaseForwardDiveSeconds", 8.0, 1.5, 120.0);
+        EMILY_CHASE_ACCELERATION = BUILDER
+                .comment("Down and swimming, he gathers speed...")
+                .defineInRange("emilyChaseAccelerationSeconds", 10.0, 2.0, 120.0);
+        EMILY_CHASE_TOP_SPEED = BUILDER
+                .comment("...and has all of it: he keeps it to the end.")
+                .defineInRange("emilyChaseMaximumSpeedSeconds", 13.0, 2.5, 120.0);
+        EMILY_CHASE_BITE_PREPARE = BUILDER
+                .comment("His head comes up for the bite (sooner, if he's caught up with her sooner).")
+                .defineInRange("emilyChaseBitePrepareSeconds", 29.0, 3.0, 180.0);
+        EMILY_CHASE_BITE = BUILDER
+                .comment("His jaws snap shut.")
+                .defineInRange("emilyChaseBiteSeconds", 30.75, 3.5, 180.0);
+        EMILY_CHASE_RECOVERY = BUILDER
+                .comment("Having missed, he falls back.")
+                .defineInRange("emilyChaseRecoverySeconds", 31.25, 4.0, 180.0);
+        EMILY_CHASE_DURATION = BUILDER
+                .comment("It's over: he goes down, and is himself again.")
+                .defineInRange("emilyChaseDurationSeconds", 33.15, 5.0, 200.0);
+        EMILY_CHASE_CLEARANCE = BUILDER
+                .comment("How near a clean takeoff comes to his teeth (blocks): how steeply she's able to climb out is worked out from this.")
+                .defineInRange("emilyChaseNearMissClearance", 2.0, 0.5, 12.0);
+        EMILY_CHASE_SPEED = BUILDER
+                .comment("How fast he swims, times what's worked out: more than 1 and even a clean takeoff is likely caught.")
+                .defineInRange("emilyChaseSpeedMultiplier", 1.0, 0.25, 3.0);
+        EMILY_CHASE_WATER = BUILDER
+                .comment("The water he throws up (each player's own copy of this setting).")
+                .define("emilyChaseWaterEffects", true);
+        EMILY_CHASE_WATER_DENSITY = BUILDER
+                .comment("How much of it (each player's own; Minecraft's Particles setting thins it out as well).")
+                .defineInRange("emilyChaseWaterEffectDensity", 1.0, 0.0, 3.0);
+        EMILY_CHASE_SHAKE = BUILDER
+                .comment("Everyone near feels him breach, land and bite. Nobody's camera is ever moved or held otherwise.")
+                .define("emilyChaseCameraShake", true);
+        EMILY_CHASE_DESTROYS = BUILDER
+                .comment("Caught, she's destroyed. Off: left on the water with her engines out and a tenth of her health.")
+                .define("emilyChaseAircraftDestruction", true);
+        EMILY_CHASE_LETHAL = BUILDER
+                .comment("...and everyone aboard killed. Off: they're thrown clear, badly hurt.")
+                .define("emilyChaseLethalPassengers", false);
+        EMILY_CHASE_COOLDOWN = BUILDER
+                .comment("How long the same Godzilla leaves Emilys alone after one (seconds).")
+                .defineInRange("emilyChaseCooldownSeconds", 300.0, 0.0, 7200.0);
         BUILDER.pop();
     }
 

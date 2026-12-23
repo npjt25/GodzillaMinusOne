@@ -219,7 +219,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * SWIM_SPEED (travel).
      */
     public static final double SWIM_TOP_SPEED = 0.36 * 0.98 * SWIM_SPEED;
-    private static final EntityDimensions SWIM_SIZE = EntityDimensions.scalable(10.0F, 10.0F);
+    static final EntityDimensions SWIM_SIZE = EntityDimensions.scalable(10.0F, 10.0F);
     /** How far ahead of him the swimming bite lands (the jaw in animation.gojira.swim_bite). */
     public static final double SWIM_BITE_REACH = 26.4;
 
@@ -1100,7 +1100,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     protected boolean isImmobile() {
         boolean rootedByAttack = this.pendingHitTicks >= 0 && this.pendingAttack != Attack.SWIM_BITE;
-        return super.isImmobile() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
+        return super.isImmobile() || inChase() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
                 || this.rearTicks >= 0 || this.knocked != null || this.standOffTicks > 0 || this.hurledDown;
     }
 
@@ -1158,7 +1158,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.entityData.set(DATA_HELD, held);
         }
         this.bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
-        if (this.tickCount % 4 == 0) {
+        if (this.tickCount % 4 == 0 && !inChase()) {
             updateSwimming(level);
         }
 
@@ -1202,7 +1202,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     }
                 }
             }
-            case ACTIVE -> activeTick(level);
+            case ACTIVE -> {
+                if (!inChase()) {
+                    activeTick(level);
+                }
+            }
         }
 
         if (this.blackRainTicks >= 0 && --this.blackRainTicks < 0) {
@@ -3043,6 +3047,35 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    /**
+     * Whether the chase after an Emily has him (Godzilla Minus Zero's: EmilyChaseController): lying in wait for her, or
+     * after her. Moved and posed by it alone; none of his own goals, attacks, breath, roars or swimming meanwhile.
+     */
+    public boolean inChase() {
+        return false;
+    }
+
+    /** Lying in wait for one: not to be seen, heard, touched or struck (by a radar only). */
+    public boolean isLyingInWait() {
+        return false;
+    }
+
+    /** (The chase's) his boss bar shown or not; straight back to swimming, if the water's deep enough, as it lets him go. */
+    void showBossBar(boolean shown) {
+        this.bossEvent.setVisible(shown);
+    }
+
+    void swimAgain(ServerLevel level) {
+        updateSwimming(level);
+    }
+
+    /** (The chase's) nothing left on of whatever he was at. */
+    void dropEverything() {
+        setTarget(null);
+        getNavigation().stop();
+        this.personalOrder = null;
+    }
+
     public boolean isTailWhipping() {
         return this.entityData.get(DATA_WHIP) != 0;
     }
@@ -4288,7 +4321,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return isActive() && !isCharging() ? ModSounds.GODZILLA_AMBIENT.get() : null;
+        return isActive() && !isCharging() && !inChase() ? ModSounds.GODZILLA_AMBIENT.get() : null;
     }
 
     @Override
@@ -4884,6 +4917,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private PlayState mainAnimation(AnimationState<GodzillaEntity> state) {
         this.walkAnimation = false;
+        if (inChase()) {
+            return state.setAndContinue(IDLE);      // (under his "emily_chase" controller's: GodzillaMinusZeroEntity)
+        }
         if (isTailWhipping() && getPhase() == Phase.ACTIVE) {
             boolean left = getTailWhip() == 1;
             if (legacyStyle(STYLE_LEGACY_WHIP)) {

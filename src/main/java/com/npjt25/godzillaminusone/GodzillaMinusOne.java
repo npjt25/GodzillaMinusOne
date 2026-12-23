@@ -63,6 +63,8 @@ public class GodzillaMinusOne {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(ModNetwork::register);
+        // (his poses for the chase after an Emily read once, now and out of the way: not in the middle of a game)
+        net.minecraft.Util.backgroundExecutor().execute(com.npjt25.godzillaminusone.entity.EmilyChasePose::get);
     }
 
     private void registerAttributes(EntityAttributeCreationEvent event) {

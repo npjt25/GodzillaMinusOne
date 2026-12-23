@@ -143,22 +143,43 @@ public class EmilyEntity extends Entity implements GeoEntity {
     }
 
     private EmilyPart[] makeParts() {
-        List<EmilyPart> list = new ArrayList<>();
+        EmilyPart[] out = new EmilyPart[PARTS.size()];
+        for (int i = 0; i < out.length; i++) {
+            EmilyPart.Spec s = PARTS.get(i);
+            out[i] = new EmilyPart(this, s.side(), s.up(), s.forward(), s.width(), s.height());
+        }
+        return out;
+    }
+
+    /** What she's hit by, piece by piece: nine along her hull, her wings, floats, tailplane and fin. */
+    static final List<EmilyPart.Spec> PARTS = partSpecs();
+
+    /** Where each of her {@link #PARTS} would be with her at {@code base}, turned, pitched and leaning so. */
+    static List<net.minecraft.world.phys.AABB> boxes(Vec3 base, float yaw, double pitch, double bank) {
+        List<net.minecraft.world.phys.AABB> out = new ArrayList<>(PARTS.size());
+        for (EmilyPart.Spec part : PARTS) {
+            out.add(part.box(base, yaw, pitch, bank));
+        }
+        return out;
+    }
+
+    private static List<EmilyPart.Spec> partSpecs() {
+        List<EmilyPart.Spec> list = new ArrayList<>();
         for (int i = 0; i < 9; i++) {
             double f = 12.6 - i * 3.0;
             double bottom = keel(f);
             float h = (float) (4.5 - bottom);
-            list.add(new EmilyPart(this, 0.0, bottom + h * 0.5, f, i == 0 || i > 6 ? 2.6F : 3.7F, h));
+            list.add(new EmilyPart.Spec(0.0, bottom + h * 0.5, f, i == 0 || i > 6 ? 2.6F : 3.7F, h));
         }
         for (int side = -1; side <= 1; side += 2) {
             for (double s = 4.0; s < 19.0; s += 3.6) {
-                list.add(new EmilyPart(this, side * s, 4.6, 2.2 - 0.04 * s, 4.6F, 1.6F));
+                list.add(new EmilyPart.Spec(side * s, 4.6, 2.2 - 0.04 * s, 4.6F, 1.6F));
             }
-            list.add(new EmilyPart(this, side * 14.5, 1.6, 1.7, 2.6F, 2.6F));
-            list.add(new EmilyPart(this, side * 3.6, 3.7, -11.6, 3.6F, 0.8F));
+            list.add(new EmilyPart.Spec(side * 14.5, 1.6, 1.7, 2.6F, 2.6F));
+            list.add(new EmilyPart.Spec(side * 3.6, 3.7, -11.6, 3.6F, 0.8F));
         }
-        list.add(new EmilyPart(this, 0.0, 6.4, -12.4, 2.8F, 4.4F));
-        return list.toArray(new EmilyPart[0]);
+        list.add(new EmilyPart.Spec(0.0, 6.4, -12.4, 2.8F, 4.4F));
+        return List.copyOf(list);
     }
 
     /** How high her keel is, {@code forward} of her middle (it steps up behind her middle, and rises to her tail and bow). */
@@ -489,7 +510,17 @@ public class EmilyEntity extends Entity implements GeoEntity {
     }
 
     private void fly(ServerLevel level) {
-        this.flight.settings = settings();
+        if ((this.tickCount + getId()) % 20 == 0) {
+            EmilyChaseController.watch(level, this);
+        }
+        if (this.leftAlone > 0) {
+            this.leftAlone--;
+        }
+        if (this.seized) {
+            syncFlight();
+            return;                         // (in Godzilla's jaws: he moves her)
+        }
+        trim();
         Player pilot = getPilot();
         if (pilot != this.lastPilot) {
             this.lastPilot = pilot;
@@ -525,6 +556,9 @@ public class EmilyEntity extends Entity implements GeoEntity {
             }
         }
         double gap = wet >= 2 ? getY() + DRAFT - hull / wet : 1000.0;
+        if (wet >= 2) {
+            this.waterline = hull / wet;
+        }
         double falling = this.flight.vy;
         double fast = this.flight.speed;
         double rpmBefore = this.flight.rpm;
@@ -546,6 +580,14 @@ public class EmilyEntity extends Entity implements GeoEntity {
         if (isRemoved()) {
             return;
         }
+        syncFlight();
+        if (getWobble() > 0) {
+            this.entityData.set(DATA_WOBBLE, getWobble() - 1);
+        }
+        this.knocked = Math.max(0.0F, this.knocked - 1.0F);
+    }
+
+    private void syncFlight() {
         this.entityData.set(DATA_YAW, getYRot());
         EmilyFlight.State state = this.flight.state();
         this.entityData.set(DATA_ON_WATER, this.flight.isOnWater());
@@ -563,10 +605,191 @@ public class EmilyEntity extends Entity implements GeoEntity {
             sync(DATA_STEER, this.flight.steer, 0.01);
             sync(DATA_CLIMB, this.flight.vy, 0.002);
         }
-        if (getWobble() > 0) {
-            this.entityData.set(DATA_WOBBLE, getWobble() - 1);
+    }
+
+    // ------------------------------------------------------------------ Godzilla after her (EmilyChaseController)
+
+    /** How long her own figures take to come back after a chase (ticks). */
+    private static final int LABOUR_OUT = 60;
+    @Nullable
+    private EmilyChaseController chase;
+    /** Her figures while he's after her; then on the way back from them for {@link #LABOUR_OUT} ticks. */
+    @Nullable
+    private EmilyChasePlan labour;
+    private int labourLeft;
+    private double labouredAir;
+    private boolean seized;
+    private int leftAlone;
+    private double waterline = Double.NaN;
+
+    @Nullable
+    public EmilyChaseController chase() {
+        return this.chase;
+    }
+
+    /** He's after her, or lying in wait; null: he isn't any more, and she's let go of, and flies as she always does. */
+    void setChase(@Nullable EmilyChaseController chase) {
+        this.chase = chase;
+        if (chase == null) {
+            this.seized = false;
+            if (this.labour != null) {
+                this.labouredAir = this.labour.settings.airAcceleration();
+                this.labour = null;
+                this.labourLeft = LABOUR_OUT;
+            }
         }
-        this.knocked = Math.max(0.0F, this.knocked - 1.0F);
+    }
+
+    /** Taking off with him after her: longer in the water, slower to climb away. */
+    void labour(EmilyChasePlan plan) {
+        this.labour = plan;
+    }
+
+    /** Not to be lain in wait for again for {@code ticks}: there's nowhere to, where she is. */
+    void leaveAlone(int ticks) {
+        this.leftAlone = ticks;
+    }
+
+    /** Her figures: her own, but with him after her, and for a little after. */
+    private void trim() {
+        EmilyFlight.Settings own = settings();
+        if (this.labour != null) {
+            this.flight.settings = this.labour.settings;
+            this.flight.climbPitch = this.labour.climbPitch;
+            this.flight.climbTicks = this.labour.climbTicks;
+            return;
+        }
+        if (this.labourLeft > 0) {
+            this.labourLeft--;
+            own = own.laboured(own.takeoffTicks(), Mth.lerp(this.labourLeft / (double) LABOUR_OUT, own.airAcceleration(), this.labouredAir));
+        }
+        this.flight.settings = own;
+        if (!this.flight.flying || this.flight.climb <= -40) {
+            this.flight.climbPitch = EmilyFlight.CLIMB_PITCH;   // (still in the climb he had her in: that's seen out)
+            this.flight.climbTicks = EmilyFlight.CLIMB_TICKS;
+        }
+    }
+
+    /** Whether there's a player aboard, in any seat. */
+    public boolean isCrewed() {
+        for (Entity passenger : getPassengers()) {
+            if (passenger instanceof Player player && player.isAlive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** At rest on the water (bobbing, drifting, her engines turning over: all the same), and not just been left alone. */
+    public boolean isParked() {
+        return this.flight.isOnWater() && this.flight.speed < 0.5 && this.leftAlone <= 0 && !Double.isNaN(this.waterline);
+    }
+
+    /** Whether she's in Godzilla's jaws. */
+    public boolean isSeized() {
+        return this.seized;
+    }
+
+    /** The height of the water she's on, or was last. */
+    public double waterline() {
+        return Double.isNaN(this.waterline) ? getY() + DRAFT : this.waterline;
+    }
+
+    /** Where each part of her is now (server side: as she is, not as her parts were last put). */
+    List<net.minecraft.world.phys.AABB> boxes() {
+        return boxes(position(), getYRot(), this.flight.pitch, this.flight.bank);
+    }
+
+    /** Where {@code world} is on her (to starboard, up, forward): {@link #at} the other way round. */
+    Vec3 on(Vec3 world) {
+        double sin = Math.sin(Math.toRadians(getYRot()));
+        double cos = Math.cos(Math.toRadians(getYRot()));
+        double x = world.x - getX();
+        double z = world.z - getZ();
+        double fore = cos * z - sin * x - PIVOT_FORWARD;
+        double side = -cos * x - sin * z;
+        double y = world.y - getY() - PIVOT_UP;
+        double p = Math.toRadians(this.flight.pitch);
+        double up = y * Math.cos(p) - fore * Math.sin(p);
+        double f = y * Math.sin(p) + fore * Math.cos(p);
+        double b = Math.toRadians(this.flight.bank);
+        return new Vec3(side * Math.cos(b) - up * Math.sin(b), side * Math.sin(b) + up * Math.cos(b) + PIVOT_UP, f + PIVOT_FORWARD);
+    }
+
+    /** He has her: her engines dying, going nowhere but where he takes her. */
+    void seize() {
+        this.seized = true;
+        this.entityData.set(DATA_WOBBLE, 10);
+        if (level() instanceof ServerLevel level) {
+            level.playSound(null, getX(), getY() + 2.0, getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, 6.0F, 0.5F);
+            engineSound(level, ModSounds.EMILY_SHUTDOWN.get());
+        }
+    }
+
+    /** Taken along in his jaws, {@code held} (a place on her) at {@code grip}, going {@code speed} blocks a second. */
+    void dragged(Vec3 grip, Vec3 held, double speed, double pitch, double bank) {
+        EmilyFlight f = this.flight;
+        f.pitch = EmilyFlight.approach(f.pitch, pitch, 1.6);
+        f.bank = EmilyFlight.approach(f.bank, bank, 1.6);
+        f.yawRate = 0.0;
+        f.speed = speed;
+        f.throttle = EmilyFlight.approach(f.throttle, 0.0, 0.1);
+        f.rpm = EmilyFlight.approach(f.rpm, 0.0, 30.0);
+        f.climb = -40;
+        Vec3 to = grip.subtract(at(held, Vec3.ZERO, getYRot(), f.pitch, f.bank));
+        f.vy = to.y - getY();
+        f.flying = true;
+        setDeltaMovement(to.subtract(position()));
+        put(to, getYRot());
+    }
+
+    /**
+     * Broken up in his jaws (or, {@code destroyed} false, left with a tenth of her health and dead engines, on the water).
+     * Whoever's aboard is thrown clear of him, onto the water; {@code lethal}: killed.
+     */
+    void bitten(GodzillaMinusZeroEntity by, double surface, boolean destroyed, boolean lethal) {
+        if (!(level() instanceof ServerLevel level) || isRemoved()) {
+            return;
+        }
+        List<Entity> aboard = List.copyOf(getPassengers());
+        this.seized = false;
+        Vec3 c = position().add(0.0, 3.0, 0.0);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                net.minecraft.world.level.block.Blocks.GRAY_CONCRETE.defaultBlockState()), c.x, Math.max(c.y, surface + 1.0), c.z, 260, 5.0, 2.0, 5.0, 0.6);
+        if (destroyed) {
+            wreck(level);
+        } else {
+            ejectPassengers();
+            this.entityData.set(DATA_HEALTH, Math.max(1.0F, Math.min(getHealth(), Config.EMILY_HEALTH.get().floatValue() * 0.1F)));
+            this.entityData.set(DATA_WOBBLE, 10);
+            this.flight.struck(0.1);
+            this.flight.flying = false;
+            this.flight.rpm = 0.0;
+            this.flight.vy = 0.0;
+            this.flight.pitch = 0.0;
+            this.flight.bank = 0.0;
+            this.leftAlone = 1200;
+            put(new Vec3(getX(), Math.max(getY(), surface - 4.0), getZ()), getYRot());        // (she comes up by herself)
+        }
+        int i = 0;
+        for (Entity who : aboard) {
+            // (to either side of him, by turns: not in his mouth, nor under him)
+            Vec3 out = Vec3.directionFromRotation(0.0F, by.getYRot() + (i % 2 == 0 ? 90.0F : -90.0F)).scale(17.0 + 2.0 * i);
+            i++;
+            Vec3 to = new Vec3(c.x + out.x, surface + 0.2, c.z + out.z);
+            BlockPos at = BlockPos.containing(to);
+            if (level.hasChunkAt(at) && level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+                who.teleportTo(to.x, to.y, to.z);
+            }
+            who.fallDistance = 0.0F;
+            if (who instanceof LivingEntity living) {
+                // (badly hurt, but never killed by it, unless it's to be lethal)
+                float hurt = lethal ? 1000.0F : Math.min(living.getMaxHealth() * 0.5F, living.getHealth() - 1.0F);
+                if (hurt > 0.0F) {
+                    living.hurt(by.damageSources().mobAttack(by), hurt);
+                }
+            }
+        }
     }
 
     private void sync(EntityDataAccessor<Float> data, double value, double by) {

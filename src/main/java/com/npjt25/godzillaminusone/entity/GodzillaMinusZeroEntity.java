@@ -16,15 +16,22 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
 
 import javax.annotation.Nullable;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -312,6 +319,14 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         this.entityData.define(DATA_INTIM_CANCEL, -1);
         this.entityData.define(DATA_INTIM_SEQ, 0);
         this.entityData.define(DATA_INTIM_ENDING, true);
+        this.entityData.define(DATA_CHASE, 0);
+        this.entityData.define(DATA_CHASE_START, 0);
+        this.entityData.define(DATA_CHASE_TICKS, 1);
+        this.entityData.define(DATA_CHASE_SPEED, 0.0F);
+        this.entityData.define(DATA_CHASE_YAW, 0.0F);
+        this.entityData.define(DATA_CHASE_SURFACE, 0.0F);
+        this.entityData.define(DATA_CHASE_AIM, 0.0F);
+        this.entityData.define(DATA_CHASE_JAWS, 0.0F);
     }
 
     /** Whether his display is on (both sides; broken off and fading out too). */
@@ -554,8 +569,13 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     public void tick() {
         super.tick();
         if (level() instanceof ServerLevel level) {
+            if (this.chaseCooldown > 0) {
+                this.chaseCooldown--;
+            }
             intimidationTick(level);
             upAgain();
+        } else {
+            followChase();
         }
     }
 
@@ -611,6 +631,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     /** Hurt by anyone (or anything thrown or fired), he breaks it off and fights as he always does. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isLyingInWait() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         if (!level().isClientSide && intimidationOn() && source.getEntity() != null) {
             cancelIntimidation();
         }
@@ -687,6 +710,388 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         getLookControl().setLookAt(player, 2.0F, 2.0F);
     }
 
+    // ------------------------------------------------------------------ after an Emily (EmilyChaseController)
+
+    /** What the chase has him at (EmilyChaseState, and {@link #CUT} if he broke off the last thing part way), since when, and for how long. */
+    private static final EntityDataAccessor<Integer> DATA_CHASE = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CHASE_START = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CHASE_TICKS = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    /** How fast he's going (blocks a tick), which way he's facing, the water's surface, how much lower he's biting, his jaws held open. */
+    private static final EntityDataAccessor<Float> DATA_CHASE_SPEED = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_CHASE_YAW = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_CHASE_SURFACE = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_CHASE_AIM = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_CHASE_JAWS = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.FLOAT);
+    private static final int CUT = 64;
+    /** (Client) how long he takes to come out of the chase's last pose into his own (ticks). */
+    private static final double CHASE_OUT_TICKS = 24.0;
+
+    /** (Server) the chase he's in; and how long till he'll go after another. */
+    @Nullable
+    private EmilyChaseController chase;
+    private int chaseCooldown;
+
+    // (client) what he's drawn at, and how far into it he was drawn last tick and this
+    private EmilyChaseState shown = EmilyChaseState.NORMAL;
+    @Nullable
+    private EmilyChasePose.Before shownBefore;
+    private int shownTicks = 1;
+    private double shownIn;
+    private double shownInO;
+    private double shownAim;
+    private double shownAimO;
+    @Nullable
+    private Vec3 chaseServerPos;
+    private boolean chaseMoved;
+    @Nullable
+    private ChaseView view;
+    private float viewAt = Float.NaN;
+    private double chaseOverAt = -1.0E6;
+
+    /** (Client) him as he's drawn at one moment of a chase: his pose, where his model's origin is, which way he faces. */
+    public record ChaseView(EmilyChaseState state, double in, int ticks, EmilyChasePose.Pose pose, Vec3 origin, float yaw, double surface, double speed) {
+        /** A place on him (EmilyChasePose), in the world. */
+        public Vec3 at(String point) {
+            return EmilyChasePose.world(this.origin, this.yaw, this.pose.at(point, SCALE));
+        }
+
+        /** How far through what he's at he is, 0 to 1. */
+        public double part() {
+            return Mth.clamp(this.in / Math.max(1, this.ticks), 0.0, 1.0);
+        }
+    }
+
+    public EmilyChaseState chaseState() {
+        return EmilyChaseState.of(this.entityData.get(DATA_CHASE) & (CUT - 1));
+    }
+
+    @Override
+    public boolean inChase() {
+        return chaseState().engaged();
+    }
+
+    @Override
+    public boolean isLyingInWait() {
+        return chaseState().hidden();
+    }
+
+    /** How fast he's going in it, blocks a second. */
+    public double chaseSpeed() {
+        return this.entityData.get(DATA_CHASE_SPEED) * 20.0;
+    }
+
+    @Nullable
+    public EmilyChaseController chase() {
+        return this.chase;
+    }
+
+    void setChase(@Nullable EmilyChaseController chase) {
+        this.chase = chase;
+    }
+
+    /** Whether he'd go after an Emily now: nothing else on, and not lately been after one. */
+    public boolean canChase() {
+        return this.chase == null && this.chaseCooldown <= 0 && fitToChase();
+    }
+
+    /** Whether he's free to: up and about, in the middle of nothing, no rival of his to fight. */
+    boolean fitToChase() {
+        return isActive() && isAlive() && !isNoAi() && !inScriptedAction() && !intimidationOn() && !Rivals.foes(this, getTarget());
+    }
+
+    /** For the game tests and the developers' command: ready for another at once. */
+    public void forgetChase() {
+        this.chaseCooldown = 0;
+    }
+
+    /** Whatever he was at, over: the chase has him from here. */
+    void readyForChase() {
+        dropEverything();
+        if (intimidationOn()) {
+            endIntimidation(false, null);
+        }
+        this.turnAwayTicks = 0;
+        this.noPhysics = true;
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** What he's at now, {@code in} of {@code ticks} ticks into it, out of {@code before}. */
+    void showChase(EmilyChaseState state, int in, int ticks, @Nullable EmilyChasePose.Before before, double jaws) {
+        int packed = state.ordinal() | (before != null && before.cut() ? CUT : 0);
+        int start = (int) level().getGameTime() - in;
+        if (packed != this.entityData.get(DATA_CHASE) || Math.abs(start - this.entityData.get(DATA_CHASE_START)) > 1) {
+            this.entityData.set(DATA_CHASE_START, start);
+            this.entityData.set(DATA_CHASE_TICKS, ticks);
+            this.entityData.set(DATA_CHASE, packed);
+            // (nothing to give him away till his fins are out of the water)
+            showBossBar(state.ordinal() >= EmilyChaseState.DORSAL_REVEAL.ordinal());
+        }
+        this.entityData.set(DATA_CHASE_JAWS, (float) jaws);
+    }
+
+    /** He's at {@code at}, facing {@code yaw}: moved there by the chase, not by himself. */
+    void placeInChase(Vec3 at, float yaw, double speed, double surface, double aim) {
+        setPos(at.x, at.y, at.z);
+        setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+        setXRot(0.0F);
+        setDeltaMovement(Vec3.directionFromRotation(0.0F, yaw).scale(speed));
+        resetFallDistance();
+        this.hasImpulse = true;     // (its clients told every tick)
+        this.entityData.set(DATA_CHASE_SPEED, (float) speed);
+        this.entityData.set(DATA_CHASE_YAW, yaw);
+        this.entityData.set(DATA_CHASE_SURFACE, (float) surface);
+        this.entityData.set(DATA_CHASE_AIM, (float) aim);
+    }
+
+    /** It lets him go: seen, solid and his own master again; not after another for {@code cooldown} ticks. */
+    void endChase(int cooldown) {
+        this.chase = null;
+        this.chaseCooldown = Math.max(this.chaseCooldown, cooldown);
+        if (!inChase()) {
+            return;
+        }
+        this.noPhysics = false;
+        this.entityData.set(DATA_CHASE, EmilyChaseState.NORMAL.ordinal());
+        this.entityData.set(DATA_CHASE_SPEED, 0.0F);
+        this.entityData.set(DATA_CHASE_JAWS, 0.0F);
+        setDeltaMovement(getDeltaMovement().scale(0.4));
+        if (isActive() && level() instanceof ServerLevel level) {
+            showBossBar(true);
+            swimAgain(level);
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        if (DATA_CHASE.equals(accessor)) {
+            refreshDimensions();
+        }
+    }
+
+    /** (As long as he swims flat, as when he swims anyway; up out of the water, he's as tall as he stands.) */
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EmilyChaseState state = chaseState();
+        return state.engaged() && state != EmilyChaseState.SURFACE_BREACH ? SWIM_SIZE.scale((float) bodyScale()) : super.getDimensions(pose);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (inChase()) {
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!inChase()) {
+            super.pushEntities();
+        }
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (!inChase()) {
+            super.doWaterSplashEffect();
+        }
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isLyingInWait() && super.isPickable();
+    }
+
+    @Override
+    public void hitByNavalMine(DamageSource source) {
+        if (!inChase()) {
+            super.hitByNavalMine(source);       // (after her, he doesn't stop for one: it hurts him, that's all)
+        }
+    }
+
+    @Override
+    public boolean inScriptedAction() {
+        return inChase() || super.inScriptedAction();
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return !isLyingInWait() && super.shouldRenderAtSqrDistance(distance);
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (inChase()) {
+            this.lerpSteps = 0;
+            this.chaseServerPos = new Vec3(x, y, z);
+            this.chaseMoved = true;
+        } else {
+            super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+        }
+    }
+
+    /** (Client) carried on at the chase's own speed between the server's updates, and eased to where it has him. */
+    private void followChase() {
+        EmilyChaseState now = chaseState();
+        double age = level().getGameTime() - this.entityData.get(DATA_CHASE_START);
+        if (now != this.shown) {
+            boolean fresh = !this.shown.engaged() || this.shown.hidden();
+            if (now.engaged()) {
+                boolean cut = (this.entityData.get(DATA_CHASE) & CUT) != 0;
+                this.shownBefore = !this.shown.engaged() ? null
+                        : new EmilyChasePose.Before(this.shown, cut ? this.shownIn + 1.0 : this.shownTicks, this.shownTicks, cut);
+                double in = Mth.clamp(age, 0.0, 1.0E6);
+                // (as near where it should be as goes unseen: a moment behind, or straight there for whoever's only just come)
+                this.shownIn = !this.shown.engaged() ? in : Mth.clamp(in, 0.0, 2.0);
+                this.shownInO = this.shownIn - 1.0;
+                this.shownTicks = Math.max(1, this.entityData.get(DATA_CHASE_TICKS));
+            } else if (this.shown.engaged()) {
+                this.chaseOverAt = this.tickCount;
+                this.lerpSteps = 0;
+            }
+            if (fresh) {
+                this.chaseServerPos = null;
+                this.shownAim = this.shownAimO = this.entityData.get(DATA_CHASE_AIM);
+            }
+            this.shown = now;
+        } else if (now.engaged()) {
+            this.shownInO = this.shownIn;
+            double behind = age - (this.shownIn + 1.0);
+            this.shownIn += 1.0 + (Math.abs(behind) > 10.0 ? behind : Mth.clamp(behind * 0.1, -0.3, 0.3));
+        }
+        this.viewAt = Float.NaN;
+        if (!now.engaged()) {
+            return;
+        }
+        this.lerpSteps = 0;
+        this.shownAimO = this.shownAim;
+        this.shownAim += (this.entityData.get(DATA_CHASE_AIM) - this.shownAim) * 0.5;
+        float yaw = this.entityData.get(DATA_CHASE_YAW);
+        float turn = Mth.wrapDegrees(yaw - getYRot());
+        yaw = getYRot() + (Math.abs(turn) > 45.0F || now.hidden() ? turn : turn * 0.5F);
+        setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+        Vec3 v = Vec3.directionFromRotation(0.0F, yaw).scale(this.entityData.get(DATA_CHASE_SPEED));
+        if (this.chaseServerPos == null) {
+            this.chaseServerPos = getPositionCodec().decode(0L, 0L, 0L);        // (where the server last had him)
+        } else {
+            if (!this.chaseMoved) {
+                this.chaseServerPos = this.chaseServerPos.add(v);
+            }
+            this.chaseMoved = false;
+            Vec3 on = position().add(v);
+            Vec3 off = this.chaseServerPos.subtract(on);
+            double tick = v.length();
+            double ease = 0.1 + 0.2 * Mth.clamp((off.length() - 1.25 * tick) / (1.0 + tick), 0.0, 1.0);
+            Vec3 to = now.hidden() || off.horizontalDistanceSqr() > 256.0 ? this.chaseServerPos : on.add(off.x * ease, off.y, off.z * ease);
+            setPos(to.x, to.y, to.z);
+        }
+        setDeltaMovement(v);
+    }
+
+    /** (Client) him as the chase has him {@code partialTick} through this tick; null: it hasn't. */
+    @Nullable
+    public ChaseView chaseView(float partialTick) {
+        if (!this.shown.engaged() || !level().isClientSide) {
+            return null;
+        }
+        if (this.view == null || this.viewAt != partialTick) {
+            double in = Mth.lerp(partialTick, this.shownInO, this.shownIn);
+            EmilyChasePose.Pose pose = EmilyChasePose.get().posed(this.shown, in, this.shownTicks, this.shownBefore);
+            float jaws = this.entityData.get(DATA_CHASE_JAWS);
+            if (jaws > 0.0F) {
+                pose.jawsHeld(jaws);
+            }
+            double surface = this.entityData.get(DATA_CHASE_SURFACE);
+            Vec3 origin = new Vec3(Mth.lerp(partialTick, this.xo, getX()), surface + pose.rise + Mth.lerp(partialTick, this.shownAimO, this.shownAim),
+                    Mth.lerp(partialTick, this.zo, getZ()));
+            this.view = new ChaseView(this.shown, in, this.shownTicks, pose, origin, Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot), surface,
+                    this.entityData.get(DATA_CHASE_SPEED));
+            this.viewAt = partialTick;
+        }
+        return this.view;
+    }
+
+    /** (Client) how he was last drawn in it. */
+    @Nullable
+    public ChaseView lastChaseView() {
+        return this.view;
+    }
+
+    /** (Client) how much of the chase's last pose is left in him, once it's let him go: 1 at first, 0 when he's all his own. */
+    public double chaseLeft(float partialTick) {
+        double since = this.tickCount + partialTick - this.chaseOverAt;
+        if (this.shown.engaged() || this.view == null || this.view.state().hidden() || since < 0.0 || since >= CHASE_OUT_TICKS) {
+            return 0.0;
+        }
+        double k = 1.0 - since / CHASE_OUT_TICKS;
+        return k * k * (3.0 - 2.0 * k);
+    }
+
+    /** (Client) how far above where he really is he's drawn: down in shallower water than he's tall, his model's lower than he can be. */
+    public double chaseLift(float partialTick) {
+        double y = Mth.lerp(partialTick, this.yo, getY());
+        ChaseView now = chaseView(partialTick);
+        if (now != null) {
+            return now.origin().y - y;
+        }
+        double left = chaseLeft(partialTick);
+        return left <= 0.0 ? 0.0 : (this.view.origin().y - y) * left;
+    }
+
+    /** (Client) lit as the water's surface is once his back's out of it, not as it's dark down where his feet are. */
+    @Override
+    public Vec3 getLightProbePosition(float partialTick) {
+        Vec3 at = super.getLightProbePosition(partialTick);
+        ChaseView now = chaseView(partialTick);
+        if (now == null) {
+            return at;
+        }
+        double out = switch (now.state()) {
+            case AMBUSH_WAITING -> 0.0;
+            case UNDERWATER_APPROACH -> 0.0;
+            case DORSAL_REVEAL -> now.part();
+            case SUBMERGE -> 1.0 - now.part();
+            default -> 1.0;
+        };
+        return new Vec3(now.origin().x, Mth.lerp(out, now.surface() - 7.0, now.surface() + 1.5), now.origin().z);
+    }
+
+    /**
+     * His clips for it, on a controller of their own over all his others (and out of the way when there's no chase):
+     * each at the pace the chase has it go at. What he's drawn as is then set joint by joint from the same clips
+     * (client.render.GodzillaMinusZeroModel), so that it's exactly what the server has him as.
+     */
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        super.registerControllers(controllers);
+        controllers.add(new AnimationController<GodzillaMinusZeroEntity>(this, "emily_chase", 0, state -> {
+            RawAnimation clip = CHASE_CLIPS.get(chaseState());
+            return clip == null ? PlayState.STOP : state.setAndContinue(clip);
+        }).setAnimationSpeedHandler(g -> {
+            EmilyChaseState state = g.chaseState();
+            return !state.engaged() || state == EmilyChaseState.HIGH_SPEED_PURSUIT || state.hidden() ? 1.0
+                    : EmilyChasePose.get().length(state) * 20.0 / Math.max(1, g.entityData.get(DATA_CHASE_TICKS));
+        }));
+    }
+
+    private static final Map<EmilyChaseState, RawAnimation> CHASE_CLIPS = new EnumMap<>(EmilyChaseState.class);
+
+    static {
+        for (EmilyChaseState state : EmilyChaseState.values()) {
+            if (state.engaged()) {
+                String clip = "animation.gojira.emily_" + state.clip();
+                CHASE_CLIPS.put(state, state.hidden() || state == EmilyChaseState.HIGH_SPEED_PURSUIT ? RawAnimation.begin().thenLoop(clip)
+                        : RawAnimation.begin().thenPlayAndHold(clip));
+            }
+        }
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
@@ -694,6 +1099,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
                 intimidationOn() ? Config.INTIMIDATION_COOLDOWN.get() : 0));     // (a display isn't picked up again: its wait is)
         tag.putInt("Scars", scars());
         tag.putBoolean("Mauled", this.mauledThisTime);
+        tag.putInt("EmilyChaseCooldown", this.chaseCooldown);        // (a chase isn't picked up again: he's himself when he's back)
     }
 
     @Override
@@ -702,5 +1108,6 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         this.intimidationCooldown = tag.getInt("IntimidationCooldown");
         setScars(tag.getInt("Scars"));
         this.mauledThisTime = tag.getBoolean("Mauled");
+        this.chaseCooldown = tag.getInt("EmilyChaseCooldown");
     }
 }

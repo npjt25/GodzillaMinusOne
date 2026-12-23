@@ -212,7 +212,7 @@ public class TankEntity extends PathfinderMob implements GeoEntity {
             return false;
         }
         if (entity instanceof GodzillaEntity godzilla) {
-            return godzilla.isActive();
+            return godzilla.isActive() && !godzilla.isLyingInWait();
         }
         if (entity instanceof KingGhidorahEntity king) {
             return !king.inEntrance();

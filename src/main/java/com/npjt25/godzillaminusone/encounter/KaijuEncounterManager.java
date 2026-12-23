@@ -529,6 +529,10 @@ public final class KaijuEncounterManager {
     }
 
     private static void step(ServerLevel level, EncounterData data, EncounterData.Active a) {
+        if (kaiju(level, a) instanceof GodzillaEntity busy && busy.inChase()) {
+            a.missing = 0;
+            return;             // (he's after an Emily, or lying in wait for her: it goes on when he's done)
+        }
         a.totalTicks++;
         a.stageTicks++;
         a.oceanTicks++;
@@ -1194,8 +1198,8 @@ public final class KaijuEncounterManager {
         }
         double range = Config.ENVIRONMENT_RANGE.get();
         for (LivingEntity m : monsters(level)) {
-            if (m instanceof GodzillaEntity g && !g.isActive()) {
-                continue;
+            if (m instanceof GodzillaEntity g && (!g.isActive() || g.inChase())) {
+                continue;       // (nor any sign of him lying in wait for an Emily; after her, there's his own wake)
             }
             double size = m instanceof GodzillaEntity g ? g.bodyScale() : 1.0;
             Vec3 motion = m.getDeltaMovement();

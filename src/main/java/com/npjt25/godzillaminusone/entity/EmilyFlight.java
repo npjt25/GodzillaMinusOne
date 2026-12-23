@@ -34,18 +34,27 @@ public final class EmilyFlight {
                     Math.max(0.1, air), Math.max(0.0, bank), Math.max(1.0, pitch), rpmOff, Math.max(rpmOff, maximumRpm),
                     Mth.clamp(idleRpm, 0.0, rpmOff), Math.max(1.0, up), Math.max(1.0, down));
         }
+
+        /** The same aircraft, taking off in {@code ticks} and gaining {@code air} blocks a second a second once she's up. */
+        public Settings laboured(int ticks, double air) {
+            return new Settings(Math.max(20, ticks), this.takeoffSpeed, this.cruiseSpeed, this.maximumSpeed, this.minimumSpeed, air, this.maximumBank,
+                    this.maximumPitch, this.takeoffRpm, this.maximumRpm, this.idleRpm, this.spoolUp, this.spoolDown);
+        }
     }
 
     public static final float FLAPS_DOWN = 24.0F;
     /** Ticks she's helped up off the water for, and over how many more her nose is handed to the pilot. */
     public static final int CLIMB_TICKS = 40;
     private static final int HAND_OVER = 40;
-    private static final double CLIMB_PITCH = 10.0;
+    public static final double CLIMB_PITCH = 10.0;
     /** Resting on the water, planing she rides this much higher (blocks). */
     private static final double PLANING_RISE = 0.3;
     private static final double TOLERANCE = 1.0E-7;
 
     public Settings settings = Settings.DEFAULT;
+    /** How steeply, and how long (ticks), she's helped up off the water: Godzilla after her, she's slower to get away. */
+    public double climbPitch = CLIMB_PITCH;
+    public int climbTicks = CLIMB_TICKS;
     public double speed;
     public double rpm;
     /** Nose up. */
@@ -71,6 +80,35 @@ public final class EmilyFlight {
 
     static double approach(double x, double goal, double by) {
         return x + Mth.clamp(goal - x, -by, by);
+    }
+
+    /** Another, flying exactly as she is now: what she'd do can be worked out on it without touching her. */
+    public EmilyFlight copy() {
+        EmilyFlight f = new EmilyFlight();
+        f.settings = this.settings;
+        f.climbPitch = this.climbPitch;
+        f.climbTicks = this.climbTicks;
+        f.speed = this.speed;
+        f.rpm = this.rpm;
+        f.pitch = this.pitch;
+        f.bank = this.bank;
+        f.vy = this.vy;
+        f.flap = this.flap;
+        f.throttle = this.throttle;
+        f.steer = this.steer;
+        f.yawRate = this.yawRate;
+        f.flying = this.flying;
+        f.climb = this.climb;
+        f.landing = this.landing;
+        f.onWater = this.onWater;
+        f.powered = this.powered;
+        f.altitude = this.altitude;
+        return f;
+    }
+
+    /** Whether her engines were given full power last tick: by her pilot, never by the sea or whatever's struck her. */
+    public boolean isPowered() {
+        return this.powered;
     }
 
     /**
@@ -149,7 +187,7 @@ public final class EmilyFlight {
         if (power && this.onWater && !this.landing && this.speed >= off - TOLERANCE) {
             this.speed = off;
             this.flying = true;
-            this.climb = CLIMB_TICKS;
+            this.climb = this.climbTicks;
             this.vy = Math.max(this.vy, 0.02);
         }
     }
@@ -167,7 +205,7 @@ public final class EmilyFlight {
         }
         if (this.climb > -HAND_OVER) {
             double hers = Mth.clamp((this.climb + HAND_OVER) / (double) HAND_OVER, 0.0, 1.0);
-            target = Mth.lerp(hers, target, Math.min(CLIMB_PITCH, s.maximumPitch()));
+            target = Mth.lerp(hers, target, Math.min(this.climbPitch, s.maximumPitch()));
             this.climb--;
         }
         // (too slow, her nose drops whatever he does)

@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +27,14 @@ public class EmilyPart extends PartEntity<EmilyEntity> {
         this.middle = new Vec3(side, up, forward);
         this.size = EntityDimensions.scalable(width, height);
         refreshDimensions();
+    }
+
+    /** Its size and place on a plane at {@code base}, turned to {@code yaw}, pitched and leaning so (the plane need not be there). */
+    record Spec(double side, double up, double forward, float width, float height) {
+        AABB box(Vec3 base, float yaw, double pitch, double bank) {
+            Vec3 at = EmilyEntity.at(new Vec3(this.side, this.up, this.forward), base, yaw, pitch, bank);
+            return AABB.ofSize(at, this.width, this.height, this.width);
+        }
     }
 
     /** Puts it back in its place on her. */

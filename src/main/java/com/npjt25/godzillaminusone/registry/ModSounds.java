@@ -105,6 +105,16 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> EMILY_WATER_SPLASH = register("emily_water_splash");
     public static final RegistryObject<SoundEvent> EMILY_WATER_LANDING = register("emily_water_landing");
     public static final RegistryObject<SoundEvent> EMILY_WIND = register("emily_wind");
+    // Godzilla Minus Zero after her (made by tools/make_emily_chase_sounds.py; entity.EmilyChaseController says when)
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_RUMBLE = register("emily_chase_rumble");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_SURFACE = register("emily_chase_surface");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_BREACH = register("emily_chase_breach");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_CASCADE = register("emily_chase_cascade");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_CHEST = register("emily_chase_chest");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_SWIM = register("emily_chase_swim");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_LUNGE = register("emily_chase_lunge");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_SNAP = register("emily_chase_snap");
+    public static final RegistryObject<SoundEvent> EMILY_CHASE_RECOVERY = register("emily_chase_recovery");
 
     // Ghidorah's (the one-headed wyvern's) own sound pack: a set is taken in turn (GhidorahEntity.inTurn)
     public static final RegistryObject<SoundEvent> GHIDORAH_BITE = register("ghidorah.bite");

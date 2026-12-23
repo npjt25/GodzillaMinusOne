@@ -763,5 +763,77 @@
     "attenuation_distance": 48
    }
   ]
+ },
+ "emily_chase_rumble": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_rumble",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_rumble"
+   }
+  ]
+ },
+ "emily_chase_surface": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_surface",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_surface"
+   }
+  ]
+ },
+ "emily_chase_breach": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_breach",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_breach"
+   }
+  ]
+ },
+ "emily_chase_cascade": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_cascade",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_cascade"
+   }
+  ]
+ },
+ "emily_chase_chest": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_chest",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_chest"
+   }
+  ]
+ },
+ "emily_chase_swim": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_swim",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_swim"
+   }
+  ]
+ },
+ "emily_chase_lunge": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_lunge",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_lunge"
+   }
+  ]
+ },
+ "emily_chase_snap": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_snap",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_snap"
+   }
+  ]
+ },
+ "emily_chase_recovery": {
+  "subtitle": "subtitles.godzillaminusone.emily_chase_recovery",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_chase_recovery"
+   }
+  ]
  }
 }

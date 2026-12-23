@@ -60,7 +60,7 @@ public final class Rivals {
             return false;
         }
         if (e instanceof GodzillaEntity godzilla) {
-            return godzilla.isActive();
+            return godzilla.isActive() && !godzilla.inChase();
         }
         return !(e instanceof KingGhidorahEntity ghidorah) || !ghidorah.inEntrance();
     }

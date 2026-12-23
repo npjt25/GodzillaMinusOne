@@ -1,8 +1,10 @@
 package com.npjt25.godzillaminusone.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -21,6 +23,23 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         super(context, new GodzillaMinusZeroModel());
         withScale(SCALE * (float) GodzillaMinusZeroEntity.SCALE);
         this.shadowRadius *= (float) GodzillaMinusZeroEntity.SCALE;
+    }
+
+    /**
+     * In a chase after an Emily (and coming out of it), drawn where the chase has his model: lower than he stands himself in
+     * water shallower than he's tall, his feet through the sea bed, as he can't be.
+     */
+    @Override
+    public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        double lift = entity instanceof GodzillaMinusZeroEntity zero ? zero.chaseLift(partialTick) : 0.0;
+        if (lift == 0.0) {
+            super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+            return;
+        }
+        poseStack.pushPose();
+        poseStack.translate(0.0, lift, 0.0);
+        super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        poseStack.popPose();
     }
 
     /** Charge animation seconds his second laser joins the first (for his model: the beam widening). */

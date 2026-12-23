@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.block;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.encounter.KaijuEncounterManager;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.registry.ModBlockEntities;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -131,7 +132,7 @@ public class AirRaidSirenBlockEntity extends BlockEntity {
         double r = Config.SIREN_DETECTION.get();
         Vec3 here = Vec3.atCenterOf(this.worldPosition);
         for (LivingEntity m : KaijuEncounterManager.monsters(server)) {
-            if (m.position().distanceToSqr(here) <= r * r) {
+            if (m.position().distanceToSqr(here) <= r * r && !(m instanceof GodzillaEntity g && g.isLyingInWait())) {
                 return true;
             }
         }
