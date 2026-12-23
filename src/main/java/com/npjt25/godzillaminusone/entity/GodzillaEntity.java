@@ -3754,6 +3754,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.breathedAt.contains(ghidorah.getUUID());
     }
 
+    /** For the game tests and the harness: as if he'd met {@code ghidorah} before, and had his one breath at him. */
+    public void hasMet(Entity ghidorah) {
+        this.rivalSeen = ghidorah.getUUID();
+        this.breathedAt.add(ghidorah.getUUID());
+        this.breathAfterRoar = false;
+        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+    }
+
     /** Whether he's letting out the roar that follows his breath (his beam out: not looking down, spent, over G-Ghidorah). */
     public boolean isRoaringAfterBreath() {
         return getChargeState() == CHARGE_COOLING && !isSpent();

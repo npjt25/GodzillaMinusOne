@@ -129,6 +129,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             // (kept from his own pass only, not the glow layer's: that draws him again inside his scaled pose)
             model.getBone("mouth_" + head.bone).ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
+            model.getBone("head_" + head.bone).ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
         }
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
                 red, green, blue, alpha);
@@ -149,6 +150,10 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             Vector3d local = bone.getLocalPosition();
             Vec3 mouth = new Vec3(local.x, local.y, local.z);
             entity.drawnMouths[head.ordinal()] = mouth;
+            model.getBone("head_" + head.bone).ifPresent(b -> {
+                Vector3d at = b.getLocalPosition();
+                entity.drawnHeads[head.ordinal()] = new Vec3(at.x, at.y, at.z);
+            });
             if (!entity.isFiring(head)) {
                 continue;
             }

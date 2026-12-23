@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -186,6 +187,7 @@ final class GGhidorahScenes {
             log("g: beams end at " + ends);
             return g.isFiringAtomic() ? null : "not firing";
         });
+        check("g: his heads face along their beams as he fires", () -> headsAlongBeams(-90.0));
         shot("g_ghidorah_04_triple_breath_side");
         camera("g: his beams close to", AT.add(-50.0, 62.0, 62.0), AT.add(0.0, 52.0, 45.0), 75);
         waitTicks(10);
@@ -264,6 +266,7 @@ final class GGhidorahScenes {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             return g != null && g.isDyingAtomic() && g.getActionTicks() >= 30;
         }, 160);
+        check("g: his heads look up along their beams as he's blasted", () -> headsAlongBeams(35.0));
         check("g: his beams torn up into the sky (on this client)", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
             double up = g == null ? 0.0 : g.beamEnd(KingGhidorahEntity.Head.MIDDLE).y - g.beamMouth(KingGhidorahEntity.Head.MIDDLE).y;
@@ -310,5 +313,35 @@ final class GGhidorahScenes {
             Minecraft.getInstance().options.simulationDistance().set(8);
         });
         waitTicks(5);
+    }
+
+    /**
+     * Whether each of his heads, as it's drawn, faces the way its beam goes (within 30 degrees), and at least
+     * {@code up} degrees up: null, they all do.
+     */
+    private static String headsAlongBeams(double up) {
+        GGhidorahEntity g = client(GGhidorahEntity.class);
+        if (g == null || !g.beamsOut()) {
+            return g == null ? "gone" : "his beams aren't out";
+        }
+        StringBuilder wrong = new StringBuilder();
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            Vec3 mouth = g.drawnMouths[head.ordinal()];
+            Vec3 neck = g.drawnHeads[head.ordinal()];
+            if (mouth == null || neck == null) {
+                return head + " not drawn";
+            }
+            Vec3 facing = mouth.subtract(neck).normalize();
+            Vec3 beam = g.beamEnd(head).subtract(g.position().add(mouth)).normalize();
+            double off = Math.toDegrees(Math.acos(Mth.clamp(facing.dot(beam), -1.0, 1.0)));
+            double raised = Math.toDegrees(Math.asin(Mth.clamp(facing.y, -1.0, 1.0)));
+            String is = String.format("%s faces %.0f degrees up, its beam goes %.0f up, %.0f apart", head, raised,
+                    Math.toDegrees(Math.asin(Mth.clamp(beam.y, -1.0, 1.0))), off);
+            log("g: " + is);
+            if (off > 30.0 || raised < up) {
+                wrong.append(is).append("; ");
+            }
+        }
+        return wrong.length() == 0 ? null : wrong.toString();
     }
 }

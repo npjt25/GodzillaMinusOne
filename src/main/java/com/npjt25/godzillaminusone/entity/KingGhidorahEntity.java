@@ -457,6 +457,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private final List<Vaporize> vaporizing = new ArrayList<>();
     /** (client) Where each head's mouth was last drawn, relative to him (client.render.KingGhidorahRenderer). */
     public final Vec3[] drawnMouths = new Vec3[3];
+    /** ...and where each head joins its neck: the way from there to its mouth is the way it's facing (the harness). */
+    public final Vec3[] drawnHeads = new Vec3[3];
 
     public KingGhidorahEntity(EntityType<? extends KingGhidorahEntity> type, Level level) {
         super(type, level);
