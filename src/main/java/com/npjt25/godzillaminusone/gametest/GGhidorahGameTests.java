@@ -413,68 +413,6 @@ public class GGhidorahGameTests {
     }
 
     /**
-     * Turned into G-Ghidorah near Minus Zero, he isn't charging where he stands: he flies off from him till he's 150
-     * blocks away (gGhidorahWithdrawDistance), comes down there, and only then charges his breath, Minus Zero his too.
-     */
-    @GameTest(template = FLOOR, batch = "gmo_g_withdraw", timeoutTicks = 1000)
-    public static void justTransformedHeFliesOffBeforeTheirClash(GameTestHelper helper) {
-        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
-        ServerLevel level = helper.getLevel();
-        g.setNoAi(false);
-        g.setSparesTerrain(true);
-        GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-        Vec3 zat = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 60.5));
-        zero.moveTo(zat.x, zat.y, zat.z, 180.0F, 0.0F);
-        zero.skipIntro();
-        ChunkWaits.notTicking(level, List.of(BlockPos.containing(zat)));
-        level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, true);
-        boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        MobGriefing.off(helper);
-        // (the way he flies: away from Minus Zero, to about 100 blocks north)
-        List<BlockPos> way = new java.util.ArrayList<>();
-        for (int z = 0; z <= 160; z += 16) {
-            way.add(helper.absolutePos(new BlockPos(4, floorY(helper), 4)).offset(0, 0, -z));
-        }
-        way.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true));
-        ChunkWaits.notTicking(level, way);
-        level.addFreshEntity(zero);
-        boolean[] flew = {false};
-        // (all of it from one step every tick: the game test framework crashes if a step sets up others)
-        boolean[] begun = {false};
-        helper.onEachTick(() -> {
-            if (helper.getTick() < 20 || g.isRemoved() && !begun[0]) {
-                return;
-            }
-            if (!begun[0]) {
-                begun[0] = true;
-                g.fromTransformation(zero);
-                helper.assertTrue(g.isWithdrawing() && !g.isRetreating() && !g.isCharging(), "off to face him from further away");
-                return;
-            }
-            flew[0] |= g.isFlying();
-            if (helper.getTick() == 900) {
-                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
-                helper.fail("still not there: flying " + g.isFlying() + ", " + g.position().subtract(zero.position()).horizontalDistance()
-                        + " blocks off, his chunk ticking " + level.isPositionEntityTicking(g.blockPosition()) + ", action " + g.getAction());
-            }
-            if (g.isWithdrawing()) {
-                helper.assertFalse(g.isCharging(), "not charging before he's there");
-                return;
-            }
-            double away = g.position().subtract(zero.position()).horizontalDistance();
-            level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
-            helper.assertTrue(flew[0] && away >= Config.G_WITHDRAW_DISTANCE.get() - 5.0 && away < Config.G_WITHDRAW_DISTANCE.get() + 40.0,
-                    "about 150 blocks off, " + away + (flew[0] ? "" : ", without flying"));
-            helper.assertTrue(g.isCharging() && !g.isFlying(), "down, charging his breath: " + g.getAction());
-            level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, false);
-            way.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
-            zero.discard();
-            g.discard();
-            helper.succeed();
-        });
-    }
-
-    /**
      * Their clash: Minus Zero begins his breath at him and he answers it; he breathes in after Minus Zero has begun to,
      * fires an instant before Minus Zero's beam's out, and it's too late: dying the moment it is, till Minus Zero's
      * second beam ends him.

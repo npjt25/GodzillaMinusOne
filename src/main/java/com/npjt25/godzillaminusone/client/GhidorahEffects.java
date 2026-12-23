@@ -60,15 +60,18 @@ public final class GhidorahEffects {
             beams(level, g, action == KingGhidorahEntity.ACTION_BEAM);
         } else if (g instanceof GGhidorahEntity gg && gg.beamsOut() && Config.G_PARTICLES.get()) {
             atomicImpacts(level, gg);
-        } else if (g instanceof GGhidorahEntity gg && gg.isClashing() && gg.isCharging() && Config.G_PARTICLES.get()) {
+        } else if (g instanceof GGhidorahEntity gg && gg.isCharging() && Config.G_PARTICLES.get()) {
             breathIn(level, gg);
         }
     }
 
-    /** Breathing in before he fires at Minus Zero: blue sparks drawn in through the air to each of his mouths. */
+    /**
+     * Charging his breath: blue sparks drawn in through the air to each of his open mouths, a few from the start of it,
+     * more and more as the light in them grows.
+     */
     private static void breathIn(ClientLevel level, GGhidorahEntity g) {
-        float k = g.inhale(1.0F);
-        if (k <= 0.0F) {
+        float k = g.isClashing() ? g.inhale(1.0F) : Mth.clamp(g.mouthGlow(1.0F) * 1.6F - 0.6F, 0.0F, 1.0F);
+        if (k <= 0.0F && (g.mouthGlow(1.0F) <= 0.1F || g.tickCount % 3 != 0)) {
             return;
         }
         RandomSource r = g.getRandom();

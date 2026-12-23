@@ -25,8 +25,11 @@ final class KnockedBack {
     static final int SLIDE_TICKS = 28;
     /** His stagger's length (animation knocked_back, 1.8 s). */
     static final int TICKS = 36;
-    /** They stand off this much longer once it's over, the two of them, before they're at each other again. */
-    static final int STAND_OFF = 24;
+    /**
+     * How long after it the two of them just stride at each other (ticks): neither stands about, and neither stops to
+     * fire a breath or beams, or takes to the air, till they've closed in again.
+     */
+    static final int CLOSING_IN = 100;
 
     private final LivingEntity who;
     private final LivingEntity by;

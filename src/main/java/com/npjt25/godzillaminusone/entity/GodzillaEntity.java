@@ -740,14 +740,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * Ghidorah again once he has (breathedAt).
      */
     protected boolean holdsBreathAt(@Nullable LivingEntity target) {
-        if (target instanceof GGhidorahEntity g && g.isWithdrawing()) {
-            return true;        // (he's flying off to face him from further away: his breath waits till he's down)
+        if (waitsForTransformation(target)) {
+            return true;        // (nothing hurts him as he turns into G-Ghidorah: his breath waits till he's done)
         }
         if (target instanceof KingGhidorahEntity && !(target instanceof GGhidorahEntity) && breathedAt(target) && !finishingBreathAt(target)) {
             return true;        // (his one breath at King Ghidorah fired: they just fight now)
         }
         return this instanceof GodzillaMinusZeroEntity && target != null
                 && (target instanceof ShindenEntity || target.getVehicle() instanceof ShindenEntity);
+    }
+
+    /**
+     * Whether {@code target} is King Ghidorah turning into G-Ghidorah (or flying back from him to do it): he waits for
+     * him where he stands, facing him, till it's done. Then it's their breaths ({@link GGhidorahEntity#fromTransformation}).
+     */
+    public boolean waitsForTransformation(@Nullable LivingEntity target) {
+        return target instanceof KingGhidorahEntity ghidorah && ghidorah.isTransformingToG();
     }
 
     /**
@@ -818,6 +826,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathAfterRoar = false;       // (this is it)
         this.entityData.set(DATA_TAIL_GLOW, false);
         setTarget(target);
+        if (Rivals.rivals(this, target)) {
+            this.rivalSeen = target.getUUID();      // (no roar at seeing him for the first time, after it: he was King Ghidorah)
+        }
         beginCharge(false);
         return true;
     }
@@ -892,8 +903,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Driven back by his third blow, or staggering where he was slammed: null, he isn't. */
     @Nullable
     private KnockedBack knocked;
-    /** Ticks he still stands off, watching his rival, before he goes for him again. */
-    private int standOffTicks;
+    /** Ticks he still just strides at his rival, one of them just knocked back by the other: no breath meanwhile. */
+    private int closingInTicks;
     /** Hurled down out of his lift's beams, not on the ground yet. */
     private boolean hurledDown;
     /** How fast he comes down, hurled (blocks a tick, and faster as he falls). */
@@ -930,13 +941,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.knocked.begin(level);
         }
         this.attackCooldown = Math.max(this.attackCooldown, KnockedBack.TICKS);
-        standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+        closeIn(KnockedBack.TICKS + KnockedBack.CLOSING_IN);
         triggerAnim("action", "knocked_back");
     }
 
-    /** He keeps off his rival for this long, facing him (his own blow drove him back, or he's been driven back himself). */
-    void standOff(int ticks) {
-        this.standOffTicks = Math.max(this.standOffTicks, ticks);
+    /** For this long he does nothing but walk at his rival (his own blow drove him back, or he's been driven back himself). */
+    void closeIn(int ticks) {
+        this.closingInTicks = Math.max(this.closingInTicks, ticks);
     }
 
     /** Let go of at the top of King Ghidorah's lift: hurled down at the ground (not left to drop), struggling as he goes. */
@@ -950,18 +961,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return this.knocked != null;
     }
 
-    /** Whether he's standing off his rival, watching him, after one of them was knocked back. */
-    public boolean isStandingOff() {
-        return this.standOffTicks > 0;
+    /** Whether he's closing in on his rival again, after one of them was knocked back. */
+    public boolean isClosingIn() {
+        return this.closingInTicks > 0;
     }
 
     private void tickThrown(ServerLevel level) {
-        if (this.standOffTicks > 0) {
-            this.standOffTicks--;
-            LivingEntity rival = getTarget();
-            if (this.knocked == null && rival != null && this.pendingHitTicks < 0 && !isCharging() && this.whip == null) {
-                faceTowards(rival, 3.0F, 0.0F);
-            }
+        if (this.closingInTicks > 0) {
+            this.closingInTicks--;
         }
         if (this.knocked != null) {
             if (this.knocked.by().isAlive()) {
@@ -1071,7 +1078,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.entityData.set(DATA_TAIL_GLOW, false);
                 this.stunTicks = 0;
                 this.knocked = null;
-                this.standOffTicks = 0;
+                this.closingInTicks = 0;
                 this.entityData.set(DATA_SPENT, false);
                 setChargeState(CHARGE_NONE);
                 this.entityData.set(DATA_AIM, 0.0F);
@@ -1107,7 +1114,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     protected boolean isImmobile() {
         boolean rootedByAttack = this.pendingHitTicks >= 0 && this.pendingAttack != Attack.SWIM_BITE;
         return super.isImmobile() || inChase() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
-                || this.rearTicks >= 0 || this.knocked != null || this.standOffTicks > 0 || this.hurledDown;
+                || this.rearTicks >= 0 || this.knocked != null || this.hurledDown;
     }
 
     @Override
@@ -1295,7 +1302,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             // (only with his feet on the ground: not carried, not hauled up or falling, so it's from his mouth, where he stands)
             if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
                     && this.entityData.get(DATA_MOUTH_MINE) < 0 && this.knocked == null && !this.hurledDown
-                    && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating() && !displayDue()
+                    && this.closingInTicks <= 0 && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating() && !displayDue()
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
                 this.breathAfterRoar = false;
@@ -1449,10 +1456,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * G-Ghidorah, just transformed, flies off to face him from further away ({@link GGhidorahEntity#withdrawFrom}): he
-     * stands where he is and roars after him, whatever he was about cut short. (A beam of his that's out already isn't.)
+     * King Ghidorah, struck down to a quarter of his health, flies back from him to turn into G-Ghidorah
+     * ({@link KingGhidorahEntity#startGTransform}): he stands where he is and roars after him, whatever he was about cut
+     * short, and waits. (A beam of his that's out already isn't.)
      */
-    void roarAfter(GGhidorahEntity g) {
+    void roarAfter(KingGhidorahEntity g) {
         this.rivalSeen = g.getUUID();
         if (!isActive() || isNoAi() || isBeamFiring() || this.stunTicks > 0 || isSwimmingAtSurface() || isPassenger() || isIntimidating()) {
             return;
@@ -2364,7 +2372,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         if (isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0 || isSwimmingAtSurface() || displayDue()
-                || this.knocked != null || this.hurledDown) {
+                || this.knocked != null || this.hurledDown || this.closingInTicks > 0 || waitsForTransformation(getTarget())) {
             this.roarTimer = 20; // not now: another try in a second
             return;
         }
@@ -3065,8 +3073,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public boolean inScriptedAction() {
         return this.chargeTicks >= 0 || this.pendingHitTicks >= 0 || this.roaringTicks > 0 || this.rearTicks >= 0
                 || this.stunTicks > 0 || isTailWhipping() || isPassenger() || isHeldAloft() || heldMine() != null
-                || this.knocked != null || this.standOffTicks > 0
-                || getJawTicks() > 0;
+                || this.knocked != null || getJawTicks() > 0;
     }
 
     /**
@@ -5210,6 +5217,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 return;
             }
             this.godzilla.getLookControl().setLookAt(target, 10.0F, 10.0F);
+            if (this.godzilla.waitsForTransformation(target)) {
+                // (he can't be hurt till it's done: he stands and waits for him, watching)
+                this.godzilla.getNavigation().stop();
+                this.godzilla.faceTowards(target, 3.0F, 0.0F);
+                return;
+            }
             if (this.godzilla.canTailWhip(target) && !this.godzilla.canReach(target, 0.0)) {
                 // beside or behind him, out where his tail reaches: no turning round to it, his tail comes round on it
                 if (this.godzilla.attackCooldown <= 0 && this.godzilla.roaringTicks <= 0 && this.godzilla.pendingHitTicks < 0) {

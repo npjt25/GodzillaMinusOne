@@ -116,15 +116,16 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
                 Mth.lerp(partialTick, g.zo, g.getZ()));
         float now = g.level().getGameTime() % 24000L + partialTick;
         if (g.isCharging()) {
-            // light gathering in his mouths as his charge ends
-            // (answering Minus Zero's breath, from when he starts to breathe in: a blue glow between his jaws, growing)
-            float k = g.isClashing() ? g.inhale(partialTick)
-                    : Mth.clamp((float) (g.getActionTicks(partialTick) / Math.max(1, g.chargeLength())) * 1.6F - 0.6F, 0.0F, 1.0F);
+            // blue light in his open mouths from the start of it, growing (blazing as he breathes in at Minus Zero): a
+            // wide glow, and the heart of it
+            float k = g.mouthGlow(partialTick);
             if (k > 0.0F) {
                 for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
                     Vec3 mouth = g.drawnMouths[head.ordinal()];
                     if (mouth != null && !g.isSevered(head)) {
-                        flare(poseStack, bufferSource, mouth, (g.isClashing() ? 1.2F + 3.4F * k : 1.2F + 1.4F * k) * (0.85F + 0.15F * Mth.sin(now * 1.7F + head.ordinal())), k);
+                        float flicker = 0.88F + 0.12F * Mth.sin(now * 1.7F + head.ordinal() * 2.1F);
+                        flare(poseStack, bufferSource, mouth, (2.6F + 3.8F * k) * flicker, 0.35F + 0.65F * k);
+                        flare(poseStack, bufferSource, mouth, (1.2F + 1.8F * k) * flicker, 0.5F + 0.5F * k);
                     }
                 }
             }

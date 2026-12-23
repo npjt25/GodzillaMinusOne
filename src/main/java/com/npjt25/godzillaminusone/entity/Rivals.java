@@ -123,7 +123,7 @@ public final class Rivals {
     /**
      * A blow of his rival's has landed on {@code victim} (it's hurt him: {@link #blow}). Every third one on either of
      * Minus Zero and King Ghidorah drives him back {@link KnockedBack#DISTANCE} blocks, out of whatever he was doing,
-     * and the two of them stand off a moment before they go for each other again. Not while he's off the ground, held,
+     * and the two of them walk straight back at each other from there. Not while he's off the ground, held,
      * or at something that can't be broken off (his breath): then the next blow that lands does it.
      */
     static void landed(LivingEntity victim, DamageSource source) {
@@ -140,9 +140,9 @@ public final class Rivals {
             TAKEN.remove(victim);
             TAKEN.remove(by);           // (they start again even)
             if (by instanceof GodzillaEntity godzilla) {
-                godzilla.standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+                godzilla.closeIn(KnockedBack.TICKS + KnockedBack.CLOSING_IN);
             } else if (by instanceof KingGhidorahEntity ghidorah) {
-                ghidorah.standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+                ghidorah.closeIn(KnockedBack.TICKS + KnockedBack.CLOSING_IN);
             }
         }
     }

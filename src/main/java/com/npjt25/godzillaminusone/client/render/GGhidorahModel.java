@@ -40,9 +40,10 @@ public class GGhidorahModel extends KingGhidorahModel {
             float to = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
             float yaw = Mth.clamp(Mth.wrapDegrees(to - bodyYaw), -75.0F, 75.0F);
             float pitch = Mth.clamp((float) (Mth.atan2(d.y, flat) * Mth.RAD_TO_DEG), -60.0F, 78.0F);
-            // (its fire pose holds it level and ahead: its head takes most of the turn, the top of its neck the rest)
-            float headYaw = yaw * 0.55F;
-            float headPitch = -pitch * 0.55F;
+            // (its fire pose holds it level and ahead: its head takes most of the turn, the top of its neck the rest.
+            // As a bone's turned here: up is more about x, to his right less about y: GodzillaModel's aim)
+            float headYaw = -yaw * 0.55F;
+            float headPitch = pitch * 0.55F;
             getBone("head_" + head.bone).ifPresent(b -> {
                 b.setRotY(b.getRotY() + headYaw * Mth.DEG_TO_RAD);
                 b.setRotX(b.getRotX() + headPitch * Mth.DEG_TO_RAD);
@@ -50,8 +51,8 @@ public class GGhidorahModel extends KingGhidorahModel {
             for (int seg = 5; seg <= 8; seg++) {
                 float share = 0.1125F;
                 getBone("neck_" + head.bone + "_" + seg).ifPresent(b -> {
-                    b.setRotY(b.getRotY() + yaw * share * Mth.DEG_TO_RAD);
-                    b.setRotX(b.getRotX() - pitch * share * Mth.DEG_TO_RAD);
+                    b.setRotY(b.getRotY() - yaw * share * Mth.DEG_TO_RAD);
+                    b.setRotX(b.getRotX() + pitch * share * Mth.DEG_TO_RAD);
                 });
             }
         }

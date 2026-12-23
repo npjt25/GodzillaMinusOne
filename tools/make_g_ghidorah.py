@@ -715,10 +715,16 @@ def punch(u):
 PUNCH_HELD = 0.87
 
 
+def charge_gape(t, u):
+    """How wide his jaws are (degrees) t seconds into a charge, u of it done: open in a second and a half, wider and wider."""
+    return smooth((t - 0.2) / 1.5) * (30.0 + 16.0 * smooth(u))
+
+
 def atomic_charge(t):
     """His triple atomic breath charging (8 s): from his stance, his chest swelling in deeper breaths, his three heads
     drawing back and up out of step, necks coiling under the strain, his wings spreading and quivering, his tails
-    thrashing; at the end his heads come down level, jaws parting, aimed (the renderer lights his plates through it)."""
+    thrashing; his jaws hanging wide open from the start of it, wider as it builds (the blue light in them is the
+    renderer's); at the end his heads come down level, aimed (the renderer lights his plates through it)."""
     p = stance_still()
     u = t / CHARGE_LEN
     build = smooth(u / 0.85)
@@ -735,7 +741,7 @@ def atomic_charge(t):
         tremor = math.sin(TAU * (7 + k) * t + k) * build
         mg.neck_curl(p, h, [-5 * back, -6 * back, -6 * back, -4 * back, -2 * back, 2 * back + 4 * aim, 3 * back + 4 * aim,
                             4 * back + 3 * aim], yaw=SIDE[h] * (14 * back - 6 * aim), roll=SIDE[h] * 6 * back)
-        mg.head_look(p, h, -24 * back + 8 * aim + 1.5 * tremor, SIDE[h] * 6 * back, 0, jaw=6 * back + 10 * aim + 3 * tremor * back)
+        mg.head_look(p, h, -24 * back + 8 * aim + 1.5 * tremor, SIDE[h] * 6 * back, 0, jaw=charge_gape(t - 0.25 * k, u) + 2.5 * tremor * back)
     mg.tails(p, t, CHARGE_LEN, 3.0 + 6 * build, 3, low=4.0)       # (at 0: his idle's tails)
     for name, at in punch_times().items():
         punched(p, name, punch(t - at))
@@ -793,8 +799,9 @@ def atomic_recovery(t):
 def atomic_clash_charge(t):
     """Charging in answer to Godzilla Minus Zero's breath (15.15 s, CLASH_LEN: GGhidorahEntity.answerBreath): his
     ordinary charge, his plates punching up through it, then braced, glaring, his heads weaving; then (from INHALE_AT)
-    one long breath in: heads drawn back and up, chest swelling, his jaws a little open (the blue light in them is the
-    renderer's); at the very last his heads snap down level at him, jaws wide."""
+    one long breath in: heads drawn back and up, chest swelling; his jaws hang wide open all through it, wider as he
+    breathes in (the blue light in them is the renderer's); at the very last his heads snap down level at him, jaws as
+    wide as they go."""
     build = smooth(t / 6.0)
     inhale = smooth((t - INHALE_AT) / (CLASH_LEN - INHALE_AT - 0.35))
     snap = smooth((t - (CLASH_LEN - 0.3)) / 0.25)
@@ -813,7 +820,8 @@ def atomic_clash_charge(t):
         mg.neck_curl(p, h, [-5 * back, -6 * back, -6 * back, -4 * back + weave, -2 * back + 2 * weave, 2 * back + 3 * snap,
                             3 * back + 3 * snap, 4 * back + 3 * snap], yaw=SIDE[h] * (12 * back - 4 * snap) + 5 * weave,
                      roll=SIDE[h] * 5 * back)
-        jaw = 5 * build * (1 - inhale) + 2 * abs(weave) + 15 * inhale * (1 - snap) + 62 * snap + 0.8 * tremor
+        gape = charge_gape(t - 0.25 * k, 0.4 * build + 0.6 * inhale)
+        jaw = (gape + 2 * abs(weave) + 0.8 * tremor * smooth(t / 1.5)) * (1 - snap) + 62 * snap
         mg.head_look(p, h, -20 * back + 4 * weave + 6 * snap + 1.2 * tremor, SIDE[h] * 5 * back + 4 * weave, 0, jaw=max(0.0, jaw))
     mg.tails(p, t, CLASH_LEN, 3.0 + 5 * build, 5, low=4.0)
     for name, at in punch_times().items():

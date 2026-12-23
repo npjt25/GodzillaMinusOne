@@ -142,7 +142,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue G_PUSH_SPEED;
     public static final ForgeConfigSpec.DoubleValue G_SECOND_PUSH_SPEED;
     public static final ForgeConfigSpec.BooleanValue G_PUSH_RIPS;
-    public static final ForgeConfigSpec.DoubleValue G_WITHDRAW_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue G_FLY_BACK_DISTANCE;
     public static final ForgeConfigSpec.BooleanValue G_DEATH_TERRAIN;
     public static final ForgeConfigSpec.DoubleValue G_DEATH_RADIUS;
     public static final ForgeConfigSpec.BooleanValue G_PARTICLES;
@@ -645,10 +645,12 @@ public final class Config {
         G_PUSH_RIPS = BUILDER
                 .comment("Whether his feet rip the ground open as he's driven back (also needs mobGriefing).")
                 .define("gGhidorahPushBackRipsTerrain", true);
-        G_WITHDRAW_DISTANCE = BUILDER
-                .comment("Turned into G-Ghidorah in the middle of a fight with Minus Zero, he flies off until he's this many blocks",
-                        "from him, and there they charge their breaths at each other. 0: he stays where he is.")
-                .defineInRange("gGhidorahWithdrawDistance", 150.0, 0.0, 250.0);
+        G_FLY_BACK_DISTANCE = BUILDER
+                .comment("King Ghidorah, struck down to his transformation's threshold, flies this many blocks back from whoever he's",
+                        "fighting, lands and turns into G-Ghidorah there (Godzilla waiting for him); then they charge their breaths at",
+                        "each other. 0: he transforms where he stands. (It replaces gGhidorahWithdrawDistance, which had him fly 150",
+                        "blocks off after it: that's no longer read.)")
+                .defineInRange("gGhidorahFlyBackDistance", 60.0, 0.0, 120.0);
         G_DEATH_TICKS = BUILDER
                 .comment("How long that death takes (ticks), before he blows apart: by a player's breath as Minus Zero, or a blow.",
                         "(By Godzilla Minus Zero's own two beams it goes by them: 160 from the first, blowing apart with the second.)")

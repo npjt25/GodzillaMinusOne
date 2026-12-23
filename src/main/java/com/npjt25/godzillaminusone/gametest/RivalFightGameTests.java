@@ -159,7 +159,7 @@ public class RivalFightGameTests {
             }
             if (t > 30 && !zero.isKnockedBack()) {
                 helper.assertTrue(t <= 40, "his stagger should have been over by now: " + t);
-                helper.assertTrue(zero.isStandingOff(), "he should stand off a moment more, watching him");
+                helper.assertTrue(zero.isClosingIn(), "and he's to walk straight back at him");
                 helper.assertTrue(zero.isActive() && zero.isAlive(), "on his feet");
                 g.discard();
                 zero.discard();
@@ -624,6 +624,135 @@ public class RivalFightGameTests {
                 helper.assertTrue(g.isConquering() && !g.isMauling(), "done with him, he makes for the village: " + g.conquestState());
                 g.discard();
                 zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ turning into G-Ghidorah
+
+    /**
+     * Struck down to a quarter of his health by Minus Zero, King Ghidorah flies 60 blocks back from him, facing him,
+     * lands, and transforms there; Minus Zero, who could walk at him or strike him, waits where he stands till it's done.
+     * And at once it's their clash: both of them charging their breaths.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_fight_fly_back", timeoutTicks = 1100)
+    public static void kingGhidorahFliesBackToTransformAndMinusZeroWaits(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 5, 5, 11);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity king = ghidorah(helper, 34.0, 180.0F);
+        long[] from = {-1};
+        long[] landed = {-1};
+        long[] transforming = {-1};
+        double[] was = {0.0};
+        Vec3[] waits = {null};
+        boolean[] flew = {false};
+        double[] highest = {0.0};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (!ground.ready() || !king.onGround()) {
+                    return;
+                }
+                from[0] = now;
+                zero.hasMet(king);
+                zero.setNoAi(false);
+                king.setNoAi(false);
+                was[0] = apart(zero, king);
+                king.setHealth(king.getMaxHealth() * 0.26F);
+                Rivals.forget(king);
+                zero.beginAnotherBlow();
+                helper.assertTrue(king.hurt(zero.damageSources().mobAttack(zero), 5.0F), "Minus Zero's blow should land on him");
+                helper.assertTrue(king.gTransformStarted() && king.isTransformingToG() && king.isFlyingBackToTransform() && !king.isRetreating(),
+                        "struck down to his threshold, he should fly back to transform, action " + king.getAction());
+                helper.assertFalse(king.hurt(zero.damageSources().mobAttack(zero), 5.0F), "nothing hurts him from here on");
+                return;
+            }
+            if (king.isRemoved()) {
+                // done: G-Ghidorah stands there, and they're both charging
+                List<GGhidorahEntity> gs = helper.getLevel().getEntitiesOfClass(GGhidorahEntity.class, king.getBoundingBox().inflate(12.0));
+                helper.assertTrue(gs.size() == 1, "G-Ghidorah should be standing where he transformed, " + gs.size());
+                GGhidorahEntity g = gs.get(0);
+                helper.assertTrue(transforming[0] > 0 && Math.abs(now - transforming[0] - com.npjt25.godzillaminusone.Config.G_TRANSFORM_TICKS.get()) <= 3,
+                        "after his whole transformation, " + (now - transforming[0]) + " ticks");
+                helper.assertTrue(g.isCharging() && g.isClashing() && zero.isBreathCharging(),
+                        "their clash should begin at once: G-Ghidorah's action " + g.getAction() + ", clashing " + g.isClashing()
+                                + ", Minus Zero charging " + zero.isBreathCharging());
+                helper.assertTrue(zero.position().distanceTo(waits[0]) < 3.0, "Minus Zero should have waited where he was, went " + zero.position().distanceTo(waits[0]));
+                zero.cancelBreath();
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+                return;
+            }
+            helper.assertTrue(now - from[0] < 700, "he should be G-Ghidorah by now: " + king.flightState());
+            if (waits[0] == null) {
+                waits[0] = zero.position();
+            }
+            helper.assertFalse(zero.isBreathCharging() || zero.isTailWhipping(), "Minus Zero should wait for him, not go for him");
+            if (king.isFlying()) {
+                flew[0] = true;
+                highest[0] = Math.max(highest[0], king.getY() - SKY);
+                helper.assertTrue(king.isFlyingBackToTransform(), "flying back: " + king.flightState());
+                return;
+            }
+            if (landed[0] < 0) {
+                landed[0] = now;
+                double back = apart(zero, king) - was[0];
+                double asked = com.npjt25.godzillaminusone.Config.G_FLY_BACK_DISTANCE.get();
+                helper.assertTrue(asked == 60.0 && flew[0] && highest[0] > 12.0, "(the config's default, 60) off the ground, " + highest[0] + " blocks up");
+                helper.assertTrue(Math.abs(back - 60.0) < 4.0, "flown 60 blocks back from him, was " + back);
+                helper.assertTrue(now - from[0] < 160, "without taking for ever over it: " + (now - from[0]) + " ticks");
+            }
+            if (transforming[0] < 0) {
+                helper.assertTrue(now - landed[0] < 10, "down, he should start to transform at once, action " + king.getAction());
+                if (king.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM) {
+                    transforming[0] = now;
+                    Vec3 to = zero.position().subtract(king.position()).multiply(1.0, 0.0, 1.0).normalize();
+                    double facing = Vec3.directionFromRotation(0.0F, king.yBodyRot).dot(to);
+                    helper.assertTrue(facing > 0.97, "facing Minus Zero as he does: " + facing);
+                }
+            }
+        });
+    }
+
+    /** Saved as he flies back, he's loaded coming down to transform (not a King Ghidorah who never will again). */
+    @GameTest(template = FLOOR, batch = "gmo_fight_fly_back_saved", timeoutTicks = 300)
+    public static void savedFlyingBackHeStillTransforms(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 4, 4, 9);
+        KingGhidorahEntity king = ghidorah(helper, 30.0, 180.0F);
+        long[] from = {-1};
+        KingGhidorahEntity[] loaded = {null};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (ground.ready() && king.onGround()) {
+                    from[0] = now;
+                    king.setNoAi(false);
+                    king.startGTransform();
+                    helper.assertTrue(king.isFlyingBackToTransform(), "with nobody to fly back from, he backs off the way he came");
+                }
+                return;
+            }
+            if (loaded[0] == null) {
+                if (now - from[0] == 30) {
+                    CompoundTag tag = king.saveWithoutId(new CompoundTag());
+                    king.discard();
+                    loaded[0] = ModEntities.KING_GHIDORAH.get().create(helper.getLevel());
+                    loaded[0].load(tag);
+                    helper.getLevel().addFreshEntity(loaded[0]);
+                    helper.assertTrue(loaded[0].isTransformingToG(), "loaded, he's still about to transform");
+                }
+                return;
+            }
+            helper.assertTrue(now - from[0] < 200, "he should have come down and begun to transform: " + loaded[0].flightState());
+            if (loaded[0].getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM) {
+                helper.assertTrue(loaded[0].onGround(), "on the ground");
+                loaded[0].discard();
                 ground.close();
                 helper.succeed();
             }

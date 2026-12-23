@@ -107,7 +107,7 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
 
     /**
      * His left head's look at the player he's curious about: {how much (0 to 1), its turn to them (degrees, to his
-     * right +), how far down it looks (degrees)}. Smoothed (on him, for this client: it comes on and goes off over
+     * left +), how far up it looks (degrees; down at them, mostly: less than 0)}. Smoothed (on him, for this client: it comes on and goes off over
      * about a second).
      */
     private static float[] stare(KingGhidorahEntity entity, float partialTick) {
@@ -128,6 +128,7 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
             double headY = entity.getY() + KingGhidorahEntity.REAL_HEIGHT * 0.8;
             entity.starePitch = Mth.clamp((float) (Mth.atan2(headY - eye.y, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG), -20.0F, 70.0F);
         }
-        return new float[] {entity.stareBlend, entity.stareYaw, entity.starePitch};
+        // (as a bone's turned: to his right is less about y, down less about x)
+        return new float[] {entity.stareBlend, -entity.stareYaw, -entity.starePitch};
     }
 }
