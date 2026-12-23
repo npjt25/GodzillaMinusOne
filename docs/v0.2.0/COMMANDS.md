@@ -166,6 +166,6 @@ These are the same moves as the keys, with the same waits and recharge.
 | `/godzilla stomp` | Stomp |
 | `/godzilla roar2`, `/godzilla roar3` | Minus Zero's second and third roars (only as him) |
 | `/kingghidorah bite` / `stomp` / `tailwhip` / `roar` | King Ghidorah's moves |
-| `/kingghidorah beam` | His gravity beams |
-| `/kingghidorah lift` | His gravity lift |
-| `/kingghidorah breath` | G-Ghidorah's triple atomic breath (only as G-Ghidorah, who has all of these but the beams and the lift; also **N**) |
+| `/kingghidorah beam` | His golden gravity beams, which destroy |
+| `/kingghidorah lift` | His blue anti-gravity beams, which pick everything up and slam it down |
+| `/kingghidorah breath` | G-Ghidorah's triple atomic breath (only as G-Ghidorah, who has all of these but the two kinds of beams; also **N**) |

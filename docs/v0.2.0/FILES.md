@@ -282,6 +282,22 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 | `tools/make_g_ghidorah.py`, `make_transformation.py` | His eyes, plates and their punch; the transformation as one body. Their models, textures and animations rebuilt. |
 | `gametest/`, `client/harness/` | New and updated checks. |
 
+## Eleventh round
+
+- **New:** `entity/AntiGravityFieldEntity.java` (where the blue beams strike), `entity/LiftedBlocksEntity.java` (a floating
+  piece of the street), `client/render/EnergyBeams.java` (both beams' light), `AntiGravityFieldRenderer.java`,
+  `LiftedBlocksRenderer.java`, `textures/entity/energy_beam_body.png` and `gravity_flare.png` (made by
+  `tools/make_energy_beams.py`), `gametest/AntiGravityGameTests.java`, `client/harness/BeamScenes.java`.
+- **His beams:** `entity/KingGhidorahEntity.java`, `PlayerGhidorah.java`, `EmilyEntity.java` (floated), `EffectHooks.java`,
+  `client/GhidorahEffects.java`, `client/particle/Fx.java`, `client/render/KingGhidorahRenderer.java`,
+  `KingGhidorahStatueRenderer.java`, `client/ClientSetup.java`, `registry/ModEntities.java`, `Config.java`, `en_us.json`.
+- **Flying back, waiting and closing in:** `entity/KingGhidorahEntity.java`, `GGhidorahEntity.java`, `GodzillaEntity.java`,
+  `KnockedBack.java`, `Rivals.java`.
+- **G-Ghidorah's mouths and heads:** `tools/make_g_ghidorah.py`, `g_ghidorah.animation.json`,
+  `client/render/GGhidorahModel.java`, `GGhidorahRenderer.java`, `KingGhidorahModel.java`.
+- **Checks:** `gametest/RivalFightGameTests.java`, `GGhidorahGameTests.java`, `ModGameTests.java`,
+  `client/harness/GGhidorahScenes.java`, `ShotsHarness.java`, `.github/workflows/build.yml` (the beams-shaders job).
+
 ## Tenth round
 
 - **New:** `particles/water_bank.json` and `textures/particle/water_bank_0..2.png`, the bank of mist (made by

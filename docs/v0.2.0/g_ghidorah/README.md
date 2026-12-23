@@ -116,20 +116,21 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
    he's held through. `/kill` still kills him outright, with no transformation.
 3. Watch the 20 seconds: greying, plates erupting, faces changing. G-Ghidorah takes over and charges his triple
    atomic breath at once.
-4. With Godzilla Minus Zero there when he transforms, he flies off to about 150 blocks from him, comes down facing him,
-   and their clash begins. (To see it alone, `/summon godzillaminusone:godzilla_minus_zero` facing him.) Both charge;
-   Minus Zero breathes in first. G-Ghidorah breathes in after him, his jaws a little open and glowing blue, and fires an
-   instant before Minus Zero's beam lands. It's too late: he's driven back at 10 blocks a second, his beams torn up into
-   the sky and the ground ripped open behind him. Minus Zero's second beam drives him at 30, and he blows apart.
+4. With Godzilla Minus Zero there, King Ghidorah flies 60 blocks back from him first, facing him, lands, and transforms
+   there. Minus Zero roars after him and waits. The moment it's done their clash begins. (To see it alone,
+   `/summon godzillaminusone:godzilla_minus_zero` facing him.) Both charge; Minus Zero breathes in first. G-Ghidorah
+   breathes in after him, his jaws wide open and glowing blue, and fires an instant before Minus Zero's beam lands. It's
+   too late: he's driven back at 10 blocks a second, his heads thrown up with his beams torn into the sky, and the ground
+   ripped open behind him. Minus Zero's second beam drives him at 30, and he blows apart.
 5. His egg (in the mod's creative tab) and `/summon godzillaminusone:g_ghidorah` give him finished.
 
 Settings to try: `gGhidorahUnstableBreath false` (steady beams), `gGhidorahAtomicBlastRadiusMultiplier` (0 for no
-blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`, `gGhidorahWithdrawDistance` (0: he doesn't
-fly off first), `gGhidorahPushBackSpeed`, `gGhidorahSecondPushBackSpeed`, `gGhidorahPushBackRipsTerrain`.
+blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`, `gGhidorahFlyBackDistance` (0:
+King Ghidorah transforms where he stands), `gGhidorahPushBackSpeed`, `gGhidorahSecondPushBackSpeed`, `gGhidorahPushBackRipsTerrain`.
 
 ## Playing as him (Walkers / ReMorphed)
 
-Take his shape and King Ghidorah's keys are yours but the beams' and the lift's: J bite, H stomp, Z tails, K roar,
+Take his shape and King Ghidorah's keys are yours but his two kinds of beams': J bite, H stomp, Z tails, K roar,
 double-tap Jump to fly. **N** (or `/kingghidorah breath`) is his triple atomic breath. You stand rooted on the ground
 through its charge, its three beams where you're looking (each thrown about by its recoil) and his recovery. Then it
 recharges. The server works out where each beam ends and sends it to every client each tick, so they're drawn where

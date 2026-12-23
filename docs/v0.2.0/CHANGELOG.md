@@ -359,6 +359,26 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Eleventh round
+
+**King Ghidorah's beams:**
+- **The golden ones destroy.** They're Godzilla's own beam in gold, with lightning crackling round them and a golden blast
+  where they strike. They were flat, opaque planks with a shader pack on.
+- **The blue ones pick things up** (new, in place of his old lift): twisting wisps of blue energy. Where they strike,
+  everything for 24 blocks round floats up into the air: creatures, players, Godzilla, vehicles, and the street and its
+  buildings in pieces. Then he slams it all down. The same key and command as the lift when you play as him, and it
+  works wherever you look.
+- **Settings:** `antiGravityBeamRadius`, `antiGravityBeamLiftsBlocks`, `antiGravityBeamMaxPieces`.
+
+**King Ghidorah into G-Ghidorah:**
+- **He flies 60 blocks back first** (`gGhidorahFlyBackDistance`, in place of `gGhidorahWithdrawDistance`), facing Minus Zero,
+  and transforms there. G-Ghidorah no longer flies off afterwards.
+- **Minus Zero waits for him,** and the one-beam kill begins the moment he's done.
+- **G-Ghidorah's mouths** open wide as he charges, with blue light blazing in them.
+- **His heads look up** as he's blasted. They bowed: the code that aims his heads had up and down the wrong way round.
+
+**After a knockback** neither of them stands waiting. They walk straight back at each other.
+
 ## Tenth round
 
 **The Emily chase:**

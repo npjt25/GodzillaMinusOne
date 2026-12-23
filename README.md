@@ -408,17 +408,17 @@ the blue one a player.*
     Zero's stomp's (from Y 60 up, as his walk).
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
     sweep and sweeping away what's built.
-  - **Gravity beams**, from 40 to 160 blocks: he braces, his wings half open, and his three heads fire in turn:
-    **beams of golden lightning**, each jagged like a bolt of lightning (its zigzag struck anew every other tick),
-    blazing and white-hot at the core, glowing as Godzilla's breath does (drawn the same way, so shader packs light
-    them up as they do his) and crackling with forking bolts, **lighting up the ground and the air round them** with
-    warm yellow light as they sweep (light blocks in the air along them, gone as they stop), that bore straight
-    through whatever is in their way, **leave a trail of explosions where they strike as they sweep** (his gravity
-    beams; not his lift: **they blaze 4 seconds longer than his lift, 11.8 s in all**, the explosions with them, their
-    sound sounding again to last them out), and **vaporize every block 12 blocks round where they
-    strike** (and along their last stretch of path), and whatever is caught there (all but liquids and bedrock;
-    `breaksBlocks` and mobGriefing allowing).
-  - **Lift**: his beams seize their target, **haul it high into the air** (34 blocks), hold it, and let it fall.
+  - **Gravity beams** (golden: they destroy), from 40 to 160 blocks: he braces, his wings half open, and his three heads
+    fire in turn. Each is **Godzilla's own beam in gold with lightning crackling round it**, white-hot at the core. They
+    bore straight through whatever is in their way, **leave a trail of explosions where they strike as they sweep**, and
+    **vaporize every block 12 blocks round there**, and whatever is caught in it (all but liquids and bedrock;
+    `breaksBlocks` and mobGriefing allowing). They blaze for 11.8 s in all and light up the ground and the air round them.
+  - **Anti-gravity beams** (blue: they pick things up): twisting wisps of bright blue energy that destroy nothing. Where
+    they strike there's **no gravity for 24 blocks round**: creatures, players, Godzilla, planes, tanks, boats and ships
+    with whoever's in them, and the **street and its buildings, torn loose in pieces**, float up into the air, turning
+    slowly. Then he **slams it all down**: vehicles are wrecked, buildings break up into rubble, and whoever's under them
+    or in them is hurt. Settings: `antiGravityBeamRadius`, `antiGravityBeamLiftsBlocks`, `antiGravityBeamMaxPieces` (no
+    blocks are lifted with `breaksBlocks` or mobGriefing off).
   - **Grab**: he takes off, flies at his target, **seizes it in his talons** (a player, Godzilla, anything), carries
     it high (48 blocks), and **dives, slamming it into the ground**. A player can't wriggle free.
   - **A Shinden up in the air: he flies after it** (faster than it can fly, for up to 30 s), his body below it and
@@ -475,7 +475,7 @@ the blue one a player.*
   | `king_ghidorah.hurt` | `king_ghidorah_hurt.ogg` | When something hurts him (a naval mine) |
   | `king_ghidorah.death` | `king_ghidorah_death.ogg` | When he's brought down |
   | `king_ghidorah.bite` | `king_ghidorah_bite.ogg` | Each bite, as the head's jaws snap shut; and as he seizes what he grabs in his talons |
-  | `king_ghidorah.gravity_beam` | `king_ghidorah_gravity_beam.ogg` | Once as his beams fire (his gravity beams and his lift): they blaze for as long as it roars, about 5.6 s, and stop as it fades |
+  | `king_ghidorah.gravity_beam` | `king_ghidorah_gravity_beam.ogg` | Once as his beams fire (his gravity beams, and deeper, his anti-gravity beams): they blaze for as long as it roars, about 5.6 s, and stop as it fades |
   | `king_ghidorah.flying` | `king_ghidorah_flying.ogg` | While he's in the air (his grab, his retreat): from takeoff, again every 8.2 s, until he lands |
   | `king_ghidorah.footstep_1` / `_2` / `_3` | `king_ghidorah_footstep_1.ogg` ... `_3.ogg` | **Every step, in turn: 1, 2, 3, 1, ...** (never the same twice running): each hind foot coming down as he walks (his walk animation and its footsteps go by the same clock, so they land with his feet, and you hear him walking even when he's out of view), his heaves out of the ground in his entrance, his landing |
 
@@ -488,7 +488,7 @@ the blue one a player.*
   them, **every attack takes 1/20 of the other's health** (neither is hurt by anything else but naval mines), and the
   heavy ones **four times that (1/5)**: Minus Zero's **atomic breath** (each of his two beams, with its blast; one beam
   kills G-Ghidorah outright), and King
-  Ghidorah's **gravity beams**, his **lift** and his **flying slam**. An attack lands once, however long it burns on
+  Ghidorah's **gravity beams**, his **anti-gravity beams** and his **flying slam**. An attack lands once, however long it burns on
   him: a beam sweeping over him for seconds is one blow. (A kaiju with its AI off, standing for a picture, goes for
   nobody.)
   - **Godzilla Minus One and King Ghidorah hurt each other the same way** (1/20 of his health a blow, the heavy ones
@@ -500,7 +500,8 @@ the blue one a player.*
     with him when the world is saved.)
   - **King Ghidorah waits for that breath** before he attacks Minus Zero: he faces him and holds back till it's fired. Struck
     first, or kept waiting 45 seconds, he waits no longer.
-  - **Every third blow landed knocks the one hit back**, 40 blocks away from the other.
+  - **Every third blow landed knocks the one hit back**, 40 blocks away from the other. Neither stands about: the one who
+    struck walks straight after him, and he walks straight back.
   - **Minus Zero brought down, King Ghidorah bites him six times** where he lies, and leaves him for other victims till he's
     up again.
   - **Minus Zero never fires his breath at a Shinden**: he follows it instead, and a charge already under way stops
@@ -513,7 +514,7 @@ the blue one a player.*
   - **If King Ghidorah seizes Minus Zero in his talons, Minus Zero's breath is cancelled** (charging or firing: it's
     over, and comes back after its cooldown). Minus Zero only starts a breath with his feet on the ground (not carried,
     not in the air), so **his beam always comes from his mouth**, where he stands.
-  - **Held up by King Ghidorah, Minus Zero struggles** (in his talons, or hauled up by his lift's beams): a
+  - **Held up by King Ghidorah, Minus Zero struggles** (in his talons, or in his anti-gravity beams): a
     suspended, **backward-arched** struggle, off balance, his **torso tilted back with his chest and belly pushed up
     and bared**, his **head tipped back, jaws open**, his **arms flung out from his chest**, elbows bent and claws open,
     his **legs loose, knees bent, spread unevenly and kicking**, and his **tail trailing below and behind him**: King
@@ -587,21 +588,21 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
 
 *King Ghidorah and G-Ghidorah (offline render).*
 
-- **How he comes about:** King Ghidorah brought to **a quarter of his health** stops, lands if he's flying, and over
-  **20 seconds** mutates: the dark skin spreads from his chest out, crystalline plates break out of his back, then his
+- **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **60 blocks back** from whoever he's
+  fighting, facing him, lands, and over **20 seconds** mutates (Minus Zero roars after him and waits): the dark skin spreads from his chest out, crystalline plates break out of his back, then his
   three faces change one after another. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
   G-Ghidorah stands where he stood, **a quarter of his health** left (`gGhidorahHealthLeftAfterTransformation`). His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
 - **His triple atomic breath:** his plates are black until he charges it: over 8 seconds they
   punch up out of him and light, row by row, from his tails' ends to his shoulders. Then **three atomic beams**, each a single solid column like Godzilla's own, burst from his three
   mouths, their recoil throwing each head about on its own, and an atomic blast goes off where each ends (0.7 of Minus
   One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
-- **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not the gravity beams or the lift.
+- **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not his gravity or anti-gravity beams.
   He never flees, and never heals.
-- **The breath clash:** changed in the middle of a fight with Minus Zero, he flies about **150 blocks** off, lands, and they
-  charge at each other. Minus Zero fires first, while G-Ghidorah's still breathing in, blue light in his half-open jaws.
+- **The breath clash:** with Minus Zero there, the two of them charge at each other the moment he's changed. Minus Zero
+  fires first, while G-Ghidorah's still breathing in, blue light blazing in his wide-open jaws.
   He fires a moment before the beam reaches him, too late.
 - **His death:** **Minus Zero's breath kills him**, however much health he has left. The first beam drives him back at 10
-  blocks a second, his own beams thrown into the sky, his feet ripping up the ground; the second drives him back at 30,
+  blocks a second, his heads thrown up and his own beams torn into the sky, his feet ripping up the ground; the second drives him back at 30,
   and he **blows apart** with it. (A player's beam, as Minus Zero, kills him too.) **Nothing brings him back**: not
   healing, not leaving and returning. Anything else that kills him leaves a corpse, which crumbles away and never gets up.
 - **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
@@ -1239,15 +1240,15 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   | **Z** | `/kingghidorah tailwhip` | Both tails swung round behind him |
   | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers; on the ground his roars alternate with Roar 2 (his necks collapsing, whipped up and thrown back, then all three lunging forward roaring) |
   | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
-  | **X** | `/kingghidorah lift` | **Lift**: his beams seize what you're looking at (up to 160 blocks), haul it 34 blocks up and let it fall; 20 s to recharge |
+  | **X** | `/kingghidorah lift` | **Anti-gravity beams**: everything round where you look (up to 160 blocks off), creatures, vehicles and the street itself, floats up into the air, and you slam it down; 20 s to recharge |
 
-  **As G-Ghidorah** (his own shape) you have all of these but the gravity beams and the lift, and one more:
+  **As G-Ghidorah** (his own shape) you have all of these but his gravity and anti-gravity beams, and one more:
 
   | Key | Command | Move |
   |---|---|---|
   | **N** | `/kingghidorah breath` | His **triple atomic breath**, standing on the ground: 8 s of charge, then three unstable beams where you look, a blast where each ends, then his recovery |
 
-  The list is on screen (top left) with the beams' and the lift's recharge times. **He flies**: double-tap
+  The list is on screen (top left) with both kinds of beams' recharge times. **He flies**: double-tap
   **Jump** (as in creative, survival too), Jump to climb, Sneak to dive, his flying animation playing. He steps up
   onto what's in his way (as played Godzilla climbs). Changing back, dying or logging out frees you, and takes the
   flying back (unless you could fly anyway).
