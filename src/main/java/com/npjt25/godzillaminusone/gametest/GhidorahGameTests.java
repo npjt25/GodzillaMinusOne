@@ -63,6 +63,10 @@ public class GhidorahGameTests {
                 helper.getLevel().setChunkForced(cx + x, cz + z, on);
             }
         }
+        if (on) {
+            // (loaded now: else a test timed from its start could be over before what it spawns there moves)
+            ChunkWaits.notTicking(helper.getLevel(), List.of(BlockPos.containing(at)));
+        }
     }
 
     /** How high up its tests are played (the tests' own pockets are deep underground: it's 46 blocks tall). */
@@ -1016,14 +1020,14 @@ public class GhidorahGameTests {
         GhidorahEntity[] second = {null};
         Vec3[] at = {first.position()};
         // (timed from its own first tick: its chunk may not be running yet, on a slow machine)
-        atAge(helper, first, 3, () -> {
+        ChunkWaits.atAge(helper, first, 3, () -> {
             at[0] = first.position();       // (where it struck: held there from its first tick)
             helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase());
             helper.assertTrue(first.getUUID().equals(encounter.meteorBoss()), "the world should remember whose meteor it was");
             // (a second, once the first has had its meteor: whichever of two spawned together ticks first would have it)
             second[0] = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);
         });
-        atAge(helper, first, 6, () -> {
+        ChunkWaits.atAge(helper, first, 6, () -> {
             helper.assertTrue(second[0].phase() != GhidorahEntity.Phase.ENTRANCE, "a second shouldn't come in a meteor");
             second[0].discard();
             float health = first.getHealth();
@@ -1031,7 +1035,7 @@ public class GhidorahGameTests {
                     "it can't be hurt in its meteor");
             first.setDeltaMovement(5.0, 5.0, 5.0);
         });
-        atAge(helper, first, 60, () -> {
+        ChunkWaits.atAge(helper, first, 60, () -> {
             helper.assertTrue(first.position().distanceTo(at[0]) < 0.001, "it should be held where it strikes, " + first.position().distanceTo(at[0]) + " off");
             CompoundTag saved = first.saveWithoutId(new CompoundTag());
             GhidorahEntity copy = ModEntities.GHIDORAH.get().create(level);
@@ -1039,21 +1043,11 @@ public class GhidorahGameTests {
             helper.assertTrue(copy.phase() == GhidorahEntity.Phase.ENTRANCE && Math.abs(copy.phaseTicks() - first.phaseTicks()) <= 1,
                     "its entrance's progress should be saved with it");
         });
-        atAge(helper, first, GhidorahEntity.ENTRANCE_TICKS + 10, () -> {
+        ChunkWaits.atAge(helper, first, GhidorahEntity.ENTRANCE_TICKS + 10, () -> {
             Config.METEOR_ENTRANCE.set(wasEntrance);
             helper.assertTrue(first.phase() == GhidorahEntity.Phase.TAKEOFF || first.phase() == GhidorahEntity.Phase.AIR,
                     "its entrance over, it should take off, not " + first.phase());
             done(helper, Vec3.atCenterOf(spot), 2, first);
-        });
-    }
-
-    /** Runs {@code what} once, {@code ticks} ticks after {@code of} first ticked. */
-    private static void atAge(GameTestHelper helper, GhidorahEntity of, int ticks, Runnable what) {
-        int[] age = {0};
-        helper.onEachTick(() -> {
-            if (of.tickCount > 0 && ++age[0] == ticks) {
-                what.run();
-            }
         });
     }
 }

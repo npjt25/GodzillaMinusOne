@@ -1,7 +1,9 @@
 package com.npjt25.godzillaminusone.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 
 import java.util.Collection;
 import java.util.List;
@@ -29,5 +31,21 @@ final class ChunkWaits {
             }
         }
         return waiting;
+    }
+
+    /** Loads {@code spot} and what's round it now, for what's about to be put there to move at once. */
+    static void ready(ServerLevel level, BlockPos spot) {
+        level.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);
+        notTicking(level, List.of(spot));
+    }
+
+    /** Runs {@code what} once, {@code ticks} ticks after {@code of} first ticked. */
+    static void atAge(GameTestHelper helper, Entity of, int ticks, Runnable what) {
+        int[] age = {0};
+        helper.onEachTick(() -> {
+            if (of.tickCount > 0 && ++age[0] == ticks) {
+                what.run();
+            }
+        });
     }
 }

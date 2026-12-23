@@ -429,7 +429,7 @@ public class GGhidorahGameTests {
         ChunkWaits.notTicking(level, List.of(BlockPos.containing(zat)));
         level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, true);
         boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        MobGriefing.off(helper);
         // (the way he flies: away from Minus Zero, to about 100 blocks north)
         List<BlockPos> way = new java.util.ArrayList<>();
         for (int z = 0; z <= 160; z += 16) {
@@ -506,7 +506,7 @@ public class GGhidorahGameTests {
         zero.skipIntro();
         BlockPos under = BlockPos.containing(zat).below();
         boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        MobGriefing.off(helper);
         level.addFreshEntity(zero);
         double[] far = {0.0};
         int[] seen = {-1, -1, -1};     // Minus Zero's charge ticks as G-Ghidorah breathes in, fires and is struck

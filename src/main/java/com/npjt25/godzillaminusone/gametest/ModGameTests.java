@@ -103,10 +103,11 @@ public final class ModGameTests {
      */
     /**
      * The chunk where {@code entity} is kept loaded and ticking: a test's own ground is, but what's spawned 4 blocks into it
-     * can be over the line into the next chunk, where it might not be found for hundreds of ticks (or ever).
+     * can be over the line into the next chunk, where it might not be found for hundreds of ticks (or ever). Loaded now:
+     * else the test could be over before it moved.
      */
     private static void keepTicking(GameTestHelper helper, Entity entity) {
-        helper.getLevel().setChunkForced(entity.getBlockX() >> 4, entity.getBlockZ() >> 4, true);
+        ChunkWaits.ready(helper.getLevel(), entity.blockPosition());
     }
 
     private static GodzillaEntity spawnGodzilla(GameTestHelper helper) {
@@ -4365,7 +4366,7 @@ public final class ModGameTests {
     public static void kingGhidorahsGravityBeamsLastFourSecondsLonger(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        MobGriefing.off(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         long[] from = {-1};
         int[] blasts = {0};
@@ -4402,7 +4403,7 @@ public final class ModGameTests {
     public static void aQuarterOfHisHealthLeftHeRoarsChargesAndFires(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        MobGriefing.off(helper);
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
         godzilla.setBreathCooldown(100000);
         godzilla.setFirstBreathDelay(100000);
@@ -4411,10 +4412,10 @@ public final class ModGameTests {
         godzilla.hitByNavalMine(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, null));
         helper.assertTrue(godzilla.getHealth() <= godzilla.getMaxHealth() * GodzillaEntity.LAST_STAND_HEALTH && godzilla.inLastStand(),
                 "a mine bringing him down to a quarter of his health should start his last stand");
-        helper.runAtTickTime(GodzillaEntity.REAR_ROAR_AT + 5, () -> helper.assertTrue(godzilla.isRoaring(), "he should roar"));
-        helper.runAtTickTime(GodzillaEntity.REAR_TICKS + 5, () -> helper.assertTrue(godzilla.isCharging(),
+        ChunkWaits.atAge(helper, godzilla, GodzillaEntity.REAR_ROAR_AT + 5, () -> helper.assertTrue(godzilla.isRoaring(), "he should roar"));
+        ChunkWaits.atAge(helper, godzilla, GodzillaEntity.REAR_TICKS + 5, () -> helper.assertTrue(godzilla.isCharging(),
                 "then charge his breath, charge " + godzilla.getChargeTicks()));
-        helper.runAtTickTime(GodzillaEntity.REAR_TICKS + GodzillaEntity.BEAM_START_TICK + 5, () -> {
+        ChunkWaits.atAge(helper, godzilla, GodzillaEntity.REAR_TICKS + GodzillaEntity.BEAM_START_TICK + 5, () -> {
             helper.assertTrue(godzilla.getChargeTicks() >= GodzillaEntity.BEAM_START_TICK, "and fire it, charge " + godzilla.getChargeTicks());
             remove(godzilla); // (before its blast)
             level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(griefing, level.getServer());
@@ -4427,7 +4428,7 @@ public final class ModGameTests {
     public static void aQuarterOfHisHealthLeftHeStandsUpInTheWaterAndFires(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
-        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        MobGriefing.off(helper);
         int depth = 20;
         int floor = floorY(helper);
         fillPool(helper, floor, depth, false);
