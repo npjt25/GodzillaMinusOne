@@ -147,6 +147,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
                 continue;
             }
             Vec3 end = g.drawnBeamEnd(head, partialTick).subtract(origin);
+            g.drawnEnds[head.ordinal()] = end;
             // (each head's flickering in its own time)
             column(poseStack, bufferSource, mouth, mouth.lerp(end, grow), width, now + head.ordinal() * 1.7F);
             flare(poseStack, bufferSource, mouth, 3.4F * width, 1.0F);

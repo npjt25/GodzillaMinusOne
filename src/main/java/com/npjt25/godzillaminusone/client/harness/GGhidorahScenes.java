@@ -352,7 +352,11 @@ final class GGhidorahScenes {
         if (g == null || !g.beamsOut()) {
             return g == null ? "gone" : "his beams aren't out";
         }
-        return headsAlongBeams("g", g, up, g::beamEnd);
+        // (as they were drawn, all in the same picture: a slow machine's is some ticks old, and his beams are thrown about)
+        return headsAlongBeams("g", g, up, head -> {
+            Vec3 end = g.drawnEnds[head.ordinal()];
+            return end != null ? g.position().add(end) : g.beamEnd(head);
+        });
     }
 
     /** The same of any King Ghidorah whose beams go to {@code ends} ({@code who}: what the log calls him). */

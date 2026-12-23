@@ -110,7 +110,7 @@ final class EnergyBeams {
                 double r = half * 1.5 * Math.min(1.0, 0.35 + f * 12.0);
                 pts[i] = a.add(d.scale(f)).add(u.scale(Math.cos(angle) * r)).add(v.scale(Math.sin(angle) * r));
             }
-            line(pts, 0.34F * width, true);
+            line(pts, 0.24F * width, true);
         }
         // lightning crackling round it, some of it forking away
         RandomSource random = RandomSource.create(seed);

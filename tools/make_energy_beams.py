@@ -10,7 +10,7 @@ writes, in textures/entity/
                            what's behind it (its colour's given where it's drawn)
     energy_beam_gold.png   across his golden beam's solid heart: bright yellow down its middle, then deep gold, then nothing
                            at its edges (no white in it: shader packs brighten it till hardly any colour's left)
-    energy_heart_gold.png  across a bolt of lightning round it: nearly white-hot down its middle, then gold
+    energy_heart_gold.png  across a bolt of lightning round it: brighter yellow down its middle, then gold
     energy_heart_blue.png  across a blue beam's wisps: white-hot down their middle, then blue
     energy_haze.png        a round puff of haze, white, its opacity what fades
     gravity_flare.png      a round blaze of golden light, white-hot in its middle, on black (it's added to what's behind it):
@@ -45,8 +45,8 @@ def heart(colours, w=64, h=16):
     return Image.fromarray(np.repeat(line[None], h, axis=0), 'RGBA')
 
 
-BEAM = [(0.0, (255, 226, 74)), (0.3, (255, 216, 50)), (0.6, (255, 190, 18)), (0.84, (255, 158, 2)), (1.0, (226, 116, 0))]
-GOLD = [(0.0, (255, 250, 196)), (0.3, (255, 242, 140)), (0.6, (255, 214, 56)), (0.82, (255, 178, 14)), (1.0, (236, 132, 4))]
+BEAM = [(0.0, (255, 220, 46)), (0.3, (255, 209, 28)), (0.6, (255, 184, 8)), (0.84, (255, 150, 0)), (1.0, (224, 108, 0))]
+GOLD = [(0.0, (255, 238, 140)), (0.3, (255, 226, 90)), (0.6, (255, 200, 34)), (0.82, (255, 168, 8)), (1.0, (236, 126, 2))]
 BLUE = [(0.0, (244, 252, 255)), (0.24, (214, 243, 255)), (0.5, (108, 204, 255)), (0.8, (30, 128, 255)), (1.0, (16, 84, 226))]
 
 

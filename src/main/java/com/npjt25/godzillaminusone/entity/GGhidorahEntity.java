@@ -282,6 +282,8 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     private final Vec3[] shownEnd = new Vec3[3];
     private final Vec3[] shownEndO = new Vec3[3];
     private final long[] shownAt = {Long.MIN_VALUE, Long.MIN_VALUE, Long.MIN_VALUE};
+    /** Client side: where each beam ended as it was last drawn, from where he was drawn (as {@link #drawnMouths}). */
+    public final Vec3[] drawnEnds = new Vec3[3];
 
     /** Client side: where this head's beam ends, smoothly from tick to tick (the server says once a tick), as it's drawn. */
     public Vec3 drawnBeamEnd(Head head, float partialTick) {

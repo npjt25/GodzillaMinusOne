@@ -256,8 +256,10 @@ final class BeamScenes {
         });
         shot("beams_gold_side");
         camera("beams: golden, where they strike", AT.add(60.0, 18.0, 132.0), THIRD.add(-20.0, 16.0, -14.0), 80);
+        waitTicks(6);       // (the land there has to be drawn first)
         shot("beams_gold_strike");
         camera("beams: golden, his mouths", AT.add(52.0, 62.0, 78.0), AT.add(14.0, 58.0, 18.0), 60);
+        waitTicks(4);
         shot("beams_gold_mouths");
         slow(1);
         idle("the golden ones over");
