@@ -187,6 +187,7 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
   `textures/entity/godzilla_minus_zero_scars.png`:** the scars.
 - **`client/render/ShadowPass.java`:** tells a shader pack's shadow pass from the real one.
 - **`gametest/RivalFightGameTests.java`, `client/harness/FightScenes.java`:** its checks.
+- **`gametest/MobGriefing.java`:** puts that rule back however a test ends.
 - **`tools/make_bite_scars.py`, `make_minus_zero_fight.py`:** make the scars, and his squirming and looking down.
 
 **Changed files**
@@ -198,7 +199,7 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `entity/GodzillaEntity.java` | Being knocked back; the slam; looking down before he roars over G-Ghidorah. |
 | `entity/KingGhidorahEntity.java`, `Rivals.java` | Being knocked back; biting him where he lies; leaving him be. |
 | `entity/GGhidorahEntity.java` | What's left of him doesn't hold up Minus Zero's roar. |
-| `entity/EmilyEntity.java`, `EmilyFlight.java`, `EmilyPart.java` | Her longer takeoff run in a chase; being caught. |
+| `entity/EmilyEntity.java`, `EmilyFlight.java`, `EmilyPart.java` | Her longer takeoff run in a chase; being caught; W held as you sit down doesn't count. |
 | `encounter/KaijuEncounterManager.java`, `EncounterCommands.java`, `block/AirRaidSirenBlockEntity.java` | They wait while he's after her; `/godzilla emily`; the siren doesn't give him away. |
 | `client/render/GodzillaMinusZeroModel.java`, `GodzillaMinusZeroRenderer.java`, `GodzillaRenderer.java` | His poses in the chase; his scars. |
 | `client/render/GodzillaStatueRenderer.java` | No eye glow on Minus Zero's statues. |

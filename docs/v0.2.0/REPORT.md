@@ -32,7 +32,11 @@ The server decides everything new. Clients only draw it and play its sounds.
   - **The Emily:** the server flies her. Her speed, RPM, throttle, pitch, lean, steering, flaps and state are synced
     entity data. The pilot's keys and look are sent as any rider's are; the mod adds one packet, as Free Look starts or
     stops. The server heeds only the pilot's.
-- **Nothing is force-loaded:**
+  - **The Emily chase:** the server moves him and her, times it, and tests his bite. What he's at, since when, his speed
+    and heading are synced entity data, so whoever comes along part way sees him where he's got to. Each client draws his
+    pose from that, and makes the water itself. Nobody's camera is taken over.
+- **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him, and as he lies in wait those between
+  him and her, loaded with tickets that lapse by themselves after 3 seconds.
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
   - The meteor is laid down only in loaded chunks, and carries on when they load again.
   - Villages are found only from what's already loaded.
@@ -55,6 +59,8 @@ The server decides everything new. Clients only draw it and play its sounds.
   - Both Ghidorahs' eye glows redraw only their head bones.
   - The falling meteor is one mesh of its outside faces. It's built off the render thread the first time it's needed,
     with a coarser one for when it's far off.
+- **The Emily chase's water** is thinner the further off he is, and with the game's own particle setting turned down.
+  `emilyChaseWaterEffectDensity` thins it further, and `emilyChaseWaterEffects` turns it off.
 - **The Performance preset** checks for encounters less often and turns off the trench's debris.
 - **Not measured:** no frame rate or tick time was measured. CI's machines are software-rendered, so their frame rates
   say nothing about a player's.
@@ -140,6 +146,28 @@ and the Emily):
 and measured but never listened to; how the clash and her flight look in motion (the pictures are stills); a fight with
 Minus Zero in a natural ocean.
 
+**The ninth round** (Minus Zero's fight with King Ghidorah, and his chase after the Emily; two jobs more, for the chase
+without and with shaders):
+
+| Commit | Run | Result |
+|---|---|---|
+| `8727e6a` | 51292313104 | All 5 client jobs passed. 4 of the fight's new game tests failed: played inside the rock round the test's room, with no space to be knocked back or slammed. |
+| `4bd39fa` | 51296633173 | **All 6 jobs passed**, the fight's tests now up in the open. |
+| `4d8be02`, `c3013fe` | 51300342990, 51300909665 | Didn't compile (the chase, being put together). |
+| `0cd22bd` | 51301511699 | The first chase in the game. 2 of 222 game tests failed, by slips of their own. The chase's pictures showed the sequence, but **two of its sounds didn't reach her: a real fault**, now louder. They also showed too little spray, and water that hid the spray behind it. The client job failed one scene: it took the body of the King Ghidorah before for the one it was watching. |
+| `cc222ad` | 51303532788 | Didn't compile (a missing import in a scene). |
+| `30e9133` | 51304524231 | **All 222 game tests passed.** The chase's jobs failed one check: its water wasn't drawn for the scenes' own camera. The client jobs failed the fight's scene: Minus Zero had walked out of the part of the world that was running, and froze. |
+| `c4c5f92` | 51306808208 | The chase's water was drawn, and its job passed. With shaders, its third run went wrong: **he came after an Emily that was still parked, a real fault** (the W held from the last ride). The fight's scene failed as before, and in one job a tick of the Emily's climb was uneven. 1 of 222 game tests failed: it timed Ghidorah's old meteor before he'd begun to move. |
+| `da0bd33` | 51310324400 | **All 8 jobs passed:** all 223 game tests, the chase's two jobs (43 checks each), and the main client's 410 checks, with the fight's scene. The pictures in [emily_chase/](emily_chase/README.md) are from here. |
+| `e6ce07f` | 51311683666 | W, held as you sit down in the Emily, no longer sets her off. The 7 client jobs passed. 1 of 223 game tests failed: **that fix's own, and rightly.** It missed the tick she's put down in. |
+| `e7cc57c` | 51314247593 | That tick counts too. 12 of 223 game tests failed, by one slip: a test was timed from its own start, and was over before its Godzilla had moved. Failing, it left mobGriefing off for the tests after it. The mod was right. One client job failed too, the chase with shaders: that machine stalled so much there was too little to judge his swimming by. |
+| `9f67e5f` | 51316327864 | **All 8 jobs passed**, all 223 game tests. Only the tests changed. **The jar to download is this run's.** |
+
+**Not verified:** the chase with real players on a dedicated server, one joining part way, or several aboard; its sounds,
+made and measured but never listened to; how it looks at full speed (the pictures are stills, taken in slow motion, though
+his place is checked frame by frame); a natural ocean, with waves of land, kelp and wrecks about; his fight with King
+Ghidorah seen in motion.
+
 ## Missing assets
 
 
@@ -154,6 +182,8 @@ Minus Zero in a natural ocean.
   vanilla ones.
 - **The Emily's sounds** weren't supplied. Her nine (`sounds/emily_*.ogg`) are synthesized by
   `tools/make_emily_assets.py`. To use recordings, replace the files under the same names.
+- **The chase's sounds** weren't supplied either. Its nine (`sounds/emily_chase_*.ogg`) are synthesized by
+  `tools/make_emily_chase_sounds.py`, and can be replaced in the same way. As he catches her, his bite is the mod's own.
 - **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
   fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
   [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).

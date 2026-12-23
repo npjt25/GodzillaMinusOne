@@ -690,8 +690,9 @@ and swims after her faster and faster. Her takeoff run is 26 seconds with him be
   `view-distance` to 14 too: the server doesn't tell you of anything further off than that.
 - **Settings:** the common config's `emily_chase` section has every time, distance and speed, the water, the shaking, and
   whether she's destroyed and her crew killed. To make it easier, raise `emilyChaseNearMissClearance`.
-- **Trying it out:** `/summon godzillaminusone:godzilla_minus_zero`, get in her, then `/godzilla emily start` (see [COMMANDS.md](docs/v0.2.0/COMMANDS.md#the-emily)). Pictures and figures
-  are in [docs/v0.2.0/emily_chase](docs/v0.2.0/emily_chase/README.md).
+- **Trying it out:** `/summon godzillaminusone:godzilla_minus_zero`, get in her, then `/godzilla emily start` (see
+  [COMMANDS.md](docs/v0.2.0/COMMANDS.md#the-emily)). Pictures and figures are in
+  [docs/v0.2.0/emily_chase](docs/v0.2.0/emily_chase/README.md).
 
 ### Naval Mine
 

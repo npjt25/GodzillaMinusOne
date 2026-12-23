@@ -372,6 +372,7 @@ Sitting down at her controls with **W** already held no longer sets her off: it 
 - **King Ghidorah bites him where he lies:** 5 or 6 times, one head after another. He squirms, and each bite leaves a scar
   that stays on him, saved with the world. The bites take no more health: he's down already.
   They come before anything else, even for a King Ghidorah on his way to destroy a village.
+  ![Bitten where he lies, the scars as he lies there, and on both sides of him once he's up](minus_zero_scars_in_game.webp)
 - **Then he's left alone.** King Ghidorah hunts players and villagers till Minus Zero is up again.
 
 **G-Ghidorah:**
