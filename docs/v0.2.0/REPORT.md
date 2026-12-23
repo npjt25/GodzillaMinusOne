@@ -179,7 +179,7 @@ Ghidorah seen in motion.
 | `1ae28f0`, `f3a89df` | 51390220526, 51391243468 | 1 of 229 game tests failed, by a slip of its own: it put King Ghidorah down where the world wasn't loaded, so Minus Zero couldn't find him. `f3a89df` has the new mist. |
 | `802ff5c` | 51392716927 | **All 8 jobs passed,** and all 229 game tests, with King Ghidorah put down where he could be found. In the pictures the mist came only halfway up his fins, and the sea cut it off in hard lines. |
 | `a60a80b` | 51393998186 | The mist higher, and faded out at the water. **All 8 jobs passed,** but the pictures with shaders showed **the mist broken into jagged facets, a real fault**: the shader pack gives each triangle one opacity. |
-| `8af6ddf` | 51396872887 | Low mist sits on the water instead, flattened. **All 229 game tests passed,** and the chase's 50 checks without shaders and 50 with; in the pictures the mist is whole both ways. The pictures in [emily_chase/](emily_chase/README.md) are from here. **The jar to download is this run's.** |
+| `8af6ddf` | 51396872887 | Low mist sits on the water instead, flattened. **All 8 jobs passed:** all 229 game tests, the main client's 419 checks, and the chase's 50 without shaders and 50 with. In the pictures the mist is whole both ways. The pictures in [emily_chase/](emily_chase/README.md) are from here. **The jar to download is this run's.** |
 
 **Not verified:** the chase with real players on a dedicated server, one joining part way, or several aboard; a natural
 ocean, with islands, kelp and wrecks about; following her for many minutes, or thousands of blocks; how it looks at full
