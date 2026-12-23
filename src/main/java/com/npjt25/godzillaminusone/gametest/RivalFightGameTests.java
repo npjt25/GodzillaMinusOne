@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -35,28 +36,36 @@ import java.util.List;
 public class RivalFightGameTests {
     private static final String FLOOR = "test_floor";
 
-    private static int floorY(GameTestHelper helper) {
-        for (int y = -1; y <= 3; y++) {
-            if (helper.getBlockState(new BlockPos(4, y, 4)).is(Blocks.STONE)) {
-                return y;
-            }
-        }
-        throw new IllegalStateException("no test floor");
-    }
+    /** How high up they fight: the tests' own pockets are deep under the ground of an ordinary world, and small. */
+    private static final int SKY = 250;
 
-    /** The ground round the test, {@code chunks} out each way, held loaded and ticking till {@link #close}. */
+    /**
+     * A platform up in the open air over the test, chunks {@code across}, {@code behind} and {@code ahead} of it, loaded
+     * and ticking till {@link #close}; of bedrock, so nothing they do goes through it.
+     */
     private static final class Ground {
         private final ServerLevel level;
         private final List<BlockPos> spots = new ArrayList<>();
 
         Ground(GameTestHelper helper, int across, int behind, int ahead) {
             this.level = helper.getLevel();
-            BlockPos base = helper.absolutePos(new BlockPos(4, 1, 4));
+            BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4));
             for (int x = -across; x <= across; x++) {
                 for (int z = -behind; z <= ahead; z++) {
-                    BlockPos p = base.offset(x * 16, 0, z * 16);
-                    this.level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true);
-                    this.spots.add(p);
+                    int cx = (base.getX() >> 4) + x;
+                    int cz = (base.getZ() >> 4) + z;
+                    this.level.setChunkForced(cx, cz, true);
+                    this.spots.add(new BlockPos(cx * 16 + 8, SKY, cz * 16 + 8));
+                }
+            }
+            ChunkWaits.notTicking(this.level, this.spots);      // (loaded, by the time it's back)
+            lay(Blocks.BEDROCK);
+        }
+
+        private void lay(Block block) {
+            for (BlockPos p : this.spots) {
+                for (BlockPos at : BlockPos.betweenClosed(p.offset(-8, -1, -8), p.offset(7, -1, 7))) {
+                    this.level.setBlock(at, block.defaultBlockState(), 2);
                 }
             }
         }
@@ -66,6 +75,7 @@ public class RivalFightGameTests {
         }
 
         void close() {
+            lay(Blocks.AIR);
             this.spots.forEach(p -> this.level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
             Destruction.stopBlasts(this.level);
         }
@@ -73,6 +83,7 @@ public class RivalFightGameTests {
 
     private static void clear(GameTestHelper helper) {
         Vec3 at = helper.absoluteVec(new Vec3(4, 0, 4));
+        at = new Vec3(at.x, SKY, at.z);
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at, at).inflate(600.0),
                 e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity)) {
             e.discard();
@@ -84,8 +95,8 @@ public class RivalFightGameTests {
         if (e == null) {
             throw new IllegalStateException("no " + type);
         }
-        Vec3 at = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 4.5 + ahead));
-        e.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, 0.0, 4.5 + ahead));
+        e.moveTo(at.x, SKY, at.z, yaw, 0.0F);
         e.setYBodyRot(yaw);
         e.setYHeadRot(yaw);
         helper.getLevel().addFreshEntity(e);
@@ -328,9 +339,7 @@ public class RivalFightGameTests {
                     scars[0] = zero.scars();
                     helper.assertTrue(scars[0] >= KingGhidorahEntity.MAUL_BITES && scars[0] <= KingGhidorahEntity.MAUL_BITES + 1,
                             "5 or 6 bites, a scar each: " + scars[0]);
-                    villager[0] = put(helper, EntityType.VILLAGER, 0.0, 0.0F);
-                    Vec3 near = g.position().add(Vec3.directionFromRotation(0.0F, g.getYRot()).scale(-45.0));
-                    villager[0].moveTo(near.x, near.y, near.z);
+                    villager[0] = put(helper, EntityType.VILLAGER, 62.0, 0.0F);
                 }
                 return;
             }
