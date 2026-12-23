@@ -303,12 +303,12 @@ public final class EmilyChaseEffects {
             }
         }
         // (great banks of it either side of him, rolling up and out behind)
-        for (int i = count(random, much * 7.0); i > 0; i--) {
+        for (int i = count(random, much * 9.5); i > 0; i--) {
             int side = random.nextBoolean() ? 1 : -1;
             double back = Math.pow(random.nextDouble(), 1.3) * 52.0;
             Vec3 at = from.add(right.scale(side * (4.0 + 0.22 * back + 7.0 * random.nextDouble()))).subtract(fore.scale(2.0 + back));
-            mist(at.add(0.0, 1.0 + 3.5 * random.nextDouble() * (0.4 + fast), 0.0), way.scale(0.3).add(right.scale(side * (0.05 + 0.12 * random.nextDouble())))
-                    .add(0.0, 0.05 + 0.13 * random.nextDouble() * fast, 0.0), 3.5 + 2.0 * fast, 9.0 + 5.0 * fast, 0.42, 38, random);
+            mist(at.add(0.0, 1.0 + 8.0 * random.nextDouble() * (0.3 + fast), 0.0), way.scale(0.3).add(right.scale(side * (0.05 + 0.12 * random.nextDouble())))
+                    .add(0.0, 0.05 + 0.24 * random.nextDouble() * fast, 0.0), 5.0 + 3.0 * fast, 12.0 + 8.0 * fast, 0.46, 42, random);
         }
         // his tail lashing it up behind
         for (int i = count(random, much * 8.0); i > 0; i--) {
@@ -409,7 +409,7 @@ public final class EmilyChaseEffects {
             Vec3 out = new Vec3(Math.cos(a), 0.0, Math.sin(a));
             mist(new Vec3(at.x, surface + 1.5 + random.nextDouble() * 9.0 * force, at.z).add(out.scale(size * (0.4 + 0.9 * random.nextDouble()))),
                     out.scale(0.12 + 0.3 * random.nextDouble() * force).add(drift.scale(0.6)).add(0.0, (0.05 + 0.2 * random.nextDouble()) * force, 0.0),
-                    6.0, 13.0 + 5.0 * force, 0.5, 64, random);
+                    7.0, 16.0 + 7.0 * force, 0.52, 64, random);
         }
     }
 

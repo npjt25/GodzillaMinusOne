@@ -367,6 +367,42 @@ public class RivalFightGameTests {
         });
     }
 
+    /** On his way to destroy a village as Minus Zero goes down: he bites him first, and then he's off to it. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_maul_first", timeoutTicks = 1600)
+    public static void kingGhidorahBitesHimBeforeHeMakesForAVillage(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 5, 5, 6);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity g = ghidorah(helper, 70.0, 180.0F);
+        zero.setDownedTicks(2200);
+        boolean[] started = {false};
+        helper.onEachTick(() -> {
+            if (!started[0]) {
+                if (!ground.ready()) {
+                    return;
+                }
+                started[0] = true;
+                zero.setHealth(1.0F);
+                Rivals.forget(zero);
+                g.setTarget(zero);
+                g.seekVillage(g.blockPosition().offset(0, 0, 400));
+                g.startStomp();
+                helper.assertTrue(zero.hurt(g.damageSources().mobAttack(g), 5.0F), "King Ghidorah's blow should land on Minus Zero");
+                g.setNoAi(false);
+                return;
+            }
+            if (zero.scars() < KingGhidorahEntity.MAUL_BITES) {
+                helper.assertTrue(!g.isFlying(), "off to the village, with " + zero.scars() + " bites: " + g.conquestState());
+            } else if (g.isFlying()) {
+                helper.assertTrue(g.isConquering() && !g.isMauling(), "done with him, he makes for the village: " + g.conquestState());
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ over G-Ghidorah's death
 
     @GameTest(template = FLOOR, batch = "gmo_fight_spent", timeoutTicks = 700)

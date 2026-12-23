@@ -34,7 +34,8 @@ final class FightScenes {
 
     static void script() {
         commands("time set 6000", "weather clear", "kill @e[type=godzillaminusone:godzilla_minus_zero]", "kill @e[type=godzillaminusone:king_ghidorah]");
-        camera("fight", AT.add(-105.0, 38.0, 44.0), AT.add(0.0, 16.0, 26.0), 70);
+        // (near enough that all of it's within the 8 chunks the world runs in: he plants himself on the far flank)
+        camera("fight", AT.add(-48.0, 32.0, 62.0), AT.add(12.0, 22.0, 22.0), 85);
         waitTicks(60);
         server("fight: the two of them", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
@@ -43,7 +44,7 @@ final class FightScenes {
             zero.setNoAi(true);
             zero.setDownedTicks(2400);
             KingGhidorahEntity g = ModEntities.KING_GHIDORAH.get().create(level);
-            put(level, g, AT.add(0.0, 0.0, 70.0), 180.0F);
+            put(level, g, AT.add(8.0, 0.0, 70.0), 180.0F);
             g.setNoAi(true);
             g.setDigs(false);
         });

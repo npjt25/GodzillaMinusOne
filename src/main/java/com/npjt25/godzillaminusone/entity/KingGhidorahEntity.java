@@ -859,6 +859,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (this.tickCount % 20 == 0) {
             this.beatenRival = isNoAi() ? null : beatenRival(level);
         }
+        if (this.beatenRival == null && !isNoAi() && this.lastTarget instanceof GodzillaMinusZeroEntity z && z.liesBeaten()
+                && distanceTo(z) < BEATEN_RANGE) {
+            this.beatenRival = z;       // (seen at once that he's down, before he's off after somebody else)
+        }
         if (this.tickCount % 5 == 0 && !isFlying() && !isNoAi()) {
             // Godzilla Minus Zero near him: he comes before anything else (Rivals; with no AI, he goes for nothing)
             LivingEntity rival = Rivals.nearest(level, this);
@@ -868,7 +872,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (this.mauling != null) {
             setTarget(null);        // (at Minus Zero where he lies: nobody else till he's had his fill of him)
-        } else if (this.conquering && !isNoAi()) {
+        } else if (this.conquering && !isNoAi() && !isToMaul()) {
             conquestTick(level);
         }
         LivingEntity target = getTarget();
@@ -1096,6 +1100,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Whether he's at Minus Zero where he lies (going over to him, or biting him). */
     public boolean isMauling() {
         return this.mauling != null;
+    }
+
+    /** Whether Minus Zero lies there waiting to be bitten: that comes before a village, or anyone else. */
+    private boolean isToMaul() {
+        return this.beatenRival != null && this.beatenRival.awaitsMauling() && maulsTheFallen();
     }
 
     /** Whether he goes for Minus Zero as he lies there (G-Ghidorah doesn't). */
@@ -3609,7 +3618,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         public boolean canUse() {
             // (making for a village, or destroying it, he goes for its villagers and whoever hurts him: nobody else)
             KingGhidorahEntity g = (KingGhidorahEntity) this.mob;
-            return !g.inEntrance() && !g.conquering && g.mauling == null && super.canUse();
+            return !g.inEntrance() && !g.conquering && g.mauling == null && !g.isToMaul() && super.canUse();
         }
     }
 

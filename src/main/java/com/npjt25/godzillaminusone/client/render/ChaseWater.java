@@ -167,7 +167,7 @@ public final class ChaseWater {
         double out = 2.2 + 21.0 * Math.pow(s, 0.72);
         double shape = Mth.clamp(s * 9.0, 0.0, 1.0) * Math.exp(-s * 2.1);
         double ragged = 0.82 + 0.18 * Math.sin(s * 23.0 + time * 9.0 + side) + 0.12 * Math.sin(s * 51.0 - time * 14.0 + side * 2.0);
-        double high = (1.2 + 7.2 * fast) * shape * ragged;
+        double high = (1.6 + 11.5 * fast) * shape * ragged;
         return new double[] {out, high, high * (0.5 + 0.5 * s)};
     }
 
