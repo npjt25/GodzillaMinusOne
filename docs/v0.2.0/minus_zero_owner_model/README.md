@@ -26,6 +26,9 @@ In the game (run 51267761418, commit `e3dab63`), beside Minus One; the yellow po
   and 18 plain faces that now show at his waist have scales.
 - **Two small points** on his tail touched nothing. They're moved a unit, onto the row.
 
-**His jaw** rests shut. It was sent 25 degrees open, and hung open in the game (as in these pictures, taken before).
+**His jaw** rests shut. It was sent 25 degrees open, and hung open in the game (as in the pictures above, taken before).
+Now, in the game (run 51282331440, commit `eaad1d2`): shut, roaring, and his head and feet at night:
+
+![Now](jaw_and_night.webp)
 
 His model and skins before are in `backups/models-0.2.0-minus-zero-2/`. Minus One's aren't touched.

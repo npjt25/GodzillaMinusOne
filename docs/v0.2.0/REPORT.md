@@ -134,6 +134,7 @@ and the Emily):
 | `16071d8` | 51261731768 | All 207 game tests passed. The client job failed one check only, the view before boarding. The clash was driven through to the end and its pictures looked at: he was 101 blocks back as the second beam drove him. |
 | `efaf010` | 51263878679 | All 207 game tests passed, and 5 of 6 jobs. The Emily's drawn all the way (the game had left her out of 77 frames), and her pictures were looked at. The Walkers job failed one check: she hitched half a block, twice in 3 seconds, when an update came late. She now works such slips off gently. |
 | `e3dab63` | 51267761418 | **All 6 jobs passed**, all 207 game tests. Minus Zero has the owner's model, and his pictures in the game were looked at. |
+| `eaad1d2` | 51282331440 | **All 6 jobs passed**, all 207 game tests. Minus Zero's mouth shuts at rest and opens in each roar; nothing on his head or feet shines at night (0 bright pixels, without shaders). |
 
 **Not verified:** the Emily with more than one real player aboard, or on a dedicated server; her sounds, which were made
 and measured but never listened to; how the clash and her flight look in motion (the pictures are stills); a fight with
