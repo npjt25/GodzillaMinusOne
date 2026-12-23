@@ -1107,8 +1107,8 @@ Flying, its wings span about 104 blocks.
   on from where it was). With `ghidorahTransformation` off, or anything else rising, the ritual is as described above.
 
   **Then he makes for the nearest village** (`kingGhidorahDestroysNearestVillage`; within
-  `kingGhidorahVillageSearchDistance`, 2000 blocks; or a settlement you've registered): he flies there, kills its villagers
-  and breaks up its buildings with his beams and feet, and only then goes about hunting as ever. Hurt him and he turns on
+  `kingGhidorahVillageSearchDistance`, 2000 blocks; or a settlement you've registered; a villager living a good way
+  nearer than that comes first): he flies there, kills its villagers and breaks up its buildings with his beams and feet, and only then goes about hunting as ever. Hurt him and he turns on
   you. If he flies out of where the world's running, he goes on anyway and waits over it until somebody's near.
 
   ![Ghidorah turning into King Ghidorah, 19 to 58 s on its animation's clock, from the side and the front (offline render)](docs/v0.2.0/ghidorah_transformation_one_body.webp)

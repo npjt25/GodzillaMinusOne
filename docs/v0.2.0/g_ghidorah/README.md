@@ -48,12 +48,12 @@ The texture sheet is 1024 x 1024, with 1,023 rows used.
 | `textures/entity/king_ghidorah_g_transformation.png` | the union in King Ghidorah's gold |
 | `textures/entity/g_ghidorah_glow.png` | his plates and eyes, atomic cyan (emissive) |
 | `textures/entity/g_ghidorah_cracks.png` | his death's cracks of light (emissive) |
-| `animations/entity/g_ghidorah.animation.json` | King Ghidorah's clips, plus `animation.g_ghidorah.atomic_charge` (8 s), `atomic_fire`, `atomic_fire_unstable` (10 s, held), `atomic_recovery` (4 s), `atomic_death` (8 s) |
+| `animations/entity/g_ghidorah.animation.json` | King Ghidorah's clips, plus `animation.g_ghidorah.atomic_charge` (8 s), `atomic_clash_charge` (15.1 s, answering Minus Zero: his jaws part as he breathes in), `atomic_fire`, `atomic_fire_unstable` (10 s, held), `atomic_recovery` (4 s), `atomic_death` (8 s) |
 | `animations/entity/king_ghidorah_g_transformation.animation.json` | `animation.king_ghidorah.transform_g_ghidorah` (20 s) |
 | `data/godzillaminusone/loot_tables/entities/g_ghidorah.json` | his loot (a nether star) |
 | `entity/GGhidorahEntity.java` | G-Ghidorah |
 | `entity/KingGhidorahEntity.java` | the transformation (threshold, descent, 400 ticks, handoff, saving) |
-| `entity/GodzillaEntity.java` | Minus Zero's breath started with G-Ghidorah's, and his beam held on G-Ghidorah's chest |
+| `entity/GodzillaEntity.java` | Minus Zero's breath started with G-Ghidorah's, and both his beams kept on G-Ghidorah's chest as he's driven back |
 | `client/render/GGhidorahModel.java`, `GGhidorahRenderer.java` | his model (heads turned with their beams' recoil) and renderer (plates, eyes, beams, cracks) |
 | `client/render/GTransformModel.java`, `GTransformRenderer.java` | the transformation, posed by the server's clock; the greying, part by part; the plates' glow |
 | `entity/PlayerGhidorah.java`, `client/PlayerGhidorahControls.java`, `network/GhidorahBreathPacket.java` | playing as him: his triple atomic breath |
@@ -104,7 +104,7 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
 - G-Ghidorah taking over;
 - charging, and firing (front and side);
 - his front, side, back and heads;
-- his death (cracks, and later);
+- his clash with Minus Zero: breathing in, driven back by the first beam, then by the second;
 - after he's blown apart.
 
 ## Testing it in a game
@@ -116,12 +116,16 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
    he's held through. `/kill` still kills him outright, with no transformation.
 3. Watch the 20 seconds: greying, plates erupting, faces changing. G-Ghidorah takes over and charges his triple
    atomic breath at once.
-4. `/summon godzillaminusone:godzilla_minus_zero` facing him: Minus Zero starts his own breath as G-Ghidorah starts
-   his. Minus Zero's first beam to strike him kills him: he dies on his feet, the beam held on his chest, and blows apart.
+4. With Godzilla Minus Zero there when he transforms, he flies off to about 150 blocks from him, comes down facing him,
+   and their clash begins. (To see it alone, `/summon godzillaminusone:godzilla_minus_zero` facing him.) Both charge;
+   Minus Zero breathes in first. G-Ghidorah breathes in after him, his jaws a little open and glowing blue, and fires an
+   instant before Minus Zero's beam lands. It's too late: he's driven back at 10 blocks a second, his beams torn up into
+   the sky and the ground ripped open behind him. Minus Zero's second beam drives him at 30, and he blows apart.
 5. His egg (in the mod's creative tab) and `/summon godzillaminusone:g_ghidorah` give him finished.
 
 Settings to try: `gGhidorahUnstableBreath false` (steady beams), `gGhidorahAtomicBlastRadiusMultiplier` (0 for no
-blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`.
+blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`, `gGhidorahWithdrawDistance` (0: he doesn't
+fly off first), `gGhidorahPushBackSpeed`, `gGhidorahSecondPushBackSpeed`, `gGhidorahPushBackRipsTerrain`.
 
 ## Playing as him (Walkers / ReMorphed)
 
@@ -142,11 +146,8 @@ they burn. His name and the breath's recharge are on the moves list in the corne
     the two can differ by a block or so.
 - **Recoil on screen:** each head is turned towards its beam's end by its own procedural aim (GGhidorahModel). In
   the screenshots all three beams leave their mouths; that was only checked by eye, at two moments.
-- **Minus Zero's held beam:**
-  - One beam kills him, and it's held on him. A blast can still be what kills him, if he's nearly dead. That
-    starts the death too, but with no beam to hold unless one's out.
-  - While it's held, his charge clock is paused, and his charge animation is held back on every client. Checked in the
-    game: the same frame drawn 70 ticks apart, the beam on his chest in both pictures.
+- **How he dies:** a blast of Minus Zero's, rather than a beam, can still be what kills him if he's nearly dead. That starts
+  the same death, driven back for 8 seconds, with no beam on him unless one's out.
 - **Retreat:** King Ghidorah's retreat at low health (`retreatHealthPercent`, 20) comes after his transformation
   (25%), so with it on he never retreats. G-Ghidorah, who starts with a quarter of his health, never does either.
 - **Cost:** his three blasts are three atomic blasts at once (each 0.70 of Minus One's: three mushroom clouds), plus his

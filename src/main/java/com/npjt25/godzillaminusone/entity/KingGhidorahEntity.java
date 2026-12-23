@@ -2380,19 +2380,21 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * The nearest village or registered settlement to him; or, with no village that counts as one near, the nearest
-     * villager's home about him; or the nearest village the world's laid out (as /locate finds it). False if there's none.
+     * The nearest village or registered settlement to him; or, with none that counts as one near, or a villager living
+     * a good way nearer than it, that nearest villager's home; or the nearest village the world's laid out (as /locate finds it). False if there's none.
      */
     private boolean chooseVillage(ServerLevel level) {
         int range = Config.KING_GHIDORAH_VILLAGE_SEARCH.get();
         SettlementFinder.Found f = SettlementFinder.nearest(level, blockPosition(), range, false, EncounterData.get(level.getServer()));
-        if (f != null) {
+        AbstractVillager v = level.getNearestEntity(level.getEntitiesOfClass(AbstractVillager.class, getBoundingBox().inflate(128.0, 64.0, 128.0)),
+                TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting().range(200.0), this, getX(), getY(), getZ());
+        // (a villager a good way nearer than that village, not one of its own: that one's home first)
+        if (f != null && (v == null || v.position().subtract(position()).horizontalDistance()
+                > Vec3.atBottomCenterOf(f.center()).subtract(position()).horizontalDistance() - VILLAGE_RADIUS * 1.5)) {
             this.village = f.center();
             this.villageName = f.name();
             return true;
         }
-        AbstractVillager v = level.getNearestEntity(level.getEntitiesOfClass(AbstractVillager.class, getBoundingBox().inflate(128.0, 64.0, 128.0)),
-                TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting().range(200.0), this, getX(), getY(), getZ());
         this.village = v != null ? v.blockPosition() : SettlementFinder.locate(level, blockPosition(), range);
         return this.village != null;
     }

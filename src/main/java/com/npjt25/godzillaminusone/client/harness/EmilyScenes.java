@@ -155,6 +155,8 @@ final class EmilyScenes {
         beside("just off", new Vec3(-34.0, 1.0, 6.0), new Vec3(0.0, 3.0, 0.0), 14);
         shot("emily_09_off_the_water");
         game();
+        waitTicks(10);      // (the pause a picture makes over)
+        once("emily: how she moves, from here", () -> last[0] = Double.NaN);
         during("emily: climbing", 60, () -> smooth(last), () -> "smooth");
         shot("emily_10_climbing");
         once("emily: D down", () -> mc.options.keyRight.setDown(true));
@@ -164,6 +166,14 @@ final class EmilyScenes {
         }, () -> "leaned " + most[0] + " degrees");
         shot("emily_11_turning");
         check("emily: she leans into it", () -> most[0] > 18.0F && most[0] < 24.5F && plane().getYRot() > 10.0F ? null : "leaned " + most[0] + ", heading " + plane().getYRot());
+        // (her right wing goes down: its aileron up, the left one's down)
+        beside("turning right, her right aileron", new Vec3(20.0, 9.0, -8.0), new Vec3(15.5, 4.8, 0.5), 3);
+        shot("emily_15_right_aileron");
+        beside("turning right, her left aileron", new Vec3(-20.0, 9.0, -8.0), new Vec3(-15.5, 4.8, 0.5), 3);
+        shot("emily_16_left_aileron");
+        beside("turning right, her tail", new Vec3(5.0, 9.0, -23.0), new Vec3(0.0, 5.0, -13.0), 3);
+        shot("emily_17_tail");
+        game();
         once("emily: D up", () -> mc.options.keyRight.setDown(false));
         waitTicks(50);
         float[] heading = {0.0F};
@@ -189,13 +199,23 @@ final class EmilyScenes {
         once("emily: W up", () -> mc.options.keyUp.setDown(false));
 
         // back to the lake, and down
-        server("emily: over the lake again, low", level -> {
-            EmilyEntity plane = only(level);
-            plane.setPos(at.x, SURFACE + 7.0, at.z + 20.0);
-            plane.setYRot(0.0F);
-            plane.flight().speed = 27.0;
-            plane.flight().bank = 0.0;
+        // (another of her: there's nothing loaded for her to be moved to, till the player's back there)
+        server("emily: back to the lake", level -> {
+            serverPlayer(level).stopRiding();
+            level.getEntitiesOfClass(EmilyEntity.class, new AABB(AT).inflate(4000.0)).forEach(Entity::discard);
+            serverPlayer(level).teleportTo(at.x, SURFACE + 7.0, at.z + 20.0);
         });
+        waitTicks(100);
+        server("emily: over the lake again, low", level -> {
+            EmilyEntity plane = com.npjt25.godzillaminusone.registry.ModEntities.EMILY.get().create(level);
+            plane.moveTo(at.x, SURFACE + 7.0, at.z + 20.0, 0.0F, 0.0F);
+            plane.flight().flying = true;
+            plane.flight().speed = 27.0;
+            plane.flight().rpm = 600.0;
+            level.addFreshEntity(plane);
+            serverPlayer(level).startRiding(plane, true);
+        });
+        until("emily: aboard her again", () -> mc.player != null && mc.player.getVehicle() instanceof EmilyEntity, 60);
         waitTicks(5);
         game();
         once("emily: nose down a little", () -> mc.player.setXRot(6.0F));

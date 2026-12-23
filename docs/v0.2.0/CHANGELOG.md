@@ -389,7 +389,14 @@ unchanged. See the README's [Emily section](../../README.md#kawanishi-h8k2-emily
   surface, his fins out of it. Most of Minecraft's oceans are shallower, so he'll nearly always be up; to have him dive
   in less water, set `minusZeroDiveDepth`.
 
-**King Ghidorah's stomp leaves a crater like Minus Zero's.** (His footsteps' small ones are as they were.)
+**King Ghidorah**
+- **His stomp leaves a crater like Minus Zero's.** (His footsteps' small ones are as they were.)
+- **Risen, he goes for whoever's nearest:** a villager living a good way nearer than the nearest village comes first. He
+  used to pass them by for the village.
+
+**Beams that went through the giants:** the game looks for creatures by where their feet are, so a beam at chest height
+could pass straight through a 60-block-tall one unnoticed. Minus Zero's could miss G-Ghidorah altogether. Every beam, bite
+and blast now finds them by any part of their body.
 
 ## Fifth round
 

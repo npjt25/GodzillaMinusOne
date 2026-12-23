@@ -481,28 +481,34 @@ public class GGhidorahGameTests {
      */
     @GameTest(template = FLOOR, batch = "gmo_g_clash", timeoutTicks = 620)
     public static void heFiresAnInstantTooLateAndDiesOfBothBeams(GameTestHelper helper) {
-        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        // (up in the open air, along a strip of stone: the tests' own pockets are underground, rock between the two of
+        // them, and his beam stops at rock)
         ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(200);
+        List<BlockPos> strip = new java.util.ArrayList<>();
+        for (int z = -176; z <= 112; z += 16) {
+            strip.add(base.offset(0, 0, z));
+        }
+        strip.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true));
+        ChunkWaits.notTicking(level, strip);
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-8, -1, -170), base.offset(8, -1, 104))) {
+            level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2);
+        }
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        g.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        g.setYBodyRot(0.0F);
         g.setSparesTerrain(true);
         g.setHealth(g.getMaxHealth() * 0.25F);
         GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-        Vec3 zat = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 90.5));
+        Vec3 zat = new Vec3(base.getX() + 0.5, base.getY(), base.getZ() + 86.5);
         zero.moveTo(zat.x, zat.y, zat.z, 180.0F, 0.0F);
         zero.setYBodyRot(180.0F);
         zero.skipIntro();
         BlockPos under = BlockPos.containing(zat).below();
-        for (BlockPos p : BlockPos.betweenClosed(under.offset(-6, 0, -6), under.offset(6, 0, 6))) {
-            level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2);
-        }
-        ChunkWaits.notTicking(level, List.of(under));
-        for (int cx = -2; cx <= 2; cx++) {
-            for (int cz = -2; cz <= 2; cz++) {
-                level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, true);
-            }
-        }
         boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
         level.addFreshEntity(zero);
+        double[] far = {0.0};
         int[] seen = {-1, -1, -1};     // Minus Zero's charge ticks as G-Ghidorah breathes in, fires and is struck
         // (all of it from one step every tick: the game test framework crashes if a step sets up others)
         boolean[] begun = {false};
@@ -532,19 +538,19 @@ public class GGhidorahGameTests {
             if (seen[2] < 0 && g.isDyingAtomic()) {
                 seen[2] = z;
             }
+            far[0] = Math.max(far[0], g.pushedFar());
             if (g.isRemoved()) {
-                String at = "breathed in at " + seen[0] + ", fired at " + seen[1] + ", struck at " + seen[2] + ", gone at " + z;
+                String at = "breathed in at " + seen[0] + ", fired at " + seen[1] + ", struck at " + seen[2] + ", gone at " + z + ", driven " + (int) far[0] + " blocks";
                 level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
                 helper.assertTrue(seen[0] > com.npjt25.godzillaminusone.entity.GodzillaEntity.INHALE_START_TICK && seen[1] > seen[0]
                         && seen[1] < com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK && seen[2] > seen[1]
-                        && seen[2] <= com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK + 4
+                        && seen[2] <= com.npjt25.godzillaminusone.entity.GodzillaEntity.BEAM_START_TICK + 4 && far[0] > 110.0 && far[0] < 125.0
                         && z > com.npjt25.godzillaminusone.entity.GodzillaEntity.SURGE_TICK, at);
                 zero.discard();
-                for (int cx = -2; cx <= 2; cx++) {
-                    for (int cz = -2; cz <= 2; cz++) {
-                        level.setChunkForced((under.getX() >> 4) + cx, (under.getZ() >> 4) + cz, false);
-                    }
+                for (BlockPos p : BlockPos.betweenClosed(base.offset(-8, -1, -170), base.offset(8, -1, 104))) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
+                strip.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
                 com.npjt25.godzillaminusone.entity.Destruction.stopBlasts(level);
                 helper.succeed();
             }
