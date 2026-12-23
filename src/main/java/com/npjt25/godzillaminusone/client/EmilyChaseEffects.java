@@ -304,17 +304,30 @@ public final class EmilyChaseEffects {
             }
         }
         // (great banks of it either side of him and in among his fins, boiling up as high as they are and rolling out behind:
-        // of all of him, only their tips and his head stand out of it. How high: by where his highest fin's tip is)
+        // of all of him, only the tops of them stand out of it. How high: by where his highest fin's tip is)
         double tall = Math.max(8.0, view.at("fin_1").y - view.surface()) * Mth.clamp(0.35 + 0.65 * fast, 0.0, 1.0);
-        for (int i = count(random, much * 10.0); i > 0; i--) {
+        for (int i = count(random, much * 9.0); i > 0; i--) {
             int side = random.nextBoolean() ? 1 : -1;
-            double back = Math.pow(random.nextDouble(), 1.25) * 60.0;
-            double wide = random.nextInt(4) == 0 ? 6.0 * random.nextDouble() : 6.0 + 0.30 * back + 11.0 * random.nextDouble();
-            // (highest a little way back, about his great fins; lower ahead of that, and as it's left behind)
-            double most = tall * Mth.clamp(0.35 + back / 14.0, 0.0, 1.0) * (1.0 - 0.35 * back / 60.0);
-            Vec3 at = from.add(right.scale(side * wide)).subtract(fore.scale(1.0 + back)).add(0.0, 1.5 + (most - 3.0) * 0.72 * Math.pow(random.nextDouble(), 0.8), 0.0);
-            bank(at, way.scale(0.32 + 0.12 * random.nextDouble()).add(right.scale(side * (0.04 + 0.16 * random.nextDouble()))).add(0.0, 0.03 + 0.15 * random.nextDouble() * fast, 0.0),
-                    4.5 + 2.5 * fast, 9.0 + 6.5 * fast * (0.6 + 0.6 * random.nextDouble()), 0.62, 58, random);
+            double size = 0.6 + 0.6 * random.nextDouble();
+            if (random.nextDouble() < 0.6) {
+                // (about him, from before his fins to behind them, and carried along with him: low at its outsides)
+                double back = -12.0 + 44.0 * random.nextDouble();
+                double out = Math.pow(random.nextDouble(), 1.3);
+                double most = tall * 1.12 * (1.0 - 0.6 * out) * Mth.clamp(0.55 + back / 18.0, 0.35, 1.0);
+                Vec3 at = from.add(right.scale(side * (5.0 + 31.0 * out))).subtract(fore.scale(back))
+                        .add(0.0, 1.0 + Math.max(0.0, most - 6.0) * Math.pow(random.nextDouble(), 0.8), 0.0);
+                bank(at, way.scale(0.86 + 0.12 * random.nextDouble()).add(right.scale(side * (0.10 + 0.22 * random.nextDouble()))).add(0.0, 0.04 + 0.12 * random.nextDouble() * fast, 0.0),
+                        4.0 + 2.0 * fast, 8.0 + 5.0 * fast * size, 0.5, 40, random);
+            } else {
+                // (and left behind him: higher than his fins, and thinning away)
+                double back = 22.0 + 50.0 * random.nextDouble();
+                double out = random.nextDouble();
+                double most = tall * 1.35 * (1.0 - 0.45 * out);
+                Vec3 at = from.add(right.scale(side * 30.0 * out)).subtract(fore.scale(back))
+                        .add(0.0, 1.5 + Math.max(0.0, most - 5.0) * Math.pow(random.nextDouble(), 0.7), 0.0);
+                bank(at, way.scale(0.45 + 0.20 * random.nextDouble()).add(right.scale(side * (0.05 + 0.20 * random.nextDouble()))).add(0.0, 0.05 + 0.16 * random.nextDouble() * fast, 0.0),
+                        5.0 + 2.5 * fast, 10.0 + 6.0 * fast * size, 0.5, 46, random);
+            }
         }
         // his tail lashing it up behind
         for (int i = count(random, much * 8.0); i > 0; i--) {
@@ -480,7 +493,7 @@ public final class EmilyChaseEffects {
         int a = (int) (255 * thick);
         Fx.of(ModParticles.WATER_MIST).at(at).velocity(going.x, going.y, going.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to)
                 .gravity(0.02F).friction(0.95F).spin((float) (random.nextDouble() - 0.5) * 0.02F)
-                .colors(0.0, 0x00F4FAFF, 0.12, a << 24 | 0xF4FAFF, 1.0, 0x00E6F2F8).spawn();
+                .colors(0.0, 0x00F4FAFF, 0.12, a << 24 | 0xF4FAFF, 1.0, 0x00E6F2F8).soft().spawn();
     }
 
     /** A billow of thick mist, one of a bank of them: some whiter, some greyer, so that it has a shape to it; hanging, then thinning away. */
@@ -491,7 +504,7 @@ public final class EmilyChaseEffects {
         int a = (int) (255 * thick) << 24;
         Fx.of(ModParticles.WATER_BANK).at(at).velocity(going.x, going.y, going.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to)
                 .gravity(0.03F).friction(0.955F).spin((float) (random.nextDouble() - 0.5) * 0.022F)
-                .colors(0.0, colour, 0.08, a | colour, 0.45, (int) (255 * thick * 0.85) << 24 | colour, 1.0, colour).spawn();
+                .colors(0.0, colour, 0.08, a | colour, 0.45, (int) (255 * thick * 0.85) << 24 | colour, 1.0, colour).soft().spawn();
     }
 
     private static void drop(Vec3 at, Vec3 going, double size, RandomSource random) {

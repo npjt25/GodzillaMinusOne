@@ -49,6 +49,32 @@ public class FxParticle extends TextureSheetParticle {
         }
     };
 
+    /**
+     * Mist: blended like any see-through particle, but leaving nothing behind it cut out. (Vanilla's writes how far off each
+     * one is, faint edges and all, so whatever's drawn after it further off isn't: a bank of billows is full of holes.)
+     */
+    public static final ParticleRenderType SOFT = new ParticleRenderType() {
+        @Override
+        public void begin(BufferBuilder builder, TextureManager textureManager) {
+            RenderSystem.depthMask(false);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public void end(Tesselator tesselator) {
+            tesselator.end();
+            RenderSystem.depthMask(true);
+        }
+
+        @Override
+        public String toString() {
+            return "GODZILLAMINUSONE_SOFT";
+        }
+    };
+
     public enum Facing {
         CAMERA, FLAT, VERTICAL
     }
@@ -58,6 +84,7 @@ public class FxParticle extends TextureSheetParticle {
     private final float[] stops;
     private final int[] colors;
     private final boolean additive;
+    private final boolean soft;
     private final boolean fullBright;
     private final Facing facing;
     private final float aspect;
@@ -79,6 +106,7 @@ public class FxParticle extends TextureSheetParticle {
         this.stops = b.stops;
         this.colors = b.colors;
         this.additive = b.additive;
+        this.soft = b.soft;
         this.fullBright = b.fullBright || b.additive;
         this.facing = b.facing;
         this.aspect = b.aspect;
@@ -136,7 +164,7 @@ public class FxParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return this.additive ? ADDITIVE : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return this.additive ? ADDITIVE : this.soft ? SOFT : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     @Override

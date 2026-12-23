@@ -578,7 +578,7 @@ public final class Fx {
         double x, y, z, vx, vy, vz;
         int lifetime = 20;
         float startSize = 1.0F, endSize = 1.0F, gravity = 0.0F, friction = 0.98F, spin = 0.0F, roll = 0.0F, aspect = 1.0F;
-        boolean additive, fullBright, collide;
+        boolean additive, soft, fullBright, collide;
         FxParticle.Facing facing = FxParticle.Facing.CAMERA;
         float[] stops = {0.0F};
         int[] colors = {0xFFFFFFFF};
@@ -634,6 +634,12 @@ public final class Fx {
 
         public Builder aspect(float aspect) {
             this.aspect = aspect;
+            return this;
+        }
+
+        /** (Mist: see-through ones behind it are drawn too.) */
+        public Builder soft() {
+            this.soft = true;
             return this;
         }
 
