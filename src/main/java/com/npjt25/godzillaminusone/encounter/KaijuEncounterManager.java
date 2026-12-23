@@ -529,7 +529,8 @@ public final class KaijuEncounterManager {
     }
 
     private static void step(ServerLevel level, EncounterData data, EncounterData.Active a) {
-        if (kaiju(level, a) instanceof GodzillaEntity busy && busy.inChase()) {
+        GodzillaEntity busy = kaiju(level, a);
+        if (busy != null && busy.inChase()) {
             a.missing = 0;
             return;             // (he's after an Emily, or lying in wait for her: it goes on when he's done)
         }
