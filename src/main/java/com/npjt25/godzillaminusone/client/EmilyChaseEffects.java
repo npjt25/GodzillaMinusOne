@@ -271,7 +271,7 @@ public final class EmilyChaseEffects {
                 double a = random.nextDouble() * Mth.TWO_PI;
                 Vec3 out = right.scale(Math.cos(a)).add(fore.scale(Math.sin(a)));
                 Vec3 at = view.at(random.nextBoolean() ? "hips" : "tail_1").add(out.scale(9.0 + 11.0 * random.nextDouble()));
-                bank(new Vec3(at.x, surface + 2.0 + 14.0 * random.nextDouble() * random.nextDouble(), at.z), out.scale(0.08 + 0.14 * random.nextDouble()).add(way.scale(0.4))
+                bank(surface, new Vec3(at.x, surface + 2.0 + 14.0 * random.nextDouble() * random.nextDouble(), at.z), out.scale(0.08 + 0.14 * random.nextDouble()).add(way.scale(0.4))
                         .add(0.0, 0.08 + 0.16 * random.nextDouble(), 0.0), 5.0, 11.0 + 4.0 * random.nextDouble(), 0.6, 58, random);
             }
         }
@@ -305,28 +305,28 @@ public final class EmilyChaseEffects {
         }
         // (great banks of it either side of him and in among his fins, boiling up as high as they are and rolling out behind:
         // of all of him, only the tops of them stand out of it. How high: by where his highest fin's tip is)
-        double tall = Math.max(8.0, view.at("fin_1").y - view.surface()) * Mth.clamp(0.35 + 0.65 * fast, 0.0, 1.0);
-        for (int i = count(random, much * 9.0); i > 0; i--) {
+        double tall = Math.max(8.0, view.at("fin_1").y - view.surface()) * Mth.clamp(0.75 + 0.3 * fast, 0.0, 1.0);
+        for (int i = count(random, much * 11.0); i > 0; i--) {
             int side = random.nextBoolean() ? 1 : -1;
             double size = 0.6 + 0.6 * random.nextDouble();
             if (random.nextDouble() < 0.6) {
                 // (about him, from before his fins to behind them, and carried along with him: low at its outsides)
                 double back = -12.0 + 44.0 * random.nextDouble();
                 double out = Math.pow(random.nextDouble(), 1.3);
-                double most = tall * 1.12 * (1.0 - 0.6 * out) * Mth.clamp(0.55 + back / 18.0, 0.35, 1.0);
+                double most = tall * 1.2 * (1.0 - 0.55 * out) * Mth.clamp(0.55 + back / 18.0, 0.35, 1.0);
                 Vec3 at = from.add(right.scale(side * (5.0 + 31.0 * out))).subtract(fore.scale(back))
                         .add(0.0, 1.0 + Math.max(0.0, most - 6.0) * Math.pow(random.nextDouble(), 0.8), 0.0);
-                bank(at, way.scale(0.86 + 0.12 * random.nextDouble()).add(right.scale(side * (0.10 + 0.22 * random.nextDouble()))).add(0.0, 0.04 + 0.12 * random.nextDouble() * fast, 0.0),
-                        4.0 + 2.0 * fast, 8.0 + 5.0 * fast * size, 0.5, 40, random);
+                bank(view.surface(), at, way.scale(0.86 + 0.12 * random.nextDouble()).add(right.scale(side * (0.10 + 0.22 * random.nextDouble()))).add(0.0, 0.04 + 0.12 * random.nextDouble() * fast, 0.0),
+                        5.0 + fast, 10.0 + (1.0 + 3.0 * fast) * size, 0.5, 40, random);
             } else {
                 // (and left behind him: higher than his fins, and thinning away)
                 double back = 22.0 + 50.0 * random.nextDouble();
                 double out = random.nextDouble();
-                double most = tall * 1.35 * (1.0 - 0.45 * out);
+                double most = tall * 1.5 * (1.0 - 0.45 * out);
                 Vec3 at = from.add(right.scale(side * 30.0 * out)).subtract(fore.scale(back))
                         .add(0.0, 1.5 + Math.max(0.0, most - 5.0) * Math.pow(random.nextDouble(), 0.7), 0.0);
-                bank(at, way.scale(0.45 + 0.20 * random.nextDouble()).add(right.scale(side * (0.05 + 0.20 * random.nextDouble()))).add(0.0, 0.05 + 0.16 * random.nextDouble() * fast, 0.0),
-                        5.0 + 2.5 * fast, 10.0 + 6.0 * fast * size, 0.5, 46, random);
+                bank(view.surface(), at, way.scale(0.45 + 0.20 * random.nextDouble()).add(right.scale(side * (0.05 + 0.20 * random.nextDouble()))).add(0.0, 0.05 + 0.16 * random.nextDouble() * fast, 0.0),
+                        6.0 + 1.5 * fast, 12.0 + (1.0 + 4.0 * fast) * size, 0.5, 46, random);
             }
         }
         // his tail lashing it up behind
@@ -426,7 +426,7 @@ public final class EmilyChaseEffects {
         for (int i = count(random, much * 38.0); i > 0; i--) {
             double a = random.nextDouble() * Mth.TWO_PI;
             Vec3 out = new Vec3(Math.cos(a), 0.0, Math.sin(a));
-            bank(new Vec3(at.x, surface + 2.0 + random.nextDouble() * 15.0 * force, at.z).add(out.scale(size * (0.6 + 1.0 * random.nextDouble()))),
+            bank(surface, new Vec3(at.x, surface + 2.0 + random.nextDouble() * 15.0 * force, at.z).add(out.scale(size * (0.6 + 1.0 * random.nextDouble()))),
                     out.scale(0.12 + 0.3 * random.nextDouble() * force).add(drift.scale(0.6)).add(0.0, (0.06 + 0.24 * random.nextDouble()) * force, 0.0),
                     5.5, 11.0 + 6.0 * force, 0.66, 66, random);
         }
@@ -497,14 +497,14 @@ public final class EmilyChaseEffects {
     }
 
     /** A billow of thick mist, one of a bank of them: some whiter, some greyer, so that it has a shape to it; hanging, then thinning away. */
-    private static void bank(Vec3 at, Vec3 going, double from, double to, double thick, int life, RandomSource random) {
+    private static void bank(double surface, Vec3 at, Vec3 going, double from, double to, double thick, int life, RandomSource random) {
         thrown++;
         double lit = 0.80 + 0.20 * random.nextDouble();
         int colour = (int) (246 * lit) << 16 | (int) (250 * lit) << 8 | (int) (255 * Math.min(1.0, lit + 0.02));
         int a = (int) (255 * thick) << 24;
         Fx.of(ModParticles.WATER_BANK).at(at).velocity(going.x, going.y, going.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to)
                 .gravity(0.03F).friction(0.955F).spin((float) (random.nextDouble() - 0.5) * 0.022F)
-                .colors(0.0, colour, 0.08, a | colour, 0.45, (int) (255 * thick * 0.85) << 24 | colour, 1.0, colour).soft().spawn();
+                .colors(0.0, colour, 0.08, a | colour, 0.45, (int) (255 * thick * 0.85) << 24 | colour, 1.0, colour).soft().over(surface).spawn();
     }
 
     private static void drop(Vec3 at, Vec3 going, double size, RandomSource random) {

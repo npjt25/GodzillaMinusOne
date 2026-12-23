@@ -579,6 +579,7 @@ public final class Fx {
         int lifetime = 20;
         float startSize = 1.0F, endSize = 1.0F, gravity = 0.0F, friction = 0.98F, spin = 0.0F, roll = 0.0F, aspect = 1.0F;
         boolean additive, soft, fullBright, collide;
+        double floor = Double.NaN;
         FxParticle.Facing facing = FxParticle.Facing.CAMERA;
         float[] stops = {0.0F};
         int[] colors = {0xFFFFFFFF};
@@ -640,6 +641,12 @@ public final class Fx {
         /** (Mist: see-through ones behind it are drawn too.) */
         public Builder soft() {
             this.soft = true;
+            return this;
+        }
+
+        /** (Soft ones) hanging over water whose surface is at {@code y}: thinning away down to it, not cut off by it in a line. */
+        public Builder over(double y) {
+            this.floor = y;
             return this;
         }
 
