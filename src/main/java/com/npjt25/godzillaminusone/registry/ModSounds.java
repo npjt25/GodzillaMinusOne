@@ -95,6 +95,17 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_GUN = register("shinsei_maru.gun");
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_MOTOR = register("shinsei_maru.motor");
 
+    // The Kawanishi H8K2 "Emily" (made by tools/make_emily_assets.py)
+    public static final RegistryObject<SoundEvent> EMILY_ENGINE_START = register("emily_engine_start");
+    public static final RegistryObject<SoundEvent> EMILY_IDLE = register("emily_idle");
+    public static final RegistryObject<SoundEvent> EMILY_ACCELERATION = register("emily_acceleration");
+    public static final RegistryObject<SoundEvent> EMILY_TAKEOFF = register("emily_takeoff");
+    public static final RegistryObject<SoundEvent> EMILY_FLIGHT = register("emily_flight");
+    public static final RegistryObject<SoundEvent> EMILY_SHUTDOWN = register("emily_shutdown");
+    public static final RegistryObject<SoundEvent> EMILY_WATER_SPLASH = register("emily_water_splash");
+    public static final RegistryObject<SoundEvent> EMILY_WATER_LANDING = register("emily_water_landing");
+    public static final RegistryObject<SoundEvent> EMILY_WIND = register("emily_wind");
+
     // Ghidorah's (the one-headed wyvern's) own sound pack: a set is taken in turn (GhidorahEntity.inTurn)
     public static final RegistryObject<SoundEvent> GHIDORAH_BITE = register("ghidorah.bite");
     public static final RegistryObject<SoundEvent> GHIDORAH_ENTRANCE_ROAR = register("ghidorah.entrance_roar");

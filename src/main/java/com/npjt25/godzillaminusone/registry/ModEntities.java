@@ -98,6 +98,18 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build(GodzillaMinusOne.id("shinsei_maru").toString()));
 
+    /**
+     * The Kawanishi H8K2 "Emily" (her box: her hull whichever way she heads; what's clicked and hit are her parts). The
+     * server flies her and every client works out her speed for itself, so the game needn't send that as well.
+     */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.EmilyEntity>> EMILY = ENTITIES.register("emily",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.EmilyEntity>of(com.npjt25.godzillaminusone.entity.EmilyEntity::new, MobCategory.MISC)
+                    .sized(28.0F, 8.6F)
+                    .clientTrackingRange(20)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(GodzillaMinusOne.id("emily").toString()));
+
     // Posed Godzilla statues for thumbnails: /summon only (no egg, no natural spawns).
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> GODZILLA_POSE_CHARGING_ROAR =
             statue("godzilla_pose_charging_roar", GodzillaStatueEntity.Stance.CHARGING_ROAR);

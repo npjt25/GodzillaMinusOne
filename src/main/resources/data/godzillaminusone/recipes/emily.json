@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IEI",
+    "PBP",
+    "IEI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "E": {
+      "item": "minecraft:piston"
+    },
+    "B": {
+      "tag": "minecraft:boats"
+    },
+    "P": {
+      "item": "minecraft:redstone_block"
+    }
+  },
+  "result": {
+    "item": "godzillaminusone:emily"
+  }
+}

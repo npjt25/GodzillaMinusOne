@@ -22,6 +22,7 @@ ICONS = {
     "searchlight": ("searchlight", "searchlight", 25, 12, None, 0),
     "nuclear_bomb": ("nuclear_bomb", "nuclear_bomb", 30, 10, None, -135),
     "shinsei_maru": ("shinsei_maru", "shinsei_maru", 60, 18, None, 0),
+    "emily": ("emily", "emily", 38, 32, None, 0),
 }
 
 

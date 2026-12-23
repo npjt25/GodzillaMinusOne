@@ -98,6 +98,22 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue G_IMMEDIATE_BREATH;
     public static final ForgeConfigSpec.BooleanValue G_SYNC_GODZILLA_BREATH;
     public static final ForgeConfigSpec.BooleanValue G_CINEMATIC_DEATH;
+    public static final ForgeConfigSpec.DoubleValue EMILY_TAKEOFF_TIME;
+    public static final ForgeConfigSpec.DoubleValue EMILY_TAKEOFF_SPEED;
+    public static final ForgeConfigSpec.DoubleValue EMILY_CRUISE_SPEED;
+    public static final ForgeConfigSpec.DoubleValue EMILY_MAXIMUM_SPEED;
+    public static final ForgeConfigSpec.DoubleValue EMILY_MINIMUM_SPEED;
+    public static final ForgeConfigSpec.DoubleValue EMILY_AIR_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue EMILY_MAXIMUM_BANK;
+    public static final ForgeConfigSpec.DoubleValue EMILY_MAXIMUM_PITCH;
+    public static final ForgeConfigSpec.DoubleValue EMILY_TAKEOFF_RPM;
+    public static final ForgeConfigSpec.DoubleValue EMILY_MAXIMUM_RPM;
+    public static final ForgeConfigSpec.DoubleValue EMILY_IDLE_RPM;
+    public static final ForgeConfigSpec.DoubleValue EMILY_PROPELLER_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue EMILY_PROPELLER_DECELERATION;
+    public static final ForgeConfigSpec.IntValue EMILY_CAPACITY;
+    public static final ForgeConfigSpec.DoubleValue EMILY_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue EMILY_COLLISION_DAMAGE;
     public static final ForgeConfigSpec.IntValue G_DEATH_TICKS;
     public static final ForgeConfigSpec.DoubleValue G_PUSH_SPEED;
     public static final ForgeConfigSpec.DoubleValue G_SECOND_PUSH_SPEED;
@@ -1146,6 +1162,60 @@ public final class Config {
         METEOR_INVASION_UNTIL_DONE = BUILDER
                 .comment("He stays until the village is empty, or he's beaten, however long that takes.")
                 .define("invasionUntilAbandoned", false);
+        BUILDER.pop();
+
+        BUILDER.comment("The Kawanishi H8K2 \"Emily\", the flying boat. Speeds are in blocks a second. Settings that contradict each other",
+                "(a top speed under her takeoff speed, say) are brought into line as she flies.").push("emily");
+        EMILY_TAKEOFF_TIME = BUILDER
+                .comment("How long (seconds) she runs along the water, full power held from rest, before she lifts off: how fast she",
+                        "gains speed is worked out from this and emilyTakeoffSpeed.")
+                .defineInRange("emilyTakeoffTimeSeconds", 12.0, 1.0, 120.0);
+        EMILY_TAKEOFF_SPEED = BUILDER
+                .comment("The speed (blocks a second) she lifts off at.")
+                .defineInRange("emilyTakeoffSpeed", 24.0, 5.0, 80.0);
+        EMILY_CRUISE_SPEED = BUILDER
+                .comment("What she settles to in the air with W let go.")
+                .defineInRange("emilyCruiseSpeed", 32.0, 5.0, 100.0);
+        EMILY_MAXIMUM_SPEED = BUILDER
+                .comment("Her top speed (never less than her takeoff speed).")
+                .defineInRange("emilyMaximumSpeed", 48.0, 6.0, 120.0);
+        EMILY_MINIMUM_SPEED = BUILDER
+                .comment("Slower than this in the air she loses lift, drops her nose and sinks (always under her takeoff speed).")
+                .defineInRange("emilyMinimumFlightSpeed", 20.0, 2.0, 79.0);
+        EMILY_AIR_ACCELERATION = BUILDER
+                .comment("How fast she gains speed in the air at full power (blocks a second, each second).")
+                .defineInRange("emilyAirAcceleration", 2.4, 0.1, 20.0);
+        EMILY_MAXIMUM_BANK = BUILDER
+                .comment("How far she leans into a turn (degrees).")
+                .defineInRange("emilyMaximumBankAngle", 24.0, 0.0, 60.0);
+        EMILY_MAXIMUM_PITCH = BUILDER
+                .comment("How far her nose goes up and down (degrees).")
+                .defineInRange("emilyMaximumPitchAngle", 18.0, 1.0, 45.0);
+        EMILY_TAKEOFF_RPM = BUILDER
+                .comment("Her propellers' speed as she lifts off.")
+                .defineInRange("emilyTakeoffRPM", 820.0, 1.0, 3000.0);
+        EMILY_MAXIMUM_RPM = BUILDER
+                .comment("...flat out.")
+                .defineInRange("emilyMaximumRPM", 980.0, 1.0, 3000.0);
+        EMILY_IDLE_RPM = BUILDER
+                .comment("...and barely moving, her engines running.")
+                .defineInRange("emilyIdleRPM", 360.0, 0.0, 3000.0);
+        EMILY_PROPELLER_ACCELERATION = BUILDER
+                .comment("How fast they speed up at most (rpm, each second).")
+                .defineInRange("emilyPropellerAcceleration", 240.0, 1.0, 5000.0);
+        EMILY_PROPELLER_DECELERATION = BUILDER
+                .comment("...and slow down.")
+                .defineInRange("emilyPropellerDeceleration", 140.0, 1.0, 5000.0);
+        EMILY_CAPACITY = BUILDER
+                .comment("How many she takes: pilot, co-pilot, electronics operator, rear observer.")
+                .defineInRange("emilyPassengerCapacity", 4, 1, 4);
+        EMILY_HEALTH = BUILDER
+                .comment("Her health.")
+                .defineInRange("emilyHealth", 200.0, 1.0, 10000.0);
+        EMILY_COLLISION_DAMAGE = BUILDER
+                .comment("How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off",
+                        "and landing on water never does.")
+                .defineInRange("emilyCollisionDamage", 1.0, 0.0, 10.0);
         BUILDER.pop();
     }
 

@@ -43,6 +43,8 @@ public final class ModItems {
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.METEORITE.get(), new Item.Properties()));
     public static final RegistryObject<Item> METEORITE_VEIN = ITEMS.register("meteorite_vein",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.METEORITE_VEIN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> EMILY = ITEMS.register("emily",
+            () -> new com.npjt25.godzillaminusone.item.EmilyItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> SHINSEI_MARU = ITEMS.register("shinsei_maru",
             () -> new ShinseiMaruItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> HAZMAT_HOOD = ITEMS.register("hazmat_hood",

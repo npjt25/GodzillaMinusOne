@@ -56,6 +56,41 @@ public final class ClientConfig {
         BUILDER.pop();
     }
 
+    // The Emily (client.EmilyControls, client.EmilyHud, client.EmilySounds, client.EmilyEffects, client.render.EmilyRenderer).
+    public static final ForgeConfigSpec.DoubleValue EMILY_CAMERA_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue EMILY_WATER_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue EMILY_PARTICLE_MULTIPLIER;
+    public static final ForgeConfigSpec.BooleanValue EMILY_PROPELLER_BLUR;
+    public static final ForgeConfigSpec.DoubleValue EMILY_ENGINE_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue EMILY_ENABLE_HUD;
+    public static final ForgeConfigSpec.BooleanValue EMILY_CAMERA_VIBRATION;
+
+    static {
+        BUILDER.comment("The Kawanishi H8K2 \"Emily\" as you see and hear her.").push("emily");
+        EMILY_CAMERA_DISTANCE = BUILDER
+                .comment("How far behind her the camera is (blocks).")
+                .defineInRange("emilyCameraDistance", 31.0, 12.0, 80.0);
+        EMILY_WATER_PARTICLES = BUILDER
+                .comment("Her spray, wake and splashes.")
+                .define("emilyWaterParticles", true);
+        EMILY_PARTICLE_MULTIPLIER = BUILDER
+                .comment("How much of them (Minecraft's own Particles setting lowers it further).")
+                .defineInRange("emilyParticleMultiplier", 1.0, 0.0, 3.0);
+        EMILY_PROPELLER_BLUR = BUILDER
+                .comment("A faint disc where her propellers blur, turning fast (the blades themselves are always drawn).")
+                .define("emilyPropellerBlur", true);
+        EMILY_ENGINE_VOLUME = BUILDER
+                .comment("How loud her engines, the spray and the wind are.")
+                .defineInRange("emilyEngineVolume", 1.0, 0.0, 2.0);
+        EMILY_ENABLE_HUD = BUILDER
+                .comment("The pilot's instruments: speed, rpm, altitude, throttle and what she's doing. (F1 hides them too.)")
+                .define("emilyEnableHUD", true);
+        EMILY_CAMERA_VIBRATION = BUILDER
+                .comment("Your view trembles very slightly at high power.")
+                .define("emilyCameraVibration", true);
+        BUILDER.pop();
+    }
+
     // The atomic blast (client.render.NuclearCloud, client.render.BlastTimeline). The defaults are a proposal for the
     // film's sequence at a playable pace, not timings measured from it.
     static {

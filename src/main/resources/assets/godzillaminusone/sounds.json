@@ -682,5 +682,86 @@
     "attenuation_distance": 180
    }
   ]
+ },
+ "emily_engine_start": {
+  "subtitle": "subtitles.godzillaminusone.emily_engine_start",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_engine_start",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_idle": {
+  "subtitle": "subtitles.godzillaminusone.emily_idle",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_idle",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_acceleration": {
+  "subtitle": "subtitles.godzillaminusone.emily_acceleration",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_acceleration",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_takeoff": {
+  "subtitle": "subtitles.godzillaminusone.emily_takeoff",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_takeoff",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_flight": {
+  "subtitle": "subtitles.godzillaminusone.emily_flight",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_flight",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_shutdown": {
+  "subtitle": "subtitles.godzillaminusone.emily_shutdown",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_shutdown",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_water_splash": {
+  "subtitle": "subtitles.godzillaminusone.emily_water_splash",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_water_splash",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_water_landing": {
+  "subtitle": "subtitles.godzillaminusone.emily_water_landing",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_water_landing",
+    "attenuation_distance": 96
+   }
+  ]
+ },
+ "emily_wind": {
+  "subtitle": "subtitles.godzillaminusone.emily_wind",
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_wind",
+    "attenuation_distance": 48
+   }
+  ]
  }
 }

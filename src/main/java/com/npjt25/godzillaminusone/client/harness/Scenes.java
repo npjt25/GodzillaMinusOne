@@ -114,6 +114,7 @@ final class Scenes {
         ghidorahStatues();
         RoarShakeScenes.script();
         TankScenes.script();
+        EmilyScenes.script();
         WyvernScenes.script();
         GGhidorahScenes.script();
         TailWhipScenes.script();

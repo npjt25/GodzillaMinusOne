@@ -14,13 +14,14 @@ import net.minecraftforge.client.settings.KeyConflictContext;
  * share with the game's own (which count then too), and Controls shows it if they do.
  */
 public enum ModKeyContexts implements IKeyConflictContext {
-    /** Flying a Shinden. */
+    /** Flying a Shinden, or an Emily. */
     SHINDEN_PILOT {
         @Override
         public boolean isActive() {
             Minecraft mc = Minecraft.getInstance();
             return KeyConflictContext.IN_GAME.isActive() && mc.player != null
-                    && mc.player.getVehicle() instanceof ShindenEntity plane && plane.getControllingPassenger() == mc.player;
+                    && (mc.player.getVehicle() instanceof ShindenEntity plane && plane.getControllingPassenger() == mc.player
+                            || mc.player.getVehicle() instanceof com.npjt25.godzillaminusone.entity.EmilyEntity emily && emily.getPilot() == mc.player);
         }
     },
     /** Playing as Godzilla (Walkers / ReMorphed). */
