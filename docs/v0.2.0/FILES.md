@@ -286,8 +286,9 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 
 - **New:** `entity/AntiGravityFieldEntity.java` (where the blue beams strike), `entity/LiftedBlocksEntity.java` (a floating
   piece of the street), `client/render/EnergyBeams.java` (both beams' light), `AntiGravityFieldRenderer.java`,
-  `LiftedBlocksRenderer.java`, `textures/entity/energy_beam_body.png` and `gravity_flare.png` (made by
-  `tools/make_energy_beams.py`), `gametest/AntiGravityGameTests.java`, `client/harness/BeamScenes.java`.
+  `LiftedBlocksRenderer.java`, `textures/entity/energy_beam_body.png`, `energy_heart_gold.png`,
+  `energy_heart_blue.png`, `energy_haze.png` and `gravity_flare.png` (made by `tools/make_energy_beams.py`),
+  `gametest/AntiGravityGameTests.java`, `client/harness/BeamScenes.java`.
 - **His beams:** `entity/KingGhidorahEntity.java`, `PlayerGhidorah.java`, `EmilyEntity.java` (floated), `EffectHooks.java`,
   `client/GhidorahEffects.java`, `client/particle/Fx.java`, `client/render/KingGhidorahRenderer.java`,
   `KingGhidorahStatueRenderer.java`, `client/ClientSetup.java`, `registry/ModEntities.java`, `Config.java`, `en_us.json`.
@@ -295,7 +296,7 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
   `KnockedBack.java`, `Rivals.java`.
 - **G-Ghidorah's mouths and heads:** `tools/make_g_ghidorah.py`, `g_ghidorah.animation.json`,
   `client/render/GGhidorahModel.java`, `GGhidorahRenderer.java`, `KingGhidorahModel.java`.
-- **Checks:** `gametest/RivalFightGameTests.java`, `GGhidorahGameTests.java`, `ModGameTests.java`,
+- **Checks:** `gametest/RivalFightGameTests.java`, `GGhidorahGameTests.java`, `ModGameTests.java`, `MobGriefing.java`,
   `client/harness/GGhidorahScenes.java`, `ShotsHarness.java`, `.github/workflows/build.yml` (the beams-shaders job).
 
 ## Tenth round
