@@ -430,6 +430,13 @@ public class GGhidorahGameTests {
         level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, true);
         boolean grief = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
+        // (the way he flies: away from Minus Zero, to about 100 blocks north)
+        List<BlockPos> way = new java.util.ArrayList<>();
+        for (int z = 0; z <= 160; z += 16) {
+            way.add(helper.absolutePos(new BlockPos(4, floorY(helper), 4)).offset(0, 0, -z));
+        }
+        way.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true));
+        ChunkWaits.notTicking(level, way);
         level.addFreshEntity(zero);
         boolean[] flew = {false};
         // (all of it from one step every tick: the game test framework crashes if a step sets up others)
@@ -445,6 +452,11 @@ public class GGhidorahGameTests {
                 return;
             }
             flew[0] |= g.isFlying();
+            if (helper.getTick() == 900) {
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+                helper.fail("still not there: flying " + g.isFlying() + ", " + g.position().subtract(zero.position()).horizontalDistance()
+                        + " blocks off, his chunk ticking " + level.isPositionEntityTicking(g.blockPosition()) + ", action " + g.getAction());
+            }
             if (g.isWithdrawing()) {
                 helper.assertFalse(g.isCharging(), "not charging before he's there");
                 return;
@@ -455,6 +467,7 @@ public class GGhidorahGameTests {
                     "about 150 blocks off, " + away + (flew[0] ? "" : ", without flying"));
             helper.assertTrue(g.isCharging() && !g.isFlying(), "down, charging his breath: " + g.getAction());
             level.setChunkForced(BlockPos.containing(zat).getX() >> 4, BlockPos.containing(zat).getZ() >> 4, false);
+            way.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
             zero.discard();
             g.discard();
             helper.succeed();
@@ -506,6 +519,10 @@ public class GGhidorahGameTests {
                 return;
             }
             int z = zero.getChargeTicks();
+            if (helper.getTick() == 610) {
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(grief, level.getServer());
+                helper.fail("still there: Minus Zero's charge at " + z + ", G-Ghidorah's action " + g.getAction());
+            }
             if (seen[0] < 0 && g.inhale(1.0F) > 0.0F) {
                 seen[0] = z;
             }

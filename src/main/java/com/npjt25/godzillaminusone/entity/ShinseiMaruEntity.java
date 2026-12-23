@@ -685,7 +685,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         if (wall.getType() != HitResult.Type.MISS) {
             to = wall.getLocation();
         }
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, to, new AABB(from, to).inflate(1.0),
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, to, Blasts.downToFeet(new AABB(from, to).inflate(1.0)),
                 e -> !e.is(this) && !hasPassenger(e) && e.isAlive() && e.isPickable() && !e.isSpectator());
         if (hit != null) {
             // (from the boat, not by hand: a naval mine it hits goes off rather than being knocked loose)

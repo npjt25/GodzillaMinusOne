@@ -1828,7 +1828,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public static EntityHitResult bodyInBeam(Level level, Vec3 start, Vec3 end) {
         EntityHitResult best = null;
         double bestD = Double.MAX_VALUE;
-        for (KingGhidorahEntity ghidorah : level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(start, end).inflate(8.0),
+        for (KingGhidorahEntity ghidorah : Blasts.inBox(level, KingGhidorahEntity.class, new AABB(start, end).inflate(8.0),
                 g -> g.isAlive() && !g.isRemoved())) {
             java.util.Optional<Vec3> at = ghidorah.getBoundingBox().clip(start, end);
             if (at.isPresent() && at.get().distanceToSqr(start) < bestD) {
@@ -1852,7 +1852,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double radius = beamRadius(this.chargeTicks);
         AABB box = new AABB(start, end).inflate(radius);
         LivingEntity stopper = stop instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity living ? living : null;
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive())) {
+        for (LivingEntity entity : Blasts.inBox(level, LivingEntity.class, box, e -> e != this && e.isAlive())) {
             if (entity == stopper || distanceSqrToSegment(entity.getBoundingBox().getCenter(), start, end) > radius * radius) {
                 continue;
             }

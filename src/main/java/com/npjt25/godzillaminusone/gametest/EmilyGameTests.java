@@ -360,6 +360,14 @@ public class EmilyGameTests {
                 // nobody aboard: a couple of good blows and she's her item again
                 plane.hurt(level.damageSources().playerAttack(crew.get(0)), 7.0F);
                 need(helper, plane.isRemoved(), "couldn't be picked up again");
+                // a blast strikes every part of her, but counts once
+                EmilyEntity struck = plane(helper, 0.0, rest(helper), 20.0, 0.0F);
+                float whole = struck.getHealth();
+                for (EmilyPart each : struck.getParts()) {
+                    each.hurt(level.damageSources().explosion(null, null), 10.0F);
+                }
+                near(helper, "health after a blast of 10", struck.getHealth(), whole - 10.0F, 0.01);
+                struck.discard();
                 need(helper, !level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, plane.getBoundingBox().inflate(4.0),
                         e -> e.getItem().is(ModItems.EMILY.get())).isEmpty(), "left no item");
                 level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, plane.getBoundingBox().inflate(4.0)).forEach(Entity::discard);

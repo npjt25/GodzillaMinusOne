@@ -867,7 +867,7 @@ public final class PlayerGodzilla {
     private static void beamHits(ServerPlayer player, Vec3 start, Vec3 end, double radius) {
         ServerLevel level = player.serverLevel();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
-        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(start, end).inflate(radius),
+        for (LivingEntity entity : Blasts.inBox(level, LivingEntity.class, new AABB(start, end).inflate(radius),
                 e -> e != player && e.isAlive())) {
             if (entity instanceof GGhidorahEntity g && Shapes.godzillaOf(player) instanceof GodzillaMinusZeroEntity
                     && entity.getBoundingBox().clip(start, end).isPresent()) {

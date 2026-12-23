@@ -1487,7 +1487,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     protected List<LivingEntity> victims(ServerLevel level, AABB box) {
-        return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator()
+        return Blasts.inBox(level, LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator()
                 && !(e instanceof KingGhidorahEntity) && e.getVehicle() != this && !(e instanceof ArmorStand));
     }
 
@@ -1778,6 +1778,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return 220.0;
     }
 
+    /** Whether he's to hover till the world at {@code ahead} is loaded and running (else he'd fly out of it and stop dead). */
+    protected boolean awaitsWorld(ServerLevel level, Vec3 ahead) {
+        return false;
+    }
+
     /** That far away: he forgets whoever he fled from. */
     protected void farEnoughAway() {
         setTarget(null);
@@ -1994,6 +1999,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 double climb = Mth.clamp((ground + 50.0 - getY()) * 0.05, -0.6, 0.9);
                 v = away.scale(flySpeed()).add(0.0, climb, 0.0);
                 faceTowards(position().add(away));
+                if (awaitsWorld(level, position().add(away.scale(24.0)))) {
+                    this.flightTicks--;
+                    v = new Vec3(0.0, climb, 0.0);
+                    break;
+                }
                 if (this.flightTicks > 320 || position().subtract(from).horizontalDistance() >= fleeDistance()) {
                     farEnoughAway();
                     next(Flight.LAND);

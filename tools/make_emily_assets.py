@@ -113,7 +113,7 @@ def shutdown(rng):
     out = run(rng, s, lambda t, e: 300 * (1 - smooth(t / (3.0 + 0.2 * e))) + 12,
               lambda t, e: (1 - smooth((t - 1.6) / (1.6 + 0.15 * e))) * (1 - 0.5 * (np.sin(2 * np.pi * (2.3 + 0.3 * e) * t) > 0.6) * (t > 1.2)), 0.1)
     t = np.arange(len(out)) / RATE
-    return out * (1 - smooth((t - 3.4) / 0.6))
+    return out * smooth(t / 0.08) * (1 - smooth((t - 3.4) / 0.6))
 
 
 def spray(rng):

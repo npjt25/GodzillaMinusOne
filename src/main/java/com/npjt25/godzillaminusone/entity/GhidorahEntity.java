@@ -1380,7 +1380,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 impact = lightningHit(level, from, dir);
         this.entityData.set(DATA_BEAM_END, impact.toVector3f());
         level.explode(this, impact.x, impact.y, impact.z, LIGHTNING_POWER, Level.ExplosionInteraction.MOB);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
+        for (LivingEntity e : Blasts.inBox(level, LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
             e.hurt(damageSources().lightningBolt(), LIGHTNING_DAMAGE);
         }
         sound(SoundEvents.LIGHTNING_BOLT_IMPACT, impact, 20.0F, 0.8F);
@@ -1446,7 +1446,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public List<LivingEntity> biteVictims(ServerLevel level) {
         Vec3 jaw = position().add(local(JAW_BITE));
         AABB zone = new AABB(jaw, jaw).inflate(BITE_RADIUS);
-        return level.getEntitiesOfClass(LivingEntity.class, zone, e -> e != this && e.isAlive()
+        return Blasts.inBox(level, LivingEntity.class, zone, e -> e != this && e.isAlive()
                 && e.getBoundingBox().distanceToSqr(jaw) <= BITE_RADIUS * BITE_RADIUS);
     }
 

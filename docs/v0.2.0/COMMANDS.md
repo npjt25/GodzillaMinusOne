@@ -132,6 +132,13 @@ A world updated from 0.1.0 keeps all its settings until you apply a preset yours
 | `/godzilla ghidorah encounter reset` | Forgets the meteors. Their rock stays in the world. |
 | `/godzilla ghidorah cinematic enable` / `disable` | While enabled, only a command wakes him; a player coming near does nothing. |
 
+## The Emily
+
+| Command | |
+|---|---|
+| `/give @s godzillaminusone:emily` | Her item: right-click open water with it. |
+| `/summon godzillaminusone:emily` | Puts her where you stand (on water, or she drops). |
+
 ## Moves while playing as a monster (any player)
 
 These are the same moves as the keys, with the same waits and recharge.

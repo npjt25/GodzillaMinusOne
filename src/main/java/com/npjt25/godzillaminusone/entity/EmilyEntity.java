@@ -105,6 +105,9 @@ public class EmilyEntity extends Entity implements GeoEntity {
     /** (Server) a player's blows on her with nobody aboard, till she's knocked back into her item. */
     private float knocked;
     private boolean healthKnown;
+    /** (Server) the hardest blow of the tick it last had one: a blast strikes every part of her, and counts once. */
+    private int struckAt = -1;
+    private float struckBy;
     /** (Server) lying on solid ground, or whatever stopped her coming down. */
     private boolean aground;
     // with nobody at the controls: what the game tests and the in-game checks hold down
@@ -619,9 +622,17 @@ public class EmilyEntity extends Entity implements GeoEntity {
             return;
         }
         int now = blocked(position(), getYRot(), pitch, bank, Integer.MAX_VALUE);
-        if (now > 0 && blocked(to, yaw, pitch, bank, Integer.MAX_VALUE) <= now) {
-            put(to, yaw);       // (stuck in something, built round her: she can work herself out of it, never further in)
-            return;
+        if (now > 0) {
+            // (in something: built round her, or her nose or a wing swung into it as she lost her speed. She can work
+            // herself out of it, or rise out of it; never on through it)
+            if (blocked(to, yaw, pitch, bank, Integer.MAX_VALUE) < now) {
+                put(to, yaw);
+                return;
+            }
+            Vec3 up = position().add(0.0, v.y, 0.0);
+            if (v.y > 0.0 && blocked(up, getYRot(), pitch, bank, Integer.MAX_VALUE) <= now) {
+                put(up, getYRot());
+            }
         }
         Vec3 level0 = position().add(v.x, 0.0, v.z);
         if (this.flight.yawRate != 0.0 && blocked(to, getYRot(), pitch, bank, 1) == 0) {
@@ -838,12 +849,18 @@ public class EmilyEntity extends Entity implements GeoEntity {
         if (source.getEntity() != null && hasPassenger(source.getEntity())) {
             return false;
         }
+        if (this.struckAt == this.tickCount && amount <= this.struckBy) {
+            return true;
+        }
+        float more = this.struckAt == this.tickCount ? amount - this.struckBy : amount;
+        this.struckAt = this.tickCount;
+        this.struckBy = amount;
         this.entityData.set(DATA_WOBBLE, 10);
         markHurt();
         if (source.getDirectEntity() instanceof Player player && getPassengers().isEmpty()) {
             // (nobody aboard: a few blows and she's back in her item, as a boat is)
             boolean creative = player.getAbilities().instabuild;
-            this.knocked += amount * 10.0F;
+            this.knocked += more * 10.0F;
             if (creative || this.knocked > 60.0F) {
                 if (!creative && level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                     spawnAtLocation(ModItems.EMILY.get());
@@ -852,7 +869,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
             }
             return true;
         }
-        damage(level, amount);
+        damage(level, more);
         return true;
     }
 

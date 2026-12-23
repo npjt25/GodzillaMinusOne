@@ -1186,12 +1186,16 @@ public final class ModGameTests {
     @GameTest(template = FLOOR, batch = "gmo_zero_swim_depth", timeoutTicks = 500)
     public static void minusZeroSwimsUnderOnlyInWaterDeeperThanHim(GameTestHelper helper) {
         int depth = 40;
-        int floor = floorY(helper);
-        fillPool(helper, floor, depth, false);
+        // (15 blocks wide himself: room for him all round)
+        Runnable drain = ShinseiMaruGameTests.water(helper, -14, -14, 14, 14, depth);
+        BlockPos base = ShinseiMaruGameTests.base(helper);
+        ChunkWaits.notTicking(helper.getLevel(), List.of(base));
         removeLeftoverGodzillas(helper);
-        GodzillaMinusZeroEntity zero = helper.spawn(ModEntities.GODZILLA_MINUS_ZERO.get(), 4, floor + 2, 4);
+        GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(helper.getLevel());
+        zero.moveTo(base.getX() + 0.5, base.getY() + 2.0, base.getZ() + 0.5, 0.0F, 0.0F);
         zero.skipIntro();
-        double surface = helper.absoluteVec(new Vec3(0, floor + depth + 1, 0)).y - 0.1;
+        helper.getLevel().addFreshEntity(zero);
+        double surface = base.getY() + depth + 0.9;
         double high = surface - GodzillaEntity.SWIM_SINK * GodzillaMinusZeroEntity.SCALE;
         int before = Config.MINUS_ZERO_DIVE_DEPTH.get();
         Config.MINUS_ZERO_DIVE_DEPTH.set(0);
@@ -1208,7 +1212,7 @@ public final class ModGameTests {
             if (zero.isSwimmingUnder() && zero.getY() < high - 4.0) {
                 Config.MINUS_ZERO_DIVE_DEPTH.set(before);
                 remove(zero);
-                fillPool(helper, floor, depth, true);
+                drain.run();
                 helper.succeed();
             }
         });

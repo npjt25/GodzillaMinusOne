@@ -386,6 +386,11 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
+    @Override
+    protected boolean awaitsWorld(ServerLevel level, Vec3 ahead) {
+        return this.withdrawingFrom != null && !level.isPositionEntityTicking(BlockPos.containing(ahead));
+    }
+
     /** Longer than this over it (ticks) and he gives it up. */
     private static final int WITHDRAWS_FOR = 800;
 

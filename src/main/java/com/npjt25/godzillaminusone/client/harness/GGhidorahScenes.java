@@ -236,7 +236,11 @@ final class GGhidorahScenes {
         checkServer("g: Minus Zero charges his breath at him", level -> {
             GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
             GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
-            return g != null && zero != null && (zero.isCharging() || zero.startBreathAt(g)) ? null : "he wouldn't: " + zero;
+            if (g == null || zero == null) {
+                return "gone";
+            }
+            g.startAtomicBreath(zero);
+            return zero.isBreathCharging() && g.isClashing() ? null : "he wouldn't: " + zero + ", clashing " + g.isClashing();
         });
         camera("g: his death", DEATH_AT.add(130.0, 45.0, 55.0), DEATH_AT.add(0.0, 40.0, 55.0), 90);
         waitTicks(10);

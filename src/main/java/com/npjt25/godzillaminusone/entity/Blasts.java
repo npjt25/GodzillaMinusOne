@@ -228,10 +228,27 @@ public final class Blasts {
         return entity.getVehicle() instanceof ShinseiMaruEntity;
     }
 
+    /** Taller than any of the giants' hitboxes (blocks). */
+    private static final double TALLEST = 64.0;
+
+    /**
+     * {@code box} for looking entities up by, however tall they are: the game files each under the 16-block section its
+     * feet are in, and looks no more than a couple of blocks below the box it's asked about. One about a giant's chest,
+     * 35 blocks up, never finds it.
+     */
+    public static AABB downToFeet(AABB box) {
+        return box.expandTowards(0.0, -TALLEST, 0.0);
+    }
+
+    /** The {@code type} whose hitboxes are in {@code box}, giants whose feet are far below it among them. */
+    public static <T extends Entity> List<T> inBox(Level level, Class<T> type, AABB box, java.util.function.Predicate<? super T> which) {
+        return level.getEntitiesOfClass(type, downToFeet(box), e -> e.getBoundingBox().intersects(box) && which.test(e));
+    }
+
     /** Living entities whose hitbox is within {@code radius} of {@code pos}. */
     public static List<LivingEntity> livingNear(ServerLevel level, Vec3 pos, double radius, @Nullable Entity except) {
         double r2 = radius * radius;
-        return level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(radius),
+        return inBox(level, LivingEntity.class, new AABB(pos, pos).inflate(radius),
                 e -> e != except && e.isAlive() && distanceSqrToBox(e.getBoundingBox(), pos) <= r2);
     }
 

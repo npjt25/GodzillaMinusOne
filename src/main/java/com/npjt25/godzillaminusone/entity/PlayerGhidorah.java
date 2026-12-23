@@ -290,7 +290,7 @@ public final class PlayerGhidorah {
         Vec3 eye = player.getEyePosition();
         Vec3 far = eye.add(player.getLookAngle().scale(KingGhidorahEntity.BEAM_RANGE));
         Vec3 end = player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, new AABB(eye, end).inflate(4.0),
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, Blasts.downToFeet(new AABB(eye, end).inflate(4.0)),
                 e -> e instanceof LivingEntity living && living.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), eye.distanceToSqr(end));
         return hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
     }
@@ -456,7 +456,7 @@ public final class PlayerGhidorah {
     }
 
     private static List<LivingEntity> victims(ServerPlayer player, AABB box) {
-        return player.serverLevel().getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator()
+        return Blasts.inBox(player.serverLevel(), LivingEntity.class, box, e -> e != player && e.isAlive() && !e.isSpectator()
                 && !(e instanceof ArmorStand) && e.getVehicle() != player);
     }
 
