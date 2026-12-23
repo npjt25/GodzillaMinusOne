@@ -705,7 +705,8 @@ public class EmilyChaseGameTests {
     public static void heSwimsOnAfterHerTillKingGhidorahComes(GameTestHelper helper) {
         KingGhidorahEntity[] rival = {null};
         double[] gap = {0.0};
-        overTheSea(helper, 900, 45.0, 67, "he never got that far after her", (t, sea, plane, zero) -> {
+        // (she covers 840 blocks of it: at the end of what's loaded she'd stop dead, and he'd run up on her)
+        overTheSea(helper, 1070, 45.0, 67, "he never got that far after her", (t, sea, plane, zero) -> {
             EmilyChaseController chase = zero.chase();
             if (t >= 40 && t < 640) {
                 need(helper, zero.chaseState() == EmilyChaseState.AFTER_HER && chase != null, "he isn't after her, " + t + " ticks on: " + zero.chaseState()
