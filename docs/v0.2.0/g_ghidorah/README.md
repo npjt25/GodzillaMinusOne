@@ -93,9 +93,9 @@ commit `b236ee0`; the breath: run 51087856011, commit `2329d8e`):
 
 ![At rest, his plates black: his back, his faces and heads, in the game](27_in_game_views.webp)
 
-His death by Minus Zero's breath (run 50971480064, commit `fb2db9d`):
+His clash with Minus Zero, and his death (run 51261731768, commit `16071d8`):
 
-![His death, in the game](28_in_game_death.webp)
+![The breath clash, in the game: both breathe in; the first beam strikes, his own thrown up into the sky; the second drives him back, the ground ripped open under him; he blows apart](29_in_game_clash.webp)
 
 The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/harness/GGhidorahScenes.java`):
 

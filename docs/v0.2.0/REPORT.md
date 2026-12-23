@@ -29,6 +29,9 @@ The server decides everything new. Clients only draw it and play its sounds.
   - **The siren:** its lamp is a block state. Its wail is sent only to players within `audibleRadius`.
   - **The new moves:** GeckoLib animation triggers, sent to the players tracking him.
   - **The plate glow:** follows his charge, which is synced entity data.
+  - **The Emily:** the server flies her. Her speed, RPM, throttle, pitch, lean, steering, flaps and state are synced
+    entity data. The pilot's keys and look are sent as any rider's are; the mod adds one packet, as Free Look starts or
+    stops. The server heeds only the pilot's.
 - **Nothing is force-loaded:**
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
   - The meteor is laid down only in loaded chunks, and carries on when they load again.
@@ -119,7 +122,23 @@ the tail attacks and the stomp's crater):
 spot); how any of it looks in motion (the pictures are stills; how he settles after the tail whip is measured frame by frame); real
 multiplayer.
 
+**The sixth round** (the breath clash, G-Ghidorah flying off first, Minus Zero's roars and swimming, King Ghidorah's stomp,
+and the Emily):
+
+| Commit | Run | Result |
+|---|---|---|
+| `1f320a5` | 51254426788 | 2 of 6 jobs passed (shaders, PhysicsMod + Ocean). The game-test server crashed: a test set up a step inside a step. |
+| `dc486b1` | 51257112608 | The first with the Emily. 15 game tests failed. Most followed from one test running out of time and leaving block breaking off for the rest. Two were real bugs. **Minus Zero's beam went through G-Ghidorah:** the game looks creatures up by where their feet are, so a beam at chest height missed him. **The Emily's wing slid through a post.** |
+| `3932779` | 51258629889 | 2 game tests failed. The clash's was played underground, with rock stopping the beam; it's now up in the open. King Ghidorah passed a villager 50 blocks off for a village further away: a real bug, fixed. |
+| `b0253c7` | 51260355769 | **All 207 game tests passed.** The client jobs failed checks of the scenes' own making (the second beam looked for too late, and the view already in third person before boarding). But the pictures showed **the Emily missing as she flew**: a real bug. The game doesn't draw what's in terrain it hasn't built yet, and she flies into it. She's now drawn anyway. |
+| `16071d8` | 51261731768 | All 207 game tests passed. The client job failed one check only, the view before boarding. The clash was driven through to the end and its pictures looked at: he was 101 blocks back as the second beam drove him. |
+
+**Not verified:** the Emily with more than one real player aboard, or on a dedicated server; her sounds, which were made
+and measured but never listened to; how the clash and her flight look in motion (the pictures are stills); a fight with
+Minus Zero in a natural ocean.
+
 ## Missing assets
+
 
 - **The reference images for Sections 28 and 29** (Ghidorah's and King Ghidorah's 15 + 15) never arrived. Both
   redesigns follow the written spec.
@@ -130,6 +149,8 @@ multiplayer.
 - **New sounds:** none were supplied for the meteor, the siren's wail or the encounters' signs. They use sounds already
   in the mod (Ghidorah's, the stomp's, the explosions', and the air-raid siren made by `tools/make_sounds.py`) and
   vanilla ones.
+- **The Emily's sounds** weren't supplied. Her nine (`sounds/emily_*.ogg`) are synthesized by
+  `tools/make_emily_assets.py`. To use recordings, replace the files under the same names.
 - **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
   fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
   [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).

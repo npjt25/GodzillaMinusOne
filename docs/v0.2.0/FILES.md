@@ -170,7 +170,8 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 - **`entity/EmilyEntity.java`, `EmilyFlight.java`, `EmilyPart.java`:** her, how she flies, and the sections of her that are
   clicked and hit.
 - **`item/EmilyItem.java`, `network/EmilyPacket.java`:** putting her down; the pilot looking about.
-- **`client/EmilyControls.java`, `EmilyHud.java`, `EmilySounds.java`, `EmilyEffects.java`, `client/render/EmilyRenderer.java`:**
+- **`client/EmilyControls.java`, `EmilyHud.java`, `EmilySounds.java`, `EmilyEffects.java`, `client/render/EmilyRenderer.java`,
+  `EmilyUnbuilt.java`:**
   camera and controls, instruments, sounds, water, and drawing her.
 - **`geo/entity/emily.geo.json`, `textures/entity/emily.png`, `animations/entity/emily.animation.json`:** your files,
   byte for byte (a game test checks). Her moving parts are turned in code, so the clip isn't played.
