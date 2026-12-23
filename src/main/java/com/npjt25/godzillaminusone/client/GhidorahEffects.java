@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.ClipContext;
+import com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity;
 import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.client.particle.Fx;
 import com.npjt25.godzillaminusone.Config;
@@ -17,6 +18,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -56,8 +58,10 @@ public final class GhidorahEffects {
         int action = g.getAction();
         if (action == KingGhidorahEntity.ACTION_ENTRANCE) {
             entrance(level, g, g.getActionTicks());
-        } else if (action == KingGhidorahEntity.ACTION_BEAM || action == KingGhidorahEntity.ACTION_LIFT) {
-            beams(level, g, action == KingGhidorahEntity.ACTION_BEAM);
+        } else if (action == KingGhidorahEntity.ACTION_BEAM) {
+            beams(level, g);
+        } else if (action == KingGhidorahEntity.ACTION_LIFT) {
+            antiGravityBeams(g);
         } else if (g instanceof GGhidorahEntity gg && gg.beamsOut() && Config.G_PARTICLES.get()) {
             atomicImpacts(level, gg);
         } else if (g instanceof GGhidorahEntity gg && gg.isCharging() && Config.G_PARTICLES.get()) {
@@ -268,35 +272,93 @@ public final class GhidorahEffects {
 
     // ------------------------------------------------------------------ his beams
 
-    /** Sparks and smoke where his beams strike (a flash and blasts too where they vaporize), and crackling along them. */
-    private static void beams(ClientLevel level, KingGhidorahEntity g, boolean vaporizing) {
+    /**
+     * His gravity beams: where each is stopped, Godzilla's own beam's impact in gold (Fx.beamImpact), blasts and smoke
+     * round it, and sparks crackling off it all the way along.
+     */
+    private static void beams(ClientLevel level, KingGhidorahEntity g) {
         RandomSource r = g.getRandom();
         Vec3 aim = g.getAim();
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             if (!g.isFiring(head)) {
                 continue;
             }
-            Vec3 drawn = g.drawnMouths[head.ordinal()];
-            Vec3 from = drawn != null ? g.position().add(drawn) : g.beamMouth(head);
+            Vec3 from = mouth(g, head);
             Vec3 end = g.beamEnd(head, from, aim);
-            for (int i = 0; i < (vaporizing ? 10 : 4); i++) {
+            Vec3 dir = end.subtract(from).normalize();
+            BlockHitResult hit = level.clip(new ClipContext(end.subtract(dir.scale(3.0)), end.add(dir.scale(3.0)), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, g));
+            boolean met = hit.getType() != HitResult.Type.MISS;
+            Fx.goldBeamImpact(1.2, end, met ? Vec3.atLowerCornerOf(hit.getDirection().getNormal()) : dir.reverse(),
+                    met ? level.getBlockState(hit.getBlockPos()) : Blocks.AIR.defaultBlockState());
+            for (int i = 0; i < 8; i++) {
                 add(level, ParticleTypes.ELECTRIC_SPARK, end.x + r.nextGaussian() * 2.0, end.y + r.nextDouble() * 3.0, end.z + r.nextGaussian() * 2.0,
                         r.nextGaussian() * 0.8, 0.4 + r.nextDouble() * 1.0, r.nextGaussian() * 0.8);
             }
-            if (vaporizing) {
-                if (g.tickCount % 3 == 0) {
-                    add(level, ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0.0, 0.0, 0.0);
-                }
-                for (int i = 0; i < 3; i++) {
-                    double a = r.nextDouble() * Mth.TWO_PI;
-                    double d = r.nextDouble() * KingGhidorahEntity.VAPORIZE_RADIUS;
-                    add(level, ParticleTypes.LARGE_SMOKE, end.x + Math.cos(a) * d, end.y + r.nextGaussian() * 4.0, end.z + Math.sin(a) * d, 0.0, 0.2, 0.0);
-                }
+            if (g.tickCount % 3 == 0) {
+                add(level, ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0.0, 0.0, 0.0);
             }
-            for (int i = 0; i < 2; i++) {
-                Vec3 along = from.lerp(end, r.nextDouble());
-                add(level, ParticleTypes.ELECTRIC_SPARK, along.x, along.y, along.z, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3);
+            for (int i = 0; i < 3; i++) {
+                double a = r.nextDouble() * Mth.TWO_PI;
+                double d = r.nextDouble() * KingGhidorahEntity.VAPORIZE_RADIUS;
+                add(level, ParticleTypes.LARGE_SMOKE, end.x + Math.cos(a) * d, end.y + r.nextGaussian() * 4.0, end.z + Math.sin(a) * d, 0.0, 0.2, 0.0);
             }
+            for (int i = 0; i < 4; i++) {
+                Fx.beamSpark(from.lerp(end, r.nextDouble()), 1.6, 0xFFFFF2B8, 0xFFFFB81E, 0x00B06A00);
+            }
+        }
+    }
+
+    /** Where a head's mouth is: as it's drawn, if it has been. */
+    private static Vec3 mouth(KingGhidorahEntity g, KingGhidorahEntity.Head head) {
+        Vec3 drawn = g.drawnMouths[head.ordinal()];
+        return drawn != null ? g.position().add(drawn) : g.beamMouth(head);
+    }
+
+    /** His anti-gravity beams: motes of bright blue light carried round them. */
+    private static void antiGravityBeams(KingGhidorahEntity g) {
+        RandomSource r = g.getRandom();
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            if (!g.isFiring(head)) {
+                continue;
+            }
+            Vec3 from = mouth(g, head);
+            Vec3 end = g.beamEnd(head, from, g.getAim());
+            for (int i = 0; i < 6; i++) {
+                double f = r.nextDouble();
+                Fx.beamSpark(from.lerp(end, f), 0.8 + 2.0 * f, 0xFFF0FBFF, 0xFF4FB4FF, 0x00105CD0);
+            }
+        }
+    }
+
+    /**
+     * What his anti-gravity beams have opened (entity.AntiGravityFieldEntity), a tick of it: motes of blue light rising
+     * all through it, turning about its middle; dust and grit lifting off the ground. And this player, driving something
+     * that's caught in it, is floated along.
+     */
+    public static void antiGravity(AntiGravityFieldEntity field) {
+        if (!(field.level() instanceof ClientLevel level)) {
+            return;
+        }
+        Entity driven = Minecraft.getInstance().player == null ? null : Minecraft.getInstance().player.getRootVehicle();
+        if (driven != null && driven != Minecraft.getInstance().player && driven.isControlledByLocalInstance()) {
+            field.moveDriven(driven);
+        }
+        if (field.isLetGo()) {
+            return;
+        }
+        RandomSource r = field.level().getRandom();
+        float radius = field.radius();
+        for (int i = 0; i < 14; i++) {
+            double angle = r.nextDouble() * Mth.TWO_PI;
+            double out = radius * Math.sqrt(r.nextDouble());
+            Vec3 at = field.position().add(Math.cos(angle) * out, r.nextDouble() * r.nextDouble() * 30.0, Math.sin(angle) * out);
+            Fx.floatingMote(at, new Vec3(-Math.sin(angle) * 0.12, 0.18 + r.nextDouble() * 0.25, Math.cos(angle) * 0.12));
+        }
+        for (int i = 0; i < 5; i++) {
+            double x = field.getX() + (r.nextDouble() - 0.5) * 2.0 * radius;
+            double z = field.getZ() + (r.nextDouble() - 0.5) * 2.0 * radius;
+            add(level, block(level, x, z), x, surface(level, x, z) + 0.3, z, 0.0, 0.5 + r.nextDouble() * 0.5, 0.0);
         }
     }
 

@@ -57,8 +57,9 @@ import java.util.UUID;
  *   <li>{@link Move#GRAVITY_BEAM}: all three heads fire where he's looking, for as long as the mob's (11.8 s), a trail of
  *       explosions where they strike, following his look; he stands his ground meanwhile. Then they need 15 s to
  *       recharge.</li>
- *   <li>{@link Move#LIFT}: his beams seize what he's looking at (up to 160 blocks off), haul it 34 blocks up and let it
- *       fall. 20 s to recharge.</li>
+ *   <li>{@link Move#LIFT}: his blue anti-gravity beams strike where he's looking (up to 160 blocks off): what's there and
+ *       everything round it, creatures, vehicles, the street and its buildings, floats up, and he slams it down. 20 s to
+ *       recharge.</li>
  *   <li>{@link Move#ATOMIC_BREATH}: playing as G-Ghidorah (who has all of these but the gravity beams and the lift), his triple atomic breath, as the mob's:
  *       its charge, three beams from his three mouths where he's looking, each thrown about by its recoil, an atomic blast
  *       where each ends, his recovery; standing on the ground, rooted all through it. Then it recharges
@@ -117,6 +118,9 @@ public final class PlayerGhidorah {
         @Nullable
         LivingEntity lifted;
         double liftedFromY;
+        /** What his anti-gravity beams have opened. */
+        @Nullable
+        AntiGravityFieldEntity field;
         @Nullable
         Move last;
         int lastAt = -1;
@@ -220,12 +224,12 @@ public final class PlayerGhidorah {
                     return false;
                 }
                 LivingEntity seized = lookedAt(player);
-                if (seized == null) {
+                if (seized == null && aim(player).distanceTo(player.getEyePosition()) > KingGhidorahEntity.BEAM_RANGE - 1.0) {
                     player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".ghidorah_nothing_to_lift"), true);
                     return false;
                 }
-                state.lifted = seized;
-                state.liftedFromY = seized.getY();
+                state.lifted = seized;      // (or nothing: then it's whatever's round where he's looking)
+                state.liftedFromY = seized == null ? 0.0 : seized.getY();
                 action = KingGhidorahEntity.ACTION_LIFT;
             }
             case ATOMIC_BREATH -> {
@@ -579,15 +583,17 @@ public final class PlayerGhidorah {
     /**
      * His gravity beams, or his lift ({@code t} ticks in): each head from when it fires (Head.fireAt) to when it stops,
      * aimed where he's looking. His gravity beams strike where they land, a blow every 8 ticks and an explosion every 4
-     * (breaking blocks if he may: playerGodzillaBreaksBlocks); his lift hauls what it holds up, holds it there, and lets
-     * it fall.
+     * (breaking blocks if he may: playerGodzillaBreaksBlocks); his anti-gravity beams (LIFT) haul what he's looking at up,
+     * and everything round it (AntiGravityFieldEntity), hold it there, and slam it down.
      */
     private static void beams(ServerLevel level, ServerPlayer player, State state, int t) {
         boolean lift = state.move == Move.LIFT;
         int action = state.action;
         Vec3 aim = lift && state.lifted != null && state.lifted.isAlive() ? state.lifted.getBoundingBox().getCenter() : aim(player);
         if (t == KingGhidorahEntity.Head.MIDDLE.fireAt || !lift && t == KingGhidorahEntity.Head.MIDDLE.fireAt + KingGhidorahEntity.BEAM_EXTRA_TICKS) {
-            sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F);
+            Vec3 m = at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth);
+            level.playSound(null, m.x, m.y, m.z, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), SoundSource.PLAYERS, 25.0F,
+                    lift ? KingGhidorahEntity.ANTI_GRAVITY_PITCH : 1.0F);
         }
         int end = KingGhidorahEntity.beamEndAt(action);
         if (!lift) {
@@ -616,7 +622,15 @@ public final class PlayerGhidorah {
         }
         LivingEntity e = state.lifted;
         int first = KingGhidorahEntity.Head.MIDDLE.fireAt;
-        if (e == null || !e.isAlive() || t < first || t >= end) {
+        if (t == first) {
+            state.field = AntiGravityFieldEntity.open(level, player, e, e != null && e.isAlive() ? e.position() : aim, PlayerGodzilla.mayDestroy(player),
+                    () -> player.isAlive() && !player.hasDisconnected() && STATES.get(player.getUUID()) == state && state.move == Move.LIFT);
+        }
+        if (t == end - 1 && state.field != null) {
+            state.field.slam();
+            state.field = null;
+        }
+        if (e == null || !e.isAlive() || t < first || t >= end || AntiGravityFieldEntity.isVehicle(e)) {
             return;
         }
         double rise = e.getY() - state.liftedFromY;
@@ -625,7 +639,7 @@ public final class PlayerGhidorah {
         e.hurtMarked = true;
         e.fallDistance = 0.0F;
         if (t == end - 1) {
-            e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0).add(0.0, -0.4, 0.0));
+            e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0).add(0.0, -2.0, 0.0));
             e.hurtMarked = true;
         }
     }

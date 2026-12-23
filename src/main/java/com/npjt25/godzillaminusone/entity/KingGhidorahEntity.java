@@ -95,9 +95,11 @@ import java.util.UUID;
  *   <li>a bite from whichever of his three heads is nearest;</li>
  *   <li>a stomp of his right foot on whatever is under him;</li>
  *   <li>a whip of both his tails round behind him;</li>
- *   <li>his gravity beams, from 40 to 160 blocks: three concentrated golden bolts that bore through whatever is in
- *       their way and vaporize every block 12 blocks round where they strike, and what's caught there;</li>
- *   <li>a lift: the beams seize their target, haul it high into the air and let it fall;</li>
+ *   <li>his gravity beams, from 40 to 160 blocks: three golden beams wrapped in lightning that bore through whatever is
+ *       in their way, blow up where they strike and vaporize every block 12 blocks round it, and what's caught there;</li>
+ *   <li>his anti-gravity beams (ACTION_LIFT): three twisting blue ones that destroy nothing, but take away gravity where
+ *       they strike ({@link AntiGravityFieldEntity}): their target and everything round it, creatures, vehicles, the street
+ *       and its buildings, float up into the air, and he slams them down;</li>
  *   <li>a grab: he takes off, seizes his target (a player, Godzilla, anything) in his talons, carries it high and dives,
  *       slamming it into the ground.</li>
  * </ul>
@@ -1930,7 +1932,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             // (the sound of all three firing: it roars as long as they do, and dies away as they stop; his gravity beams
             // blaze 4 s longer than it lasts, so it sounds again to last them out)
             Vec3 m = beamMouth(Head.MIDDLE);
-            sound(level, m, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F, 1.0F);
+            sound(level, m, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F, action == ACTION_LIFT ? ANTI_GRAVITY_PITCH : 1.0F);
         }
         for (Head head : Head.values()) {
             if (reached(head.fireAt) && !isSevered(head)) {
@@ -1954,9 +1956,32 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 this.trailBlasts++;
             }
         }
-        if (action == ACTION_LIFT && this.lifted != null) {
-            lift(level, t);
+        if (action == ACTION_LIFT) {
+            if (reached(Head.MIDDLE.fireAt)) {
+                this.antiGravity = AntiGravityFieldEntity.open(level, this, this.lifted, this.lifted != null ? this.lifted.position() : aim,
+                        breaksBlocks(level), () -> isAlive() && !isRemoved() && getAction() == ACTION_LIFT);
+            }
+            if (this.lifted != null) {
+                lift(level, t);
+            }
+            if (reached(BEAM_END_AT - 1) && this.antiGravity != null) {
+                this.antiGravity.slam();
+                this.antiGravity = null;
+            }
         }
+    }
+
+    /** (His anti-gravity beams hum, deeper than his gravity beams roar.) */
+    static final float ANTI_GRAVITY_PITCH = 0.62F;
+
+    /** Where his anti-gravity beams have hold of the world, while they do (server side). */
+    @Nullable
+    private AntiGravityFieldEntity antiGravity;
+
+    /** The same, for the game tests and the harness. */
+    @Nullable
+    public AntiGravityFieldEntity antiGravity() {
+        return this.antiGravity;
     }
 
     /** How often (ticks) each of his gravity beams sets off an explosion where it strikes, and how big (TNT is 4). */
@@ -1989,7 +2014,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         level.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0.0, 0.0, 0.0, 0.0);
     }
 
-    /** His lift: the beams haul what they hold straight up, hold it there, and let go (it falls). */
+    /** His lift: the beams haul what they hold straight up, hold it there, and slam it down. */
     private void lift(ServerLevel level, int t) {
         LivingEntity e = this.lifted;
         if (e == null || !e.isAlive()) {
@@ -1997,8 +2022,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         int first = Head.MIDDLE.fireAt;
-        if (t < first || t >= BEAM_END_AT) {
-            return;
+        if (t < first || t >= BEAM_END_AT || AntiGravityFieldEntity.isVehicle(e)) {
+            return;         // (a vehicle's floated by what his beams have opened there: antiGravity)
         }
         if (e instanceof GodzillaEntity godzilla) {
             godzilla.heldByLift();     // (hauled up in his beams: Minus Zero struggles, GodzillaEntity.isHeldAloft)
@@ -2016,7 +2041,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 godzilla.hurlDown();        // (dashed at the ground, not left to sink down to it)
             }
             e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0)
-                    .add(0.0, e instanceof GodzillaEntity ? -GodzillaEntity.HURLED_SPEED : -0.4, 0.0));
+                    .add(0.0, e instanceof GodzillaEntity ? -GodzillaEntity.HURLED_SPEED : -2.0, 0.0));
             e.hurtMarked = true;
         }
     }
@@ -3542,7 +3567,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (action != ACTION_NONE && getActionTicks() >= shapeLength(action)) {
             this.entityData.set(DATA_ACTION, ACTION_NONE);
         } else if (action == ACTION_BEAM || action == ACTION_LIFT) {
-            this.entityData.set(DATA_AIM, PlayerGhidorah.aim(player).toVector3f());
+            Vec3 held = action == ACTION_LIFT ? AntiGravityFieldEntity.heldBy(player.getId()) : null;
+            this.entityData.set(DATA_AIM, (held != null ? held : PlayerGhidorah.aim(player)).toVector3f());
         }
     }
 

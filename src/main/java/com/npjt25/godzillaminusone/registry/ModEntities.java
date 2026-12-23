@@ -71,6 +71,28 @@ public final class ModEntities {
                     .clientTrackingRange(24)
                     .build(GodzillaMinusOne.id("g_ghidorah").toString()));
 
+    /** Where King Ghidorah's blue anti-gravity beams strike: everything near it floats. Never saved. */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity>> ANTI_GRAVITY_FIELD = ENTITIES.register("anti_gravity_field",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity>of(com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 4.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(24)
+                    .updateInterval(100)
+                    .build(GodzillaMinusOne.id("anti_gravity_field").toString()));
+
+    /** A piece of a street floating in it (each side works out where it is: nothing sent as it floats). */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.LiftedBlocksEntity>> LIFTED_BLOCKS = ENTITIES.register("lifted_blocks",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.LiftedBlocksEntity>of(com.npjt25.godzillaminusone.entity.LiftedBlocksEntity::new, MobCategory.MISC)
+                    .sized(4.0F, 4.0F)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(200)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(GodzillaMinusOne.id("lifted_blocks").toString()));
+
     public static final RegistryObject<EntityType<OdoIslandMonsterEntity>> ODO_ISLAND_MONSTER = ENTITIES.register("odo_island_monster",
             () -> EntityType.Builder.of(OdoIslandMonsterEntity::new, MobCategory.MONSTER)
                     .sized(9.0F, 14.0F)

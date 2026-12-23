@@ -199,17 +199,41 @@ public final class Fx {
      * tick it's there: a blinding blue-white flash, blue fire spraying off it, debris of what it hits and smoke boiling up.
      */
     public static void beamImpact(double scale, Vec3 at, Vec3 normal, BlockState block) {
+        beamImpact(scale, at, normal, block, false);
+    }
+
+    /** The same, in gold: where one of King Ghidorah's gravity beams strikes. */
+    public static void goldBeamImpact(double scale, Vec3 at, Vec3 normal, BlockState block) {
+        beamImpact(scale, at, normal, block, true);
+    }
+
+    /** A spark flung off a beam at a point of it, up to {@code out} blocks off, bright, then its colour, then gone. */
+    public static void beamSpark(Vec3 at, double out, int bright, int colour, int gone) {
+        Vec3 off = new Vec3(rand(-1.0, 1.0), rand(-1.0, 1.0), rand(-1.0, 1.0));
+        of(ModParticles.GLOW).at(at.add(off.scale(out))).velocity(off.x * 0.12, off.y * 0.12 + 0.02, off.z * 0.12)
+                .life(6 + RANDOM.nextInt(8)).size(0.9F, 0.2F).additive().colors(0.0F, bright, 0.35F, colour, 1.0F, gone).spawn();
+    }
+
+    /** A mote of blue light drifting up where there's no gravity (King Ghidorah's anti-gravity beam). */
+    public static void floatingMote(Vec3 at, Vec3 velocity) {
+        of(ModParticles.GLOW).at(at).velocity(velocity.x, velocity.y, velocity.z).life(24 + RANDOM.nextInt(30))
+                .size(0.35F + RANDOM.nextFloat() * 0.6F, 0.15F).friction(0.99F).additive()
+                .colors(0.0F, 0x0060B8FF, 0.15F, 0xFFD8F4FF, 0.5F, 0xFF4FB4FF, 1.0F, 0x00105CD0).spawn();
+    }
+
+    private static void beamImpact(double scale, Vec3 at, Vec3 normal, BlockState block, boolean gold) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;
         }
         float s = (float) scale;
         of(ModParticles.GLOW).at(at).life(3).size(14.0F * s, 9.0F * s).additive()
-                .colors(0.0F, 0xF0E8F8FF, 1.0F, 0x0066CCFF).spawn();
+                .colors(0.0F, gold ? 0xF0FFE9A0 : 0xF0E8F8FF, 1.0F, gold ? 0x00FFB020 : 0x0066CCFF).spawn();
         for (int i = 0; i < 8; i++) {
             Vec3 v = normal.scale(rand(0.4, 1.4) * s).add(rand(-0.9, 0.9) * s, rand(-0.4, 0.9) * s, rand(-0.9, 0.9) * s);
-            of(ModParticles.BLUE_FLAME).at(at).velocity(v.x, v.y, v.z).life(8 + RANDOM.nextInt(10)).size(3.0F * s, 0.6F * s).additive()
-                    .colors(0.0F, 0xFFFFFFFF, 0.3F, 0xFF66CCFF, 1.0F, 0x003399FF).spawn();
+            of(gold ? ModParticles.GLOW : ModParticles.BLUE_FLAME).at(at).velocity(v.x, v.y, v.z).life(8 + RANDOM.nextInt(10))
+                    .size(3.0F * s, 0.6F * s).additive()
+                    .colors(0.0F, 0xFFFFFFFF, 0.3F, gold ? 0xFFFFC032 : 0xFF66CCFF, 1.0F, gold ? 0x00C06A00 : 0x003399FF).spawn();
         }
         if (RANDOM.nextInt(2) == 0) {
             of(ModParticles.SMOKE).at(at.add(normal.scale(2.0 * s))).velocity(normal.x * 0.3 + rand(-0.1, 0.1), rand(0.15, 0.4), normal.z * 0.3 + rand(-0.1, 0.1))

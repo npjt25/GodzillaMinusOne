@@ -7,8 +7,6 @@ import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahStatueEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -18,7 +16,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * A posed King Ghidorah statue: his model at his size, in its stance, and his gravity beams out ahead of the heads that
- * fire them (drawn as his own are: KingGhidorahRenderer.drawBeam), the way each head faces: in his airborne attack, his
+ * fire them (drawn as his own are: EnergyBeams.gold), the way each head faces: in his airborne attack, his
  * right head's (on your left as he faces you); in the grapple, all three heads'; in the grapple without beams, none.
  */
 public class KingGhidorahStatueRenderer extends GeoEntityRenderer<KingGhidorahStatueEntity> {
@@ -70,14 +68,10 @@ public class KingGhidorahStatueRenderer extends GeoEntityRenderer<KingGhidorahSt
                 continue;
             }
             Vec3 to = from.add(dir.normalize().scale(reach));
-            float flicker = 0.88F + 0.12F * Mth.sin((entity.tickCount + partialTick) * 2.3F + i * 2.1F);
-            // (struck anew every other tick, as his own beams flicker)
-            RandomSource random = RandomSource.create(entity.getId() * 31L + entity.tickCount / 2 + i * 7919L);
-            KingGhidorahRenderer.drawBeam(poseStack, bufferSource, from, to, flicker, random);
-            for (int k = 0; k < 3; k++) {
-                KingGhidorahRenderer.drawBolt(poseStack, bufferSource, from, to, random, 0.5F);
-            }
-            KingGhidorahRenderer.drawFlare(poseStack, bufferSource, from, 6.0F * flicker);
+            // (its lightning struck anew every other tick, as his own beams' is)
+            float time = entity.level().getGameTime() % 24000L + partialTick;
+            new EnergyBeams(poseStack, bufferSource, entity.getPosition(partialTick)).gold(from, to, KingGhidorahRenderer.GRAVITY_BEAM_WIDTH,
+                    time + i * 1.7F, entity.getId() * 31L + entity.level().getGameTime() / 2L + i * 7919L);
         }
     }
 }

@@ -24,13 +24,11 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
- * King Ghidorah (entity.KingGhidorahEntity): his model, drawn as tall as Godzilla Minus Zero, and his gravity beams:
- * from each firing head's mouth (bone mouth_c / _r / _l, where it really is in the animation) a beam of golden
- * lightning to where it strikes, jagged like a bolt (its zigzag struck anew every other tick), blazing and white-hot
- * at its heart, glowing as Godzilla's breath does (drawn emissive, as his is: RenderType.eyes, which shader packs
- * light up too), with more bolts crackling and forking round it, and a blaze of light where it strikes. (The world
- * round it is lit up by the server: light along the beams, KingGhidorahEntity.lightBeams.) His lift's beams are the
- * same, narrower.
+ * King Ghidorah (entity.KingGhidorahEntity): his model, drawn as tall as Godzilla Minus Zero, and his beams, from each
+ * firing head's mouth (bone mouth_c / _r / _l, where it really is in the animation) to where it strikes (EnergyBeams): his
+ * gravity beams, Godzilla's own beam in gold with lightning crackling round it; his anti-gravity beams, wisps of blue
+ * light twisting round each other. (The world round them is lit up by the server: light along the beams,
+ * KingGhidorahEntity.lightBeams.) {@link #drawBeam} and {@link #drawBolt} are Ghidorah's lightning (GhidorahRenderer).
  */
 public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     /**
@@ -52,6 +50,8 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             {3.6F, 1.0F, 0.78F, 0.2F, 1.0F, 1.0F},
             {2.0F, 1.0F, 0.8F, 0.22F, 0.9F, 0.0F},
             {0.9F, 1.0F, 1.0F, 0.88F, 1.0F, 1.0F}};
+    /** How wide each of his gravity beams is, as many times Godzilla Minus One's breath (G-Ghidorah's: 1.25). */
+    static final float GRAVITY_BEAM_WIDTH = 1.2F;
     static final ResourceLocation BEAM_GLOW = GodzillaMinusOne.id("textures/entity/king_ghidorah_beam.png");
     /** (0.2.0) His six eyes, lit (the rest of it clear): drawn emissive over him while he lives. */
     private static final ResourceLocation EYES = GodzillaMinusOne.id("textures/entity/king_ghidorah_glow.png");
@@ -161,17 +161,20 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             int ticks = entity.getActionTicks() - head.fireAt;
             float grow = Mth.clamp((ticks + partialTick) / 3.0F, 0.0F, 1.0F);
             Vec3 to = mouth.lerp(end, grow);
-            float width = entity.getAction() == KingGhidorahEntity.ACTION_LIFT ? 0.6F : 1.0F;
-            float flicker = 0.88F + 0.12F * Mth.sin((entity.tickCount + partialTick) * 2.3F + head.ordinal() * 1.7F);
-            // (struck anew every other tick, as lightning flickers)
-            RandomSource random = RandomSource.create(entity.getId() * 31L + head.ordinal() * 7919L + (entity.tickCount / 2));
-            drawBeam(poseStack, bufferSource, mouth, to, width * flicker, random);
-            // more lightning crackling round it
-            for (int k = 0; k < 3; k++) {
-                drawBolt(poseStack, bufferSource, mouth, to, random, 0.5F * width);
+            float time = entity.level().getGameTime() % 24000L + partialTick;
+            // (dying out, narrower and narrower, over its last five ticks)
+            int over = KingGhidorahEntity.beamEndAt(entity.getAction()) + head.ordinal() * 2;
+            float fade = Mth.clamp((over - entity.getActionTicks() - partialTick) / 5.0F, 0.15F, 1.0F);
+            EnergyBeams beams = new EnergyBeams(poseStack, bufferSource, origin);
+            if (entity.getAction() == KingGhidorahEntity.ACTION_LIFT) {
+                beams.blue(mouth, to, fade, time, head.ordinal());
+                continue;
             }
+            // (its lightning struck anew every other tick)
+            long seed = entity.getId() * 31L + head.ordinal() * 7919L + entity.level().getGameTime() / 2L;
+            beams.gold(mouth, to, GRAVITY_BEAM_WIDTH * fade, time + head.ordinal() * 1.7F, seed);
             if (grow >= 1.0F) {
-                drawFlare(poseStack, bufferSource, to, 10.0F * width * flicker);
+                beams.goldStrike(to, 9.0F * fade * (0.88F + 0.12F * Mth.sin(time * 2.3F + head.ordinal() * 1.7F)), seed);
             }
         }
     }

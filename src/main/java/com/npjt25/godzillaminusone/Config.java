@@ -143,6 +143,9 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue G_SECOND_PUSH_SPEED;
     public static final ForgeConfigSpec.BooleanValue G_PUSH_RIPS;
     public static final ForgeConfigSpec.DoubleValue G_FLY_BACK_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue ANTI_GRAVITY_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue ANTI_GRAVITY_LIFTS_BLOCKS;
+    public static final ForgeConfigSpec.IntValue ANTI_GRAVITY_MAX_PIECES;
     public static final ForgeConfigSpec.BooleanValue G_DEATH_TERRAIN;
     public static final ForgeConfigSpec.DoubleValue G_DEATH_RADIUS;
     public static final ForgeConfigSpec.BooleanValue G_PARTICLES;
@@ -526,6 +529,18 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.push("king_ghidorah");
+        ANTI_GRAVITY_RADIUS = BUILDER
+                .comment("How far round where his blue anti-gravity beams strike everything floats up into the air (creatures, players,",
+                        "Godzilla, vehicles, the street and its buildings) before he slams it all down, in blocks.")
+                .defineInRange("antiGravityBeamRadius", 14.0, 4.0, 32.0);
+        ANTI_GRAVITY_LIFTS_BLOCKS = BUILDER
+                .comment("Whether his anti-gravity beams tear blocks out of buildings and streets too (never with mobGriefing or",
+                        "godzillaBreaksBlocks off).")
+                .define("antiGravityBeamLiftsBlocks", true);
+        ANTI_GRAVITY_MAX_PIECES = BUILDER
+                .comment("How many pieces (up to 4 by 4 by 4 blocks each) of them it tears loose at most, each time: fewer is lighter on",
+                        "a slow computer.")
+                .defineInRange("antiGravityBeamMaxPieces", 80, 0, 300);
         GHIDORAH_RETREATS = BUILDER
                 .comment("When his health runs low (retreatHealthPercent), King Ghidorah takes to the air and flies away from",
                         "whatever he's fighting, lands far off and lets it go (healing as Godzilla does while he has no target),",

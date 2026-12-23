@@ -548,6 +548,11 @@ public class EmilyEntity extends Entity implements GeoEntity {
             syncFlight();
             return;                         // (in Godzilla's jaws: he moves her)
         }
+        if (this.floating > 0) {
+            this.floating--;
+            syncFlight();
+            return;                         // (in King Ghidorah's anti-gravity beam: it does)
+        }
         trim();
         Player pilot = getPilot();
         if (pilot != this.lastPilot) {
@@ -766,6 +771,25 @@ public class EmilyEntity extends Entity implements GeoEntity {
             level.playSound(null, getX(), getY() + 2.0, getZ(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, 6.0F, 0.5F);
             engineSound(level, ModSounds.EMILY_SHUTDOWN.get());
         }
+    }
+
+    /** Ticks left of being held up in King Ghidorah's anti-gravity beam (it says so again each tick it has her). */
+    private int floating;
+
+    /** Floated along to {@code to} in his anti-gravity beam, all her way lost, rolling slowly. */
+    void floated(Vec3 to) {
+        this.floating = 3;
+        EmilyFlight f = this.flight;
+        f.pitch = EmilyFlight.approach(f.pitch, 7.0 * Math.sin(this.tickCount * 0.05), 0.5);
+        f.bank = EmilyFlight.approach(f.bank, 16.0 * Math.sin(this.tickCount * 0.035 + 1.0), 0.5);
+        f.yawRate = 0.0;
+        f.speed = EmilyFlight.approach(f.speed, 0.0, 0.5);
+        f.throttle = EmilyFlight.approach(f.throttle, 0.0, 0.05);
+        f.climb = -40;
+        f.vy = to.y - getY();
+        f.flying = true;
+        setDeltaMovement(to.subtract(position()));
+        put(to, getYRot());
     }
 
     /** Taken along in his jaws, {@code held} (a place on her) at {@code grip}, going {@code speed} blocks a second. */

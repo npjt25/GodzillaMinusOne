@@ -43,6 +43,15 @@ public final class EffectHooks {
     public static Transformation transformation = ghidorah -> {
     };
 
+    /** Where King Ghidorah's anti-gravity beam strikes, on the client, each tick: its light, and this player's vehicle floated along in it (client.GhidorahEffects). */
+    @FunctionalInterface
+    public interface AntiGravity {
+        void tick(AntiGravityFieldEntity field);
+    }
+
+    public static AntiGravity antiGravity = field -> {
+    };
+
     private EffectHooks() {
     }
 }

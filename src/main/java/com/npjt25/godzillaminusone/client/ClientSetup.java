@@ -38,6 +38,7 @@ public final class ClientSetup {
         EffectHooks.particleKeyframe = Fx::keyframe;
         EffectHooks.beamImpact = Fx::beamImpact;
         EffectHooks.ghidorah = GhidorahEffects::tick;
+        EffectHooks.antiGravity = GhidorahEffects::antiGravity;
         EffectHooks.transformation = TransformationEffects::tick;
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHINSEI_MARU.get(), ShinseiMaruScreen::new));
         // the monster radar's light (its model's overrides: its light / 5: 0 green, 0.2 yellow, 0.4 red, 0.6 orange,
@@ -51,6 +52,8 @@ public final class ClientSetup {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GODZILLA.get(), GodzillaRenderer::new);
         event.registerEntityRenderer(ModEntities.GHIDORAH_METEOR.get(), com.npjt25.godzillaminusone.client.render.MeteorRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANTI_GRAVITY_FIELD.get(), com.npjt25.godzillaminusone.client.render.AntiGravityFieldRenderer::new);
+        event.registerEntityRenderer(ModEntities.LIFTED_BLOCKS.get(), com.npjt25.godzillaminusone.client.render.LiftedBlocksRenderer::new);
         event.registerEntityRenderer(ModEntities.GODZILLA_MINUS_ZERO.get(), GodzillaMinusZeroRenderer::new);
         event.registerEntityRenderer(ModEntities.SHINDEN.get(), ShindenRenderer::new);
         event.registerEntityRenderer(ModEntities.NAVAL_MINE.get(), NavalMineRenderer::new);
