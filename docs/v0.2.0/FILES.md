@@ -163,6 +163,37 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `gametest/`, `client/harness/` | New and updated checks. |
 | `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |
 
+## Sixth round
+
+**New files (the Emily)**
+
+- **`entity/EmilyEntity.java`, `EmilyFlight.java`, `EmilyPart.java`:** her, how she flies, and the sections of her that are
+  clicked and hit.
+- **`item/EmilyItem.java`, `network/EmilyPacket.java`:** putting her down; the pilot looking about.
+- **`client/EmilyControls.java`, `EmilyHud.java`, `EmilySounds.java`, `EmilyEffects.java`, `client/render/EmilyRenderer.java`:**
+  camera and controls, instruments, sounds, water, and drawing her.
+- **`geo/entity/emily.geo.json`, `textures/entity/emily.png`, `animations/entity/emily.animation.json`:** your files,
+  byte for byte (a game test checks). Her moving parts are turned in code, so the clip isn't played.
+- **`textures/entity/emily_prop_blur.png`, `textures/item/emily.png`, `models/item/emily.json`, `recipes/emily.json`, nine
+  `sounds/emily_*.ogg`:** made for her by `tools/make_emily_assets.py` and `tools/make_icons.py`.
+- **`gametest/EmilyGameTests.java`, `client/harness/EmilyScenes.java`:** her checks.
+
+**Other new file:** `tools/trim_roars.py`, which cuts Minus Zero's roars to the roar.
+
+**Changed files**
+
+| File | What changed |
+|---|---|
+| `Config.java`, `ClientConfig.java` | The Emily's settings; the clash's; `minusZeroDiveDepth`. |
+| `registry/ModEntities.java`, `ModItems.java`, `ModCreativeTabs.java`, `ModSounds.java`, `network/ModNetwork.java`, `client/ClientSetup.java`, `client/ModKeyContexts.java` | The Emily; Free Look works in her too. |
+| `entity/GGhidorahEntity.java`, `GodzillaEntity.java`, `KingGhidorahEntity.java` | Flying off, the clash, the two beams' push. |
+| `entity/GodzillaMinusZeroEntity.java` | His roars' lengths; how deep he swims. |
+| `entity/KingGhidorahEntity.java`, `PlayerGhidorah.java`, `Destruction.java` | The stomp's crater; the ground ripped up. |
+| `client/render/GGhidorahModel.java`, `GGhidorahRenderer.java`, `client/GhidorahEffects.java` | His in-breath's blue light; his beams thrown skyward. |
+| `tools/make_g_ghidorah.py`, `g_ghidorah.animation.json`, `godzilla_minus_zero.animation.json` | The clash's clips; the cut roars. |
+| `gametest/`, `client/harness/` | New and updated checks. |
+| `sounds.json`, `lang/en_us.json` | The Emily's. |
+
 ## Fifth round
 
 **New file:** `textures/entity/atomic_flare.png`, the light in G-Ghidorah's mouths.

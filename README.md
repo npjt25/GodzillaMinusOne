@@ -589,10 +589,13 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
   One's). He charges it the moment he's transformed, and Godzilla Minus Zero answers with his own.
 - **King Ghidorah's moves are his too:** bites, stomp, tails, grab and flight, but not the gravity beams or the lift.
   He never flees, and never heals.
-- **His death:** **one beam of Godzilla Minus Zero's atomic breath kills him**, however much health he has left (a player's,
-  as Minus Zero, too). He dies on his feet, the beam held on his chest, cracks of light
-  spreading through him, then blows apart. **Nothing brings him back**: not healing, not leaving and
-  returning. Anything else that kills him leaves a corpse, which crumbles away and never gets up again.
+- **The breath clash:** changed in the middle of a fight with Minus Zero, he flies about **150 blocks** off, lands, and they
+  charge at each other. Minus Zero fires first, while G-Ghidorah's still breathing in, blue light in his half-open jaws.
+  He fires a moment before the beam reaches him, too late.
+- **His death:** **Minus Zero's breath kills him**, however much health he has left. The first beam drives him back at 10
+  blocks a second, his own beams thrown into the sky, his feet ripping up the ground; the second drives him back at 30,
+  and he **blows apart** with it. (A player's beam, as Minus Zero, kills him too.) **Nothing brings him back**: not
+  healing, not leaving and returning. Anything else that kills him leaves a corpse, which crumbles away and never gets up.
 - **Settings:** the `g_ghidorah` section of the config (turn the transformation off with
   `enableKingGhidorahTransformation`).
 
@@ -628,6 +631,45 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
   nothing drops, so the game doesn't slow down under a heap of items.
 - Hit it like a boat: it rocks, and a few hits knock it back into its item (one hit in creative).
 - **Multiplayer servers**: set `allow-flight=true` in `server.properties`, or flying players get kicked.
+
+### Kawanishi H8K2 "Emily"
+
+The Type 2 flying boat, from the owner's own Emily V2 model (tinted windows): 28 blocks long, 38 across her wings, about
+8.5 high, 1,640 cubes, unchanged.
+
+- **Getting one:** in the creative tab beside the Shinden, `/give @s godzillaminusone:emily`, or
+  `/summon godzillaminusone:emily`. Crafted from a boat, two redstone blocks, two pistons and four iron blocks.
+- **Putting her down:** right-click open water. She floats facing the way you look, a little further out if the shore's in
+  the way. If there's no room, you're told and keep the item.
+- **Aboard:** right-click her. The first aboard is the **pilot**, then co-pilot, electronics operator and rear observer.
+  Only the pilot flies her.
+- **Taking off:** hold **W**. She moves at once, rises onto her step as her flaps come down, lifts her nose, and is off the
+  water by herself **12 seconds** later, at 24 blocks a second, about 145 blocks on. It goes by her speed: let go, brake
+  or hit something and it takes longer.
+
+| Key | |
+|---|---|
+| **W** / **S** | More power / less |
+| **A** / **D** | Turn left / right (in the air she leans into it) |
+| **Mouse up / down** | Her nose, once she's climbed for a few seconds |
+| **Left Control** (hold) | Look round freely, behind her too: she flies on as she was, and A and D still steer. The Shinden's Free Look key |
+| **Left Shift** | Get out |
+| **F5** | Change the view (you start in third person, 31 blocks back) |
+
+- **Flying:** W takes her up to 48 blocks a second, about 22 seconds after starting. Let go and she settles at 32. Under 20
+  she loses lift, drops her nose and sinks: give her power. Look level and she holds her height.
+- **Coming down:** ease off, nose down a little, onto water. Her flaps come down by themselves, she runs on and floats.
+- **Running into things** costs her speed and health (200 to start with) but never breaks a block. At no health she blows
+  up, and her crew are thrown clear. Empty, a few blows knock her back into her item.
+- **Instruments** for the pilot: speed, rpm, altitude, throttle, what she's doing, and how near she is to taking off.
+  Hidden by F1, or `emilyEnableHUD`.
+- **Settings:** her flying is in the common config's `emily` section; the camera, spray, sounds and instruments in the
+  client's ([CONFIGURATION.md](docs/v0.2.0/CONFIGURATION.md)).
+- **Her sounds are synthesized.** To use recordings, replace the nine `sounds/emily_*.ogg` files, listed at the top of
+  `tools/make_emily_assets.py`.
+- **Godzilla doesn't react to her yet.** `EmilyEntity` has what he'd need: `isEngineRunning()`, `isTakingOff()`,
+  `isAirborne()`, `isOnWater()`, `getCurrentSpeed()`, `getCurrentRPM()`, `getTakeoffProgress()`, `getPilot()`,
+  `getTailPosition()`, `getFlightDirection()`, `getAircraftVelocity()`.
 
 ### Naval Mine
 
@@ -1392,6 +1434,7 @@ python3 tools/edit_animations.py        # in-breath, beam from the mouth, swimmi
 python3 tools/godzilla_mouth_glow.py    # the glow inside his mouth for the poster statue
 python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-raid siren, single gunshots (Shinden, Shinsei Maru)
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
+python3 tools/make_emily_assets.py      # the Emily's sounds and her propellers' blur (her model is the owner's)
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
 python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)

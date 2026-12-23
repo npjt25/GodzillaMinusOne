@@ -70,8 +70,8 @@ public class EmilyRenderer extends GeoEntityRenderer<EmilyEntity> {
                 getBone("port_aileron").ifPresent(b -> b.setRotX(-aileron));
                 getBone("starboard_aileron").ifPresent(b -> b.setRotX(aileron));
                 getBone("rudder").ifPresent(b -> b.setRotY(steer * 15.0F * Mth.DEG_TO_RAD));
-                EmilyRenderer.this.elevator = elevator(plane, partialTick) * Mth.DEG_TO_RAD;
-                getBone("starboard_elevator").ifPresent(b -> b.setRotX(EmilyRenderer.this.elevator));
+                float elevator = elevator(plane, partialTick) * Mth.DEG_TO_RAD;
+                getBone("starboard_elevator").ifPresent(b -> b.setRotX(elevator));
             }
         });
         this.shadowRadius = 0.0F;       // (a round shadow under a thing 38 blocks across would only look wrong)
@@ -90,6 +90,7 @@ public class EmilyRenderer extends GeoEntityRenderer<EmilyEntity> {
 
     @Override
     public void render(EmilyEntity plane, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        this.elevator = elevator(plane, partialTick) * Mth.DEG_TO_RAD;
         super.render(plane, entityYaw, partialTick, poseStack, bufferSource, packedLight);
         float rpm = plane.getDrawnRPM();
         if (rpm > BLUR_FROM && ClientConfig.EMILY_PROPELLER_BLUR.get()) {

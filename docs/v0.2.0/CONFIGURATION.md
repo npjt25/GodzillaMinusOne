@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (240 gameplay settings, 18 client settings; 137 and 6 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (261 gameplay settings, 25 client settings; 158 and 13 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -17,6 +17,7 @@ Sections:
 - `advanced_radar`: The monster radar's advanced readout (over the hotbar): roughly which way and how far, what it is (if it can tell), whether it's coming or going, under the water, more than one, where it was last. Off: the plain radar (green, yellow, red at the radar settings above).
 - `cinematic_controls`: For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.
 - `ghidorah_meteor`: Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)
+- `emily`: The Kawanishi H8K2 "Emily", the flying boat. Speeds are in blocks a second. Settings that contradict each other (a top speed under her takeoff speed, say) are brought into line as she flies.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
@@ -33,7 +34,7 @@ Sections:
 | godzilla | `auraWitherAmplifier` | `3` | 0 to 255 |  | Strength of the aura's Radiation (0 = Radiation I, which hurts like Wither I). Add-on: 25, which kills in seconds. |
 | godzilla | `stepDamage` | `150.0` | 0.0 to 1_000_000.0 |  | Damage dealt every second to everything near him while he walks. Add-on: 150. |
 | godzilla | `stepRadius` | `20` | 0 to 128 |  | Radius of the walking shockwave. Add-on: 20. |
-| godzilla | `stompCraterScale` | `1.5` | 0.0 to 4.0 | yes | How big the crater Godzilla's stomp attack leaves is, as many times a footprint of his as he walks (as wide, as long and as deep: it needs footprints and breaksBlocks on, and mobGriefing). 0: none. |
+| godzilla | `stompCraterScale` | `1.5` | 0.0 to 4.0 | yes | How big the crater a stomp attack of Godzilla's (or King Ghidorah's) leaves is, as many times Godzilla's footprint (as wide, as long and as deep: it needs footprints and breaksBlocks on, and mobGriefing). 0: none. |
 | godzilla | `footprints` | `true` |  |  | Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing). |
 | godzilla | `walkBreaksFromY` | `60` | -2048 to 2048 |  | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys everything in his path at this Y level or above (buildings, trees, the hillside: anything but liquids and bedrock) and stamps footprints there; below it he destroys nothing as he walks (his blows and his breath are another matter). Also needs breaksBlocks and mobGriefing. |
 | godzilla | `knocksDownTallBuildings` | `true` |  |  | When there's nothing for him to kill and he sees a building (or anything else built) standing demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight, then leaves it alone (also needs breaksBlocks and mobGriefing). |
@@ -100,8 +101,12 @@ Sections:
 | g_ghidorah | `gGhidorahSideHeadVerticalUpDeviation` | `55.0` | 0.0 to 90.0 | yes | ...and rise above it. |
 | g_ghidorah | `gGhidorahImmediateAtomicBreath` | `true` |  | yes | Straight after his transformation, he charges his triple atomic breath. |
 | g_ghidorah | `gGhidorahSynchronizedGodzillaBreath` | `true` |  | yes | As he starts charging, a Godzilla he's fighting starts charging his own breath at him (if he can). |
-| g_ghidorah | `gGhidorahCinematicDeath` | `true` |  | yes | Killed by Godzilla Minus Zero's atomic breath, he dies on his feet, the beam held on his chest, cracks of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does. |
-| g_ghidorah | `gGhidorahAtomicDeathDurationTicks` | `160` | 40 to 1200 | yes | How long that death takes (ticks), before he blows apart. |
+| g_ghidorah | `gGhidorahCinematicDeath` | `true` |  | yes | Killed by Godzilla Minus Zero's atomic breath, he is driven back on his feet, his own beams torn up into the sky, cracks of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does. |
+| g_ghidorah | `gGhidorahPushBackSpeed` | `10.0` | 0.0 to 60.0 | yes | How fast Minus Zero's first beam drives him back as he dies (blocks a second). |
+| g_ghidorah | `gGhidorahSecondPushBackSpeed` | `30.0` | 0.0 to 60.0 | yes | ...and how fast his second beam does, until he blows apart with it. |
+| g_ghidorah | `gGhidorahPushBackRipsTerrain` | `true` |  | yes | Whether his feet rip the ground open as he's driven back (also needs mobGriefing). |
+| g_ghidorah | `gGhidorahWithdrawDistance` | `150.0` | 0.0 to 250.0 | yes | Turned into G-Ghidorah in the middle of a fight with Minus Zero, he flies off until he's this many blocks from him, and there they charge their breaths at each other. 0: he stays where he is. |
+| g_ghidorah | `gGhidorahAtomicDeathDurationTicks` | `160` | 40 to 1200 | yes | How long that death takes (ticks), before he blows apart: by a player's breath as Minus Zero, or a blow. (By Godzilla Minus Zero's own two beams it goes by them: 160 from the first, blowing apart with the second.) |
 | g_ghidorah | `gGhidorahDeathExplosionTerrainDamage` | `true` |  | yes | Whether his death's explosion breaks the ground and what's built (also needs mobGriefing). |
 | g_ghidorah | `gGhidorahDeathExplosionRadiusMultiplier` | `0.8` | 0.0 to 3.0 | yes | His death's explosion, as many times Godzilla Minus One's atomic blast (radii). |
 | g_ghidorah | `gGhidorahParticles` | `true` |  | yes | His sparks, glow particles and smoke (his charge, his beams, his transformation and death). |
@@ -154,6 +159,7 @@ Sections:
 | intimidation | `underwaterIntimidationActivationChance` | `1.0` | 0.0 to 1.0 |  | The chance he starts it when everything's right for it (1: every time). |
 | intimidation | `underwaterIntimidationCooldown` | `2400` | 0 to 72000 |  | Ticks (20 a second) after one display ends or is broken off before he starts another (120 s). |
 | intimidation | `underwaterIntimidationSwimmingSpeedMultiplier` | `0.35` | 0.0 to 2.0 |  | How fast he swims during it, as many times his usual speed. |
+| intimidation | `minusZeroDiveDepth` | `0` | 0 to 320 | yes | Minus Zero swims under the water only where it's deeper than this many blocks; anywhere shallower he swims at the surface, his dorsal fins out of it. 0: his own height (about 68 blocks; most of Minecraft's oceans are shallower, so there he's always at the surface). |
 | intimidation | `underwaterIntimidationRequiresLineOfSight` | `true` |  |  | Whether he has to be able to see the player to start it (water doesn't hide him; rock does). |
 | intimidation | `underwaterIntimidationEndingRecording` | `true` |  |  | Whether, once the recording is over, the owner's closing recording (...intimidation_end) follows, his glow following it too, before he turns away. Off: he turns away when the first is over. |
 | intimidation | `enableAudioReactiveGlow` | `true` |  |  | Whether his plates and eyes glow with the recording (off: he only slows and circles, and it plays). |
@@ -260,12 +266,29 @@ Sections:
 | ghidorah_meteor | `invasionMinimumMinutes` | `5` | 1 to 120 | yes | ...and stays there this long (minutes, between the two). |
 | ghidorah_meteor | `invasionMaximumMinutes` | `10` | 1 to 120 | yes |  |
 | ghidorah_meteor | `invasionUntilAbandoned` | `false` |  | yes | He stays until the village is empty, or he's beaten, however long that takes. |
+| emily | `emilyTakeoffTimeSeconds` | `12.0` | 1.0 to 120.0 | yes | How long (seconds) she runs along the water, full power held from rest, before she lifts off: how fast she gains speed is worked out from this and emilyTakeoffSpeed. |
+| emily | `emilyTakeoffSpeed` | `24.0` | 5.0 to 80.0 | yes | The speed (blocks a second) she lifts off at. |
+| emily | `emilyCruiseSpeed` | `32.0` | 5.0 to 100.0 | yes | What she settles to in the air with W let go. |
+| emily | `emilyMaximumSpeed` | `48.0` | 6.0 to 120.0 | yes | Her top speed (never less than her takeoff speed). |
+| emily | `emilyMinimumFlightSpeed` | `20.0` | 2.0 to 79.0 | yes | Slower than this in the air she loses lift, drops her nose and sinks (always under her takeoff speed). |
+| emily | `emilyAirAcceleration` | `2.4` | 0.1 to 20.0 | yes | How fast she gains speed in the air at full power (blocks a second, each second). |
+| emily | `emilyMaximumBankAngle` | `24.0` | 0.0 to 60.0 | yes | How far she leans into a turn (degrees). |
+| emily | `emilyMaximumPitchAngle` | `18.0` | 1.0 to 45.0 | yes | How far her nose goes up and down (degrees). |
+| emily | `emilyTakeoffRPM` | `820.0` | 1.0 to 3000.0 | yes | Her propellers' speed as she lifts off. |
+| emily | `emilyMaximumRPM` | `980.0` | 1.0 to 3000.0 | yes | ...flat out. |
+| emily | `emilyIdleRPM` | `360.0` | 0.0 to 3000.0 | yes | ...and barely moving, her engines running. |
+| emily | `emilyPropellerAcceleration` | `240.0` | 1.0 to 5000.0 | yes | How fast they speed up at most (rpm, each second). |
+| emily | `emilyPropellerDeceleration` | `140.0` | 1.0 to 5000.0 | yes | ...and slow down. |
+| emily | `emilyPassengerCapacity` | `4` | 1 to 4 | yes | How many she takes: pilot, co-pilot, electronics operator, rear observer. |
+| emily | `emilyHealth` | `200.0` | 1.0 to 10000.0 | yes | Her health. |
+| emily | `emilyCollisionDamage` | `1.0` | 0.0 to 10.0 | yes | How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off and landing on water never does. |
 
 ## This computer (client) (`config/godzillaminusone-client.toml`)
 
 Sections:
 
 - `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
+- `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
 - `atomicBlast`: What the atomic blast looks like (Godzilla's atomic breath landing, or a nuclear bomb). Only the look: the damage, crater and flattening happen at the moment of impact whatever these say. Times are counted from the impact.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -279,6 +302,13 @@ Sections:
 | environment | `disableFlashingEffects` | `false` |  | yes | No flashes: the atomic blast doesn't white out the view, nor does lightning flash the sky. |
 | environment | `disableScreenDistortion` | `false` |  | yes | No blurring or warping of the view (after an atomic blast). |
 | environment | `environmentalParticleMultiplier` | `1.0` | 0.0 to 2.0 | yes | How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles setting lowers it further). |
+| emily | `emilyCameraDistance` | `31.0` | 12.0 to 80.0 | yes | How far behind her the camera is (blocks). |
+| emily | `emilyWaterParticles` | `true` |  | yes | Her spray, wake and splashes. |
+| emily | `emilyParticleMultiplier` | `1.0` | 0.0 to 3.0 | yes | How much of them (Minecraft's own Particles setting lowers it further). |
+| emily | `emilyPropellerBlur` | `true` |  | yes | A faint disc where her propellers blur, turning fast (the blades themselves are always drawn). |
+| emily | `emilyEngineVolume` | `1.0` | 0.0 to 2.0 | yes | How loud her engines, the spray and the wind are. |
+| emily | `emilyEnableHUD` | `true` |  | yes | The pilot's instruments: speed, rpm, altitude, throttle and what she's doing. (F1 hides them too.) |
+| emily | `emilyCameraVibration` | `true` |  | yes | Your view trembles very slightly at high power. |
 | atomicBlast | `cloudHeight` | `240` | 20 to 1000 |  | How tall the mushroom cloud grows, in blocks above ground zero (the top of its cap). Everything else is in proportion: at 240 its cap is about 290 blocks across and 80 deep, its stem about 70 thick, the fireball about 70 across, and the dust wave rolls out about 230 blocks. |
 | atomicBlast | `flashStrength` | `100` | 0 to 100 |  | How strongly the flash whites out your view, in percent (0 = not at all). The flash in the world stays, dimmed at 0. Minecraft's "Hide Lightning Flashes" accessibility option also turns the white-out off. |
 | atomicBlast | `flashSeconds` | `1.5` | 0.2 to 5.0 |  | How long the blinding flash lasts: white-hot at once, then dying away. |

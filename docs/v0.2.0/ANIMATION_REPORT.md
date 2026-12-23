@@ -132,9 +132,9 @@ charge on Minus Zero only.
 | Stomp 1 / 2 | 4.1667 s each | 4.1667 s each |
 | Scratch 1 / 2 | 2.875 s each | 2.875 s each |
 | Claw-up | 1.9583 s, looped | 6.25 s (one idle cycle, so it loops cleanly) |
-| Roar 1 | 15.6667 s | 15.6667 s |
-| Roar 2 | 17.625 s | 17.625 s |
-| Roar 3 | 10.375 s | 10.375 s |
+| Roar 1 | 15.6667 s | 7 s: cut where the roar itself ends (`tools/trim_roars.py`) |
+| Roar 2 | 17.625 s | 8.25 s, cut the same way |
+| Roar 3 | 10.375 s | 8.25 s, cut the same way |
 | Charge + fire | `heat_ray` 30.8333 s | `charge_zero` 31.6667 s; `charge_zero_full` 25.6667 s |
 
 ## Keyframes (from the files)

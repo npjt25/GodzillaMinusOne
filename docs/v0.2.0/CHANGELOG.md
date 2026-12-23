@@ -359,6 +359,38 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Sixth round
+
+**The Kawanishi H8K2 "Emily"** (new): your flying boat, in the mod, from your Emily V2 (tinted windows) model, its files
+unchanged. See the README's [Emily section](../../README.md#kawanishi-h8k2-emily).
+- **12 seconds of W** and she's off the water: 240 ticks from rest, at 24 blocks a second, after about 145 blocks. It goes
+  by her speed: let go of W, or hit something, and it takes longer.
+- **Four aboard:** pilot, co-pilot, electronics operator, rear observer. Only the pilot flies her, and the server does the
+  flying.
+- **Her propellers, flaps, ailerons, elevators and rudder move** with what she's doing. She throws up spray and leaves a
+  long wake, leans into turns, stalls when too slow, and comes down on the water and floats.
+- **The view** is 31 blocks back; **Left Control** looks round, behind her too, without turning her. The pilot has
+  instruments (F1 hides them).
+- **23 settings:** 16 in the `emily` section of the common config, 7 in the client's.
+
+**G-Ghidorah and Minus Zero: the breath clash**
+- **He flies off first:** changed in the middle of a fight with Minus Zero, G-Ghidorah flies about 150 blocks away from
+  him (`gGhidorahWithdrawDistance`), lands and faces him. There they both charge.
+- **Minus Zero fires first.** G-Ghidorah is still breathing in, his jaws a little open, blue light gathering in them. Two
+  ticks before the beam reaches him he fires: too late.
+- **The first beam** drives him back at 10 blocks a second, his own three beams thrown up into the sky, his feet ripping
+  the ground open. **The second** drives him back at 30, and he blows apart with it. (`gGhidorahPushBackSpeed`,
+  `gGhidorahSecondPushBackSpeed`, `gGhidorahPushBackRipsTerrain`.)
+
+**Godzilla Minus Zero**
+- **Roars 2 and 3 end when he's done:** their clips ran on for seconds after the roar was over, him standing there. Cut
+  to the roar (8.25 s each, and 7 s for the first), they go straight back to walking.
+- **He swims under water only where the sea's deeper than he is tall**, about 68 blocks. Anywhere shallower he's at the
+  surface, his fins out of it. Most of Minecraft's oceans are shallower, so he'll nearly always be up; to have him dive
+  in less water, set `minusZeroDiveDepth`.
+
+**King Ghidorah's stomp leaves a crater like Minus Zero's.** (His footsteps' small ones are as they were.)
+
 ## Fifth round
 
 **G-Ghidorah**
