@@ -90,9 +90,8 @@ public class FxParticle extends TextureSheetParticle {
     private final float aspect;
     private final float spin;
     private final boolean dieOnGround;
-    /** The water it hangs over, if it does: it thins away down to there (NaN: none). */
+    /** The water it hangs over, if it does: low down, it spreads out on it (NaN: none). */
     private final double floor;
-    private static final int CELLS = 4;
 
     FxParticle(ClientLevel level, Fx.Builder b, SpriteSet sprites) {
         super(level, b.x, b.y, b.z);
@@ -184,10 +183,8 @@ public class FxParticle extends TextureSheetParticle {
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTick) {
-        if (this.facing == Facing.CAMERA && this.aspect == 1.0F) {
-            if (!thinsAway(buffer, camera, partialTick)) {
-                super.render(buffer, camera, partialTick);
-            }
+        if (this.facing == Facing.CAMERA && this.aspect == 1.0F && Double.isNaN(this.floor)) {
+            super.render(buffer, camera, partialTick);
             return;
         }
         Vec3 cam = camera.getPosition();
@@ -214,6 +211,10 @@ public class FxParticle extends TextureSheetParticle {
             corner.mul(size);
             corner.add(px, py, pz);
         }
+        if (!Double.isNaN(this.floor)) {
+            // (how far up and down it reaches: seen from above, it lies flatter)
+            sitOn((float) (this.floor - cam.y()), py, Mth.cos(camera.getXRot() * Mth.DEG_TO_RAD) * size, corners);
+        }
         float u0 = getU0();
         float u1 = getU1();
         float v0 = getV0();
@@ -233,51 +234,19 @@ public class FxParticle extends TextureSheetParticle {
     }
 
     /**
-     * Mist low over the water, drawn in {@link #CELLS} by CELLS pieces, thinner the nearer they are to it: whole, the water
-     * would cut it off in a hard straight line. Returns whether it did (it doesn't with one that's all well clear of it).
+     * Mist low over the water sits on it, flattened: what of it would be under the water is pressed up out of it, soft edge
+     * and all. (Left as it is, the water cuts it off in a hard straight line. Fading it corner by corner won't do: shader
+     * packs give each triangle the one opacity.)
      */
-    private boolean thinsAway(VertexConsumer buffer, Camera camera, float partialTick) {
-        if (Double.isNaN(this.floor)) {
-            return false;
+    private void sitOn(float water, float py, float upright, Vector3f[] corners) {
+        float bottom = py - upright;
+        if (upright < 1.0E-3F || bottom >= water) {
+            return;
         }
-        Vec3 cam = camera.getPosition();
-        float px = (float) (Mth.lerp(partialTick, this.xo, this.x) - cam.x());
-        float py = (float) (Mth.lerp(partialTick, this.yo, this.y) - cam.y());
-        float pz = (float) (Mth.lerp(partialTick, this.zo, this.z) - cam.z());
-        float size = getQuadSize(partialTick);
-        float water = (float) (this.floor - cam.y());
-        // (how far up and down it reaches: seen from straight above it lies flat, and none of it's in the water)
-        float upright = Mth.cos(camera.getXRot() * Mth.DEG_TO_RAD) * size;
-        float over = 0.5F + 0.6F * upright;
-        if (py - 1.42F * upright > water + over) {
-            return false;
+        float squash = Math.max(0.05F, (py + upright - water) / (2.0F * upright));
+        for (Vector3f corner : corners) {
+            corner.y = water + (corner.y - bottom) * squash;
         }
-        Quaternionf rotation = new Quaternionf(camera.rotation());
-        rotation.rotateZ(Mth.lerp(partialTick, this.oRoll, this.roll));
-        Vector3f across = new Vector3f(size, 0.0F, 0.0F).rotate(rotation);
-        Vector3f up = new Vector3f(0.0F, size, 0.0F).rotate(rotation);
-        int light = getLightColor(partialTick);
-        for (int i = 0; i < CELLS; i++) {
-            for (int j = 0; j < CELLS; j++) {
-                corner(buffer, px, py, pz, across, up, i, j, water, over, light);
-                corner(buffer, px, py, pz, across, up, i, j + 1, water, over, light);
-                corner(buffer, px, py, pz, across, up, i + 1, j + 1, water, over, light);
-                corner(buffer, px, py, pz, across, up, i + 1, j, water, over, light);
-            }
-        }
-        return true;
-    }
-
-    private void corner(VertexConsumer buffer, float px, float py, float pz, Vector3f across, Vector3f up, int i, int j, float water, float over, int light) {
-        float a = i / (float) CELLS;
-        float b = j / (float) CELLS;
-        float x = 2.0F * a - 1.0F;
-        float y = 2.0F * b - 1.0F;
-        float high = py + across.y() * x + up.y() * y;
-        float clear = Mth.clamp((high - water) / over, 0.0F, 1.0F);
-        buffer.vertex(px + across.x() * x + up.x() * y, high, pz + across.z() * x + up.z() * y)
-                .uv(Mth.lerp(a, getU1(), getU0()), Mth.lerp(b, getV1(), getV0()))
-                .color(this.rCol, this.gCol, this.bCol, this.alpha * clear * clear * (3.0F - 2.0F * clear)).uv2(light).endVertex();
     }
 
     private void vertex(VertexConsumer buffer, Vector3f pos, float u, float v, int light) {

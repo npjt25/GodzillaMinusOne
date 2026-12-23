@@ -644,7 +644,7 @@ public final class Fx {
             return this;
         }
 
-        /** (Soft ones) hanging over water whose surface is at {@code y}: thinning away down to it, not cut off by it in a line. */
+        /** Hanging over water whose surface is at {@code y}: low down it sits on it, flattened, not cut off by it in a line. */
         public Builder over(double y) {
             this.floor = y;
             return this;
