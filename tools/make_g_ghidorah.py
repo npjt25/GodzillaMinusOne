@@ -155,6 +155,7 @@ G_SKULL = [(-12.6, -8.4, 4.35, 3.55), (-16.2, -12.6, 3.95, 3.5), (-19.0, -16.2, 
 G_JAW = [(-18.8, -16.0, 3.1), (-16.0, -12.4, 3.55), (-12.4, -8.4, 3.85), (-8.4, -4.0, 4.05)]
 G_EYE = (3.3, 4.62, -10.7)
 G_EYE_OUT = 30.0            # (degrees out of straight ahead, as King Ghidorah's 28)
+G_EYE_SIZE = (1.42, 0.8)
 
 
 def g_skull_half(z):
@@ -231,17 +232,18 @@ def g_head(m, side):
         z = -18.0 + 1.3 * k + rng.uniform(-0.2, 0.2)
         x = g_skull_half(z) * wk - 0.9
         B((sgn * x - 0.4, 3.45, z), (0.8, 0.5, 0.9), 'armor', (0, sgn * 10, 0))
-    # the eyes: as big as King Ghidorah's, on the front corners of the cranium over the muzzle, nothing in front of
-    # them; dark sockets round them, a heavy lid over, a lighter one under
+    # the eyes: as much of them to be seen as of King Ghidorah's (his are half hidden under his brows; these are in the
+    # open, on the front corners of the cranium over the muzzle, so the eyes themselves are smaller); dark sockets round
+    # them, a heavy lid over, a lighter one under
     for sgn in (-1.0, 1.0):
         e = np.array((sgn * G_EYE[0] * wk, G_EYE[1], G_EYE[2]))
         out = math.radians(G_EYE_OUT)
         look = np.array((sgn * math.sin(out), 0.0, -math.cos(out)))
-        R(e - look * 0.15, e - look * 2.6, 3.3, 2.1, 'socket')
-        eye = R(e, e - look * 0.6, 2.7, 1.4, 'eye')
+        R(e - look * 0.15, e - look * 2.6, 2.0, 1.25, 'socket')
+        eye = R(e, e - look * 0.6, *G_EYE_SIZE, 'eye')
         eye['head_x'] = float(P[0])
-        R(e + (0, 0.92, 0) + look * 0.2, e + (0, 0.92, 0) - look * 1.6, 3.1, 0.5, 'brow')       # the heavy upper lid
-        R(e + (0, -0.86, 0) + look * 0.08, e + (0, -0.86, 0) - look * 1.4, 2.8, 0.36, 'face')   # the lower
+        R(e + (0, 0.62, 0) + look * 0.2, e + (0, 0.62, 0) - look * 1.6, 2.5, 0.5, 'brow')       # the heavy upper lid
+        R(e + (0, -0.6, 0) + look * 0.08, e + (0, -0.6, 0) - look * 1.4, 2.2, 0.36, 'face')     # the lower
     # the brows: thick, low ridges over the eyes (a frown: low at the bridge, up and back outwards), meeting in a bulge
     bw = v['brow']
     for sgn in (-1.0, 1.0):
@@ -1009,12 +1011,13 @@ def main():
     glow.save(G_GLOW)
     cracks.save(G_CRACKS)
     ub = union['minecraft:geometry'][0]['bones']
-    with open(G_ANIMS, 'w') as f:
-        json.dump(g_animations(g_geo['minecraft:geometry'][0]['bones']), f, separators=(',', ':'))
-        f.write('\n')
-    with open(T_ANIMS, 'w') as f:
-        json.dump(t_animations(ub), f, separators=(',', ':'))
-        f.write('\n')
+    if '--models-only' not in sys.argv[1:]:         # (his clips take a minute: they only change if his bones do)
+        with open(G_ANIMS, 'w') as f:
+            json.dump(g_animations(g_geo['minecraft:geometry'][0]['bones']), f, separators=(',', ':'))
+            f.write('\n')
+        with open(T_ANIMS, 'w') as f:
+            json.dump(t_animations(ub), f, separators=(',', ':'))
+            f.write('\n')
     n_union = sum(len(b.get('cubes', [])) for b in ub)
     n_g = sum(len(b.get('cubes', [])) for b in g_geo['minecraft:geometry'][0]['bones'])
     print('union %d bones %d cubes; G-Ghidorah %d bones %d cubes; texture rows used %d of %d'

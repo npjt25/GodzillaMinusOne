@@ -115,6 +115,43 @@ public final class Rivals {
         return victim.getMaxHealth() * SHARE * (heavy ? HEAVY : 1.0F);
     }
 
+    /** Minus Zero and King Ghidorah: how many blows of the other's land on one before he's knocked back by it. */
+    public static final int BLOWS_TO_KNOCK_BACK = 3;
+    /** The other's blows that have landed on each since he was last knocked back. */
+    private static final Map<LivingEntity, Integer> TAKEN = new WeakHashMap<>();
+
+    /**
+     * A blow of his rival's has landed on {@code victim} (it's hurt him: {@link #blow}). Every third one on either of
+     * Minus Zero and King Ghidorah drives him back {@link KnockedBack#DISTANCE} blocks, out of whatever he was doing,
+     * and the two of them stand off a moment before they go for each other again. Not while he's off the ground, held,
+     * or at something that can't be broken off (his breath): then the next blow that lands does it.
+     */
+    static void landed(LivingEntity victim, DamageSource source) {
+        if (!(source.getEntity() instanceof LivingEntity by) || !rivals(victim, by) || !victim.isAlive()) {
+            return;
+        }
+        int taken = TAKEN.merge(victim, 1, Integer::sum);
+        if (taken < BLOWS_TO_KNOCK_BACK) {
+            return;
+        }
+        boolean knocked = victim instanceof GodzillaEntity godzilla ? godzilla.knockBack(by)
+                : victim instanceof KingGhidorahEntity ghidorah && ghidorah.knockBack(by);
+        if (knocked) {
+            TAKEN.remove(victim);
+            TAKEN.remove(by);           // (they start again even)
+            if (by instanceof GodzillaEntity godzilla) {
+                godzilla.standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+            } else if (by instanceof KingGhidorahEntity ghidorah) {
+                ghidorah.standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+            }
+        }
+    }
+
+    /** For the game tests: how many of his rival's blows he's taken since he was last knocked back. */
+    public static int taken(LivingEntity victim) {
+        return TAKEN.getOrDefault(victim, 0);
+    }
+
     /** The blow itself: from the same attacker, through his rival's armour (so it takes just his share). */
     public static DamageSource damage(LivingEntity victim, DamageSource blow) {
         return ModDamageTypes.source(victim.level(), ModDamageTypes.KAIJU, blow.getDirectEntity(), blow.getEntity());
@@ -123,5 +160,6 @@ public final class Rivals {
     /** For the game tests: forget what has landed on him (a new fight). */
     public static void forget(LivingEntity victim) {
         LANDED.remove(victim);
+        TAKEN.remove(victim);
     }
 }

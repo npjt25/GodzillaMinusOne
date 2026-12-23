@@ -160,6 +160,18 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * of his health, once; gGhidorahTransformationDurationTicks long; drawn by client.render.GTransformRenderer.
      */
     public static final int ACTION_G_TRANSFORM = 16;
+    /** Driven back by Minus Zero's third blow (Rivals.landed, KnockedBack: animation.king_ghidorah.knocked_back). */
+    public static final int ACTION_KNOCKED = 22;
+    /** His jaws at Minus Zero, brought down and lying there: + the head, as his bites (23 middle, 24 right, 25 left). */
+    public static final int ACTION_MAUL = 23;
+    /** How long each of those bites lasts, and when in it his jaws shut (animation.king_ghidorah.maul_c, _r, _l). */
+    public static final int MAUL_TICKS = 38;
+    public static final int MAUL_SNAP_AT = 14;
+    /** Where each head's jaws are then ({right, up, forward} blocks: measured on the clips; middle, right, left). */
+    static final Vec3[] MAUL_JAWS = {new Vec3(0.0, 13.3, 66.0).scale(UNIT), new Vec3(34.0, 16.0, 55.6).scale(UNIT),
+            new Vec3(-34.0, 16.0, 55.6).scale(UNIT)};
+    /** He has this many of them out of him, or one more. */
+    public static final int MAUL_BITES = 5;
     /** How high he hangs as Minus Zero fires his opening breath at him (his feet, blocks above the ground). */
     public static final double HOVER_ALTITUDE = 30.0;
 
@@ -497,6 +509,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(1, new MaulGoal(this));
         this.goalSelector.addGoal(2, new HuntGoal(this));
         this.goalSelector.addGoal(3, new RazeGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 64.0F) {
@@ -840,6 +853,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (this.retreatCooldown > 0) {
             this.retreatCooldown--;
         }
+        if (this.standOffTicks > 0) {
+            this.standOffTicks--;
+        }
+        if (this.tickCount % 20 == 0) {
+            this.beatenRival = isNoAi() ? null : beatenRival(level);
+        }
         if (this.tickCount % 5 == 0 && !isFlying() && !isNoAi()) {
             // Godzilla Minus Zero near him: he comes before anything else (Rivals; with no AI, he goes for nothing)
             LivingEntity rival = Rivals.nearest(level, this);
@@ -847,7 +866,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 setTarget(rival);
             }
         }
-        if (this.conquering && !isNoAi()) {
+        if (this.mauling != null) {
+            setTarget(null);        // (at Minus Zero where he lies: nobody else till he's had his fill of him)
+        } else if (this.conquering && !isNoAi()) {
             conquestTick(level);
         }
         LivingEntity target = getTarget();
@@ -870,7 +891,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             tickAction(level, action, getActionTicks(), target);
         } else {
             int interval = Config.ROAR_INTERVAL.get() * 20;
-            if (interval > 0 && --this.roarTimer <= 0) {
+            if (target == null && this.mauling == null && !this.conquering) {
+                prowl();
+            }
+            if (interval > 0 && this.mauling == null && --this.roarTimer <= 0) {
                 this.roarTimer = interval;
                 standardRoar();
             }
@@ -952,6 +976,31 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
+            case ACTION_KNOCKED -> {
+                KnockedBack back = this.knocked;
+                if (back != null && back.by().isAlive()) {
+                    faceTowards(back.by().position());
+                }
+                if (back != null && back.sliding()) {
+                    smashBlocks(level, back.away());
+                }
+                if (back == null || !back.tick(level)) {
+                    this.knocked = null;
+                    endAction();
+                }
+            }
+            case ACTION_MAUL, ACTION_MAUL + 1, ACTION_MAUL + 2 -> {
+                Vec3 jaws = locator(MAUL_JAWS[action - ACTION_MAUL]);
+                if (reached(MAUL_SNAP_AT - 5)) {
+                    sound(level, jaws, ModSounds.KING_GHIDORAH_BITE.get(), 10.0F, 1.0F);
+                }
+                if (reached(MAUL_SNAP_AT) && this.mauling != null) {
+                    this.mauling.mauled(level, jaws);
+                }
+                if (t >= MAUL_TICKS) {
+                    endAction();
+                }
+            }
             case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER, ACTION_CONQUER -> flightTick(level, action, target);
             case ACTION_G_TRANSFORM -> gTransformTick(level, t);
             default -> {
@@ -992,6 +1041,227 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** His boss bar (G-Ghidorah's has his own name). */
     protected ServerBossEvent bossBar() {
         return this.bossEvent;
+    }
+
+    // ------------------------------------------------------------------ his fight with Minus Zero: thrown back, and mauling him
+
+    @Nullable
+    private KnockedBack knocked;
+    /** Ticks he still stands off, watching Minus Zero, before he goes for him again. */
+    private int standOffTicks;
+    /** Minus Zero, brought down, whom he's going to bite (or biting): MaulGoal. */
+    @Nullable
+    private GodzillaMinusZeroEntity mauling;
+    /** Minus Zero lying beaten near him: with him out of it, he looks round for whoever else there is. */
+    @Nullable
+    private GodzillaMinusZeroEntity beatenRival;
+    /** Ticks till he strides off somewhere else, looking for them. */
+    private int prowlIn = 40;
+
+    /** Every third blow of {@code by}'s (Rivals): driven back 25 blocks, whatever he was doing cut short. False: not now. */
+    boolean knockBack(LivingEntity by) {
+        if (!(level() instanceof ServerLevel level) || !canBeKnockedBack()) {
+            return false;
+        }
+        if (this.lifted instanceof GodzillaEntity held) {
+            held.hurlDown();        // (his beams cut off: what they held falls)
+        }
+        this.lifted = null;
+        setCurious(null);
+        getNavigation().stop();
+        this.knocked = new KnockedBack(this, by, KnockedBack.DISTANCE);
+        this.knocked.begin(level);
+        standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+        startAction(ACTION_KNOCKED);
+        return true;
+    }
+
+    /** Whether a blow can drive him back now: on his feet, and nothing he's at that has to run its course. */
+    protected boolean canBeKnockedBack() {
+        int action = getAction();
+        return isAlive() && !isFlying() && !inEntrance() && !isTransformingToG() && !this.gDescending && !isCarrying()
+                && (action < ACTION_G_TRANSFORM || action == ACTION_CONQUER) && action != ACTION_KNOCKED;
+    }
+
+    /** He keeps off Minus Zero for this long, facing him. */
+    void standOff(int ticks) {
+        this.standOffTicks = Math.max(this.standOffTicks, ticks);
+    }
+
+    /** Whether he's staggering, driven back by Minus Zero. */
+    public boolean isKnockedBack() {
+        return getAction() == ACTION_KNOCKED;
+    }
+
+    /** Whether he's at Minus Zero where he lies (going over to him, or biting him). */
+    public boolean isMauling() {
+        return this.mauling != null;
+    }
+
+    /** Whether he goes for Minus Zero as he lies there (G-Ghidorah doesn't). */
+    protected boolean maulsTheFallen() {
+        return true;
+    }
+
+    /** Minus Zero lying beaten (to get up again) within {@link #BEATEN_RANGE} of him, or null. */
+    @Nullable
+    private GodzillaMinusZeroEntity beatenRival(ServerLevel level) {
+        GodzillaMinusZeroEntity best = null;
+        for (GodzillaMinusZeroEntity z : level.getEntitiesOfClass(GodzillaMinusZeroEntity.class,
+                getBoundingBox().inflate(BEATEN_RANGE), GodzillaMinusZeroEntity::liesBeaten)) {
+            if (best == null || z.distanceToSqr(this) < best.distanceToSqr(this)) {
+                best = z;
+            }
+        }
+        return best;
+    }
+
+    private static final double BEATEN_RANGE = 200.0;
+    /** How far from where Minus Zero lies he strides, looking for others (he's to be there when he gets up). */
+    private static final double PROWL_RANGE = 70.0;
+
+    /** Minus Zero down and done with, and nobody else in his sight: he strides about, looking for them. */
+    private void prowl() {
+        GodzillaMinusZeroEntity z = this.beatenRival;
+        if (z == null || !z.liesBeaten() || z.awaitsMauling() && maulsTheFallen() || isFlying()) {
+            return;
+        }
+        if (this.walkTarget == null && --this.prowlIn <= 0) {
+            this.prowlIn = 60 + this.random.nextInt(60);        // (a while standing, looking about him, between)
+            double angle = this.random.nextDouble() * Math.PI * 2.0;
+            double r = 30.0 + this.random.nextDouble() * (PROWL_RANGE - 30.0);
+            this.walkTarget = new Vec3(z.getX() + Math.cos(angle) * r, getY(), z.getZ() + Math.sin(angle) * r);
+        }
+    }
+
+    /**
+     * Minus Zero brought down, and to get up again: he strides over to him, plants himself at his flank by his neck, and
+     * bites him MAUL_BITES times or once more, one head after another; Minus Zero squirms at each, and is scarred by it
+     * (GodzillaMinusZeroEntity.mauled). Then he leaves him lying.
+     */
+    static class MaulGoal extends Goal {
+        /** How far ahead of Minus Zero's middle his neck lies, and how far off it he plants himself (his jaws' reach). */
+        private static final double NECK = 23.0;
+        private static final double STAND = 41.0;
+        private static final int GIVE_UP = 900;
+        private static final int STUCK = 100;
+        private static final int PAUSE = 7;
+
+        private final KingGhidorahEntity g;
+        private int bites;
+        private int bitten;
+        private int pause;
+        private int ticks;
+        private int stuck;
+        private double nearest;
+        private double side;
+
+        MaulGoal(KingGhidorahEntity g) {
+            this.g = g;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            GodzillaMinusZeroEntity z = this.g.beatenRival;
+            return z != null && z.awaitsMauling() && this.g.maulsTheFallen() && !this.g.isFlying() && !this.g.isBusy()
+                    && !this.g.inEntrance() && !this.g.gDescending;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            GodzillaMinusZeroEntity z = this.g.mauling;
+            return z != null && z.awaitsMauling() && !z.isRemoved() && !this.g.isFlying() && !this.g.isTransformingToG()
+                    && !this.g.gDescending && this.g.distanceTo(z) < BEATEN_RANGE * 1.5;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            this.g.mauling = this.g.beatenRival;
+            this.g.walkTarget = null;
+            this.g.setTarget(null);
+            this.g.setCurious(null);
+            this.g.getNavigation().stop();
+            this.bites = MAUL_BITES + this.g.random.nextInt(2);
+            this.bitten = 0;
+            this.pause = 0;
+            this.ticks = 0;
+            this.stuck = 0;
+            this.nearest = Double.MAX_VALUE;
+            this.side = 0.0;
+        }
+
+        @Override
+        public void stop() {
+            this.g.mauling = null;
+            this.g.prowlIn = 40;
+        }
+
+        @Override
+        public void tick() {
+            KingGhidorahEntity g = this.g;
+            GodzillaMinusZeroEntity z = g.mauling;
+            if (z == null) {
+                return;
+            }
+            Vec3 along = Vec3.directionFromRotation(0.0F, z.yBodyRot);
+            Vec3 neck = z.position().add(along.scale(NECK));
+            if (g.isBusy()) {
+                hold(neck);
+                return;
+            }
+            if (this.bitten >= this.bites || ++this.ticks > GIVE_UP || this.stuck > STUCK) {
+                z.doneMauling();
+                return;
+            }
+            Vec3 across = new Vec3(-along.z, 0.0, along.x);
+            if (this.side == 0.0) {
+                this.side = g.position().subtract(neck).dot(across) >= 0.0 ? 1.0 : -1.0;     // (whichever flank's nearer)
+            }
+            Vec3 spot = neck.add(across.scale(this.side * STAND));
+            double far = spot.subtract(g.position()).horizontalDistance();
+            if (this.bitten == 0 && far > 3.0) {
+                if (far < this.nearest - 0.5) {
+                    this.nearest = far;
+                    this.stuck = 0;
+                } else {
+                    this.stuck++;
+                }
+                g.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, 1.0);
+                return;
+            }
+            hold(neck);
+            Vec3 local = g.localOf(neck);
+            boolean facing = local.z > 0.0 && Math.abs(Math.atan2(local.x, local.z)) < Math.toRadians(5.0);
+            if (!facing || z.getPhase() != GodzillaEntity.Phase.DEAD) {
+                return;     // (turning to him; or he's still going down)
+            }
+            if (--this.pause > 0) {
+                return;
+            }
+            this.pause = PAUSE;
+            Head[] order = {Head.MIDDLE, Head.RIGHT, Head.LEFT};
+            for (int i = 0; i < order.length; i++) {
+                Head head = order[(this.bitten + i) % order.length];
+                if (!g.isSevered(head)) {
+                    this.bitten++;
+                    g.startAction(ACTION_MAUL + head.ordinal());
+                    return;
+                }
+            }
+            z.doneMauling();        // (not a head left to bite with)
+        }
+
+        private void hold(Vec3 neck) {
+            this.g.getNavigation().stop();
+            this.g.getMoveControl().setWantedPosition(this.g.getX(), this.g.getY(), this.g.getZ(), 0.0);
+            this.g.faceTowards(neck);
+        }
     }
 
     // ------------------------------------------------------------------ his transformation into G-Ghidorah (0.2.0)
@@ -1617,7 +1887,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             e.hurt(damageSources().indirectMagic(this, this), 2.0F);     // (it's the fall that does the harm)
         }
         if (reached(BEAM_END_AT - 1)) {
-            e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0).add(0.0, -0.4, 0.0));
+            if (e instanceof GodzillaEntity godzilla) {
+                godzilla.hurlDown();        // (dashed at the ground, not left to sink down to it)
+            }
+            e.setDeltaMovement(e.getDeltaMovement().multiply(1.0, 0.0, 1.0)
+                    .add(0.0, e instanceof GodzillaEntity ? -GodzillaEntity.HURLED_SPEED : -0.4, 0.0));
             e.hurtMarked = true;
         }
     }
@@ -1693,6 +1967,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void startGrab(LivingEntity target) {
         this.prey = target;
         this.slammed = false;
+        this.droppedOff = false;
         this.grabCooldown = GRAB_COOLDOWN;
         beginFlight(ACTION_GRAB);
     }
@@ -2090,7 +2365,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             case LAND -> {
                 v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
+                if (this.droppedOff && getY() - ground > 6.0) {
+                    // (what he slammed lies right below: he beats back, clear of it, as he comes down, still facing it)
+                    v = v.subtract(Vec3.directionFromRotation(0.0F, getYRot()).scale(SLAM_BACK_OFF));
+                }
                 if (getY() + v.y <= ground) {
+                    this.droppedOff = false;
                     setPos(getX(), ground, getZ());
                     setFlying(false);
                     setDeltaMovement(Vec3.ZERO);
@@ -2135,12 +2415,30 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** How fast he beats back as he comes down after a slam (blocks a tick), and whether he's to. */
+    private static final double SLAM_BACK_OFF = 0.7;
+    private boolean droppedOff;
+
+    /**
+     * Let go of, it's where his talons had it. (The game's own way is to put a rider who gets off on top of what it rode:
+     * Minus Zero, slammed, was up above his heads again, and sank down from there.)
+     */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        double floor = isFlying() ? groundBelow() : getY();
+        return new Vec3(passenger.getX(), Math.max(passenger.getY(), floor), passenger.getZ());
+    }
+
     /** At the bottom of his dive he lets go: what he carried is dashed into the ground. */
     private void slam(ServerLevel level, @Nullable LivingEntity p) {
         Vec3 at = position();
         if (p != null && p.isAlive()) {
             p.stopRiding();
             at = p.position();
+            this.droppedOff = true;
+            if (p instanceof GodzillaEntity godzilla) {
+                godzilla.hurlDown();
+            }
             p.setDeltaMovement(0.0, -2.5, 0.0);
             p.hurtMarked = true;
             p.hurt(damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
@@ -2542,10 +2840,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     // ------------------------------------------------------------------ walking through things
 
     private void smashBlocks(ServerLevel level) {
+        smashBlocks(level, Vec3.directionFromRotation(0.0F, getYRot()));
+    }
+
+    /** ...going this way (he may be driven backwards: knockBack). */
+    private void smashBlocks(ServerLevel level, Vec3 forward) {
         if (!breaksBlocks(level)) {
             return;
         }
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
         // (his legs and body: half his height; his necks and raised wings rise above what he walks through)
         AABB box = getBoundingBox().expandTowards(forward.x * 4.0, 0.0, forward.z * 4.0).inflate(1.0, 0.0, 1.0);
         int minY = Math.max(Mth.floor(getY()) + 1, walkFloorY());
@@ -2633,7 +2935,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 return false;
             }
             this.invulnerableTime = 0;
-            return super.hurt(Rivals.damage(this, source), rival);
+            boolean hit = super.hurt(Rivals.damage(this, source), rival);
+            if (hit) {
+                Rivals.landed(this, source);
+            }
+            return hit;
         }
         if (source.is(ModDamageTypes.TANK_SHELL)) {
             this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
@@ -3106,6 +3412,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             case ACTION_BEAM, ACTION_LIFT -> beamTicks(action);
             case ACTION_STOMP -> STOMP_TICKS;
             case ACTION_WHIP -> WHIP_TICKS;
+            case ACTION_KNOCKED -> KnockedBack.TICKS;
+            case ACTION_MAUL, ACTION_MAUL + 1, ACTION_MAUL + 2 -> MAUL_TICKS;
             default -> 0;
         };
     }
@@ -3185,6 +3493,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             null, null, null, null, null,
             RawAnimation.begin().thenPlay("animation.king_ghidorah.roar_2_air")};
 
+    private static final RawAnimation KNOCKED_BACK = RawAnimation.begin().thenPlay("animation.king_ghidorah.knocked_back");
+    private static final RawAnimation[] MAUL = {RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_c"),
+            RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_r"), RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_l")};
+
     private int playing = ACTION_NONE;
 
     private PlayState actionAnimation(AnimationState<KingGhidorahEntity> state) {
@@ -3204,6 +3516,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** What plays on his action controller for {@code action} (null: nothing). G-Ghidorah adds his own. */
     @Nullable
     protected RawAnimation actionClip(int action, boolean flying) {
+        if (action == ACTION_KNOCKED) {
+            return KNOCKED_BACK;
+        }
+        if (action >= ACTION_MAUL && action < ACTION_MAUL + MAUL.length) {
+            return MAUL[action - ACTION_MAUL];
+        }
         if (action < 0 || action >= ACTIONS.length || ACTIONS[action] == null) {
             return null;
         }
@@ -3274,7 +3592,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
                 || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity || entity instanceof TankEntity
-                || this.conquering && entity instanceof AbstractVillager;
+                || (this.conquering || this.beatenRival != null && this.beatenRival.liesBeaten()) && entity instanceof AbstractVillager;
     }
 
     static class Prey extends NearestAttackableTargetGoal<LivingEntity> {
@@ -3291,7 +3609,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         public boolean canUse() {
             // (making for a village, or destroying it, he goes for its villagers and whoever hurts him: nobody else)
             KingGhidorahEntity g = (KingGhidorahEntity) this.mob;
-            return !g.inEntrance() && !g.conquering && super.canUse();
+            return !g.inEntrance() && !g.conquering && g.mauling == null && super.canUse();
         }
     }
 
@@ -3347,6 +3665,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             g.getLookControl().setLookAt(target, 10.0F, 10.0F);
             if (g.shouldRetreat()) {
                 g.startRetreat(target.position());
+                return;
+            }
+            if (g.standOffTicks > 0 && Rivals.rivals(g, target) && !(target instanceof GodzillaEntity z && g.waitsOnBreath(z))) {
+                // one of them's just been knocked back by the other: they stand off, watching each other, a moment
+                g.getNavigation().stop();
+                g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
+                g.faceTowards(target.position());
                 return;
             }
             ShindenEntity plane = airbornePlane(target);

@@ -328,6 +328,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** ...the last of which his jaw takes to grow back, before he roars. */
     public static final int JAW_REGROW_TICKS = 30;
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.gojira.roar");
+    /** (Minus Zero: tools/make_minus_zero_fight.py) driven back by King Ghidorah; bitten by him as he lies there; his breath spent. */
+    private static final RawAnimation KNOCKED_BACK = RawAnimation.begin().thenPlay("animation.gojira.knocked_back");
+    private static final RawAnimation MAULED = RawAnimation.begin().thenPlay("animation.gojira.mauled");
+    private static final RawAnimation BEAM_SPENT = RawAnimation.begin().thenPlayAndHold("animation.gojira.beam_spent");
+    /** How long he looks down, getting over the breath that killed G-Ghidorah, before he roars (animation.gojira.beam_spent: 5 s). */
+    public static final int SPENT_TICKS = 100;
     /** His idle, once: an action (a preview) stopped short, and back to himself. */
     private static final RawAnimation REST = RawAnimation.begin().thenPlay("animation.gojira.idle");
 
@@ -349,6 +355,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** (0.2.0) His beam held where it is (on G-Ghidorah's chest as he dies: GGhidorahEntity), his charge's clock stopped. */
     /** Held up off the ground by King Ghidorah: seized in his talons, or hauled up by his lift's beams (heldAnimation). */
     private static final EntityDataAccessor<Boolean> DATA_HELD = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
+    /** His breath spent on G-Ghidorah, he's looking down, getting over it (SPENT_TICKS), before he roars. */
+    private static final EntityDataAccessor<Boolean> DATA_SPENT = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** The naval mine he's caught in his jaws (its entity id), or -1. */
     private static final EntityDataAccessor<Integer> DATA_MOUTH_MINE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Ticks until his upper jaw, blown off by a mine set off in his mouth, has grown back (0: whole). */
@@ -570,6 +578,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_FULL_POWER, false);
         this.entityData.define(DATA_FULL_BURNS, 0);
         this.entityData.define(DATA_TAIL_GLOW, false);
+        this.entityData.define(DATA_SPENT, false);
         this.entityData.define(DATA_HELD, false);
         this.entityData.define(DATA_MOUTH_MINE, -1);
         this.entityData.define(DATA_JAW, 0);
@@ -694,6 +703,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.chargeTicks = -1;
         this.breathVictim = null;
         this.breathAfterRoar = false;
+        this.entityData.set(DATA_SPENT, false);
         this.breathCooldown = Math.max(this.breathCooldown, Config.ATOMIC_BREATH_COOLDOWN.get() * 20);
         this.entityData.set(DATA_AIM, 0.0F);
         this.entityData.set(DATA_AIM_YAW, 0.0F);
@@ -872,6 +882,112 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private int liftHeldTicks;
 
+    // ------------------------------------------------------------------ his fight with King Ghidorah: thrown about
+
+    /** Driven back by his third blow, or staggering where he was slammed: null, he isn't. */
+    @Nullable
+    private KnockedBack knocked;
+    /** Ticks he still stands off, watching his rival, before he goes for him again. */
+    private int standOffTicks;
+    /** Hurled down out of his lift's beams, not on the ground yet. */
+    private boolean hurledDown;
+    /** How fast he comes down, hurled (blocks a tick, and faster as he falls). */
+    static final double HURLED_SPEED = 2.2;
+
+    /** Every third blow of {@code by}'s (Rivals): driven back 25 blocks, whatever he was doing cut short. False: not now. */
+    boolean knockBack(LivingEntity by) {
+        if (!isActive() || isCharging() || isPassenger() || isHeldAloft() || this.hurledDown || this.knocked != null || offTheGround()
+                || isSwimmingAtSurface() || isReared() || holdsMine() || getJawTicks() > 0 || isIntimidating()) {
+            return false;
+        }
+        stagger(by, KnockedBack.DISTANCE);
+        return true;
+    }
+
+    /** Staggered by {@code by}, and driven back this far (0: where he is). Whatever he was at is over, that instant. */
+    void stagger(LivingEntity by, double distance) {
+        if (!(level() instanceof ServerLevel level) || !isActive()) {
+            return;
+        }
+        if (this.whip != null) {
+            endTailWhip();
+        }
+        this.pendingHitTicks = -1;
+        this.pendingAttack = null;
+        this.entityData.set(DATA_TAIL_GLOW, false);
+        this.roaringTicks = 0;
+        this.delayedRoar = null;
+        this.delayedRoarTicks = 0;
+        getNavigation().stop();
+        this.knocked = new KnockedBack(this, by, distance);
+        if (distance > 0.0) {
+            this.knocked.begin(level);
+        }
+        this.attackCooldown = Math.max(this.attackCooldown, KnockedBack.TICKS);
+        standOff(KnockedBack.TICKS + KnockedBack.STAND_OFF);
+        triggerAnim("action", "knocked_back");
+    }
+
+    /** He keeps off his rival for this long, facing him (his own blow drove him back, or he's been driven back himself). */
+    void standOff(int ticks) {
+        this.standOffTicks = Math.max(this.standOffTicks, ticks);
+    }
+
+    /** Let go of at the top of King Ghidorah's lift: hurled down at the ground (not left to drop), struggling as he goes. */
+    void hurlDown() {
+        this.hurledDown = true;
+        this.liftHeldTicks = 0;
+    }
+
+    /** Whether he's staggering, driven back (or slammed) by King Ghidorah (the game tests, the harness). */
+    public boolean isKnockedBack() {
+        return this.knocked != null;
+    }
+
+    /** Whether he's standing off his rival, watching him, after one of them was knocked back. */
+    public boolean isStandingOff() {
+        return this.standOffTicks > 0;
+    }
+
+    private void tickThrown(ServerLevel level) {
+        if (this.standOffTicks > 0) {
+            this.standOffTicks--;
+            LivingEntity rival = getTarget();
+            if (this.knocked == null && rival != null && this.pendingHitTicks < 0 && !isCharging() && this.whip == null) {
+                faceTowards(rival, 3.0F, 0.0F);
+            }
+        }
+        if (this.knocked != null) {
+            if (this.knocked.by().isAlive()) {
+                faceTowards(this.knocked.by(), 10.0F, 0.0F);
+            }
+            if (this.knocked.sliding()) {
+                smashBlocks(level, this.knocked.away());
+            }
+            if (!this.knocked.tick(level)) {
+                this.knocked = null;
+            }
+        }
+    }
+
+    /** Hurled down: straight at the ground, and the crash as he hits it. */
+    private void tickHurled(ServerLevel level) {
+        if (!this.hurledDown) {
+            return;
+        }
+        if (offTheGround() && isAlive() && !isPassenger()) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.5, Math.min(v.y, -HURLED_SPEED), v.z * 0.5);
+            return;
+        }
+        this.hurledDown = false;
+        KnockedBack.crash(level, this);
+        LivingEntity by = getTarget() != null ? getTarget() : this;
+        if (this.knocked == null) {
+            stagger(by, 0.0);
+        }
+    }
+
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
         return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
@@ -948,6 +1064,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.pendingHitTicks = -1;
                 this.entityData.set(DATA_TAIL_GLOW, false);
                 this.stunTicks = 0;
+                this.knocked = null;
+                this.standOffTicks = 0;
+                this.entityData.set(DATA_SPENT, false);
                 setChargeState(CHARGE_NONE);
                 this.entityData.set(DATA_AIM, 0.0F);
                 this.entityData.set(DATA_AIM_YAW, 0.0F);
@@ -982,7 +1101,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     protected boolean isImmobile() {
         boolean rootedByAttack = this.pendingHitTicks >= 0 && this.pendingAttack != Attack.SWIM_BITE;
         return super.isImmobile() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
-                || this.rearTicks >= 0;
+                || this.rearTicks >= 0 || this.knocked != null || this.standOffTicks > 0 || this.hurledDown;
     }
 
     @Override
@@ -1033,7 +1152,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.liftHeldTicks > 0) {
             this.liftHeldTicks--;
         }
-        boolean held = isAlive() && (getVehicle() instanceof KingGhidorahEntity || this.liftHeldTicks > 0);
+        tickHurled(level);
+        boolean held = isAlive() && (getVehicle() instanceof KingGhidorahEntity || this.liftHeldTicks > 0 || this.hurledDown);
         if (held != isHeldAloft()) {
             this.entityData.set(DATA_HELD, held);
         }
@@ -1152,6 +1272,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.stunTicks > 0) {
             this.stunTicks--;
         }
+        tickThrown(level);
         tickRoarTimer();
 
         if (this.chargeTicks >= 0) {
@@ -1163,7 +1284,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     || finishingBreathAt(target);
             // (only with his feet on the ground: not carried, not hauled up or falling, so it's from his mouth, where he stands)
             if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
-                    && this.entityData.get(DATA_MOUTH_MINE) < 0
+                    && this.entityData.get(DATA_MOUTH_MINE) < 0 && this.knocked == null && !this.hurledDown
                     && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating() && !displayDue()
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
@@ -1220,7 +1341,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double dx = getX() - this.xo;
         double dz = getZ() - this.zo;
         boolean moving = dx * dx + dz * dz > 0.0004;
-        if (moving && !isSwimmingAtSurface() && this.whip == null) {
+        if (moving && !isSwimmingAtSurface() && this.whip == null && this.knocked == null) {
             // (walking: not turned round by his tail whip, which has its own footwork, TailWhip's)
             this.stillTicks = 0;
             this.walkTicks++;
@@ -1672,9 +1793,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             setChargeState(CHARGE_COOLING);
             // His roar as the beam dies out is a roar like any other: he stands until it's over (the charge ends with it),
             // and the roar he'd have let out on his own meanwhile is not owed afterwards.
-            this.roaringTicks = ROAR_TICKS;
             this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
-            roarAfterBreath();
+            if (this.breathVictim != null && roarsOverTheDead()) {
+                // (G-Ghidorah blown apart by it: he looks down, spent, SPENT_TICKS, and then he roars)
+                this.entityData.set(DATA_SPENT, true);
+                this.roaringTicks = SPENT_TICKS;
+            } else {
+                this.roaringTicks = ROAR_TICKS;
+                roarAfterBreath();
+            }
             if (isFullPower()) {
                 // his Full Power breath: raw burns and scars on his mouth, lips, round his eyes, over his head and his
                 // chest, that stay a while, then slowly heal; and not again for 3 minutes
@@ -1688,8 +1815,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             Vec3 near = beamPose().near();
             Vec3 mouth = locator(near.x, near.y, near.z);
             level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 8.0F, 0.5F);
-        } else if (this.chargeTicks >= chargeLength()) {
+        } else if (this.chargeTicks >= (isSpent() ? beamEndTick() + SPENT_TICKS : chargeLength())) {
             // back to his normal stance: nothing left over from before the charge, and on his way again
+            boolean overTheDead = isSpent();
+            this.entityData.set(DATA_SPENT, false);
             this.chargeTicks = -1;
             this.breathAt = null;
             this.breathVictim = null;
@@ -1702,7 +1831,26 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             getNavigation().stop();
             setChargeState(CHARGE_NONE);
             this.entityData.set(DATA_FULL_POWER, false);
+            if (overTheDead) {
+                this.roaringTicks = victoryRoar();
+                this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, this.roaringTicks);
+            }
         }
+    }
+
+    /** Whether he looks down, spent, after the breath that killed G-Ghidorah, and then roars (Minus Zero). */
+    protected boolean roarsOverTheDead() {
+        return false;
+    }
+
+    /** His roar over G-Ghidorah's death: how long it has him standing (ticks). */
+    protected int victoryRoar() {
+        return roarFor(RoarMood.DOMINANCE);
+    }
+
+    /** Whether he's looking down, getting over the breath that killed G-Ghidorah (both sides). */
+    public boolean isSpent() {
+        return this.entityData.get(DATA_SPENT);
     }
 
     /**
@@ -2181,7 +2329,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (--this.roarTimer > 0) {
             return;
         }
-        if (isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0 || isSwimmingAtSurface() || displayDue()) {
+        if (isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0 || isSwimmingAtSurface() || displayDue()
+                || this.knocked != null || this.hurledDown) {
             this.roarTimer = 20; // not now: another try in a second
             return;
         }
@@ -2882,6 +3031,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public boolean inScriptedAction() {
         return this.chargeTicks >= 0 || this.pendingHitTicks >= 0 || this.roaringTicks > 0 || this.rearTicks >= 0
                 || this.stunTicks > 0 || isTailWhipping() || isPassenger() || isHeldAloft() || heldMine() != null
+                || this.knocked != null || this.standOffTicks > 0
                 || getJawTicks() > 0;
     }
 
@@ -3014,6 +3164,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (Config.FOOTPRINTS.get() && meleeBreaks(level)) {
             Destruction.stompCrater(level, this, foot, this.yBodyRot, bodyScale());
         }
+    }
+
+    /** For the game tests: as if he'd made another attack (a blow from it is a new one: Rivals). */
+    public void beginAnotherBlow() {
+        this.attackSerial++;
     }
 
     private void performAttack(ServerLevel level, Attack attack, @Nullable LivingEntity target) {
@@ -3457,7 +3612,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 return false;
             }
             this.invulnerableTime = 0;
-            return super.hurt(Rivals.damage(this, source), rival);
+            boolean hit = super.hurt(Rivals.damage(this, source), rival);
+            if (hit) {
+                Rivals.landed(this, source);
+            }
+            return hit;
         }
         if (source.is(ModDamageTypes.TANK_SHELL)) {
             this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
@@ -3804,10 +3963,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * as he stands, but nothing below {@link #walkFloorY} (walkBreaksFromY, 60).
      */
     private void smashBlocks(ServerLevel level) {
+        smashBlocks(level, Vec3.directionFromRotation(0.0F, getYRot()));
+    }
+
+    /** ...going this way (he may be driven backwards: knockBack). */
+    private void smashBlocks(ServerLevel level, Vec3 forward) {
         if (!Config.GODZILLA_BREAKS_BLOCKS.get() || !ForgeEventFactory.getMobGriefingEvent(level, this)) {
             return;
         }
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
         AABB box = getBoundingBox().expandTowards(forward.x * 3.0, 0.0, forward.z * 3.0).inflate(1.5, 0.0, 1.5);
         int minX = Mth.floor(box.minX);
         int maxX = Mth.floor(box.maxX);
@@ -4651,6 +4814,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("roar_3", ROAR_3)
                 .triggerableAnim("entrance_roar", ENTRANCE_ROAR)
                 .triggerableAnim("rest", REST)
+                .triggerableAnim("knocked_back", KNOCKED_BACK)
+                .triggerableAnim("mauled", MAULED)
                 .setAnimationSpeedHandler(GodzillaEntity::actionSpeed)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
@@ -4742,6 +4907,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (held != null) {
             return state.setAndContinue(held);
         }
+        if (isSpent()) {
+            return state.setAndContinue(BEAM_SPENT);    // (his beam died out: his head hung, breathing hard)
+        }
         if (isCharging()) {
             return state.setAndContinue(chargeAnimation());
         }
@@ -4751,11 +4919,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isSwimmingAtSurface() || this.shapeSwimming) {
             return state.setAndContinue(SWIM);
         }
-        if (state.isMoving()) {
+        if (state.isMoving() && !staggering()) {
             this.walkAnimation = true;
             return state.setAndContinue(WALK);
         }
         return state.setAndContinue(IDLE);
+    }
+
+    /** (Client side) his stagger playing: he's being driven back over the ground, not walking. */
+    private boolean staggering() {
+        ActionController c = actionController();
+        return c != null && c.isPlayingTriggeredAnimation() && c.getCurrentRawAnimation() == KNOCKED_BACK;
     }
 
     /** His charge (Minus Zero's has his second blast in it: animation.gojira.charge_zero). */

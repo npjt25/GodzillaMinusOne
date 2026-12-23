@@ -90,7 +90,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             Map.entry("T10", 8.54F), Map.entry("T11", 8.54F));
 
     private enum Pass {
-        MODEL, EYES, BURNS, PLATES, SIDES, MOUTH, BEAM, TAIL_TIP, INTIMIDATION_PLATES, RIM
+        MODEL, EYES, BURNS, PLATES, SIDES, MOUTH, BEAM, TAIL_TIP, INTIMIDATION_PLATES, RIM, SCARS
     }
 
     private Pass pass = Pass.MODEL;
@@ -100,6 +100,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     /** This frame: his mouth's locator, from where he's drawn (blocks), or null. */
     @org.jetbrains.annotations.Nullable
     private org.joml.Vector3d mouthLocal;
+    /** The SCARS pass: how many of King Ghidorah's bites have scarred him (Minus Zero). */
+    private int scars;
     /** The TAIL_TIP pass's size (across, up, along his tail), as many times the plate's own. */
     private float[] tipHalo = {1.0F, 1.0F, 1.0F};
     private float chargeSeconds;
@@ -297,6 +299,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                     renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
                 }
             }
+            case SCARS -> BiteScars.draw(poseStack, name, this.scars, buffer, packedLight);
             case MOUTH -> {
                 if (MOUTH_BONES.contains(name)) {
                     renderCubes(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
@@ -508,6 +511,12 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         @Override
         public void render(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (entity instanceof GodzillaMinusZeroEntity zero && zero.scars() > 0) {
+                // (standing or down: King Ghidorah's bites stay on him)
+                this.godzilla.scars = zero.scars();
+                this.godzilla.renderPass(Pass.SCARS, poseStack, entity, model, buffers, RenderType.entityCutoutNoCullZOffset(BiteScars.TEXTURE),
+                        partialTick, packedLight, 1.0F, 1.0F, 1.0F, 1.0F);
+            }
             GodzillaEntity.Phase phase = entity.getPhase();
             if (phase == GodzillaEntity.Phase.COLLAPSING || phase == GodzillaEntity.Phase.DEAD) {
                 return;

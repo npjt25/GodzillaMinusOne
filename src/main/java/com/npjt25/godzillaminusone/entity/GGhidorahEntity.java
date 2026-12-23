@@ -343,6 +343,18 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
+    /** Not off to face Minus Zero from further away, nor as their clash runs its course. */
+    @Override
+    protected boolean canBeKnockedBack() {
+        return !this.doomed && !isWithdrawing() && !isClashing() && super.canBeKnockedBack();
+    }
+
+    /** (That's King Ghidorah's way.) */
+    @Override
+    protected boolean maulsTheFallen() {
+        return false;
+    }
+
     // ------------------------------------------------------------------ away from Minus Zero, and their clash
 
     /**

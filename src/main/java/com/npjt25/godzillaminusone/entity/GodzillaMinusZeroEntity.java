@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -10,6 +11,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -159,6 +161,77 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         roarWith(null, ModSounds.GODZILLA_ROAR.get(), 0);
     }
 
+    /** G-Ghidorah dead of his breath: he looks down, spent (5 s), and then his third roar. */
+    @Override
+    protected boolean roarsOverTheDead() {
+        return true;
+    }
+
+    @Override
+    protected int victoryRoar() {
+        return roarNumber(2);
+    }
+
+    /** For the game tests: how long that roar is. */
+    public int victoryRoarTicks() {
+        return ROAR_LENGTHS[2];
+    }
+
+    // ------------------------------------------------------------------ mauled by King Ghidorah as he lies there
+
+    /** How many of King Ghidorah's bites have scarred him (tools/make_bite_scars.py: up to SCARS). They stay on him. */
+    private static final EntityDataAccessor<Integer> DATA_SCARS = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.INT);
+    public static final int SCARS = 6;
+    /** King Ghidorah's had his fill of him, this time he's down. */
+    private boolean mauledThisTime;
+
+    /** How many scars King Ghidorah's jaws have left on him (both sides). */
+    public int scars() {
+        return this.entityData.get(DATA_SCARS);
+    }
+
+    /** For the harness and the commands: this many of them. */
+    public void setScars(int scars) {
+        this.entityData.set(DATA_SCARS, Mth.clamp(scars, 0, SCARS));
+    }
+
+    /** Brought down by King Ghidorah, and to get up again: lying there (or falling). */
+    public boolean liesBeaten() {
+        return getDefeat() == Defeat.RECOVER && (getPhase() == Phase.COLLAPSING || getPhase() == Phase.DEAD) && isAlive();
+    }
+
+    /** ...and King Ghidorah hasn't had his fill of him yet. */
+    boolean awaitsMauling() {
+        return liesBeaten() && !this.mauledThisTime;
+    }
+
+    void doneMauling() {
+        this.mauledThisTime = true;
+    }
+
+    /**
+     * King Ghidorah's jaws shut on him where he lies ({@code at}): he squirms (animation.gojira.mauled, over his pose
+     * lying there), and has another scar to show for it. (It takes none of his health: he's down already.)
+     */
+    void mauled(ServerLevel level, Vec3 at) {
+        if (!liesBeaten()) {
+            return;
+        }
+        setScars(scars() + 1);
+        triggerAnim("action", "mauled");
+        level.playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_ROAR2.get(), SoundSource.HOSTILE, 5.0F, 1.35F);
+        level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.3F, 0.03F, 0.03F), 3.0F),
+                at.x, at.y, at.z, 50, 2.5, 2.0, 2.5, 0.1);
+        ModNetwork.shake(level, at, 120.0, 0.9F, 0.6F);
+    }
+
+    /** Getting up again: the next time he's down, King Ghidorah may be at him again. */
+    private void upAgain() {
+        if (this.mauledThisTime && isActive()) {
+            this.mauledThisTime = false;
+        }
+    }
+
     /** He has a Full Power Atomic Breath (GodzillaEntity#hasFullPower): every fin lit, a beam half as wide again, a blast 1.25 times his own, 10 blocks deep at most. */
     @Override
     public boolean hasFullPower() {
@@ -233,6 +306,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
+        this.entityData.define(DATA_SCARS, 0);
         this.entityData.define(DATA_INTIM_START, -1);
         this.entityData.define(DATA_INTIM_TARGET, -1);
         this.entityData.define(DATA_INTIM_CANCEL, -1);
@@ -481,6 +555,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         super.tick();
         if (level() instanceof ServerLevel level) {
             intimidationTick(level);
+            upAgain();
         }
     }
 
@@ -617,11 +692,15 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         super.addAdditionalSaveData(tag);
         tag.putInt("IntimidationCooldown", Math.max(this.intimidationCooldown,
                 intimidationOn() ? Config.INTIMIDATION_COOLDOWN.get() : 0));     // (a display isn't picked up again: its wait is)
+        tag.putInt("Scars", scars());
+        tag.putBoolean("Mauled", this.mauledThisTime);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.intimidationCooldown = tag.getInt("IntimidationCooldown");
+        setScars(tag.getInt("Scars"));
+        this.mauledThisTime = tag.getBoolean("Mauled");
     }
 }

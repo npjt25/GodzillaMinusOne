@@ -41,15 +41,21 @@ public class GodzillaStatueRenderer extends GeoEntityRenderer<GodzillaStatueEnti
 
     private Pass pass = Pass.MODEL;
     private Set<String> plates = TAIL_PLATES;
+    /**
+     * Whether the add-on's eye glow is drawn over it (made for Minus One's model). Not on Minus Zero's: it's nothing
+     * where his eyes are, and white over all his teeth (they shone), as on himself (GodzillaMinusZeroRenderer).
+     */
+    private final boolean eyeGlow;
 
     public GodzillaStatueRenderer(EntityRendererProvider.Context context) {
-        this(context, "godzilla", GodzillaRenderer.SCALE);
+        this(context, "godzilla", GodzillaRenderer.SCALE, true);
     }
 
     /** A statue of {@code model} (Minus One's, or Minus Zero's: {@link #minusZero}) at {@code scale}. */
-    protected GodzillaStatueRenderer(EntityRendererProvider.Context context, String model, float scale) {
+    protected GodzillaStatueRenderer(EntityRendererProvider.Context context, String model, float scale, boolean eyeGlow) {
         super(context, new DefaultedEntityGeoModel<>(GodzillaMinusOne.id(model)));
         withScale(scale);
+        this.eyeGlow = eyeGlow;
         this.shadowRadius = 8.0F * scale / GodzillaRenderer.SCALE;
         addRenderLayer(new GlowLayer(this));
     }
@@ -57,7 +63,7 @@ public class GodzillaStatueRenderer extends GeoEntityRenderer<GodzillaStatueEnti
     /** Godzilla Minus Zero's statue (the coiled grapple): his model, at his size. */
     public static GodzillaStatueRenderer minusZero(EntityRendererProvider.Context context) {
         return new GodzillaStatueRenderer(context, "godzilla_minus_zero",
-                GodzillaRenderer.SCALE * (float) com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity.SCALE);
+                GodzillaRenderer.SCALE * (float) com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity.SCALE, false);
     }
 
     @Override
@@ -86,7 +92,9 @@ public class GodzillaStatueRenderer extends GeoEntityRenderer<GodzillaStatueEnti
         @Override
         public void render(PoseStack poseStack, GodzillaStatueEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            pass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F);
+            if (this.statue.eyeGlow) {
+                pass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F);
+            }
             GodzillaStatueEntity.Glow glow = entity.getStance().glow;
             if (glow == GodzillaStatueEntity.Glow.NONE) {
                 return;

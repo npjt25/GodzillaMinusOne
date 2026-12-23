@@ -2059,6 +2059,78 @@ def bite_of(head):
     return bite
 
 
+MAUL_LEN = 1.9
+MAUL_SNAP = 0.7
+
+
+def maul_of(head):
+    """A head's bite at something big lying on the ground in front of him (Godzilla, knocked down): reared back, then
+    down low onto it, jaws clamping shut; worried from side to side, and torn away upwards."""
+    def maul(t):
+        p = Pose()
+        crouch(p)
+        wing_pose(p, STANCE)
+        breathe(p, t, MAUL_LEN, 1, 0.4)
+        draw = window(t, 0.0, 0.38, 0.38, MAUL_SNAP)
+        down = window(t, 0.34, MAUL_SNAP, 1.38, MAUL_LEN)            # down on it, held, and up again
+        rip = window(t, 1.3, 1.52, 1.56, MAUL_LEN)                   # torn away
+        worry = window(t, MAUL_SNAP + 0.04, 0.86, 1.2, 1.4) * math.sin(TAU * (t - MAUL_SNAP) / 0.27)
+        jaw = window(t, 0.2, 0.5, 0.54, MAUL_SNAP) * 44 + 9 * window(t, 0.68, 0.74, 1.42, 1.6)
+        side = SIDE[head]
+        amounts = [19, 21, 19, 13, 7, 1, -4, -6]
+        neck_curl(p, head, [a * down + d * draw + x * rip for a, d, x in zip(amounts, [-9, -8, -5, -2, 3, 6, 7, 5],
+                                                                             [-7, -6, -4, 0, 2, 3, 3, 2])],
+                  yaw=-side * 20 * down + 16 * worry, roll=10 * worry)
+        head_look(p, head, 18 * draw - 26 * down - 10 * rip, 6 * worry, 16 * worry, jaw)
+        # his weight over it: his chest sunk, his hips up, and heaving back as he tears
+        p.add('pelvis', 'position', [0, -1.4 * down + 0.8 * rip, -3.0 * down + 3.5 * rip])
+        p.rot('torso', 8 * down - 7 * rip, 0, 1.2 * worry)
+        p.rot('chest', 9 * down - 6 * rip, -side * 6 * down + 2 * worry, 0)
+        for other in HEADS:
+            if other == head:
+                continue
+            # the others look on over it, jaws open, snarling, waiting their turn
+            wander(p, other, t + 0.7 * HEADS.index(other), MAUL_LEN * 4, 0.5)
+            away = SIDE[other] if other != 'c' else -SIDE[head]
+            neck_curl(p, other, [4 * down] * 3 + [3 * down] * 3 + [0, 0], yaw=away * 12 * down)
+            head_look(p, other, 8 * down, away * -14 * down, 0, jaw=13 * window(t, 0.3, 0.7, 1.4, 1.8))
+        tails(p, t, MAUL_LEN, 4.0, 1, lift=3 * down, low=3.0)
+        return p
+    return maul
+
+
+KNOCKED_LEN = 1.8
+
+
+def knocked_back(t):
+    """Struck so hard he's driven back over the ground (KingGhidorahEntity.ACTION_KNOCKED: 25 blocks in 1.3 s): his
+    chest and necks thrown up and back, his wings flung open, his legs braced out in front of him, dragging; then he
+    comes forward onto them again, heads low, snarling."""
+    p = Pose()
+    hit = window(t, 0.0, 0.12, 0.5, 1.2)
+    drag = window(t, 0.05, 0.25, 0.95, 1.5)
+    back = window(t, 1.0, 1.35, 1.45, KNOCKED_LEN)
+    crouch(p)
+    wing_pose(p, STANCE)
+    p.sym('wing_shoulder', -6 * hit, -12 * hit, 26 * hit)
+    p.sym('wing_fore', 0, 0, 12 * hit)
+    # (his feet braced ahead of him, his hips sunk behind them)
+    p.sym('leg_thigh', -20 * drag)
+    p.sym('leg_shin', 12 * drag)
+    p.sym('leg_foot', 8 * drag)
+    p.add('pelvis', 'position', [0, -1.6 * drag, 5.0 * drag])
+    p.rot('torso', -20 * hit + 7 * back)
+    p.rot('chest', -14 * hit + 5 * back)
+    for k, h in enumerate(HEADS):
+        whip = window(t, 0.02 + 0.03 * k, 0.2 + 0.03 * k, 0.4, 1.15)
+        neck_curl(p, h, [-9 * whip + 5 * back] * 4 + [-11 * whip + 2 * back] * 4, yaw=SIDE[h] * -14 * whip)
+        head_look(p, h, 20 * whip - 8 * back, SIDE[h] * 10 * whip, SIDE[h] * 12 * whip,
+                  jaw=30 * window(t, 0.05, 0.22, 0.5, 1.1) + 16 * back)
+        wander(p, h, t + k, KNOCKED_LEN * 3, 0.3)
+    tails(p, t, KNOCKED_LEN, 5.0, 1, lift=9 * drag, low=3.0)
+    return p
+
+
 STOMP_LEN = 1.6
 STOMP_HIT = 0.85
 
@@ -2592,6 +2664,10 @@ CLIPS = {
     'bite_c': (bite_of('c'), BITE_LEN, False),
     'bite_r': (bite_of('r'), BITE_LEN, False),
     'bite_l': (bite_of('l'), BITE_LEN, False),
+    'maul_c': (maul_of('c'), MAUL_LEN, False),
+    'maul_r': (maul_of('r'), MAUL_LEN, False),
+    'maul_l': (maul_of('l'), MAUL_LEN, False),
+    'knocked_back': (knocked_back, KNOCKED_LEN, False),
     'stomp': (stomp, STOMP_LEN, False),
     'tail_whip': (tail_whip, WHIP_LEN, False),
     'gravity_beam': (gravity_beam_long, BEAM_LEN + BEAM_EXTRA, False),
@@ -2815,6 +2891,27 @@ def main():
     return m
 
 
+def bake_only(names):
+    """Just these clips, baked afresh into his animation file as it is (his model and skin untouched)."""
+    global SHIFT
+    m = build()
+    pts = world_points(m)
+    m.shift(-pts[:, 1].min())
+    SHIFT = np.array([0.0, -pts[:, 1].min(), 0.0])
+    with open(GEO) as f:
+        bones = json.load(f)['minecraft:geometry'][0]['bones']
+    with open(ANIMS) as f:
+        data = json.load(f)
+    for name in names:
+        fn, length, loop = CLIPS[name]
+        data['animations']['animation.king_ghidorah.' + name] = bake(fn, length, loop, bones, POST.get(name), SLOW.get(name, FPS),
+                                                                     name not in NOT_PLANTED)
+    with open(ANIMS, 'w') as f:
+        json.dump(data, f, separators=(',', ':'))
+        f.write('\n')
+    print('baked', ', '.join(names))
+
+
 def previews(out):
     """Pictures of him: idle from the front, side, behind and three-quarters, then each animation in six frames."""
     os.makedirs(out, exist_ok=True)
@@ -2854,6 +2951,9 @@ def sheet(frames, path):
 
 
 if __name__ == '__main__':
-    main()
+    if '--only' in sys.argv:                # (--only maul_c,knocked_back: a minute's work saved)
+        bake_only(sys.argv[sys.argv.index('--only') + 1].split(','))
+    else:
+        main()
     if '--preview' in sys.argv:
         previews(sys.argv[sys.argv.index('--preview') + 1])

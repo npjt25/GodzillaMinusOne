@@ -209,11 +209,13 @@ def look_at(eye, target, up=(0.0, 1.0, 0.0)):
 
 def render(geo_path, tex_path, out_path, yaw=150.0, pitch=15.0, size=900, pose=None, bg=(34, 38, 46),
            hide=(), extra_scale=1.0, flat_bones=None, fit_bones=None, props=None, fit_props=False,
-           camera=None, overlays=(), bloom=0.0, width=None):
+           camera=None, overlays=(), bloom=0.0, width=None, decals=None):
     """camera: {"eye": (x, y, z), "target": (x, y, z), "fov": degrees} in the model's space (pixels, x negated as
     in bone_matrices) for a perspective view instead of the orthographic yaw/pitch one (which fits the model to the
     picture). overlays: (texture path, bone names, brightness) glowing parts, added on top of the model where the
-    texture isn't clear; bloom: how much of that glow spreads round it. width: a wider picture (default square)."""
+    texture isn't clear; bloom: how much of that glow spreads round it. width: a wider picture (default square).
+    decals: (pictures side by side in one array, [(bone, corners[4], uvs[4], which picture)], how many): faces drawn with
+    a picture of their own, in the bone's space (nothing drawn outside its uvs' 0 to 1)."""
     bones, tw, th = load_geo(geo_path)
     width = width or size
     glow_tex = [(np.array(Image.open(path).convert("RGBA")).astype(float) / 255.0, set(names), gain)
@@ -237,6 +239,12 @@ def render(geo_path, tex_path, out_path, yaw=150.0, pitch=15.0, size=900, pose=N
             for name, corners, uvs in face_list(c, tw, th):
                 pts = (C @ np.c_[corners, np.ones(4)].T).T[:, :3]
                 quads.append((pts, uvs, (flat_bones or {}).get(b["name"]), b["name"]))
+    decal_from = len(quads)
+    if decals:
+        decal_tex = [np.pad(part.astype(float) / 255.0, ((1, 1), (1, 1), (0, 0))) for part in np.split(decals[0], decals[2], axis=1)]
+        for bone, corners, uvs, _ in decals[1]:
+            quads.append(((mats[bone] @ np.c_[corners, np.ones(4)].T).T[:, :3], uvs, None, bone))
+    decal_to = len(quads)
     # (props are wound the other way round from the cubes' faces, whose normals point inwards)
     prop_quads = [(np.asarray(corners)[::-1], None, rgb, "#prop") for corners, rgb in (props or [])]
     fit = [q[0] for q in quads if not fit_bones or q[3] in fit_bones] + ([q[0] for q in prop_quads] if fit_props else [])
@@ -263,7 +271,7 @@ def render(geo_path, tex_path, out_path, yaw=150.0, pitch=15.0, size=900, pose=N
     light = np.array([0.4, 0.8, -0.45])
     light /= np.linalg.norm(light)
 
-    for pts, uvs, flat, bone in quads:
+    for index, (pts, uvs, flat, bone) in enumerate(quads):
         n = np.cross(pts[1] - pts[0], pts[3] - pts[0])
         nn = np.linalg.norm(n)
         if nn < 1e-9:
@@ -326,6 +334,11 @@ def render(geo_path, tex_path, out_path, yaw=150.0, pitch=15.0, size=900, pose=N
             tx = np.clip((u * TW).astype(int), 0, TW - 1)
             ty = np.clip((v * TH).astype(int), 0, TH - 1)
             col = tex[ty, tx]
+            if decal_from <= index < decal_to:
+                own = decal_tex[decals[1][index - decal_from][3]]
+                dh, dw = own.shape[:2]
+                col = own[np.clip(np.floor(v * (dh - 2)) + 1, 0, dh - 1).astype(int),
+                                np.clip(np.floor(u * (dw - 2)) + 1, 0, dw - 1).astype(int)]
             if flat is not None:
                 col = np.empty(col.shape)
                 col[...] = np.array(list(flat) + [255]) / 255.0
