@@ -359,6 +359,28 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Ninth round
+
+**The Emily chase** (new): Godzilla Minus Zero lies in wait behind a parked Emily, and comes after her as she takes off.
+How to set it off, pictures and figures: [emily_chase/README.md](emily_chase/README.md).
+
+**Godzilla Minus Zero against King Ghidorah:**
+- **Every third blow landed knocks the one hit about 25 blocks back.** They face each other again and come on afresh.
+- **The lift and slam:** he no longer pops up above King Ghidorah and drifts down. The game was putting him on top of
+  what had held him, as if he'd got off a horse.
+- **King Ghidorah bites him where he lies:** 5 or 6 times, one head after another. He squirms, and each bite leaves a scar
+  that stays on him, saved with the world. The bites take no more health: he's down already.
+- **Then he's left alone.** King Ghidorah hunts players and villagers till Minus Zero is up again.
+
+**G-Ghidorah:**
+- **Once he's dead,** Minus Zero looks down for 5 seconds, getting over his beam, and then does his roar 3.
+- **His eyes** are the size of King Ghidorah's.
+
+**The grapple statues:** Minus Zero's teeth no longer shine white. The glow made for Minus One's eyes was drawn on them.
+
+**With shader packs,** the searchlight's beam, Minus Zero's underwater glow and the new water aren't drawn a second time,
+as the sun sees them.
+
 ## Eighth round
 
 **Godzilla Minus Zero:**

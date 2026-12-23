@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.CameraPlacement;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.GraphicsStatus;
@@ -737,7 +738,13 @@ public final class ShotsHarness {
             event.setYaw(viewAngles[0]);
             event.setPitch(viewAngles[1]);
             event.setRoll(0.0F);
-            CameraPlacement.place(event.getCamera(), viewEye);
+            Camera camera = event.getCamera();
+            CameraPlacement.place(camera, viewEye);
+            // (the event turns only what's drawn, not the camera: particles, which turn to face it, were drawn edge on)
+            camera.rotation().rotationYXZ(-viewAngles[0] * Mth.DEG_TO_RAD, viewAngles[1] * Mth.DEG_TO_RAD, 0.0F);
+            camera.getLookVector().set(0.0F, 0.0F, 1.0F).rotate(camera.rotation());
+            camera.getUpVector().set(0.0F, 1.0F, 0.0F).rotate(camera.rotation());
+            camera.getLeftVector().set(1.0F, 0.0F, 0.0F).rotate(camera.rotation());
         }
     }
 

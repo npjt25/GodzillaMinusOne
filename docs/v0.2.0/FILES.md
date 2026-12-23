@@ -163,6 +163,52 @@ Compared with 0.1.0 (commit `0bc88a5`). All paths are from the project's root. J
 | `gametest/`, `client/harness/` | New and updated checks. |
 | `lang/en_us.json`, `mods.toml`, `README.md` | Names, keys, credits and G-Ghidorah's section. |
 
+## Ninth round
+
+**New files (the Emily chase)**
+
+- **`entity/EmilyChaseController.java`:** the chase itself, on the server: lying in wait, setting off, swimming after her,
+  the bite, and how it ends.
+- **`entity/EmilyChaseState.java`, `EmilyChasePlan.java`, `EmilyChasePose.java`:** its stages; how fast he must swim and how
+  steeply she climbs for it to come out as set; where every part of him is at any moment.
+- **`client/EmilyChaseEffects.java`, `client/render/ChaseWater.java`:** the spray, mist, bubbles and drops; the swell, bow
+  wave, splashes, sheets of water and foam.
+- **`emily_chase/motion.json`:** his poses, as the server reads them. The same clips are in
+  `animations/entity/godzilla_minus_zero.animation.json`.
+- **`textures/entity/emily_chase_water.png`, `textures/particle/water_*.png`, `particles/water_*.json`, nine
+  `sounds/emily_chase_*.ogg`:** the water and the sounds.
+- **`gametest/EmilyChaseGameTests.java`, `client/harness/ChaseScenes.java`:** its checks.
+- **`tools/make_emily_chase_animations.py`, `make_emily_chase_water.py`, `make_emily_chase_sounds.py`:** make the above.
+
+**New files (the fight)**
+
+- **`entity/KnockedBack.java`:** the 25 blocks back after every third blow.
+- **`client/render/BiteScars.java`, `models/decals/godzilla_minus_zero_scars.json`,
+  `textures/entity/godzilla_minus_zero_scars.png`:** the scars.
+- **`client/render/ShadowPass.java`:** tells a shader pack's shadow pass from the real one.
+- **`gametest/RivalFightGameTests.java`, `client/harness/FightScenes.java`:** its checks.
+- **`tools/make_bite_scars.py`, `make_minus_zero_fight.py`:** make the scars, and his squirming and looking down.
+
+**Changed files**
+
+| File | What changed |
+|---|---|
+| `Config.java` | The `emily_chase` section. |
+| `entity/GodzillaMinusZeroEntity.java` | In a chase he's moved and posed by it; his scars; being bitten. |
+| `entity/GodzillaEntity.java` | Being knocked back; the slam; looking down before he roars over G-Ghidorah. |
+| `entity/KingGhidorahEntity.java`, `Rivals.java` | Being knocked back; biting him where he lies; leaving him be. |
+| `entity/GGhidorahEntity.java` | What's left of him doesn't hold up Minus Zero's roar. |
+| `entity/EmilyEntity.java`, `EmilyFlight.java`, `EmilyPart.java` | Her longer takeoff run in a chase; being caught. |
+| `encounter/KaijuEncounterManager.java`, `EncounterCommands.java`, `block/AirRaidSirenBlockEntity.java` | They wait while he's after her; `/godzilla emily`; the siren doesn't give him away. |
+| `client/render/GodzillaMinusZeroModel.java`, `GodzillaMinusZeroRenderer.java`, `GodzillaRenderer.java` | His poses in the chase; his scars. |
+| `client/render/GodzillaStatueRenderer.java` | No eye glow on Minus Zero's statues. |
+| `client/render/EmilyUnbuilt.java` | Draws him too where the game leaves him out. |
+| `client/render/SearchlightRenderer.java`, `client/IntimidationClient.java` | Nothing drawn in a shader pack's shadow pass. |
+| `client/ClientSetup.java`, `registry/ModParticles.java`, `ModSounds.java`, `sounds.json`, `lang/en_us.json` | The water and the sounds. |
+| `client/harness/Scenes.java`, `GGhidorahScenes.java`, `ShotsHarness.java`, `.github/workflows/build.yml` | The new pictures, the chase's own jobs, slow motion for them. |
+| `animations/entity/godzilla_minus_zero.animation.json`, `king_ghidorah.animation.json`, `g_ghidorah.animation.json` | The chase's 12 clips; squirming; looking down; biting downwards. Every clip already there is as it was. |
+| `geo/entity/g_ghidorah.geo.json`, `king_ghidorah_g_transformation.geo.json` and their textures | G-Ghidorah's eyes. |
+
 ## Sixth round
 
 **New files (the Emily)**

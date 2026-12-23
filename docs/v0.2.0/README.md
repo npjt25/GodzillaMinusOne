@@ -21,6 +21,7 @@
   against Minus One's and as they were.
 - **[`minus_zero_owner_model/`](minus_zero_owner_model/README.md):** Minus Zero as the owner made him, before and after.
 - **[`g_ghidorah/`](g_ghidorah/README.md):** G-Ghidorah, his transformation, and the breath clash with Minus Zero.
+- **[`emily_chase/`](emily_chase/README.md):** Godzilla Minus Zero after the Emily: setting it off, pictures, figures.
 - **[`emily/`](emily/README.md):** the Emily in the game: afloat, taking off, turning, landing, and the view from her.
 
 **Backups** of the replaced animations, models and textures are in [`backups/`](../../backups/). They're not packaged

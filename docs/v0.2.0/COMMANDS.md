@@ -139,6 +139,17 @@ A world updated from 0.1.0 keeps all its settings until you apply a preset yours
 | `/give @s godzillaminusone:emily` | Her item: right-click open water with it. |
 | `/summon godzillaminusone:emily` | Puts her where you stand (on water, or she drops). |
 
+For trying out the [chase](emily_chase/README.md) (operators, permission level 2):
+
+| Command | |
+|---|---|
+| `/godzilla emily start` | The nearest Minus Zero goes to lie in wait for the Emily you're in, or the nearest one with someone aboard, whatever the range and however lately he's chased one. |
+| `/godzilla emily go` | She takes off by herself at full power, and he's after her. |
+| `/godzilla emily stop` | He gives it up and is himself again. |
+| `/godzilla emily status` | What he's at, how long he has been, and how far behind her. |
+| `/godzilla emily report [ticks]` | The last chase, a line every so many ticks, in the server's log. |
+| `/godzilla emily simulate [distance]` | The chase worked out on paper with your settings: speeds, distances and by how much she gets away. All of it is in the server's log. Nothing in the world moves. |
+
 ## Moves while playing as a monster (any player)
 
 These are the same moves as the keys, with the same waits and recharge.

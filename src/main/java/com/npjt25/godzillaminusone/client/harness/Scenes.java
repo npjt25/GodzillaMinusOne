@@ -1416,7 +1416,9 @@ final class Scenes {
         }, g -> g.flightClip().clip);
         shot("king_ghidorah_flying_off");
         once("ghidorah: the camera back (flying off)", () -> view(null, null));
-        commands("kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=minecraft:pig]", "weather clear");
+        // (taken away, not killed: his body came down where kingGhidorahGround has its own, and was sometimes taken for him)
+        server("ghidorah: cleared away", level -> level.getEntities(ModEntities.KING_GHIDORAH.get(), e -> true).forEach(Entity::discard));
+        commands("kill @e[type=minecraft:pig]", "weather clear");
         waitTicks(5);
     }
 

@@ -670,9 +670,28 @@ The Type 2 flying boat, from the owner's own Emily V2 model (tinted windows): 28
   client's ([CONFIGURATION.md](docs/v0.2.0/CONFIGURATION.md)).
 - **Her sounds are synthesized.** To use recordings, replace the nine `sounds/emily_*.ogg` files, listed at the top of
   `tools/make_emily_assets.py`.
-- **Godzilla doesn't react to her yet.** `EmilyEntity` has what he'd need: `isEngineRunning()`, `isTakingOff()`,
-  `isAirborne()`, `isOnWater()`, `getCurrentSpeed()`, `getCurrentRPM()`, `getTakeoffProgress()`, `getPilot()`,
-  `getTailPosition()`, `getFlightDirection()`, `getAircraftVelocity()`.
+
+#### Godzilla Minus Zero comes after her
+
+Park her on the sea with someone aboard and a living Godzilla Minus Zero within a radar's range (600 blocks), and he
+slips under water and lies in wait 160 blocks behind her tail. He can't be seen, heard or hurt there, but a **Monster
+Radar still finds him**. He stays put until the pilot presses **W**. If everyone gets out first, he goes back to what he
+was doing.
+
+Then he comes, swimming the whole way. His fins cut up through the water, he breaches, throws himself down on his chest
+and swims after her faster and faster. Her takeoff run is 26 seconds with him behind her, not 12.
+
+- **Hold W from start to finish** and his jaws close about 2 blocks short of her tail as she climbs away.
+- **Let up even for a moment** and he has her. Stopping doesn't call him off. She breaks up in his jaws, and her crew are
+  thrown clear, badly hurt.
+- **Afterwards** he goes under, and leaves Emilys alone for 5 minutes.
+- **Where:** water at least 8 deep, 160 blocks or more of it behind her, and room to take off ahead.
+- **To see it all,** set the render distance to 14 chunks or more, and hold Left Control to look behind. On a server, set
+  `view-distance` to 14 too: the server doesn't tell you of anything further off than that.
+- **Settings:** the common config's `emily_chase` section has every time, distance and speed, the water, the shaking, and
+  whether she's destroyed and her crew killed. To make it easier, raise `emilyChaseNearMissClearance`.
+- **Trying it out:** `/summon godzillaminusone:godzilla_minus_zero`, get in her, then `/godzilla emily start` (see [COMMANDS.md](docs/v0.2.0/COMMANDS.md#the-emily)). Pictures and figures
+  are in [docs/v0.2.0/emily_chase](docs/v0.2.0/emily_chase/README.md).
 
 ### Naval Mine
 

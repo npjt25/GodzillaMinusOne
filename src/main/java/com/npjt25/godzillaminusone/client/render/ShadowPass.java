@@ -1,6 +1,7 @@
 package com.npjt25.godzillaminusone.client.render;
 
 import net.minecraft.client.Camera;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -15,11 +16,10 @@ public final class ShadowPass {
     public static boolean is(RenderLevelStageEvent event) {
         Camera camera = event.getCamera();
         Matrix4f pose = event.getPoseStack().last().pose();
-        Vector3f ahead = pose.transformDirection(new Vector3f(camera.getLookVector()));
-        Vector3f up = pose.transformDirection(new Vector3f(camera.getUpVector()));
+        // (by its angles: a camera a mod has turned, shaking it say, has those changed and its look vector left)
+        Vector3f ahead = pose.transformDirection(Vec3.directionFromRotation(camera.getXRot(), camera.getYRot()).toVector3f());
         Vector3f eye = pose.transformPosition(new Vector3f());
-        // (a mod's roll of the camera is no matter: only which way is ahead)
-        return ahead.z > -0.95F || Math.abs(up.z) > 0.3F || eye.length() > 4.0F;
+        return ahead.z > -0.95F || eye.length() > 4.0F;
     }
 
     private ShadowPass() {
