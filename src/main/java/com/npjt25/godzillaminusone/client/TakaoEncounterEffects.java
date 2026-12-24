@@ -451,7 +451,7 @@ public final class TakaoEncounterEffects {
         for (int i = count(random, n * Math.max(0.35, now.much)); i > 0; i--) {
             Vec3 dir = TakaoEffects.around(random);
             Vec3 v = dir.scale(size * (0.05 + 0.13 * random.nextDouble()));
-            Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(size * 0.5 * random.nextDouble()))).velocity(v.x, v.y + 0.03, v.z).life(34 + random.nextInt(40)).friction(0.88F)
+            Fx.of(ModParticles.HEAVY_SMOKE).soft().at(at.add(dir.scale(size * 0.5 * random.nextDouble()))).velocity(v.x, v.y + 0.03, v.z).life(34 + random.nextInt(40)).friction(0.88F)
                     .size(0.8F * size, (1.4F + 0.7F * random.nextFloat()) * size).spin((random.nextFloat() - 0.5F) * 0.12F).fullBright()
                     .colors(0.0F, 0xFFFFF2B8, 0.12F, 0xFFFFA62C, 0.3F, 0xFFB43A10, 0.48F, 0xF0302320, 0.8F, 0xB0201C1B, 1.0F, 0x00201C1B).spawn();
         }
@@ -613,7 +613,7 @@ public final class TakaoEncounterEffects {
                 Vec3 way = mouth.subtract(now.him.at("hinge")).normalize();
                 for (int i = count(random, now.much * 1.2 * breath); i > 0; i--) {
                     Vec3 v = way.scale(0.28 + 0.2 * random.nextDouble()).add(TakaoEffects.spread(random, 0.05, 0.05, 0.05));
-                    Fx.of(ModParticles.SMOKE).soft().at(mouth.add(TakaoEffects.spread(random, 0.7, 0.5, 0.7))).velocity(v.x, v.y, v.z).life(46 + random.nextInt(34)).friction(0.95F)
+                    Fx.of(ModParticles.HEAVY_SMOKE).soft().at(mouth.add(TakaoEffects.spread(random, 0.7, 0.5, 0.7))).velocity(v.x, v.y, v.z).life(46 + random.nextInt(34)).friction(0.95F)
                             .size(0.9F, 4.6F).spin((random.nextFloat() - 0.5F) * 0.05F).colors(0.0F, 0x00383230, 0.1F, 0x90383230, 0.5F, 0x5C504A47, 1.0F, 0x00605A57).spawn();
                 }
             }
@@ -641,7 +641,9 @@ public final class TakaoEncounterEffects {
     }
 
     private static void smoke(Vec3 at, double size, RandomSource random) {
-        TakaoEffects.smoke(at, 1.0, size, random);
+        Fx.of(ModParticles.HEAVY_SMOKE).soft().at(at).velocity(0.02 + random.nextGaussian() * 0.015, 0.1 + 0.06 * random.nextDouble(), random.nextGaussian() * 0.015)
+                .life(90 + random.nextInt(60)).friction(0.985F).size((float) (0.9 * size), (float) (3.4 * size)).spin((random.nextFloat() - 0.5F) * 0.03F)
+                .colors(0.0F, 0xE0262221, 0.4F, 0xB0373331, 1.0F, 0x00585452).spawn();
         thrown++;
     }
 
@@ -660,16 +662,16 @@ public final class TakaoEncounterEffects {
         double wall = during(now.n, 752.0, 762.0, 782.0, 806.0);
         if (wall > 0.0 && water) {
             // a wall of it, up her side and in over her deck
-            for (int i = count(random, now.much * 34.0 * wall); i > 0; i--) {
+            for (int i = count(random, now.much * 72.0 * wall); i > 0; i--) {
                 double forward = 13.0 + 24.0 * random.nextGaussian() * 0.6;
                 Vec3 at = now.sea(pose.at(side * (TakaoShape.get().halfBeam(forward, false) + 1.0 + 3.0 * random.nextDouble()), 0.0, forward));
                 Vec3 in = pose.out(new Vec3(-side * (0.12 + 0.4 * random.nextDouble()), 0.0, 0.0));
-                spray(at, new Vec3(in.x, 0.7 + 1.0 * random.nextDouble(), in.z), 2.6F, 34, random);
+                spray(at, new Vec3(in.x, 0.8 + 1.5 * random.nextDouble(), in.z), 3.6F, 40, random);
             }
-            for (int i = count(random, now.much * 7.0 * wall); i > 0; i--) {
+            for (int i = count(random, now.much * 13.0 * wall); i > 0; i--) {
                 Vec3 at = now.sea(pose.at(side * (11.0 + 5.0 * random.nextDouble()), 0.0, 13.0 + 20.0 * (random.nextDouble() * 2.0 - 1.0)));
                 Vec3 in = pose.out(new Vec3(-side * 0.16, 0.0, 0.0));
-                mist(at.add(0.0, 3.0 + 14.0 * random.nextDouble(), 0.0), new Vec3(in.x, 0.12, in.z), 4.0, 10.0, 46, 0x88, now.sea, random);
+                mist(at.add(0.0, 3.0 + 24.0 * random.nextDouble(), 0.0), new Vec3(in.x, 0.12, in.z), 5.0, 13.0, 52, 0x90, now.sea, random);
             }
         }
         double awash = Math.max(during(now.n, 772.0, 786.0, 820.0, 900.0), during(now.n, 1268.0, 1284.0, 1306.0, 1380.0));
@@ -698,7 +700,7 @@ public final class TakaoEncounterEffects {
             Vec3 at = from.lerp(to, wave);
             Vec3 going = to.subtract(from).scale(0.6 / 34.0);
             double high = 5.0 + 9.0 * Math.sin(Math.PI * Math.min(1.0, wave * 1.15));
-            for (int i = count(random, now.much * 40.0); i > 0; i--) {
+            for (int i = count(random, now.much * 60.0); i > 0; i--) {
                 Vec3 p = at.add(along.scale(34.0 * (random.nextDouble() * 2.0 - 1.0))).add(0.0, high * random.nextDouble(), 0.0);
                 spray(p, going.add(0.0, 0.1 + 0.35 * random.nextDouble(), 0.0), 2.6F, 26, random);
             }
@@ -829,7 +831,7 @@ public final class TakaoEncounterEffects {
                 dir = new Vec3(dir.x, Math.abs(dir.y) * 1.05, dir.z);
                 double fast = r * 0.088 * (0.35 + 0.65 * random.nextDouble()) * (1.0 - age * 0.03);
                 float size = r * (0.13F + 0.07F * random.nextFloat());
-                Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(r * 0.1))).velocity(dir.x * fast, dir.y * fast, dir.z * fast).friction(0.9F).life(54 + random.nextInt(50) + 2 * age)
+                Fx.of(ModParticles.HEAVY_SMOKE).soft().at(at.add(dir.scale(r * 0.1))).velocity(dir.x * fast, dir.y * fast, dir.z * fast).friction(0.9F).life(54 + random.nextInt(50) + 2 * age)
                         .size(size, size * 2.1F).spin((random.nextFloat() - 0.5F) * 0.06F).fullBright()
                         .colors(0.0F, 0xFFFFFDEB, 0.1F, 0xFFFFE28A, 0.28F, 0xFFFF9A2A, 0.5F, 0xF6D0501A, 0.7F, 0xE07A2414, 0.86F, 0xA0301A17, 1.0F, 0x00241C1A).spawn();
             }
@@ -860,7 +862,7 @@ public final class TakaoEncounterEffects {
                 double up = 0.9 + 1.35 * random.nextDouble() * (0.5 + 0.5 * left);
                 double across = r * 0.24 * (0.5 + 0.5 * left);
                 Vec3 on = sea.add(random.nextGaussian() * across, 5.0 + 14.0 * random.nextDouble(), random.nextGaussian() * across);
-                Fx.of(ModParticles.SMOKE).soft().clearOfCamera(36.0F).at(on).velocity(0.03 + random.nextGaussian() * 0.05, up, 0.02 + random.nextGaussian() * 0.05).friction(0.984F)
+                Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(36.0F).at(on).velocity(0.03 + random.nextGaussian() * 0.05, up, 0.02 + random.nextGaussian() * 0.05).friction(0.984F)
                         .life(170 + random.nextInt(110)).size(7.0F + 3.0F * random.nextFloat(), 19.0F + 9.0F * random.nextFloat()).spin((random.nextFloat() - 0.5F) * 0.016F)
                         .colors(0.0F, age < 60 ? 0xE0903A18 : 0x00241F1D, 0.05F, 0xE8302420, 0.4F, 0xD0262220, 0.75F, 0x80423C39, 1.0F, 0x00585350).spawn();
                 thrown++;
@@ -889,7 +891,7 @@ public final class TakaoEncounterEffects {
             }
             int shade = 0x2E + random.nextInt(0x26);
             int grey = shade << 16 | shade << 8 | shade;
-            Fx.of(ModParticles.SMOKE).soft().clearOfCamera(16.0F).at(at).velocity(0.03 + 0.03 * random.nextDouble(), 0.03 + 0.05 * random.nextDouble(), 0.015).life(90 + random.nextInt(60)).friction(0.99F)
+            Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(16.0F).at(at).velocity(0.03 + 0.03 * random.nextDouble(), 0.03 + 0.05 * random.nextDouble(), 0.015).life(90 + random.nextInt(60)).friction(0.99F)
                     .size(5.0F, 13.0F).spin((random.nextFloat() - 0.5F) * 0.014F).colors(0.0F, grey, 0.2F, 0x9C000000 | grey, 0.6F, 0x70000000 | grey, 1.0F, grey).spawn();
             thrown++;
         }

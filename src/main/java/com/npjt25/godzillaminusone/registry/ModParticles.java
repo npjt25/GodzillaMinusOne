@@ -27,6 +27,9 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> WATER_BANK = register("water_bank");
     public static final RegistryObject<SimpleParticleType> WATER_DROP = register("water_drop");
 
+    /** Godzilla Minus One and the Takao (client.TakaoEncounterEffects): smoke in great billows. */
+    public static final RegistryObject<SimpleParticleType> HEAVY_SMOKE = register("heavy_smoke");
+
     private static RegistryObject<SimpleParticleType> register(String name) {
         return PARTICLES.register(name, () -> new SimpleParticleType(true));
     }
