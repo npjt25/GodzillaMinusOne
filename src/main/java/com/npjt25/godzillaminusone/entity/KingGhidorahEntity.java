@@ -2161,7 +2161,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (action == ACTION_BEAM && breaksBlocks(level)) {
                     BeamPath.Strike first = beamStrike(head, m, aim);
                     if (first.struck()) {
-                        this.vaporizing.add(new Vaporize(level, m, first.at()));
+                        // (aimed at a building, it's the middle of it that goes, not just the wall they come in by)
+                        this.vaporizing.add(new Vaporize(level, m, first.at().distanceToSqr(aim) < 24.0 * 24.0 ? aim : first.at()));
                     }
                 }
             }

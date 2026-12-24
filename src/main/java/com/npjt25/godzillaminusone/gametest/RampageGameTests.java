@@ -241,7 +241,7 @@ public class RampageGameTests {
             helper.assertTrue(godzilla[0] != null, "the ground isn't all ticking yet");
             GodzillaEntity g = godzilla[0];
             double z = g.getZ() - at(helper, 0, 0, 0).getZ();
-            helper.assertTrue(z > 50.0, "he should be over it by now, not at " + z + " (as high as " + top[0] + ")");
+            helper.assertTrue(z > 50.0, "he should be over it by now, not at " + z + " (as high as " + top[0] + "): " + g.whatHesAt());
             helper.assertTrue(top[0] > 10.0, "over the top of it, no higher than " + top[0]);
             int left = 0;
             for (BlockPos p : BlockPos.betweenClosed(from, from.offset(88, 11, 15))) {
@@ -405,9 +405,10 @@ public class RampageGameTests {
     public static void kingGhidorahsBeamsReachWellOver200Blocks(GameTestHelper helper) {
         clear(helper);
         ServerLevel level = helper.getLevel();
-        Ground ground = new Ground(helper, 1, 1, 17);
+        Ground ground = new Ground(helper, 1, 1, 18);
         BlockPos wall = at(helper, 0, 0, 250);
-        for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 15))) {
+        // (far deeper than the hole their first strike makes in it: there's still some for them to blow up)
+        for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 35))) {
             level.setBlock(p, Blocks.BRICKS.defaultBlockState(), 2);
         }
         KingGhidorahEntity g = ghidorah(helper, 0, 0.0F, false);
@@ -438,7 +439,7 @@ public class RampageGameTests {
                     helper.assertTrue(g.isFiringAny(), "his beams should be up in the sky");
                     helper.assertTrue(g.trailBlasts() == blasts, "with nothing there to blow up: " + (g.trailBlasts() - blasts));
                     ground.close(g);
-                    for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 15))) {
+                    for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 35))) {
                         level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                     }
                     helper.succeed();

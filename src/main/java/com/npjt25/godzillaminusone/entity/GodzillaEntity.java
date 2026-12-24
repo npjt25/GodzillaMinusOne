@@ -5416,6 +5416,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private BlockPos ruining;
     private int ruinAttacks;
 
+    /** What he's doing, for a failed game test to say. */
+    public String whatHesAt() {
+        return "at " + position() + ", target " + getTarget() + ", ruining " + this.ruining + ", left " + this.leftStanding + ", demolishing " + this.demolishing
+                + ", phase " + getPhase() + ", immobile " + isImmobile() + ", walking " + this.zza + ", on the ground " + onGround() + ", held up "
+                + this.horizontalCollision + " " + this.blockedTicks + ", roaring " + this.roaringTicks + ", hit in " + this.pendingHitTicks + ", goals "
+                + this.goalSelector.getRunningGoals().map(goal -> goal.getGoal().getClass().getSimpleName()).toList();
+    }
+
     /** The building he's destroying, or on his way to destroy (null: none). */
     @Nullable
     public BlockPos getRuining() {
