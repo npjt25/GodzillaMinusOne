@@ -536,6 +536,7 @@ public final class PlayerGodzilla {
         for (ShinseiMaruEntity boat : level.getEntitiesOfClass(ShinseiMaruEntity.class, new AABB(center, center).inflate(radius))) {
             boat.hurt(source, 1000.0F);
         }
+        TakaoDecks.blow(level, center, radius, WarshipFight.CLAWS * Mth.clamp(amount / damage(), 0.5F, 1.3F), player);
     }
 
     /** How long a player's tail strike (Minus Zero's) has him busy: lit, then (Config minusZeroTailSwipe) the tail swipe. */
@@ -622,7 +623,14 @@ public final class PlayerGodzilla {
             DamageSource source = level.damageSources().playerAttack(player);
             float damage = (float) (damage() * TailWhip.DAMAGE_SHARE * Config.TAIL_WHIP_DAMAGE_MULTIPLIER.get()
                     * (this.strike ? GodzillaEntity.TAIL_STRIKE_POWER : 1.0F));
-            for (Entity e : level.getEntities(player, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity)
+            for (TakaoEntity ship : TakaoDecks.ships(level)) {
+                Vec3 at = this.struck.contains(ship.getId()) ? null : TakaoDecks.swept(ship, from, to, reach, downwash);
+                if (at != null) {
+                    this.struck.add(ship.getId());
+                    ship.struck(level, at, WarshipFight.TAIL * (this.strike ? 1.5F : 1.0F), player);
+                }
+            }
+            for (Entity e : level.getEntities(player, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity) && !(e instanceof TakaoEntity)
                     && !this.struck.contains(e.getId()) && e != player.getVehicle())) {
                 for (int i = 0; i < TailWhip.JOINTS - 1; i++) {
                     double r = (i == TailWhip.JOINTS - 2 ? this.path.radius(i) * 0.8 : this.path.radius(i)) * this.scale;
@@ -848,12 +856,17 @@ public final class PlayerGodzilla {
         Vec3 from = player.getEyePosition().add(look.scale(6.0 * s));
         Vec3 to = from.add(look.scale(BEAM_REACH * s));
         HitResult hit = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-        return new Vec3[] {from, hit.getLocation()};
+        TakaoDecks.ShipHit ship = TakaoDecks.clip(player.level(), from, hit.getLocation(), null);
+        return new Vec3[] {from, ship != null ? ship.at() : hit.getLocation()};      // (a Takao's hull stops it)
     }
 
     private static void beamHits(ServerPlayer player, Vec3 start, Vec3 end, double radius) {
         ServerLevel level = player.serverLevel();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
+        TakaoDecks.ShipHit ship = TakaoDecks.clip(level, start, end.add(end.subtract(start).normalize()), null);
+        if (ship != null) {
+            ship.ship().atomicHit(level, ship.at(), player);
+        }
         for (LivingEntity entity : Blasts.inBox(level, LivingEntity.class, new AABB(start, end).inflate(radius),
                 e -> e != player && e.isAlive())) {
             if (entity instanceof GGhidorahEntity g && Shapes.godzillaOf(player) instanceof GodzillaMinusZeroEntity

@@ -26,6 +26,9 @@ public final class ModDamageTypes {
     /** A tank's shell (entity.TankShellEntity): through armour, so it takes just what it says off a monster. */
     public static final ResourceKey<DamageType> TANK_SHELL = key("tank_shell");
 
+    /** One of the Takao's shells (entity.TakaoShellEntity): through armour too. */
+    public static final ResourceKey<DamageType> TAKAO_SHELL = key("takao_shell");
+
     private static ResourceKey<DamageType> key(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, GodzillaMinusOne.id(name));
     }

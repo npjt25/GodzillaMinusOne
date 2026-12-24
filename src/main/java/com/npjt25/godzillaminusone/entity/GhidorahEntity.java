@@ -1599,7 +1599,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.immune && !forced && isShot(source)) {
             return false;
         }
-        if (source.is(ModDamageTypes.TANK_SHELL)) {
+        if (source.is(ModDamageTypes.TANK_SHELL) || source.is(ModDamageTypes.TAKAO_SHELL)) {
             this.invulnerableTime = 0;      // (a tank's shell: a 500th of its health each, every one of them: TankShellEntity)
         }
         this.incoming = source;

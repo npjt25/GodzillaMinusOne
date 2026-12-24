@@ -132,6 +132,29 @@ public final class ModEntities {
                     .setShouldReceiveVelocityUpdates(false)
                     .build(GodzillaMinusOne.id("emily").toString()));
 
+    /**
+     * The IJN Takao (her box only a stub amidships: what's stood on, clicked and hit is her own shape, entity.TakaoShape). The
+     * server has the helm; every client works out how she moves in between for itself.
+     */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.TakaoEntity>> TAKAO = ENTITIES.register("takao",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.TakaoEntity>of(com.npjt25.godzillaminusone.entity.TakaoEntity::new, MobCategory.MISC)
+                    .sized(20.0F, 24.0F)
+                    .fireImmune()
+                    .clientTrackingRange(20)
+                    .updateInterval(1)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(GodzillaMinusOne.id("takao").toString()));
+
+    /** One of her main battery's shells (it says itself how it left the barrel: too fast for the game's own packet). */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.TakaoShellEntity>> TAKAO_SHELL = ENTITIES.register("takao_shell",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.TakaoShellEntity>of(com.npjt25.godzillaminusone.entity.TakaoShellEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(20)
+                    .updateInterval(10)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(GodzillaMinusOne.id("takao_shell").toString()));
+
     // Posed Godzilla statues for thumbnails: /summon only (no egg, no natural spawns).
     public static final RegistryObject<EntityType<GodzillaStatueEntity>> GODZILLA_POSE_CHARGING_ROAR =
             statue("godzilla_pose_charging_roar", GodzillaStatueEntity.Stance.CHARGING_ROAR);

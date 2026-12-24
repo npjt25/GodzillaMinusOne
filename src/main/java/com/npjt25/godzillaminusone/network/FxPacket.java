@@ -41,7 +41,13 @@ public record FxPacket(Type type, Vec3 pos, float a, float b) {
          * a ring of dust rolling out, rock and earth thrown up, smoke); a = 1, this player's ears ringing from it for b
          * seconds (the world's sounds muffled, client.ClientMuffle).
          */
-        METEOR
+        METEOR,
+        /** One of the Takao's shells bursting (client.TakaoEffects). a = size, b = 1: on one of the monsters. */
+        TAKAO_SHELL_HIT,
+        /** One of them going into the water: a tall column of it thrown up. a = size. */
+        TAKAO_SPLASH,
+        /** A blow landing on her hull: sparks, splinters, smoke. a = size. */
+        TAKAO_HULL_HIT
     }
 
     public FxPacket(Type type, Vec3 pos) {

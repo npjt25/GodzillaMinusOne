@@ -4,7 +4,11 @@
   "package": "com.npjt25.godzillaminusone.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "godzillaminusone.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "ExplosionAccessor",
+    "LevelEntitiesMixin",
+    "PlayerFloatingMixin"
+  ],
   "client": [
     "ClientLevelMixin",
     "EntityCollideMixin",

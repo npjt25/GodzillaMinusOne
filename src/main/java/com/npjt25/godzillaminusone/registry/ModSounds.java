@@ -116,6 +116,26 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> EMILY_CHASE_SNAP = register("emily_chase_snap");
     public static final RegistryObject<SoundEvent> EMILY_CHASE_RECOVERY = register("emily_chase_recovery");
 
+    // The IJN Takao (her own sounds still to come: sounds.json has the game's own standing in for each: docs/v0.2.0/takao)
+    public static final RegistryObject<SoundEvent> TAKAO_ENGINE_START = register("takao_engine_start");
+    public static final RegistryObject<SoundEvent> TAKAO_ENGINE_IDLE = register("takao_engine_idle");
+    public static final RegistryObject<SoundEvent> TAKAO_ENGINE_CRUISE = register("takao_engine_cruise");
+    public static final RegistryObject<SoundEvent> TAKAO_ENGINE_FULL = register("takao_engine_full");
+    public static final RegistryObject<SoundEvent> TAKAO_ENGINE_SHUTDOWN = register("takao_engine_shutdown");
+    public static final RegistryObject<SoundEvent> TAKAO_WATER_WAKE = register("takao_water_wake");
+    public static final RegistryObject<SoundEvent> TAKAO_SHIP_HORN = register("takao_ship_horn");
+    public static final RegistryObject<SoundEvent> TAKAO_TURRET_ROTATION = register("takao_turret_rotation");
+    public static final RegistryObject<SoundEvent> TAKAO_CANNON_ELEVATION = register("takao_cannon_elevation");
+    public static final RegistryObject<SoundEvent> TAKAO_CANNON_FIRE = register("takao_cannon_fire");
+    public static final RegistryObject<SoundEvent> TAKAO_CANNON_RELOAD = register("takao_cannon_reload");
+    public static final RegistryObject<SoundEvent> TAKAO_SHELL_IMPACT = register("takao_shell_impact");
+    public static final RegistryObject<SoundEvent> TAKAO_WATER_IMPACT = register("takao_water_impact");
+    public static final RegistryObject<SoundEvent> TAKAO_METAL_DAMAGE = register("takao_metal_damage");
+    public static final RegistryObject<SoundEvent> TAKAO_ALARM = register("takao_alarm");
+    public static final RegistryObject<SoundEvent> TAKAO_SINKING = register("takao_sinking");
+    public static final RegistryObject<SoundEvent> TAKAO_AMMO_EXPLOSION = register("takao_ammo_explosion");
+    public static final RegistryObject<SoundEvent> TAKAO_ATOMIC_DESTRUCTION = register("takao_atomic_destruction");
+
     // Ghidorah's (the one-headed wyvern's) own sound pack: a set is taken in turn (GhidorahEntity.inTurn)
     public static final RegistryObject<SoundEvent> GHIDORAH_BITE = register("ghidorah.bite");
     public static final RegistryObject<SoundEvent> GHIDORAH_ENTRANCE_ROAR = register("ghidorah.entrance_roar");

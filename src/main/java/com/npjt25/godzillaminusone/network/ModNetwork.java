@@ -10,7 +10,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             GodzillaMinusOne.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -55,6 +55,8 @@ public final class ModNetwork {
                 .consumerMainThread(GhidorahBreathPacket::handle).add();
         CHANNEL.messageBuilder(EmilyPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(EmilyPacket::encode).decoder(EmilyPacket::decode).consumerMainThread(EmilyPacket::handle).add();
+        CHANNEL.messageBuilder(TakaoPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TakaoPacket::encode).decoder(TakaoPacket::decode).consumerMainThread(TakaoPacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {
@@ -73,6 +75,16 @@ public final class ModNetwork {
             if (dist <= radius) {
                 float falloff = (float) (1.0 - 0.6 * dist / radius);
                 send(player, CameraPacket.shake(intensity * falloff, seconds));
+            }
+        }
+    }
+
+    /** As above, from the Takao: her guns, or what's done to her. */
+    public static void shakeFromTakao(ServerLevel level, Vec3 pos, double radius, float intensity, float seconds) {
+        for (ServerPlayer player : level.players()) {
+            double dist = player.position().distanceTo(pos);
+            if (dist <= radius) {
+                send(player, CameraPacket.fromTakao(intensity * (float) (1.0 - 0.6 * dist / radius), seconds));
             }
         }
     }

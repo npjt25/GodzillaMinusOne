@@ -3507,7 +3507,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             return hit;
         }
-        if (source.is(ModDamageTypes.TANK_SHELL)) {
+        if (source.is(ModDamageTypes.TANK_SHELL) || source.is(ModDamageTypes.TAKAO_SHELL)) {
             this.invulnerableTime = 0;      // (a tank's shell: a 500th of his health each, every one of them: TankShellEntity)
             return super.hurt(source, amount);
         }

@@ -45,6 +45,11 @@ public final class ModItems {
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.METEORITE_VEIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> EMILY = ITEMS.register("emily",
             () -> new com.npjt25.godzillaminusone.item.EmilyItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> TAKAO = ITEMS.register("takao",
+            () -> new com.npjt25.godzillaminusone.item.TakaoItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    /** For her guns, one a barrel, with takaoUnlimitedAmmo off (carried by whoever's firing them). */
+    public static final RegistryObject<Item> TAKAO_SHELL = ITEMS.register("takao_shell",
+            () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SHINSEI_MARU = ITEMS.register("shinsei_maru",
             () -> new ShinseiMaruItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> HAZMAT_HOOD = ITEMS.register("hazmat_hood",

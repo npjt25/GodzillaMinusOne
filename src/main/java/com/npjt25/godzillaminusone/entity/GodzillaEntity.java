@@ -458,6 +458,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** A Shinsei Maru he's hunting while he swims (see {@link #huntBoats}). */
     @Nullable
     private ShinseiMaruEntity huntedBoat;
+    /** What there is between him and a Takao that's shelled him. */
+    final WarshipFight warship = new WarshipFight(this);
+    /** What he's rearing up out of the water to do to her (null: he's rearing up for something else). */
+    @Nullable
+    private Attack rearedBlow;
     private int demolitionSwipes;
     /** After failing to bring a building down (it won't break), he leaves buildings alone for a while. */
     private int demolitionRest;
@@ -637,6 +642,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new EncounterGoal(this));
         this.goalSelector.addGoal(2, new ChaseGoal(this));
+        this.goalSelector.addGoal(3, new WarshipFight.After(this));
         this.goalSelector.addGoal(4, new DemolishGoal(this));
         this.goalSelector.addGoal(5, new RuinGoal(this));
         this.goalSelector.addGoal(6, new WanderGoal(this));
@@ -717,6 +723,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.chargeTicks = -1;
         this.breathVictim = null;
         this.breathAfterRoar = false;
+        this.warship.breathOver();
         this.entityData.set(DATA_SPENT, false);
         this.breathCooldown = Math.max(this.breathCooldown, Config.ATOMIC_BREATH_COOLDOWN.get() * 20);
         this.entityData.set(DATA_AIM, 0.0F);
@@ -1266,6 +1273,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.tickCount % 5 == 0 && !preferRival(level) && this.tickCount % 10 == 0 && !huntBoats(level)) {
             preferPlanes(level);
         }
+        this.warship.tick(level);
         LivingEntity target = getTarget();
         if (target != null && (!target.isAlive() || !isValidTarget(target))) {
             setTarget(null);
@@ -1368,6 +1376,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 faceTowards(target, 3.0F, 0.0F);
             } else if (getHuntedBoat() != null) {
                 faceTowards(getHuntedBoat(), 3.0F, 0.0F);
+            } else if (this.warship.engaged() != null) {
+                Vec3 side = WarshipFight.side(this.warship.engaged(), this);
+                faceTowards(side.x, side.z, 3.0F);
             }
             if (--this.pendingHitTicks < 0 && this.pendingAttack != null) {
                 Attack attack = this.pendingAttack;
@@ -1792,6 +1803,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             target = there ? this.breathVictim : null;
         }
         this.chargeTicks++;
+        TakaoEntity warship = this.warship.breathingOn();
+        if (warship != null) {
+            target = null;
+            this.breathAt = WarshipFight.middle(warship);       // (she's under way: it goes where she goes)
+        }
         if (this.chargeTicks == BEAM_START_TICK && target instanceof KingGhidorahEntity) {
             this.breathedAt.add(target.getUUID());      // (his one breath at him: it's out)
         }
@@ -1803,6 +1819,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         } else if (this.breathAt != null && this.chargeTicks < BEAM_START_TICK) {
             faceTowards(this.breathAt.x, this.breathAt.z, 4.0F);
+        } else if (warship != null && this.chargeTicks < beamEndTick()) {
+            faceTowards(this.breathAt.x, this.breathAt.z, 1.0F);
         }
         updateAim(this.chargeTicks >= beamEndTick() ? null : this.breathVictim != null ? this.breathVictimAt
                 : target instanceof GGhidorahEntity g ? g.chest() : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
@@ -1877,6 +1895,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.chargeTicks = -1;
             this.breathAt = null;
             this.breathVictim = null;
+            this.warship.breathOver();
             this.angryTicks = 0;
             this.roaringTicks = 0;
             this.pendingHitTicks = -1;
@@ -1999,6 +2018,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (this.beamReachO >= 0.999F) {
                 this.beamReachO = this.beamReach;
             }
+            if (beamOn && body.getEntity() instanceof TakaoEntity) {
+                EffectHooks.beamImpact.spawn(bodyScale(), body.getLocation(), line[0].subtract(line[1]).normalize(),
+                        net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+            }
             return;
         }
         if (hit.getType() == HitResult.Type.MISS || full < 1.0E-3) {
@@ -2039,6 +2062,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 best = new EntityHitResult(ghidorah, at.get());
             }
         }
+        // (and a Takao's: two hundred blocks of steel)
+        TakaoDecks.ShipHit ship = TakaoDecks.clip(level, start, end, null);
+        if (ship != null && ship.at().distanceToSqr(start) < bestD) {
+            best = new EntityHitResult(ship.ship(), ship.at());
+        }
         return best;
     }
 
@@ -2051,6 +2079,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         Vec3 start = line[0];
         HitResult stop = beamHit(level, line);
         Vec3 end = stop.getLocation();
+        if (stop instanceof EntityHitResult on && on.getEntity() instanceof TakaoEntity ship) {
+            ship.atomicHit(level, end, this);
+        }
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         double radius = beamRadius(this.chargeTicks);
         AABB box = new AABB(start, end).inflate(radius);
@@ -2110,7 +2141,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
 
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
-        boolean grief = ForgeEventFactory.getMobGriefingEvent(level, this);
+        // (on a Takao: what's round her's left as it was, unless takaoBlockDestruction says otherwise)
+        boolean grief = ForgeEventFactory.getMobGriefingEvent(level, this)
+                && (!(hit instanceof EntityHitResult on && on.getEntity() instanceof TakaoEntity) || Config.TAKAO_BLOCK_DESTRUCTION.get());
         double scale = chargeBlastScale();
         int depth = chargeBlastDepth();
         Vec3 zero = Blasts.nuclear(level, impact, grounded, source, this, this, grief, false, getYRot(), scale, depth);
@@ -2896,6 +2929,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 this.comboStep = (this.comboStep + 1) % COMBO.length;
             }
         }
+        begin(attack);
+    }
+
+    private void begin(Attack attack) {
         if (attack == Attack.TAIL_STRIKE && Config.ANIM_MINUS_ZERO_TAIL_SWIPE.get()) {
             attack = Attack.TAIL_STRIKE_GLOW; // (lit, then the add-on's tail swipe as the strike)
         }
@@ -2906,6 +2943,98 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.pendingHitTicks = attackTicks(attack, false);
         this.attackCooldown = attackTicks(attack, true) + (isClaws(attack) ? 4 : 10);
         triggerAnim("action", attack.anim);
+    }
+
+    // ------------------------------------------------------------------ against a warship
+
+    /** Whether he's free to go at her now: nothing under way, on his feet or at the surface. */
+    boolean readyToStrike() {
+        return isActive() && this.attackCooldown <= 0 && this.roaringTicks <= 0 && this.pendingHitTicks < 0 && this.whip == null && !isCharging()
+                && this.rearTicks < 0 && this.stunTicks <= 0 && this.knocked == null && !this.hurledDown && this.closingInTicks <= 0
+                && !holdsMine() && getJawTicks() <= 0 && !isPassenger() && !displayDue()
+                && (isSwimmingAtSurface() ? !this.swimsUnder : onGround());
+    }
+
+    /** Whether he has a breath to breathe on her. */
+    boolean breathReady() {
+        return this.breathCooldown <= 0 && this.firstBreathDelay <= 0;
+    }
+
+    /** Whether, for all his moods and the rest of what he's about, {@code player}'s one he'd go for. */
+    boolean minds(Player player) {
+        return personalityLets(player) && !distractsFromBoat(player);
+    }
+
+    /** At her side: his jaws, his tail, or his claws. Swimming, it's his jaws; for the others he rears up out of the water first. */
+    void strikeShip(boolean bites, boolean tail) {
+        Attack attack = bites ? isSwimmingAtSurface() ? Attack.SWIM_BITE : Attack.BITE
+                : tail ? spinOrStrike(Attack.SPIN) : styled(this.random.nextBoolean() ? Attack.SWIPE_RIGHT : Attack.SWIPE_LEFT);
+        if (isSwimmingAtSurface() && !bites) {
+            rearUp();
+            this.rearedBlow = attack;
+            return;
+        }
+        strikeNow(attack);
+    }
+
+    private void strikeNow(Attack attack) {
+        if (attack == Attack.SPIN && Config.TAIL_WHIP_IMPROVED.get()) {
+            startTailWhip(Config.TAIL_WHIP_LEFT_AND_RIGHT.get() && this.random.nextBoolean());
+        } else {
+            begin(attack);
+        }
+    }
+
+    /** His breath on her: where he stands, or reared up out of the water (his roar first). */
+    void breatheOnShip(TakaoEntity ship) {
+        this.breathAt = WarshipFight.middle(ship);
+        getNavigation().stop();
+        if (isSwimmingAtSurface()) {
+            rearUp();
+        } else {
+            beginCharge(false);
+        }
+    }
+
+    /** Up out of the water, he brings it down on her; and once it's done, he's swimming again. */
+    private void tickRearedBlow() {
+        if (this.rearTicks == REARED_BLOW_AT) {
+            strikeNow(this.rearedBlow);
+        } else if (this.rearTicks > REARED_BLOW_AT && this.pendingHitTicks < 0 && this.whip == null && this.attackCooldown <= 0) {
+            endRear();
+        }
+    }
+
+    /** Ticks from his rearing up for it till his blow starts. */
+    private static final int REARED_BLOW_AT = 16;
+
+    // ------------------------------------------------------------------ where a shell finds him
+
+    /** Where his head is (server side: worked out, no animation looked at). */
+    public Vec3 headPosition() {
+        if (isSwimmingAtSurface() && !isReared()) {
+            return headUpAtTheSurface() || holdsMine() ? locator(0.0, PEEK_MOUTH.y + 1.0, PEEK_MOUTH.z - 5.0) : locator(0.0, SWIM_SINK - 1.0, 17.0);
+        }
+        Vec3 head = isCharging() ? beamPose().head() : HEAD;
+        return locator(head.x, head.y, head.z);
+    }
+
+    /** Where his mouth is. */
+    public Vec3 mouthPosition() {
+        if (isSwimmingAtSurface() && !isReared()) {
+            return headUpAtTheSurface() || holdsMine() ? locator(PEEK_MOUTH.x, PEEK_MOUTH.y, PEEK_MOUTH.z) : locator(0.0, SWIM_SINK - 0.5, 22.0);
+        }
+        Vec3 mouth = isCharging() ? beamPose().near() : BEAM_NEAR;
+        return locator(mouth.x, mouth.y, mouth.z);
+    }
+
+    /** Whether his jaws are open (server side): roaring, breathing in, breathing out, about to bite, round a mine. */
+    public boolean isMouthOpen() {
+        if (isCharging()) {
+            return this.chargeTicks >= INHALE_START_TICK && this.chargeTicks < beamEndTick() || isRoaringAfterBreath();
+        }
+        return this.roaringTicks > 0 || holdsMine() || getJawTicks() > 0
+                || this.pendingHitTicks >= 0 && (this.pendingAttack == Attack.BITE || this.pendingAttack == Attack.SWIM_BITE);
     }
 
     private static boolean isClaws(Attack attack) {
@@ -3294,6 +3423,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     doHurtTarget(target);
                 }
                 Vec3 jaws = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
+                this.warship.blow(level, jaws, 12.0, WarshipFight.BITE);
                 level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
                 ModNetwork.shake(level, position(), 48.0, 0.4F, 1.0F);
             }
@@ -3331,6 +3461,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 Vec3 across = new Vec3(fwd.z, 0.0, -fwd.x).scale(side * 2.2).add(0.0, 0.7, 0.0);
                 areaAttack(level, locator(0.0, 14.0, 21.0), 15.0 * bodyScale(), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.6F,
                         target, across);
+                this.warship.blow(level, locator(0.0, 14.0, 21.0), 15.0, WarshipFight.CLAWS);
                 if (meleeBreaks(level)) {
                     Destruction.tearThrough(level, this, claws, 7.0 * bodyScale(), across.add(fwd.scale(0.4)).scale(0.3)); // through walls too
                 }
@@ -3357,6 +3488,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
                 Vec3 across = new Vec3(fwd.z, 0.0, -fwd.x).scale(side * 2.2).add(0.0, 0.7, 0.0);
                 areaAttack(level, claws, 15.0 * bodyScale(), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.6F, target, across);
+                this.warship.blow(level, claws, 15.0, WarshipFight.CLAWS);
                 if (meleeBreaks(level)) {
                     Destruction.tearThrough(level, this, claws, 7.0 * bodyScale(), across.add(fwd.scale(0.4)).scale(0.3)); // through walls too
                 }
@@ -3366,6 +3498,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             case SPIN -> {
                 // the tail sweeps round him at the ground...
                 areaAttack(level, position(), 30.0 * bodyScale(), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.4F, null, null);
+                this.warship.blow(level, position(), 30.0, WarshipFight.TAIL * 0.6F);
                 if (!tailStrikes()) {
                     tailCutsHead(level, position(), 38.0 * bodyScale()); // (Minus One's tail attack: Minus Zero's is his tail strike)
                 }
@@ -3379,6 +3512,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
             case TAIL_SNAP -> {
                 areaAttack(level, position(), 38.0 * bodyScale(), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.35F, null, null);
+                this.warship.blow(level, position(), 38.0, WarshipFight.TAIL * 0.4F);
                 if (meleeBreaks(level)) {
                     Destruction.tailSweep(level, this, position(), 30.0 * bodyScale(), 38.0 * bodyScale(),
                             (int) Math.round(TAIL_HEIGHT * bodyScale())); // (its tip, further out)
@@ -3389,6 +3523,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // the tail sweeps round him, twice as hard as his spin, and destroys whatever it hits...
                 float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.4F * TAIL_STRIKE_POWER;
                 tailStrike(level, getBbWidth() / 2.0, 30.0 * bodyScale(), damage);
+                this.warship.blow(level, position(), 30.0, WarshipFight.TAIL);
                 tailCutsHead(level, position(), 38.0 * bodyScale());
                 ModNetwork.shake(level, position(), 96.0, 1.2F, 1.4F);
                 this.pendingAttack = Attack.TAIL_STRIKE_SNAP;
@@ -3398,6 +3533,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // ...and then snaps, its tip as far out as his tail reaches
                 float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.35F * TAIL_STRIKE_POWER;
                 tailStrike(level, 30.0 * bodyScale(), 38.0 * bodyScale(), damage);
+                this.warship.blow(level, position(), 38.0, WarshipFight.TAIL * 0.5F);
                 ModNetwork.shake(level, position(), 128.0, 1.5F, 1.2F);
                 this.entityData.set(DATA_TAIL_GLOW, false);
             }
@@ -3451,7 +3587,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     static void strikeAround(ServerLevel level, Entity striker, Vec3 c, double inner, double outer, double height, float damage,
                              DamageSource source) {
         AABB box = new AABB(c.x - outer, c.y - 2.0, c.z - outer, c.x + outer, c.y + height + 2.0, c.z + outer);
-        for (Entity e : level.getEntities(striker, box, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity))) {
+        for (Entity e : level.getEntities(striker, box, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity) && !(e instanceof TakaoEntity))) {
             double d = Math.sqrt(e.position().subtract(c).horizontalDistanceSqr());
             if (d < inner - 2.0 || d > outer + 2.0) {
                 continue;
@@ -3484,7 +3620,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             stand.kill();
         } else if (e instanceof ShindenEntity plane && plane.isVehicle()) {
             plane.explode();
-        } else if (!(e instanceof ShinseiMaruPart) && !(e instanceof ShinseiMaruEntity) && !e.hasPassenger(striker)
+        } else if (!(e instanceof ShinseiMaruPart) && !(e instanceof ShinseiMaruEntity) && !(e instanceof TakaoEntity) && !e.hasPassenger(striker)
                 && e != striker.getVehicle()) {
             e.kill();
         }
@@ -3514,6 +3650,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         for (ShinseiMaruEntity boat : level.getEntitiesOfClass(ShinseiMaruEntity.class, box.inflate(4.0, 2.0, 4.0))) {
             boat.hurt(source, 1000.0F); // (wrecked: her crew go in the water, to be bitten next)
         }
+        this.warship.blow(level, jaws, 9.0, WarshipFight.BITE);
         for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive())) {
             if (entity == target) {
                 doHurtTarget(entity);
@@ -3596,6 +3733,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void lastStand(@Nullable Vec3 from) {
         this.lastStandUsed = true;
         this.lastStand = true;
+        if (this.rearedBlow != null) {
+            this.rearedBlow = null;     // (up out of the water for a blow at a ship: that's forgotten, and it's from here)
+            this.rearTicks = 0;
+        }
         this.stunTicks = 0;
         if (getTarget() == null) {
             ShinseiMaruEntity boat = getHuntedBoat();
@@ -3666,6 +3807,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         this.rearTicks = 0;
+        this.rearedBlow = null;
         if (isSwimmingAtSurface()) {
             this.entityData.set(DATA_REARED, true); // (on land he's on his feet already: he just roars)
         }
@@ -3680,6 +3822,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         this.rearTicks++;
+        if (this.rearedBlow != null) {
+            tickRearedBlow();
+            return;
+        }
         if (this.rearTicks == REAR_ROAR_AT) {
             this.roaringTicks = ROAR_TICKS;
             this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
@@ -3688,7 +3834,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.rearTicks == REAR_TICKS && this.lastStand) {
             this.roaringTicks = 0;
             this.stunTicks = 0;
+            this.warship.breathOver();
             beginCharge(); // his last stand: his breath, standing where he is
+        } else if (this.rearTicks == REAR_TICKS && this.warship.breathingOn() != null) {
+            this.roaringTicks = 0;
+            beginCharge(false);
         }
         if (this.rearTicks >= REAR_TICKS && !isCharging()) {
             endRear();
@@ -3697,6 +3847,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private void endRear() {
         this.rearTicks = -1;
+        this.rearedBlow = null;
         this.lastStand = false;
         this.entityData.set(DATA_REARED, false);
     }
@@ -3735,6 +3886,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             boolean hit = super.hurt(source, amount);
             if (hit && answersTanks() && isActive() && !isCharging() && getHealth() <= getMaxHealth() * TANKS_ANSWERED_AT) {
                 answerTanks(source);
+            }
+            return hit;
+        }
+        if (source.is(ModDamageTypes.TAKAO_SHELL)) {
+            this.invulnerableTime = 0;      // (a Takao's: a share of his health each, by where it hits him, every one of them: TakaoShellEntity)
+            boolean hit = super.hurt(source, amount);
+            if (hit && source.getDirectEntity() instanceof TakaoShellEntity shell && shell.ship() != null) {
+                this.warship.shelled(shell.ship(), amount / getMaxHealth());
             }
             return hit;
         }
@@ -4007,7 +4166,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
             return false;
         }
-        if (distractsFromBoat(entity)) {
+        if (distractsFromBoat(entity) || !level().isClientSide && this.warship.ignores(entity)) {
             return false;
         }
         if (!personalityLets(entity)) {

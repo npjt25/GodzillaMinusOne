@@ -115,6 +115,37 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue EMILY_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue EMILY_HEALTH;
     public static final ForgeConfigSpec.DoubleValue EMILY_COLLISION_DAMAGE;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_TURRET_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_SPEED;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_REVERSE;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_STOPPING;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_TURN;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_RUDDER;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ROLL;
+    public static final ForgeConfigSpec.IntValue TAKAO_CAPACITY;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_TURRET_SPEED;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_BARREL_SPEED;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_RELOAD;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_BROADSIDE_DELAY;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_SHELL_SPEED;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_RANGE;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_TRACK_RANGE;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ONE_BODY;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ONE_HEAD;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ONE_MOUTH;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ZERO_BODY;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ZERO_HEAD;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ZERO_MOUTH;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_UNLIMITED_AMMO;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_AUTO_TARGETING;
+    public static final ForgeConfigSpec.EnumValue<com.npjt25.godzillaminusone.entity.TakaoGuns.Mode> TAKAO_DEFAULT_MODE;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_RETALIATION;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_BREATH_KILLS;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_SINKING_TIME;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_ATOMIC_TIME;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_BLOCK_DESTRUCTION;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_ENABLE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_REQUIRES_RADAR;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_START_GAP;
@@ -1270,6 +1301,103 @@ public final class Config {
                 .comment("How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off",
                         "and landing on water never does.")
                 .defineInRange("emilyCollisionDamage", 1.0, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The IJN Takao, the heavy cruiser. Speeds are in blocks a second.").push("takao");
+        TAKAO_HEALTH = BUILDER
+                .comment("Her hull's health.")
+                .defineInRange("takaoMaximumHealth", 5000.0, 1.0, 1000000.0);
+        TAKAO_TURRET_HEALTH = BUILDER
+                .comment("Each main turret's own: at none left it stops turning and firing (she's repaired by nothing but a new ship).")
+                .defineInRange("takaoTurretHealth", 350.0, 1.0, 100000.0);
+        TAKAO_SPEED = BUILDER
+                .comment("Her full speed.")
+                .defineInRange("takaoMaximumSpeed", 16.0, 1.0, 40.0);
+        TAKAO_REVERSE = BUILDER
+                .comment("...and full astern.")
+                .defineInRange("takaoReverseSpeed", 5.0, 0.5, 20.0);
+        TAKAO_ACCELERATION = BUILDER
+                .comment("Seconds from rest to full speed.")
+                .defineInRange("takaoAccelerationTime", 30.0, 1.0, 300.0);
+        TAKAO_STOPPING = BUILDER
+                .comment("Seconds from full speed to a stop, her engines stopped and nothing else done.")
+                .defineInRange("takaoStoppingTime", 40.0, 1.0, 300.0);
+        TAKAO_TURN = BUILDER
+                .comment("How fast she turns at full speed, her rudder hard over (degrees a second; less the slower she goes, none at rest).")
+                .defineInRange("takaoMaximumTurnRate", 3.5, 0.1, 20.0);
+        TAKAO_RUDDER = BUILDER
+                .comment("How far her rudder goes over (degrees).")
+                .defineInRange("takaoMaximumRudderAngle", 35.0, 5.0, 60.0);
+        TAKAO_ROLL = BUILDER
+                .comment("How far she leans out of a turn at most (degrees).")
+                .defineInRange("takaoMaximumRoll", 3.0, 0.0, 15.0);
+        TAKAO_CAPACITY = BUILDER
+                .comment("How many she has places for: captain, fire control, five gunners, navigation, four more.")
+                .defineInRange("takaoPassengerCapacity", 12, 1, 12);
+        TAKAO_TURRET_SPEED = BUILDER
+                .comment("How fast her turrets train (degrees a second).")
+                .defineInRange("takaoTurretRotationSpeed", 18.0, 1.0, 180.0);
+        TAKAO_BARREL_SPEED = BUILDER
+                .comment("...and their barrels rise and fall.")
+                .defineInRange("takaoBarrelElevationSpeed", 10.0, 1.0, 180.0);
+        TAKAO_RELOAD = BUILDER
+                .comment("Seconds a turret takes to load again.")
+                .defineInRange("takaoReloadTime", 8.0, 0.5, 120.0);
+        TAKAO_BROADSIDE_DELAY = BUILDER
+                .comment("Seconds between one turret and the next in a broadside.")
+                .defineInRange("takaoBroadsideDelay", 0.25, 0.0, 5.0);
+        TAKAO_SHELL_SPEED = BUILDER
+                .comment("How fast her shells fly (blocks a second).")
+                .defineInRange("takaoShellVelocity", 100.0, 20.0, 400.0);
+        TAKAO_RANGE = BUILDER
+                .comment("How near a Godzilla has to come for her guns to pick him up by themselves (blocks).")
+                .defineInRange("takaoTargetingRange", 250.0, 16.0, 512.0);
+        TAKAO_TRACK_RANGE = BUILDER
+                .comment("...and how far off they give him up (never less than takaoTargetingRange).")
+                .defineInRange("takaoMaximumTrackingRange", 300.0, 16.0, 600.0);
+        TAKAO_ONE_BODY = BUILDER
+                .comment("What a shell takes off Godzilla Minus One, percent of his full health: on his body...")
+                .defineInRange("takaoMinusOneBodyDamagePercent", 0.5, 0.0, 100.0);
+        TAKAO_ONE_HEAD = BUILDER
+                .comment("...his head...")
+                .defineInRange("takaoMinusOneHeadDamagePercent", 1.0, 0.0, 100.0);
+        TAKAO_ONE_MOUTH = BUILDER
+                .comment("...his open mouth.")
+                .defineInRange("takaoMinusOneMouthDamagePercent", 1.5, 0.0, 100.0);
+        TAKAO_ZERO_BODY = BUILDER
+                .comment("And off Godzilla Minus Zero: on his body...")
+                .defineInRange("takaoMinusZeroBodyDamagePercent", 0.25, 0.0, 100.0);
+        TAKAO_ZERO_HEAD = BUILDER
+                .comment("...his head...")
+                .defineInRange("takaoMinusZeroHeadDamagePercent", 0.5, 0.0, 100.0);
+        TAKAO_ZERO_MOUTH = BUILDER
+                .comment("...his open mouth.")
+                .defineInRange("takaoMinusZeroMouthDamagePercent", 0.75, 0.0, 100.0);
+        TAKAO_UNLIMITED_AMMO = BUILDER
+                .comment("Her guns never run out. Off: each barrel takes a Takao Naval Shell (the item) a shot, from whoever fires it, or",
+                        "from anyone else in her crew.")
+                .define("takaoUnlimitedAmmo", true);
+        TAKAO_AUTO_TARGETING = BUILDER
+                .comment("Whether her guns can find a Godzilla and fire by themselves (the three automatic targeting modes).")
+                .define("takaoAutomaticTargeting", true);
+        TAKAO_DEFAULT_MODE = BUILDER
+                .comment("What a new ship's guns are set to.")
+                .defineEnum("takaoDefaultTargetingMode", com.npjt25.godzillaminusone.entity.TakaoGuns.Mode.HOLD_FIRE);
+        TAKAO_RETALIATION = BUILDER
+                .comment("A Godzilla her shells hurt comes after her: bites, claws, tail, and his atomic breath.")
+                .define("takaoGodzillaRetaliation", true);
+        TAKAO_BREATH_KILLS = BUILDER
+                .comment("His atomic breath hitting her blows her up, whatever health she has. Off: it takes 1500 off it.")
+                .define("takaoAtomicBreathInstantDestruction", true);
+        TAKAO_SINKING_TIME = BUILDER
+                .comment("Seconds she takes to go down, her health gone.")
+                .defineInRange("takaoSinkingDuration", 30.0, 5.0, 300.0);
+        TAKAO_ATOMIC_TIME = BUILDER
+                .comment("...and hit by atomic breath.")
+                .defineInRange("takaoAtomicDestructionDuration", 10.0, 3.0, 120.0);
+        TAKAO_BLOCK_DESTRUCTION = BUILDER
+                .comment("Whether her shells, and her own explosion as she's destroyed, break blocks (mobGriefing as well).")
+                .define("takaoBlockDestruction", false);
         BUILDER.pop();
 
         BUILDER.comment("Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player",

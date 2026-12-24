@@ -464,6 +464,11 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         if (isIntimidating()) {
             return true;
         }
+        TakaoEntity warship = this.warship.engaged();
+        if (warship != null) {
+            // (a ship that's shelled him: out of sight of her guns till he's nearly at her)
+            return WarshipFight.side(warship, this).subtract(position()).horizontalDistance() > SURFACES_FOR;
+        }
         Entity after = getHuntedBoat() != null ? getHuntedBoat() : getTarget();
         if (after == null || eyesUnderWater(after)) {
             return true;

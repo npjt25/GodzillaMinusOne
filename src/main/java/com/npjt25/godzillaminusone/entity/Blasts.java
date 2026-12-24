@@ -171,6 +171,7 @@ public final class Blasts {
         for (LivingEntity entity : livingNear(level, impact, Config.ATOMIC_BLAST_KILL_RADIUS.get() * scale, except)) {
             nuclearHit(entity, source, burnsOdo);
         }
+        TakaoDecks.nuclear(level, impact, Config.ATOMIC_BLAST_KILL_RADIUS.get() * scale, source.getEntity());
         int amplifier = Config.ATOMIC_BLAST_RADIATION_AMPLIFIER.get();
         for (LivingEntity entity : livingNear(level, impact, Config.ATOMIC_BLAST_RADIATION_RADIUS.get() * scale, except)) {
             if (!(entity instanceof GodzillaEntity) && !(entity instanceof OdoIslandMonsterEntity odo && odo.isBurnt())) {

@@ -16,6 +16,11 @@ public record CameraPacket(float shakeIntensity, float shakeSeconds, float blurS
         return new CameraPacket(intensity, seconds, 0.0F, 0.0F, 0.0F, 0.0F);
     }
 
+    /** A shake from the Takao (no blur: less than none marks it), which takaoCameraShake can turn off. */
+    public static CameraPacket fromTakao(float intensity, float seconds) {
+        return new CameraPacket(intensity, seconds, -1.0F, 0.0F, 0.0F, 0.0F);
+    }
+
     public static CameraPacket blur(float strength, float in, float hold, float out) {
         return new CameraPacket(0.0F, 0.0F, strength, in, hold, out);
     }

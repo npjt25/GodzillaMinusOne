@@ -92,6 +92,9 @@ public final class ClientFx {
             case BOAT_GUN -> Fx.boatGun(msg.pos(), msg.a(), msg.b());
             case TANK_BLAST -> Fx.tankBlast(msg.pos(), Math.max(0.3F, msg.a()));
             case TRENCH -> Fx.trench(msg.pos(), Math.max(1.0F, msg.a()), msg.b() > 0.5F);
+            case TAKAO_SHELL_HIT -> TakaoEffects.shellHit(msg.pos(), msg.a(), msg.b() > 0.5F);
+            case TAKAO_SPLASH -> TakaoEffects.splash(msg.pos(), msg.a());
+            case TAKAO_HULL_HIT -> TakaoEffects.hullHit(msg.pos(), msg.a());
             case SIGNS -> Fx.signs(msg.pos(), msg.a() > 0.5F, Mth.clamp(msg.b(), 0.0F, 1.0F));
             case METEOR -> {
                 if (msg.a() > 0.5F) {
@@ -109,6 +112,9 @@ public final class ClientFx {
     }
 
     public static void handle(CameraPacket msg) {
+        if (msg.blurStrength() < 0.0F && !ClientConfig.TAKAO_CAMERA_SHAKE.get()) {
+            return;
+        }
         shake(msg.shakeIntensity(), msg.shakeSeconds());
         if (!ClientConfig.NO_SCREEN_DISTORTION.get() && msg.blurStrength() > 0.0F && msg.blurIn() + msg.blurHold() + msg.blurOut() > 0.0F && msg.blurStrength() >= blur(0.0F)) {
             blurStrength = Math.min(msg.blurStrength(), 1.0F);

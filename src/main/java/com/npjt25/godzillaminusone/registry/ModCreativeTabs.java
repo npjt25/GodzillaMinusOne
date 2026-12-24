@@ -24,6 +24,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LIGHTNING_ROD_SPEAR.get());
                 output.accept(ModItems.SHINDEN_SPAWN_EGG.get());
                 output.accept(ModItems.EMILY.get());
+                output.accept(ModItems.TAKAO.get());
+                output.accept(ModItems.TAKAO_SHELL.get());
                 output.accept(ModItems.NAVAL_MINE_SPAWN_EGG.get());
                 output.accept(ModItems.SHINSEI_MARU.get());
                 output.accept(ModItems.TANK_SPAWN_EGG.get());

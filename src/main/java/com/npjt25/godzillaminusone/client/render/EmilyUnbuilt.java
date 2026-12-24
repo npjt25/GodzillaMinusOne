@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.render;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import com.npjt25.godzillaminusone.entity.TakaoEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -18,7 +19,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The game leaves out whatever's in a part of the world it hasn't built the look of yet. The Emily's fast enough to fly
  * into those before they're built, and vanished under her pilot; so when the game's left her out, she's drawn here. So is
- * Godzilla Minus Zero after her: the part of the sea his feet are in is down out of sight, and may never be built.
+ * the Takao, the sea under whose middle may be in no part that's built, and so is
+ * Godzilla Minus Zero after the Emily: the part of the sea his feet are in is down out of sight, and may never be built.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, value = Dist.CLIENT)
 public final class EmilyUnbuilt {
@@ -36,7 +38,14 @@ public final class EmilyUnbuilt {
             return;
         }
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity instanceof EmilyEntity plane) {
+            if (entity instanceof TakaoEntity ship) {
+                // (all of her goes by the one part of the sea her middle's in)
+                if (before) {
+                    ship.drawn = false;
+                } else if (!ship.drawn) {
+                    draw(mc, event, ship, new AABB(ship.position(), ship.position()).inflate(106.0, 46.0, 106.0));
+                }
+            } else if (entity instanceof EmilyEntity plane) {
                 if (before) {
                     plane.drawn = false;        // (after any shader's shadows, which draw her too)
                 } else if (!plane.drawn) {

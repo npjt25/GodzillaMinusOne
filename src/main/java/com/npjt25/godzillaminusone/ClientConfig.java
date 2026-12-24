@@ -91,6 +91,41 @@ public final class ClientConfig {
         BUILDER.pop();
     }
 
+    // The Takao (client.TakaoControls, client.TakaoHud, client.TakaoEffects, client.TakaoSounds).
+    public static final ForgeConfigSpec.BooleanValue TAKAO_WATER_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_EXHAUST_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_CAMERA_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue TAKAO_HUD;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_PARTICLE_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_CAMERA_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_VOLUME;
+
+    static {
+        BUILDER.comment("The IJN Takao as you see and hear her.").push("takao");
+        TAKAO_WATER_PARTICLES = BUILDER
+                .comment("Her bow waves, foam and wake, and the water her shells throw up.")
+                .define("takaoWaterParticles", true);
+        TAKAO_EXHAUST_PARTICLES = BUILDER
+                .comment("The smoke from her two funnels.")
+                .define("takaoExhaustParticles", true);
+        TAKAO_CAMERA_SHAKE = BUILDER
+                .comment("Your view shakes as her guns fire, and as she's hit.")
+                .define("takaoCameraShake", true);
+        TAKAO_HUD = BUILDER
+                .comment("Her instruments and the state of her guns, aboard her. (F1 hides them too.)")
+                .define("takaoHUD", true);
+        TAKAO_PARTICLE_MULTIPLIER = BUILDER
+                .comment("How much smoke, fire and water she makes (Minecraft's own Particles setting lowers it further).")
+                .defineInRange("takaoParticleMultiplier", 1.0, 0.0, 3.0);
+        TAKAO_CAMERA_DISTANCE = BUILDER
+                .comment("How far off the outside cameras are, times their own distance (the mouse wheel changes it too, aboard her).")
+                .defineInRange("takaoCameraDistance", 1.0, 0.3, 1.6);
+        TAKAO_VOLUME = BUILDER
+                .comment("How loud her engines, her guns' machinery and her wake are.")
+                .defineInRange("takaoEngineVolume", 1.0, 0.0, 2.0);
+        BUILDER.pop();
+    }
+
     // The atomic blast (client.render.NuclearCloud, client.render.BlastTimeline). The defaults are a proposal for the
     // film's sequence at a playable pace, not timings measured from it.
     static {

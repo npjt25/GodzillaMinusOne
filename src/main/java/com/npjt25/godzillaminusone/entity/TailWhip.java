@@ -360,7 +360,14 @@ public final class TailWhip {
         all = all.inflate(reach + 1.0);
         double downwash = Config.TAIL_WHIP_DOWNWASH.get() * s;
         all = all.expandTowards(0.0, -downwash, 0.0);
-        List<Entity> near = level.getEntities(this.godzilla, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity)
+        for (TakaoEntity ship : TakaoDecks.ships(level)) {
+            Vec3 at = this.struck.contains(ship.getId()) ? null : TakaoDecks.swept(ship, from, to, reach, downwash);
+            if (at != null) {
+                this.struck.add(ship.getId());
+                ship.struck(level, at, this.godzilla.warship.harder(WarshipFight.TAIL * (this.strike ? 1.5F : 1.0F)), this.godzilla);
+            }
+        }
+        List<Entity> near = level.getEntities(this.godzilla, all, e -> e.isAlive() && !e.isSpectator() && !(e instanceof GodzillaEntity) && !(e instanceof TakaoEntity)
                 && !this.struck.contains(e.getId()) && !this.godzilla.hasPassenger(e) && e != this.godzilla.getVehicle());
         boolean breaks = Config.TAIL_WHIP_BLOCK_DESTRUCTION.get() && this.godzilla.meleeBreaks(level);
         List<Hit> hits = breaks ? new ArrayList<>() : List.of();

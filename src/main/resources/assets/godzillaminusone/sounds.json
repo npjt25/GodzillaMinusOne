@@ -835,5 +835,203 @@
     "name": "godzillaminusone:emily_chase_recovery"
    }
   ]
+ },
+ "takao_engine_start": {
+  "subtitle": "subtitles.godzillaminusone.takao_engine_start",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.activate",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_engine_idle": {
+  "subtitle": "subtitles.godzillaminusone.takao_engine_idle",
+  "sounds": [
+   {
+    "name": "minecraft:entity.minecart.riding",
+    "type": "event",
+    "volume": 0.6,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_engine_cruise": {
+  "subtitle": "subtitles.godzillaminusone.takao_engine_cruise",
+  "sounds": [
+   {
+    "name": "minecraft:entity.minecart.riding",
+    "type": "event",
+    "volume": 0.8,
+    "pitch": 0.62
+   }
+  ]
+ },
+ "takao_engine_full": {
+  "subtitle": "subtitles.godzillaminusone.takao_engine_full",
+  "sounds": [
+   {
+    "name": "minecraft:entity.minecart.riding",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.78
+   }
+  ]
+ },
+ "takao_engine_shutdown": {
+  "subtitle": "subtitles.godzillaminusone.takao_engine_shutdown",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.deactivate",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_water_wake": {
+  "subtitle": "subtitles.godzillaminusone.takao_water_wake",
+  "sounds": [
+   {
+    "name": "minecraft:block.water.ambient",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.6
+   }
+  ]
+ },
+ "takao_ship_horn": {
+  "subtitle": "subtitles.godzillaminusone.takao_ship_horn",
+  "sounds": [
+   {
+    "name": "minecraft:event.raid.horn",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_turret_rotation": {
+  "subtitle": "subtitles.godzillaminusone.takao_turret_rotation",
+  "sounds": [
+   {
+    "name": "minecraft:entity.minecart.inside",
+    "type": "event",
+    "volume": 0.8,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_cannon_elevation": {
+  "subtitle": "subtitles.godzillaminusone.takao_cannon_elevation",
+  "sounds": [
+   {
+    "name": "minecraft:entity.minecart.inside",
+    "type": "event",
+    "volume": 0.4,
+    "pitch": 0.85
+   }
+  ]
+ },
+ "takao_cannon_fire": {
+  "subtitle": "subtitles.godzillaminusone.takao_cannon_fire",
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.explode",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.55
+   }
+  ]
+ },
+ "takao_cannon_reload": {
+  "subtitle": "subtitles.godzillaminusone.takao_cannon_reload",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_door.close",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.55
+   }
+  ]
+ },
+ "takao_shell_impact": {
+  "subtitle": "subtitles.godzillaminusone.takao_shell_impact",
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.explode",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.8
+   }
+  ]
+ },
+ "takao_water_impact": {
+  "subtitle": "subtitles.godzillaminusone.takao_water_impact",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.splash.high_speed",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.55
+   }
+  ]
+ },
+ "takao_metal_damage": {
+  "subtitle": "subtitles.godzillaminusone.takao_metal_damage",
+  "sounds": [
+   {
+    "name": "minecraft:block.anvil.land",
+    "type": "event",
+    "volume": 0.8,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_alarm": {
+  "subtitle": "subtitles.godzillaminusone.takao_alarm",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.8
+   }
+  ]
+ },
+ "takao_sinking": {
+  "subtitle": "subtitles.godzillaminusone.takao_sinking",
+  "sounds": [
+   {
+    "name": "minecraft:entity.elder_guardian.ambient_land",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.5
+   }
+  ]
+ },
+ "takao_ammo_explosion": {
+  "subtitle": "subtitles.godzillaminusone.takao_ammo_explosion",
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.explode",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.6
+   }
+  ]
+ },
+ "takao_atomic_destruction": {
+  "subtitle": "subtitles.godzillaminusone.takao_atomic_destruction",
+  "sounds": [
+   {
+    "name": "minecraft:entity.lightning_bolt.thunder",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.5
+   }
+  ]
  }
 }
