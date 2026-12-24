@@ -188,7 +188,7 @@ public class TakaoGameTests {
             if (this.deep != null) {
                 dig(true);
             }
-            this.spots.forEach(p -> this.level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
+            ChunkWaits.release(this.level, this.base, this.spots);
         }
     }
 

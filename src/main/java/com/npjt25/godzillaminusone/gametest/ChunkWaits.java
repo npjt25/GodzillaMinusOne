@@ -33,6 +33,21 @@ final class ChunkWaits {
         return waiting;
     }
 
+    /**
+     * Lets go of {@code spots}' chunks as a test that's just ended is cleared up after: all but those about its room, at
+     * {@code room}. The next test's room is there already (rooms are put down in the same place, batch after batch, before
+     * the last one's listeners hear it's over), and with its chunks let go nothing in it would tick.
+     */
+    static void release(ServerLevel level, BlockPos room, Collection<BlockPos> spots) {
+        for (BlockPos p : spots) {
+            int dx = (p.getX() >> 4) - (room.getX() >> 4);
+            int dz = (p.getZ() >> 4) - (room.getZ() >> 4);
+            if (dx < -2 || dx > 8 || dz < -2 || dz > 4) {
+                level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false);
+            }
+        }
+    }
+
     /** Loads {@code spot} and what's round it now, for what's about to be put there to move at once. */
     static void ready(ServerLevel level, BlockPos spot) {
         level.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);

@@ -53,8 +53,10 @@ public final class TakaoGuns {
     public static final double GRAVITY = 0.012;
     /** Where the owner's battery rests its turrets: the first two ahead, the others astern (as far round as they're clear). */
     private static final double[] HOME = {0.0, 0.0, 180.0, 180.0, 180.0};
-    /** Guns waiting for the rest of the battery before they fire by themselves (ticks). */
+    /** Guns waiting for one of the battery that's as good as round, or nearly loaded, before they fire by themselves without it (ticks). */
     private static final int GATHER = 70;
+    /** The most they wait, all told, for one that's still coming round (ticks: from one side of her to the other, and over). */
+    private static final int GATHER_MOST = 300;
 
     /** One of them: where it points (degrees to starboard of her bow, and up), and how it's getting on. */
     public static final class Turret {
@@ -65,6 +67,9 @@ public final class TakaoGuns {
         double pitchSpeed;
         private double lastYaw;
         private double lastPitch;
+        /** How far round it's still to go (degrees), and whether it's getting there. */
+        private double left;
+        private boolean swinging;
         /** Ticks till it's loaded. */
         public int reload;
         public float health;
@@ -94,6 +99,8 @@ public final class TakaoGuns {
             double off = Mth.wrapDegrees(wantYaw - this.yaw);
             double way = way(shape, off);
             double left = way * off < 0.0 ? 360.0 * way + off : off;        // (the long way round, when the short one's through her)
+            this.swinging = Math.abs(left) > 3.0 && Math.abs(left) < this.left + 1.0;     // (not one that's being outrun)
+            this.left = Math.abs(left);
             // what has to be cleared, here and in the next stretch
             double over = shape.leastPitch(this.index, this.yaw);
             double look = Math.min(Math.abs(left), 16.0);
@@ -189,6 +196,7 @@ public final class TakaoGuns {
     @Nullable
     private Player salvoBy;
     private int gathered;
+    private int waited;
     private int fired;
 
     TakaoGuns(TakaoEntity ship) {
@@ -213,6 +221,7 @@ public final class TakaoGuns {
         this.mode = mode;
         this.salvo.clear();
         this.gathered = 0;
+        this.waited = 0;
         this.target = null;
         if (mode != Mode.MANUAL) {
             for (Turret turret : this.turrets) {
@@ -446,10 +455,12 @@ public final class TakaoGuns {
     private void fireByThemselves() {
         if (!this.mode.finds() || this.target == null || !this.salvo.isEmpty()) {
             this.gathered = 0;
+            this.waited = 0;
             return;
         }
         int ready = 0;
         int coming = 0;
+        boolean swinging = false;
         for (Turret turret : this.turrets) {
             if (this.ship.gunner(turret.index) != null) {
                 continue;
@@ -458,11 +469,13 @@ public final class TakaoGuns {
                 ready++;
             } else if (turret.state == State.TRACKING || turret.state == State.RELOADING && turret.reload < GATHER) {
                 coming++;
+                swinging |= turret.state == State.TRACKING && turret.swinging;
             }
         }
         if (ready == 0) {
             this.gathered = 0;
-        } else if (coming == 0 || ++this.gathered > GATHER) {
+            this.waited = 0;
+        } else if (coming == 0 || !swinging && ++this.gathered > GATHER || ++this.waited > GATHER_MOST) {
             broadside(null);
         }
     }
@@ -484,6 +497,7 @@ public final class TakaoGuns {
         this.salvoBy = by;
         this.salvoWait = 0;
         this.gathered = 0;
+        this.waited = 0;
         return this.salvo.size();
     }
 

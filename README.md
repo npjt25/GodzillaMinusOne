@@ -765,7 +765,8 @@ cubes. Five twin turrets, ten barrels.
 - **Her shells** fly 100 blocks a second. Each takes 0.5% of Godzilla Minus One's health off his body, 1% off his head and 1.5%
   in his open mouth; half that off Minus Zero. They never run out (`takaoUnlimitedAmmo`; off, she fires **Takao Naval
   Shells** out of her crew's pockets).
-- **By themselves** they pick up the nearest Godzilla within 250 blocks and aim for his mouth, head, then chest. They leave
+- **By themselves** they pick up the nearest Godzilla within 250 blocks and aim for his mouth, head, then chest. Turrets
+  already round wait for those still coming, so they open with a whole broadside. They leave
   alone statues, a dead or sleeping Godzilla, one under water, and Minus Zero lying in wait for an Emily or chasing her.
 - **He fights back:** shelled, he comes for her with his jaws, claws and tail, and, once he's had enough, his **atomic
   breath**. `takaoGodzillaRetaliation` turns that off.
