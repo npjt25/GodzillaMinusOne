@@ -207,7 +207,7 @@ Ghidorah's golden and blue beams):
 | `9d0f4bc` | 51464965491 | Glows laid over what's behind them. **All nine jobs passed** (235 game tests, 435 client checks). Still white by day with shaders. |
 | `53d1ccf`, `226e2d8`, `7622bd2` | 51467168138, 51469370511, 51471506417 | Pictures only, to find out why: **the shader pack adds whatever's drawn as glowing to what's behind it**, solid or not, and yellow and a blue sky make white (the same beam was yellow before the ground and white before the sky). Drawn as a beacon's beam it hides the sky and **stays yellow by day**; its light is then laid on that, at the third of four strengths compared. |
 | `bbfabb1` | 51473586929 | **All nine jobs passed**: 235 game tests; client checks 435 without other mods, 509 with ReMorphed, 437 and 2 with Physics Mod, 50 and 50 for the chase, 12 and 42 with shaders. In the pictures with shaders, close to, there was a pale striped haze round the golden beams. |
-| `6c164e9` | 51477721901 | The haze gone. **All nine jobs passed again**, with the same counts. **The jar to download is this run's.** |
+| `6c164e9` | 51477721901 | The haze gone. **All nine jobs passed again**, with the same counts. That round's jar was this run's. |
 
 **Not verified:** real players on a server; how any of it moves at full speed (the pictures are stills, taken in slow
 motion); how the beams sound; shader packs other than Complementary Reimagined.
@@ -228,7 +228,7 @@ the Godzillas walk through, and the Takao; two jobs more, for the ship without a
 | `175ca1f` | 51567586249 | The giants always drawn, his beam bright over the sea. **All 262 game tests passed.** In two of the three jobs that visit the village he was 7 blocks up again: **houses of terracotta and sandstone passed for hillsides**, and he climbed them. |
 | `2734967` | 51569373754 | A picture's timing only. The same village fault, twice. Two game tests failed by chance: in one, King Ghidorah went for a real village that lay under the test; in the other, Minus Zero didn't fire within 40 seconds, and **why isn't proven** (probably water: the tests are dug into random rock). Both now keep clear of the land round them. |
 | `cefdc23` | 51570260106 | A wall, a post or a roof of terracotta, sandstone, stone or logs is a building. **He stayed on the ground in all three village jobs.** One of 263 game tests failed: clearing what's round his feet, he could sweep away what he meant to leave of a tower. |
-| `a10bb45` | 51572276944 | That put right. **All 263 game tests passed.** Eight of its eleven jobs had passed when this was written; the last three were still running. |
+| `a10bb45` | 51572276944 | That put right. **All 263 game tests passed.** **All eleven jobs passed**: client checks 447 without other mods, 521 with ReMorphed, 449 and 2 with Physics Mod, 50 and 50 for the chase, 12 and 50 with shaders, 55 and 55 for the Takao. **The jar to download is this run's.** |
 
 **The Takao, against the 25 checks asked for.** "Game test" is an automated test on a real server; "in the game" is a real client in
 CI, driven by a script, with pictures that were looked at.
@@ -258,7 +258,7 @@ CI, driven by a script, with pictures that were looked at.
 | 21 | Going down slowly | **Yes**: 30 seconds, listing towards where she was struck (game test and in the game). |
 | 22 | Multiplayer | **In part**: twelve players and their seats, on a server with no real clients (game test); one real client on its own server. **Never two real players.** |
 | 23 | Emily, Shinden, Shinsei Maru | **Unchanged**: none of their own files were touched. (One that draws the Emily when the sea under her isn't drawn does so for the Takao too.) Their tests pass. |
-| 24 | Gradle build | **Yes**: this run's jar. |
+| 24 | Gradle build | **Yes**: run 51572276944's jar. |
 | 25 | What wasn't tested | Below. |
 
 **Not verified:** real players on a server; how any of it moves at full speed (the pictures are stills, taken in slow
