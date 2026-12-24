@@ -2375,7 +2375,8 @@ public final class ModGameTests {
     /**
      * A tower 26 blocks tall (more than half his height) right in front of him: he swipes at it until it stands a
      * quarter of his height (demolishDownToHeight, 11), and no lower. (Kept on task: other tests' pigs might catch his
-     * eye.)
+     * eye. And clearing what's round his feet every tick, which he does now and then: it swept away what he'd left if it
+     * came on the very tick he was done.)
      */
     @GameTest(template = FLOOR, batch = "gmo_demolish", timeoutTicks = 400)
     public static void heKnocksTallBuildingsDownToSize(GameTestHelper helper) {
@@ -2392,6 +2393,7 @@ public final class ModGameTests {
         godzilla.knockDown(base);
         helper.onEachTick(() -> {
             godzilla.setTarget(null);
+            godzilla.tickCount = 39;
             if (!godzilla.isDemolishing() && !helper.getBlockState(tooHigh).isAir()) {
                 godzilla.knockDown(base);
             }

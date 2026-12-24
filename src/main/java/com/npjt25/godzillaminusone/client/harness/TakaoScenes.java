@@ -484,6 +484,7 @@ final class TakaoScenes {
             level.addFreshEntity(zero);
         });
         waitTicks(80);
+        slow(3);        // (or a client drawing two frames a second falls ticks behind the server, and she's gone before his beam's out)
         server("takao: he breathes on her", level -> {
             GodzillaMinusZeroEntity zero = zero(level);
             log("takao: he's " + (zero.isSwimmingAtSurface() ? "swimming, " : "not swimming, ") + zero.whatHesAt());
@@ -495,7 +496,6 @@ final class TakaoScenes {
         shot("takao_25_breath_0");
         until("takao: his breath's on her", () -> ship() != null && ship().getFate() == TakaoFate.ATOMIC, 900);
         server("takao: as it strikes", level -> log("takao: " + zero(level).getChargeTicks() + " ticks into his breath, " + zero(level).whatHesAt()));
-        slow(2);
         // (his head whips down as he fires, and his beam with it: on her within a fifth of a second. By this client's own clock,
         // which may be well behind the server's)
         once("takao: his breath, here", () -> log("takao: " + beamHere()));

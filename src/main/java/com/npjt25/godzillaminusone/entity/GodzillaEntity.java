@@ -455,6 +455,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** A tall building he is knocking down, or null. */
     @Nullable
     private Building demolishing;
+    /** ...and the one he's just knocked down to size: he leaves be what he left of it till his swipe's done (ticks). */
+    @Nullable
+    private Building cutDown;
+    private int cutDownTicks;
+    private static final int CUT_DOWN_TICKS = 10;
     /** A Shinsei Maru he's hunting while he swims (see {@link #huntBoats}). */
     @Nullable
     private ShinseiMaruEntity huntedBoat;
@@ -1322,6 +1327,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.demolitionRest > 0) {
             this.demolitionRest--;
         }
+        if (this.cutDownTicks > 0) {
+            this.cutDownTicks--;
+        }
         if (this.stunTicks > 0) {
             this.stunTicks--;
         }
@@ -1698,7 +1706,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        Building spared = this.demolishing;
+        Building spared = sparedBuilding();
         boolean onIt = spared != null && Math.abs(foot.x - spared.x()) <= KNOCK_RADIUS + FOOT_HALF_LENGTH
                 && Math.abs(foot.z - spared.z()) <= KNOCK_RADIUS + FOOT_HALF_LENGTH;
         if (!onIt && Config.FOOTPRINTS.get() && Config.GODZILLA_BREAKS_BLOCKS.get() && ForgeEventFactory.getMobGriefingEvent(level, this)) {
@@ -4270,7 +4278,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int[] toppled = {0};
         // (the building he's knocking down to size keeps what he means to leave of it, even if he walks into it)
-        Building spared = this.demolishing;
+        Building spared = sparedBuilding();
         int sparedTop = spared != null ? spared.ground() + keptHeight() : Integer.MIN_VALUE;
         int broken = Destruction.trample(level, this, box, maxY, this.ploughTicks <= 0, (int) (400 * bodyScale()), (at, state) -> {
             if (at.getY() <= sparedTop && Math.abs(at.getX() - spared.x()) <= KNOCK_RADIUS && Math.abs(at.getZ() - spared.z()) <= KNOCK_RADIUS) {
@@ -4536,7 +4544,15 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.demolishing = tallestStanding(level, building, keep);
         if (this.demolishing == null) {
             restFromDemolition(); // down to size
+            this.cutDown = building;
+            this.cutDownTicks = CUT_DOWN_TICKS;
         }
+    }
+
+    /** The building he's not to walk down just now, whatever he meant to leave of it: the one he's knocking down, or just has. */
+    @Nullable
+    private Building sparedBuilding() {
+        return this.demolishing != null ? this.demolishing : this.cutDownTicks > 0 ? this.cutDown : null;
     }
 
     /** What is left of a building after a swipe: its tallest column still standing above {@link #keptHeight}, if any. */
