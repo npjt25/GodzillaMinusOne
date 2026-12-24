@@ -359,3 +359,30 @@ the sea under her middle isn't, and so is every giant), `sounds.json`, `en_us.js
   `GhidorahEntity.java`, `OdoIslandMonsterEntity.java`, `GodzillaMinusZeroEntity.java`, `WarshipFight.java`, `Config.java`.
 - **Animations:** `king_ghidorah.animation.json` and `g_ghidorah.animation.json` (his three bites only;
   `tools/make_ghidorah.py --only bite_c,bite_r,bite_l`).
+
+## Fourteenth round (Godzilla Minus One and the Takao, King Ghidorah's scales, replays)
+
+**The battle, new:**
+
+- `entity/TakaoEncounterController.java` (what brings it on, and all of it on the server), `TakaoEncounterPhase.java`,
+  `TakaoEncounterPlan.java` (where he and she are at any moment), `TakaoEncounterScript.java` (reads `motion.json` and his clips),
+  `TakaoBattle.java` (what clients are told of it), `TakaoWaters.java` (finds her a way in), `ScriptClock.java`,
+  `ModelPoses.java` (his pose worked out from his clips; taken out of `EmilyChasePose.java`).
+- `client/TakaoEncounterEffects.java` (water, smoke, fire, glow, explosion, debris, sounds, shaking).
+- `assets/godzillaminusone/takao_encounter/motion.json`, `textures/entity/godzilla_charred.png` and `godzilla_charred_glow.png`.
+- 25 clips in `animations/entity/godzilla.animation.json`: `takao_emerge`, `roar_start`, `roar_interrupted`, `neck_impact`,
+  `bombardment`, `chest_impact`, `forced_submerge`, `underwater_approach`, `breach`, `grab_ship`, `boarding_roar`, `fist_windup`,
+  `fist_slam`, `fist_withdraw`, `point_blank_aim`, `point_blank_hit`, `release_ship`, `fall_backward`, `underwater_charge`,
+  `vertical_atomic_breath`, `under_the_smoke`, `charred_emerge`, `final_roar`, `exhausted_idle`, `retreat`.
+- `tools/make_takao_encounter.py` (the clips and `motion.json`), `tools/make_charred.py` (the burnt skin).
+- `gametest/TakaoEncounterGameTests.java`, `client/harness/TakaoBattleScenes.java` (its checks and pictures).
+
+**The battle, changed:** `GodzillaEntity.java`, `NavalMineEntity.java`, `TakaoEntity.java`, `TakaoGuns.java`,
+`TakaoShellEntity.java`, `WarshipFight.java`, `ShinseiMaruEntity.java`, `EncounterCommands.java`, `KaijuEncounterManager.java`,
+`Config.java`, `client/TakaoEffects.java`, `client/TakaoSounds.java`, `client/render/GodzillaModel.java`,
+`GodzillaRenderer.java`, `TakaoRenderer.java`, `GGhidorahRenderer.java`, `GodzillaMinusZeroModel.java` (a helper moved out of it;
+how Minus Zero's drawn is the same).
+
+**The rest:** `network/RegistryNumbersPacket.java` and `client/harness/ReplayScenes.java` (replays, new); `KingGhidorahEntity.java`
+(30 blocks off); `tools/make_ghidorah.py` and the skins it makes: `king_ghidorah.png`, `king_ghidorah_g_transformation.png`,
+`g_ghidorah.png`, `ghidorah_transformation.png` and its glow.

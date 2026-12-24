@@ -211,7 +211,8 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   but him) and it goes off in his mouth: it takes **three quarters of his health**, **blows the top of his jaw off**
   (his snout and upper teeth gone, the wound raw, smoking and dripping) and **stuns him for 8 seconds**. In the last
   second and a half his jaw grows back, and then he **roars** (rearing up out of the water to do it). Brought that
-  low, it's his last stand (below): the roar, then his breath. Nobody shoots it, and after 10 seconds he spits it
+  low, it's his last stand (below): the roar, then his breath, unless **the Takao comes for you** (see
+  [Godzilla Minus One and the Takao](#godzilla-minus-one-and-the-takao)). Nobody shoots it, and after 10 seconds he spits it
   out, still live. With his head down in the water he doesn't catch mines (his radiation sets them off as before).
 - **His roar shatters glass**: every block and pane of glass (clear, stained, tinted, any mod's) within **70 blocks**
   of him, from his feet to his head, the nearest first as the roar runs out from him. So does **King Ghidorah's**, and
@@ -792,6 +793,44 @@ cubes. Five twin turrets, ten barrels.
   volume): [CONFIGURATION.md](docs/v0.2.0/CONFIGURATION.md). F1 or `takaoHUD` hides her instruments.
 - **Her sounds are stand-ins** from the game itself. The recordings to supply are listed in
   [docs/v0.2.0/takao](docs/v0.2.0/takao/README.md#sounds-to-supply), with pictures of her.
+
+### Godzilla Minus One and the Takao
+
+About 98 seconds, all of it going on around you: nobody's camera is taken, nobody's held still, and you can sail and shoot the
+whole time. Neither he nor she can be brought down before the end of it, though everything that hits them shows.
+
+- **To bring it on:** out at sea with him after you (in the Shinsei Maru, say), get a **naval mine in his mouth** and **shoot it
+  there yourself**. His jaw's blown off and grows back as ever; **once it's whole**, it begins. Not from a Remote Detonator, a
+  mine beside him, a wound, or Minus Zero. The mine always leaves him alive for it (at least a twentieth of his health), and it
+  takes the place of his last stand.
+- **It needs open sea:** about 12 blocks of water or more under her whole way, some 200 blocks of it to one side of him. If
+  there's none, he does what he always did.
+- **Once for each Godzilla** (`triggerOncePerGodzilla`), or till `/godzilla takao reset`.
+
+| | |
+|---|---|
+| 0:00 | He comes up behind the boat, and looks at you |
+| 0:06 | He roars. At 0:10.7 **a shell on the side of his neck cuts it off** |
+| 0:12 | The Takao, 180 to 220 blocks off to one side and coming on: broadside after broadside, the sea thrown up round him. He sinks |
+| 0:23 | Under the water, to her. His fins show for a moment |
+| 0:38 | He breaches beside her bridge and takes hold of her; she leans over under him |
+| 0:43 | He roars down at her decks, a second and different roar, for 4 seconds |
+| 0:49 | **Then** his fist, down through her bridge and her deck |
+| 0:54 | Her guns that are left turn on him, and go off in his face |
+| 1:01 | He falls back into the sea, and the wave of it goes over her |
+| 1:08 | Quiet. **The sea under her lights up blue** |
+| 1:12 | His breath, from right under her, through her and up into the sky; and she blows up |
+| 1:18 | Smoke, fires on the water, and his head coming up in it, burnt black |
+| 1:26 | His last roar, 8 seconds, heard 500 blocks off |
+| 1:34 | He goes under, and leaves you be for two minutes. His burns heal as he goes |
+
+- **The Shinsei Maru and whoever's aboard** come to no harm from it (`protectEncounterShinseiMaru`). Anyone else within 45
+  blocks of the explosion does (`explosionPlayerDamage`). It breaks no blocks unless you turn `explosionTerrainDamage` on.
+- **Her part's played by a Takao of its own**, gone at the end. Yours is never taken (`useNearbyEmptyTakao` lets it take an
+  empty one), and works as it always has.
+- **To film it:** `/godzilla takao start` near him in deep, open water, and `/godzilla takao reset` to have it again. `phase`,
+  `testroar`, `debug` and the rest are in [COMMANDS.md](docs/v0.2.0/COMMANDS.md#godzilla-minus-one-and-the-takao).
+- **Settings:** the `takao_encounter` section of the common config.
 
 ### Naval Mine
 
@@ -1558,6 +1597,8 @@ python3 tools/godzilla_mouth_glow.py    # the glow inside his mouth for the post
 python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-raid siren, single gunshots (Shinden, Shinsei Maru)
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
 python3 tools/make_emily_assets.py      # the Emily's sounds and her propellers' blur (her model is the owner's)
+python3 tools/make_takao_encounter.py   # his 25 clips for the battle with the Takao, and how she moves in it (--sheet: pictures)
+python3 tools/make_charred.py           # his skin burnt black after it, and its embers
 python3 tools/make_takao.py             # the Takao's item, and the shape her decks and guns go by (her model is the owner's)
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
 python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)

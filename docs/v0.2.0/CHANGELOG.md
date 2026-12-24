@@ -361,6 +361,25 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 ## Fourteenth round
 
+**Godzilla Minus One and the Takao (new):** the sea battle, about 98 seconds, going on around you in the ordinary game. Shoot a
+naval mine off in his mouth out at sea; once his jaw has grown back, she comes. What happens, second by second, is in the
+[README](../../README.md#godzilla-minus-one-and-the-takao).
+
+- **He has 25 new clips** (`animation.godzilla.takao_*`), for his own model as it is. His hands are fitted to her side as she rolls
+  and moves, worked out for every tick. She's moved by curves rather than clips (coming on, leaning under him, rocking as he
+  falls off her), as her V2.1 animation file is left as it was.
+- **Three different roars:** the first cut dead by the shell on his neck, the second over her deck before his fist goes in, the
+  last the longest, heard 500 blocks off.
+- **She's wrecked piece by piece:** her bridge driven down into her, two turrets gone, then all of her in pieces.
+- **The glow under her** is particles lying on the sea, seen from above without shaders. No light blocks are put down.
+- **He's burnt black** when he comes up again: a skin of its own drawn over his, with embers in the cracks. It fades as he heals.
+- **Everybody sees the same thing** at the same moment, also if they come along part way. Saved in the middle of it, it goes on.
+- **Settings and commands:** the `takao_encounter` section, and `/godzilla takao`.
+- **What's changed for the mine:** when a player's shot brings the battle on, it leaves Godzilla at least a twentieth of his health,
+  and there's no last stand. Any other way of setting it off is as it was.
+
+**King Ghidorah, Godzilla and replays**
+
 - **King Ghidorah keeps at least 30 blocks away from Godzilla once he's had his six bites** at him lying there: he walks
   off, looks for others to go after, and doesn't come nearer again till Godzilla's up (unless whoever last hurt him is by
   him).

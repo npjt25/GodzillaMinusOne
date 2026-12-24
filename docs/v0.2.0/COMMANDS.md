@@ -158,6 +158,25 @@ For trying out the [chase](emily_chase/README.md) (operators, permission level 2
 | `/summon godzillaminusone:takao` | Puts her where you stand, facing south (`{Rotation:[90f,0f]}` after the position: west). |
 | `/kill @e[type=godzillaminusone:takao]` | Takes her away at once. |
 
+## Godzilla Minus One and the Takao
+
+Admin. All of these are about the nearest Godzilla Minus One. He has to be out in deep, open water.
+
+| Command | |
+|---|---|
+| `/godzilla takao start` | The battle, from the beginning, without the mine. It needs a second or so to find her a way in. |
+| `/godzilla takao stop` | Ends it: she's gone, and he's himself again. |
+| `/godzilla takao reset` | The same, and he can have it again (and stops keeping away). For having it over and over. |
+| `/godzilla takao status` | Where it's got to, and everything about it. |
+| `/godzilla takao debug` | Tells you the same every second, till you give it again: tick, phase, where they both are and how far apart, what her turrets are on, her roll, his animation, where his hands are on her, and how far charged he is. |
+| `/godzilla takao phase <phase>` | Goes straight to a part of it, both of them where they are then, with the damage there is by then. |
+| `/godzilla takao testroar <1\|2\|3>` | Only that roar: the one that's cut off, the one over her deck, the last. |
+
+The phases: `emerging`, `interrupted_roar`, `takao_bombardment`, `forced_submerge`, `underwater_approach`, `breaching`,
+`grabbing_ship`, `boarding_roar`, `bridge_destruction`, `point_blank_bombardment`, `falling_backward`,
+`underwater_atomic_charge`, `underwater_atomic_fire`, `takao_destruction`, `smoke_aftermath`, `charred_emergence`,
+`final_roar`, `retreat`.
+
 ## Moves while playing as a monster (any player)
 
 These are the same moves as the keys, with the same waits and recharge.
