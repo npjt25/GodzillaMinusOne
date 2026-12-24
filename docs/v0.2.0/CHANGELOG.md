@@ -363,7 +363,7 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **Godzilla Minus One and the Takao (new):** the sea battle, about 98 seconds, going on around you in the ordinary game. Shoot a
 naval mine off in his mouth out at sea; once his jaw has grown back, she comes. What happens, second by second, is in the
-[README](../../README.md#godzilla-minus-one-and-the-takao).
+[README](../../README.md#godzilla-minus-one-and-the-takao), and [pictures of it here](takao_battle/README.md).
 
 - **He has 25 new clips** (`animation.godzilla.takao_*`), for his own model as it is. His hands are fitted to her side as she rolls
   and moves, worked out for every tick. She's moved by curves rather than clips (coming on, leaning under him, rocking as he
@@ -377,6 +377,7 @@ naval mine off in his mouth out at sea; once his jaw has grown back, she comes. 
 - **Settings and commands:** the `takao_encounter` section, and `/godzilla takao`.
 - **What's changed for the mine:** when a player's shot brings the battle on, it leaves Godzilla at least a twentieth of his health,
   and there's no last stand. Any other way of setting it off is as it was.
+- **Smoke close to the camera** (hers too, in the ordinary game) no longer turns into big faint squares as it fades.
 
 **King Ghidorah, Godzilla and replays**
 

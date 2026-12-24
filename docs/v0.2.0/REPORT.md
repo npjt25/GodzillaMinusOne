@@ -40,6 +40,11 @@ The server decides everything new. Clients only draw it and play its sounds.
     data. The keys go up in one packet, and the server heeds each only from the place it belongs to: the captain's for
     the ship and the guns, a gunner's for that turret. Whoever's on her deck is carried by the server, and by their own
     client in step with it. Smoke, spray, sounds and the instruments are each client's own.
+  - **Godzilla Minus One and the Takao:** the server runs the battle: what brings it on, its clock, where he and she are, her
+    guns, the shells, the wreck. Clients are told where it lies, how far on it is and the seed, and work out both poses from
+    the same curves, so everybody sees the same thing at the same moment, whoever comes along part way too. Water, smoke,
+    fire, the glow and the sounds are each client's own. Nobody's camera is taken over and nobody's held still. It's saved
+    with the world, and goes on from there.
 - **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him and on towards her loaded, with tickets
   that lapse by themselves after 3 seconds. That goes on for as long as he's after her, in the sea or on land.
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
@@ -69,6 +74,9 @@ The server decides everything new. Clients only draw it and play its sounds.
 - **The Takao** is 3,619 cubes in one model. Her solid decks and walls are a table worked out beforehand
   (`data/godzillaminusone/takao/shape.bin`), looked up only for what's near her. She looks for a Godzilla twice a second,
   within her range only. `takaoParticleMultiplier` thins her smoke and spray.
+- **Godzilla Minus One and the Takao:** the two poses are looked up from curves worked out beforehand, not simulated. His hands
+  are where the clips put them, so nothing is solved while you play. The effects are particles, thinned by distance, by the
+  game's own particle setting and by `particleDensity`. No light blocks are placed.
 - **The Performance preset** checks for encounters less often and turns off the trench's debris.
 - **Not measured:** no frame rate or tick time was measured. CI's machines are software-rendered, so their frame rates
   say nothing about a player's.
@@ -279,6 +287,52 @@ CI, driven by a script, with pictures that were looked at.
 motion); how it sounds; how smoothly her 3,619 cubes run on a real graphics card; shader packs other than Complementary
 Reimagined; Embeddium without shaders; ships from other mods beside her.
 
+**Fourteenth round** (King Ghidorah keeping off, the tail strike, his scales, replays, and Godzilla Minus One and the Takao; two
+jobs more, a replay recorded and played back, and the battle from first to last):
+
+| Commit | Run | Result |
+|---|---|---|
+| `6cee091` | 51657425447 | King Ghidorah's changes and the replays. 1 game test failed: Minus Zero's tail whip fell short of King Ghidorah, who's wide. The replay job couldn't fetch the replay mod. |
+| `8a5d7a8` | 51657897869 | The replay mod fetched. 5 game tests failed: that one, the hill, a village, one ending of the Emily chase, and **the Takao rolling 0.9 degrees when aground** (the test's own doing: see `80f2183`). In the replay job nothing had been recorded: the mod was asking for a name for the recording. |
+| `5bc5dd1` | 51659817147 | The whip measured to a target's near side. 4 game tests failed (that one, the hill, the village, the chase): **the test had left Godzilla in the air**, and the others had what was left of earlier tests about them. **The replay played back right, 13 of 13 checks:** Godzilla, King Ghidorah and the Shinsei Maru are in it. |
+| `8b6f718` | 51661693538 | **All jobs passed**, with 284 game tests (some of them the hill climb, repeated). |
+| `9b1e827` | 51663558145 | The battle on the server. 1 of 272 game tests failed: King Ghidorah went on to a village nearer than the one the test had in mind. |
+| `efa464a` | 51665179348 | The battle as it's seen. Didn't compile: an import was missing. |
+| `4091040` | 51666032383 | The battle played from first to last on the test server in 1961 ticks, all 18 parts in order, and all the in-game checks on it passed. 2 of 278 game tests failed, looking for her before her far-off chunk was loaded. **In the pictures her model came apart from the moment he took hold of her:** each turned piece turned all that were drawn after it. |
+| `4a8ac4b` | 51668022637 | **She stays in one piece.** All 54 of the battle's in-game checks passed. 1 of 278 game tests failed, the save's: it put him back on ground the test server hadn't loaded. In the pictures **the glow under her was white, with rainbow edges**, where blue was asked for: the sprite it was made of is orange. The last wave looked like a box, and big smoke like see-through squares. |
+| `2f8f66d` | 51668604211 | Smoke drawn as billows, a bigger wall of water. The same game test failed, the other 277 passed. |
+| `1b21f78` | 51669963746 | The sea under her lit deep blue, cyan, then blue-white; the last wave ragged; closer pictures. All 57 of the battle's in-game checks passed. The same one of 278 game tests failed. In the Physics Mod job 1 of 507 checks failed: the Emily climbing, below. In the pictures the glow was small to begin with, his breath hardly blue, and smoke hid his face in the last roar. |
+| `80f2183` | 51670323785 | **The save's test corrected, and passed.** 1 of 278 game tests failed: the Takao rolling when aground, as in `8a5d7a8`. This time it's proven: **the test took the sea's bottom away with its water,** so she fell to the world underneath and rode the sea she found there. |
+| `7cec9a9` | 51673466048 | **All 278 game tests passed,** the save's and the waves' among them, and all 57 of the battle's in-game checks. In the pictures the glow's wide and blue, his breath has blue round it, and his burnt face can be seen. Left over: thin smoke near the camera drawn as big faint squares, and steam as specks. In the Physics Mod job 1 of 507 checks failed: the Emily climbing, below. |
+| `0a53e96` | 51675282781 | **The version sent.** All 278 game tests passed, and all 57 of the battle's in-game checks. The glow's there from its beginning, steam and mist are clouds, and the squares are gone but for a trace in the thinnest smoke close by. Three of the 13 jobs (the rest of the mod, the Physics Mod, ReMorphed) were still running when this was written. |
+
+**The Emily, climbing, with the Physics Mod:** now and then one of the 60 ticks watched is a short one (0.52 blocks, not 1.27), and that
+check fails. It did before this round too. It's what her smoothing works out to when the server's 2 to 3 ticks late, which the
+Physics Mod can make a slow machine; that it was late then isn't proven. Without that mod it hasn't been seen.
+
+**Godzilla Minus One and the Takao: what was checked, and how.** *Game test* is an automated test on a test server, *in the game*
+an automated check by the game itself as it played the battle, *pictures* the screenshots it took, looked at one by one.
+
+| Asked for | How it was checked | Result |
+|---|---|---|
+| Only a player's shot at a mine in Minus One's mouth, at sea, brings her | game test: a shot that's nobody's, a player's explosion, the Remote Detonator, a wound, a mine outside his mouth, Minus Zero, the setting off; then the real thing | none of the others does; that does |
+| His jaw's whole before it begins | game test | it begins once he has it back, and once each Godzilla |
+| The order and the timings; about 98 seconds | game test of the script (every part's first tick), and the whole battle played on the test server | all 18 parts in order, 1961 ticks |
+| The first roar stops at the hit | game test (his clip changes at tick 214); in the game (the sound's stopped) | it stops |
+| He roars over her before his fist goes in | game test; pictures | roar 860 to 980, fist from 980 |
+| His hands on her, his fist through her deck | game test (where his palms are on her, tick by tick); pictures | on her throughout; the fist's under her deck |
+| Nothing jumps | game test: him, his parts and her, tick to tick | nothing does |
+| The sea glows blue before she goes up | game test (the charge); in the game (she's whole, over the glow); pictures | glow 1360 to 1440, breath 1440, explosion 1450 |
+| Burnt black in his last roar, and it's 8 seconds | game test; pictures | black with red cracks, 1720 to 1880 |
+| Unloaded and saved partway | game test | he's put back where he was in it, with one of her |
+| The Shinsei Maru and her crew come through | game test; in the game | unhurt, with the setting on as it comes |
+| Minus Zero, the ordinary Takao | their own game tests and in-game checks, run again; no model file changed, none of the Takao's files, and none of Godzilla's older clips | pass |
+| A dedicated server doesn't load the client's classes | the game tests run on one | it starts and runs |
+| Clips, bones, textures and sounds that exist | a script, over all the mod's files | nothing missing |
+
+**Not checked:** the battle at full speed, by eye and by ear (the pictures are stills); two or more real players in it; its frame rate
+on a real graphics card; the battle with a shader pack; the approach under water, where Minecraft's own fog hides everything in the picture.
+
 ## Missing assets
 
 
@@ -297,6 +351,8 @@ Reimagined; Embeddium without shaders; ships from other mods beside her.
   `tools/make_emily_chase_sounds.py`, and can be replaced in the same way. As he catches her, his bite is the mod's own.
 - **The Takao's 18 sounds** weren't supplied. Each plays one of Minecraft's own for now; the files to send are listed in
   [takao/](takao/README.md#sounds-to-supply).
+- **The battle's sounds** weren't supplied. It uses the mod's own (his roars, hurt, charge, and the chase's water) and the Takao's
+  stand-ins. There's no recording of him breathing hard once he's spent: the chase's `emily_chase_recovery` stands in.
 - **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
   fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
   [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).

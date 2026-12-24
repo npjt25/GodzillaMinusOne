@@ -831,6 +831,7 @@ whole time. Neither he nor she can be brought down before the end of it, though 
 - **To film it:** `/godzilla takao start` near him in deep, open water, and `/godzilla takao reset` to have it again. `phase`,
   `testroar`, `debug` and the rest are in [COMMANDS.md](docs/v0.2.0/COMMANDS.md#godzilla-minus-one-and-the-takao).
 - **Settings:** the `takao_encounter` section of the common config.
+- **Pictures** from the game: [docs/v0.2.0/takao_battle](docs/v0.2.0/takao_battle/README.md).
 
 ### Naval Mine
 
