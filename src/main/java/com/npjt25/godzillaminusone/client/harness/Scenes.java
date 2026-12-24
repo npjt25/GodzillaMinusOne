@@ -74,6 +74,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.probe;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.serverPlayer;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.slow;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.untilServer;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
