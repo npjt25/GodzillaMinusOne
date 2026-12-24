@@ -115,6 +115,10 @@ The world size is unchanged. `KingGhidorahEntity.MODEL_HEIGHT` stays at 105.5. T
 
 ## His beams, in the game
 
+The golden ones, by day, close to, and by night (left without shaders, right with):
+
+![His three golden beams wrapped in forking lightning, bright yellow by day and by night](32_in_game_golden_beams.webp)
+
 The blue ones pick things up (left without shaders, right with): Godzilla Minus Zero over the street he stood in, and a
 street from below. Taken by `client/harness/BeamScenes.java`.
 

@@ -363,7 +363,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **King Ghidorah's beams:**
 - **The golden ones destroy.** They're Godzilla's own beam in gold, with lightning crackling round them and a golden blast
-  where they strike. They were flat, opaque planks with a shader pack on.
+  where they strike. They were flat, opaque planks with a shader pack on; now they're bright yellow with one too, by day
+  as by night.
 - **The blue ones pick things up** (new, in place of his old lift): twisting wisps of blue energy. Where they strike,
   everything for 24 blocks round floats up into the air: creatures, players, Godzilla, vehicles, and the street and its
   buildings in pieces. Then he slams it all down. The same key and command as the lift when you play as him, and it

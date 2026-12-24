@@ -196,6 +196,8 @@ Ghidorah's golden and blue beams):
 | `033ef96`, `d886eb5` | 51457668374, 51458232603 | Heads turned exactly, the glow between his jaws, solid beams. 2 game tests failed, **by slips of their own**: Godzilla had come down on a roof, not the ground, and a slab of road floated lower than allowed for. In the pictures a head was tipped 36 degrees past its beam, and **the golden beam was nearly white by day**. |
 | `6f30c63` | 51460617227 | Heads aimed from the real ends of their necks; a yellow beam. **All 235 game tests passed.** With shaders, 41 of 42 checks: the one that failed compared a head with where its beam went some ticks later. |
 | `a5b9fcb` | 51462856414 | That check made in one picture: his heads sit 17 degrees over their beams, his open jaws' own tilt. **All 235 game tests passed**, and all 42 checks with shaders. By day, with shaders, his three golden beams together **still bleached to white**. |
+| `9d0f4bc` | 51464965491 | Glows laid over what's behind them. **All nine jobs passed** (235 game tests, 435 client checks). Still white by day with shaders. |
+| `53d1ccf`, `226e2d8`, `7622bd2` | 51467168138, 51469370511, 51471506417 | Pictures only, to find out why: **the shader pack adds whatever's drawn as glowing to what's behind it**, solid or not, and yellow and a blue sky make white (the same beam was yellow before the ground and white before the sky). Drawn as a beacon's beam it hides the sky and **stays yellow by day**; its light is then laid on that, at the third of four strengths compared. |
 
 ## Missing assets
 

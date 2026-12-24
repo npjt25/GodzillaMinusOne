@@ -34,7 +34,7 @@ import java.util.List;
  * beam has to keep its colour against a bright sky (light added to it only whitens), its heart is laid over it, solid; and
  * hides what's behind it: the dust and clouds drawn after it would be painted over it otherwise.
  */
-public final class EnergyBeams {
+final class EnergyBeams {
     /** Light, brightest down its middle, nothing at its edges: added to what's behind it (black: none). */
     private static final ResourceLocation LIGHT = KingGhidorahRenderer.BEAM_GLOW;
     /** The same, white, its opacity what fades: laid over what's behind it. */
@@ -55,7 +55,7 @@ public final class EnergyBeams {
 
     /** How each layer of a strip is coloured: red, green, blue. */
     private static final float[] GOLD_BODY = {1.0F, 0.76F, 0.03F};
-    /** (round his lightning: laid over what's behind it. As light added up, over three beams, a shader pack turned it all white) */
+    /** (round his lightning: laid over what's behind it, as the haze is) */
     private static final float[] GOLD_GLOW = {1.0F, 0.82F, 0.12F, 0.3F};
     /** (round the beam itself: a golden haze over what's behind it, by day too, where light added to a blue sky is only white) */
     private static final float[] GOLD_HAZE = {1.0F, 0.80F, 0.10F, 0.4F};
@@ -70,19 +70,15 @@ public final class EnergyBeams {
      * of it is without one, a pack adds to what's behind it, solid or not, and yellow and a day's blue sky make white. So
      * with one it's drawn as a beacon's beam is, hiding the sky, and only then is its light added, to its own yellow.)
      */
-    private static final float[][] PACK_LIGHT = {{0.45F, 0.36F, 0.02F}, {0.45F, 0.40F, 0.08F}};
+    private static final float[][] PACK_LIGHT = {{0.62F, 0.50F, 0.03F}, {0.60F, 0.52F, 0.10F}};
     /** How much nearer than what it's laid on that light is drawn (blocks), so it isn't lost in it. */
     private static final double NEARER = 0.35;
-    /** (the in-game pictures' alone, to compare them: client.harness) */
-    @org.jetbrains.annotations.Nullable
-    public static float[][] tryGold;
 
     private final PoseStack.Pose pose;
     private final MultiBufferSource buffers;
     /** Where whoever's looking is, from the drawn thing's own place. */
     private final Vec3 eye;
     private final boolean pack = SearchlightRenderer.ShaderPacks.inUse();
-    private final float[][] packLight = tryGold != null ? tryGold : PACK_LIGHT;
 
     EnergyBeams(PoseStack poseStack, MultiBufferSource buffers, Vec3 origin) {
         this.pose = poseStack.last();
@@ -115,7 +111,7 @@ public final class EnergyBeams {
         strip(goldBody(), false, a, b, half * 2.3F, GOLD_BODY);
         strip(this.buffers.getBuffer(this.pack ? Types.PACK_GOLD_BEAM : Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
         if (this.pack) {
-            strips(this.buffers.getBuffer(Types.GOLD_BEAM), false, nearer(along(a, b)), half * 1.5F, this.packLight[0]);
+            strips(this.buffers.getBuffer(Types.GOLD_BEAM), false, nearer(along(a, b)), half * 1.5F, PACK_LIGHT[0]);
         }
         // energy swirling along it, out from his jaws
         Vec3 dir = d.scale(1.0 / length);
@@ -322,7 +318,7 @@ public final class EnergyBeams {
         if (gold && this.pack) {
             VertexConsumer lit = this.buffers.getBuffer(Types.GOLD);
             for (Line line : this.lines) {
-                strips(lit, false, nearer(line.pts), line.half * 1.3F, this.packLight[1]);
+                strips(lit, false, nearer(line.pts), line.half * 1.3F, PACK_LIGHT[1]);
             }
         }
         this.lines.clear();
