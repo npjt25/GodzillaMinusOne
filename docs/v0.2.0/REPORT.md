@@ -212,6 +212,55 @@ Ghidorah's golden and blue beams):
 **Not verified:** real players on a server; how any of it moves at full speed (the pictures are stills, taken in slow
 motion); how the beams sound; shader packs other than Complementary Reimagined.
 
+**The twelfth round** (King Ghidorah's beams, the village attacks, the thrown building, the slam, the head growing back, what
+the Godzillas walk through, and the Takao; two jobs more, for the ship without and with shaders):
+
+| Commit | Run | Result |
+|---|---|---|
+| `a7c7617` | 51522399762 | Didn't compile: one mistake. |
+| `4d09ee5`, `fb74e66` | 51523061199, 51525609740 | The creatures' changes. 12, then 2, of 243 game tests failed. One of them was a beam going off 283 blocks away instead of at the wall 250 blocks away. |
+| `313bf13` | 51527705760 | **All 243 game tests passed**, and all nine jobs. |
+| `c321479`, `848fd6c` | 51531404667, 51531896702 | The Takao. It didn't compile; then 7 of 255 game tests failed: turrets firing in the same tick, a second ship put down in the first, her two foremost turrets unable to fire ahead. |
+| `ec3f7ad` | 51532599708 | 8 of 256 failed: his breath missing her, somebody left inside her deckhouse. In the pictures her instruments covered the screen. |
+| `643ecbc` | 51535854384 | 3 failed: **turret 3 firing long before the rest**, and a siren that never wound down (the tests' own fault: the ship's test let go of the ground the next one stood on). In the pictures her smoke hardly showed. |
+| `c1a49de` | 51537805847 | **All 261 game tests passed.** In the game with Physics Mod, **Godzilla stood 3.5 blocks up in a village, on a lamp post**. The checks on where the server has a player on her deck failed too, asking at the wrong moment. |
+| `9ac9b19` | 51565377788 | He's no longer left standing on posts and bare walls. Its results weren't in yet when this was written. |
+
+**The Takao, against the 25 checks asked for.** "Game test" is an automated test on a real server; "in the game" is a real client in
+CI, driven by a script, with pictures that were looked at.
+
+| | Check | Result |
+|---|---|---|
+| 1 | The exact V2.1 model | **Yes.** Geometry, texture and animation are byte for byte the files in your zip. |
+| 2 | Antennas and ropes connected | **Yes**, as in V2.1: nothing in the model was touched. Looked at in the pictures. |
+| 3 | The three foremast supports | **Yes**, in the same way. |
+| 4 | Waterline | **Yes**, in the game. |
+| 5 | Boarding and steering | **Yes**: right-clicked aboard and sailed with the real keys, in the game. |
+| 6 | Walking her deck | **Yes**: stood still on her for 3 seconds, then walked forward, both at speed, in the game. A game test does it in a turn. |
+| 7 | Full speed in 30 seconds | **Yes**: 16 blocks a second at tick 600 (game test). |
+| 8 | Heavy turning and stopping | **Yes**, by the figures: 40 seconds to a stop, half round in 51 to 55, a lean of 3 degrees at most (game test). How it feels is for you to say. |
+| 9 | Five turrets turning by themselves | **Yes** (game test and in the game). |
+| 10 | Barrels rising | **Yes** (game test and in the game). |
+| 11 | Ten barrels in one broadside | **Yes**: five turrets, 5 ticks apart, ten shells (game test and in the game). |
+| 12 | Port and starboard | **All ten barrels bear on both sides** (game test, worked out from her shape). Fired in earnest on one side at a time only. |
+| 13 | Never through her own superstructure | **Yes**: over 1,500 directions tried, none touching her (game test). |
+| 14 | Recoil along the barrel | **Drawn that way**, in the barrel's own direction. Not measured. |
+| 15 | Shells from the muzzles | **Yes**: within 0.3 blocks (game test). |
+| 16 | Moving targets | **Yes**: with both of them moving, 20 shells did 39 body hits' worth of damage (a hit on his head counts as two, in his mouth as three) (game test). |
+| 17 | Hurting both Godzillas | **Yes**, by the shares asked for: body, head and mouth (game tests). |
+| 18 | Regeneration and defeat | **Yes**: brought down by her shells, he goes into his usual defeat (game test). |
+| 19 | Minus Zero lying in wait | **Yes**: she leaves him alone (game test), and all his earlier tests pass. |
+| 20 | Atomic breath | **Yes**: from land and from deep water, Minus One's and Minus Zero's (game tests), and in the game. |
+| 21 | Going down slowly | **Yes**: 30 seconds, listing towards where she was struck (game test and in the game). |
+| 22 | Multiplayer | **In part**: twelve players and their seats, on a server with no real clients (game test); one real client on its own server. **Never two real players.** |
+| 23 | Emily, Shinden, Shinsei Maru | **Unchanged**: none of their own files were touched. (One that draws the Emily when the sea under her isn't drawn does so for the Takao too.) Their tests pass. |
+| 24 | Gradle build | **Yes**: this run's jar. |
+| 25 | What wasn't tested | Below. |
+
+**Not verified:** real players on a server; how any of it moves at full speed (the pictures are stills, taken in slow
+motion); how it sounds; how smoothly her 3,619 cubes run on a real graphics card; shader packs other than Complementary
+Reimagined; Embeddium without shaders; ships from other mods beside her.
+
 ## Missing assets
 
 

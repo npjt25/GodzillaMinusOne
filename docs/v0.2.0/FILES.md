@@ -296,11 +296,14 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
   `client/render/TakaoRenderer.java`, `TakaoShellRenderer.java`.
 - **Hooks into the game:** `mixin/LevelEntitiesMixin.java` (decks to stand on), `PlayerFloatingMixin.java` (nobody kicked for
   flying on them), `ExplosionAccessor.java`.
-- **Checks:** `gametest/TakaoGameTests.java`, `client/harness/TakaoScenes.java`, CI's takao and takao-shaders jobs.
+- **Checks:** `gametest/TakaoGameTests.java`, `client/harness/TakaoScenes.java`, `ShotsHarness.java`, `.github/workflows/build.yml`
+  (the takao and takao-shaders jobs).
 
 **The Takao, changed:** `GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`, `GhidorahEntity.java`,
 `TailWhip.java`, `PlayerGodzilla.java`, `Blasts.java`, the registries, `Config.java`, `ClientConfig.java`, `ModNetwork.java`,
-`ClientFx.java`, `ShindenControls.java` (Free Look), `EmilyUnbuilt.java`, `sounds.json`, `en_us.json`.
+`ClientFx.java`, `ClientSetup.java`, `ModKeyMappings.java`, `ModKeyContexts.java`, `CameraPacket.java`, `FxPacket.java`,
+`EffectHooks.java`, `client/particle/Fx.java`, `FxParticle.java` (smoke that clears the camera), `EmilyUnbuilt.java` (she's drawn when
+the sea under her middle isn't), `sounds.json`, `en_us.json`, `godzillaminusone.mixins.json`, three of Minecraft's damage type tags.
 
 **The creatures:**
 - **New:** `entity/BeamPath.java` (how far a beam goes), `Structures.java` (what's built, and where), `HurledBuilding.java`,
@@ -309,7 +312,9 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
   `GodzillaEntity.java`, `KnockedBack.java`, `Destruction.java`, `LiftedBlocksEntity.java`, `AntiGravityFieldEntity.java`,
   `PlayerGhidorah.java`, `PlayerGodzilla.java`, `Rivals.java`, `client/GhidorahEffects.java`, `client/render/EnergyBeams.java`,
   `GhidorahRenderer.java`, `KingGhidorahRenderer.java`, `GTransformModel.java`, `GTransformRenderer.java`, both Godzillas'
-  animation files (`slammed`, `knocked_out`).
+  animation files (`slammed`, `knocked_out`: made by `tools/make_godzilla_falls.py`), `encounter/SettlementFinder.java`.
+- **Checks changed:** `gametest/ModGameTests.java`, `ConquestGameTests.java`, `EncounterGameTests.java`, `RivalFightGameTests.java`,
+  `ChunkWaits.java`, `client/harness/BeamScenes.java`, `GGhidorahScenes.java`.
 
 ## Eleventh round
 

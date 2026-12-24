@@ -124,6 +124,13 @@ street from below. Taken by `client/harness/BeamScenes.java`.
 
 ![Godzilla Minus Zero held up in the air by a twisting blue beam, the street floating in pieces under him; a street torn loose, from below](31_in_game_anti_gravity.webp)
 
+A building torn up and thrown at Godzilla's head, and him knocked out by it; and slammed down out of the air, on his body
+(left without shaders, right with):
+
+![A building held in the blue beams, striking Godzilla's head, and him lying knocked out](33_in_game_hurled_building.webp)
+
+![Godzilla lying on his front where he was slammed down, dust thrown up round him](34_in_game_slammed.webp)
+
 ## Not verified
 
 - **Hand rotations in the game:** the new hand joints were checked offline and their angles are moderate. The CI

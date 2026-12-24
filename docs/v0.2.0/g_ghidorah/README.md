@@ -101,6 +101,10 @@ Charging, his mouths wide with blue light in them; and blasted, his heads thrown
 
 ![His three open mouths blazing blue as he charges; his heads and beams thrown up into the sky as Minus Zero's beam strikes him](30_in_game_mouths_and_heads.webp)
 
+The head Godzilla cut off, growing back through his transformation (seconds into it):
+
+![A stump on the left, gold turning dark; a small head of G-Ghidorah's kind forming on it, and growing till it's the size of the others](31_in_game_head_growing_back.webp)
+
 The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/harness/GGhidorahScenes.java`):
 
 - King Ghidorah before;
