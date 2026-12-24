@@ -93,6 +93,10 @@ the blue one a player.*
 | *(new)* | **Godzilla statues** in five poses, `/summon` only; **King Ghidorah statues**: his airborne attack, and the grapple with Minus Zero (Minus Zero's pose, King Ghidorah's, and both together) |
 | *(new, the mod's own model)* | **Ghidorah** (`godzillaminusone:ghidorah`), a one-headed wyvern boss that arrives in a meteor, and the **Lightning Rod Spear** that finishes it |
 
+**Which difficulty?** Spawn eggs and `/summon` work on Easy, Normal and Hard. **On Peaceful** Minecraft itself removes every monster
+the moment it's spawned; the mod's own stay if you spawn them, but they don't hunt players there (`monstersStayOnPeaceful`), and
+none come by themselves. For a fight, set Options > Difficulty to Easy or higher.
+
 ### Godzilla
 
 - GojiDraw's model, 45.5 blocks tall, 21.7 wide and 76 long (tail and dorsal plates included). Spawns from
