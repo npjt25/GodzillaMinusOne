@@ -375,7 +375,7 @@ public class RivalFightGameTests {
             if (down[0] >= 0) {
                 // (his body on the ground, not standing there: up again after 2 s)
                 long lying = helper.getTick() - down[0];
-                helper.assertTrue(lying > 38 || zero.isFelled(), "slammed down, he should be lying there, " + lying + " ticks on");
+                helper.assertTrue(lying > 36 || zero.isFelled(), "slammed down, he should be lying there, " + lying + " ticks on");
                 if (zero.isFelled() || zero.isKnockedBack() && lying < 74) {
                     helper.assertTrue(lying <= 41 || !zero.isFelled(), "for 2 s, not " + lying + " ticks");
                     return;

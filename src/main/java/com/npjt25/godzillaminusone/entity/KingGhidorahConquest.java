@@ -92,6 +92,12 @@ public final class KingGhidorahConquest extends SavedData {
         return this.fliers.size();
     }
 
+    /** Nobody's being carried any more (game tests). */
+    public void forget() {
+        this.fliers.clear();
+        setDirty();
+    }
+
     /** {@code king}, on his way, out of the world and into this record. */
     static void carry(ServerLevel level, KingGhidorahEntity king) {
         BlockPos village = king.conquestVillage();

@@ -51,10 +51,16 @@ public class ConquestGameTests {
         return middles;
     }
 
-    private static KingGhidorahEntity king(ServerLevel level, BlockPos base) {
+    /** None of him left anywhere: one from a failed test would go on, village after village, through the rest of them. */
+    private static void noKings(ServerLevel level) {
         for (KingGhidorahEntity leftover : level.getEntities(ModEntities.KING_GHIDORAH.get(), e -> true)) {
             leftover.discard();
         }
+        KingGhidorahConquest.get(level.getServer()).forget();
+    }
+
+    private static KingGhidorahEntity king(ServerLevel level, BlockPos base) {
+        noKings(level);
         KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
         king.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
         king.setYBodyRot(0.0F);
@@ -66,7 +72,7 @@ public class ConquestGameTests {
 
     /**
      * A villager and a bell 50 blocks off: risen, he goes for them, his anti-gravity beams first; the villager's dead and
-     * the bell's gone, and with no other village anywhere he's done with it (himself again, hunting as ever).
+     * the bell's gone, and he's done with it: himself again, or (there's another village somewhere) off to the next.
      */
     @GameTest(template = FLOOR, batch = "gmo_conquest", timeoutTicks = 3600)
     public static void kingGhidorahDestroysTheNearestVillage(GameTestHelper helper) {
@@ -78,6 +84,7 @@ public class ConquestGameTests {
         Villager[] villager = new Villager[1];
         BlockPos bell = base.offset(4, 0, 54);
         boolean[] targeted = {false};
+        MobGriefing.whenOver(helper, () -> noKings(level));
         helper.onEachTick(() -> {
             if (king[0] == null) {
                 if (!ChunkWaits.notTicking(level, chunks).isEmpty()) {
@@ -102,7 +109,7 @@ public class ConquestGameTests {
             helper.assertTrue(targeted[0], "he should have gone for the villager, or lifted the lot of them" + state);
             helper.assertTrue(!villager[0].isAlive(), "the villager should be dead" + state);
             helper.assertTrue(!level.getBlockState(bell).is(Blocks.BELL), "the bell should be gone" + state);
-            helper.assertTrue(!king[0].isConquering(), "he should be done with it" + state);
+            helper.assertTrue(!king[0].isConquering() || king[0].razedVillages().size() == 1, "he should be done with it" + state);
             king[0].discard();
             Destruction.stopBlasts(level);
             platform(level, base, false);
@@ -125,6 +132,7 @@ public class ConquestGameTests {
         KingGhidorahEntity[] king = new KingGhidorahEntity[1];
         KingGhidorahEntity[] there = new KingGhidorahEntity[1];
         boolean[] carried = {false};
+        MobGriefing.whenOver(helper, () -> noKings(level));
         UUID[] id = new UUID[1];
         helper.onEachTick(() -> {
             if (king[0] == null) {

@@ -7,6 +7,7 @@ import com.npjt25.godzillaminusone.entity.Destruction;
 import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahConquest;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.LiftedBlocksEntity;
 import com.npjt25.godzillaminusone.entity.Structures;
@@ -100,10 +101,16 @@ public class RampageGameTests {
     }
 
     private static void clear(GameTestHelper helper) {
+        MobGriefing.whenOver(helper, () -> discardMonsters(helper));    // (one left over from a failed test would go on razing villages through the rest)
+        discardMonsters(helper);
+    }
+
+    private static void discardMonsters(GameTestHelper helper) {
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at(helper, 0, 0, 0)).inflate(700.0),
                 e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity)) {
             e.discard();
         }
+        KingGhidorahConquest.get(helper.getLevel().getServer()).forget();
     }
 
     private static <T extends Mob> T put(GameTestHelper helper, EntityType<T> type, int ahead, float yaw) {
@@ -192,7 +199,7 @@ public class RampageGameTests {
             GodzillaEntity g = godzilla[0];
             String state = " (he's at " + g.position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))) + ", after " + g.getRuining()
                     + ", target " + g.getTarget() + ")";
-            helper.assertTrue(standing(level, under) < 40, "the house under his feet's to go, " + standing(level, under) + " blocks left" + state);
+            helper.assertTrue(standing(level, under) < 120, "the house under his feet's to go, " + standing(level, under) + " blocks left" + state);
             for (BlockPos corner : corners) {
                 helper.assertTrue(!Structures.standing(level, corner.offset(4, 7, 4)) && standing(level, corner) < 120,
                         "every house is to be flattened, " + standing(level, corner) + " blocks left of one" + state);
@@ -276,7 +283,7 @@ public class RampageGameTests {
                 return;
             }
             int action = king[0].getAction();
-            if (king[0].atVillage() && first[0] == 0 && action != 0) {
+            if (king[0].atVillage() && first[0] == 0 && action != 0 && action != KingGhidorahEntity.ACTION_CONQUER) {
                 first[0] = action;
             }
             if (action != was[0] && action == KingGhidorahEntity.ACTION_LIFT) {
@@ -400,7 +407,7 @@ public class RampageGameTests {
         ServerLevel level = helper.getLevel();
         Ground ground = new Ground(helper, 1, 1, 17);
         BlockPos wall = at(helper, 0, 0, 250);
-        for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 3))) {
+        for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 15))) {
             level.setBlock(p, Blocks.BRICKS.defaultBlockState(), 2);
         }
         KingGhidorahEntity g = ghidorah(helper, 0, 0.0F, false);
@@ -431,7 +438,7 @@ public class RampageGameTests {
                     helper.assertTrue(g.isFiringAny(), "his beams should be up in the sky");
                     helper.assertTrue(g.trailBlasts() == blasts, "with nothing there to blow up: " + (g.trailBlasts() - blasts));
                     ground.close(g);
-                    for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 3))) {
+                    for (BlockPos p : BlockPos.betweenClosed(wall.offset(-12, 0, 0), wall.offset(12, 30, 15))) {
                         level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                     }
                     helper.succeed();

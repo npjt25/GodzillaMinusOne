@@ -1053,11 +1053,19 @@ public final class Destruction {
         boolean standing = breaker.onGround() || breaker.isInWater();      // (flying over a town, he doesn't tread on it)
         int gone = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
-            for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
-                if (!level.hasChunk(x >> 4, z >> 4)) {
-                    continue;
-                }
+        int minX = Mth.floor(box.minX);
+        int minZ = Mth.floor(box.minZ);
+        int wide = Mth.floor(box.maxX) - minX + 1;
+        int deep = Mth.floor(box.maxZ) - minZ + 1;
+        // (column by column: from how low what stands there goes, and up to where the land's left)
+        int[] bottoms = new int[wide * deep];
+        int[] lands = new int[wide * deep];
+        int lowest = Integer.MAX_VALUE;
+        for (int i = 0; i < bottoms.length; i++) {
+            int x = minX + i / deep;
+            int z = minZ + i % deep;
+            bottoms[i] = Integer.MAX_VALUE;
+            if (level.hasChunk(x >> 4, z >> 4)) {
                 int ground = landUnder(level, x, z, feet);
                 int land = ground;
                 if (climbs && ground >= feet) {
@@ -1068,27 +1076,35 @@ public final class Destruction {
                 // (at his feet and up; under them only what's hollow, a house he's standing on, not a road or a paved square)
                 int low = ground == Integer.MIN_VALUE ? feet - UNDERFOOT : ground + 1;
                 int bottom = low < feet && (!standing || !isHollow(level, x, z, low, feet - 1)) ? feet : low;
-                for (int y = Math.max(bottom, level.getMinBuildHeight()); y <= maxY; y++) {
-                    BlockState state = level.getBlockState(pos.set(x, y, z));
-                    if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
-                            || y <= land) {
-                        continue;
-                    }
-                    boolean built = GodzillaEntity.isBuilt(state);
-                    if (!built && (y < from || y <= feet && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES))) {
-                        continue;       // (the grass he treads on; anything at all, below walkBreaksFromY)
-                    }
-                    if (!canBreak(level, pos, state, breaker) || special != null && special.handled(pos, state)) {
-                        continue;
-                    }
-                    if (gone % 4 == 0 || physicsMod()) {
-                        level.destroyBlock(pos, false, breaker);
-                    } else {
-                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-                    }
-                    if (++gone >= cap) {
-                        return gone;
-                    }
+                bottoms[i] = Math.max(bottom, level.getMinBuildHeight());
+                lands[i] = land;
+                lowest = Math.min(lowest, bottoms[i]);
+            }
+        }
+        // (from his feet up, all of it at once: whatever's over the cap is what's highest, not what's in front of him)
+        for (int y = lowest; y <= maxY; y++) {
+            for (int i = 0; i < bottoms.length; i++) {
+                if (y < bottoms[i] || y <= lands[i]) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(pos.set(minX + i / deep, y, minZ + i % deep));
+                if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
+                    continue;
+                }
+                boolean built = GodzillaEntity.isBuilt(state);
+                if (!built && (y < from || y <= feet && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES))) {
+                    continue;       // (the grass he treads on; anything at all, below walkBreaksFromY)
+                }
+                if (!canBreak(level, pos, state, breaker) || special != null && special.handled(pos, state)) {
+                    continue;
+                }
+                if (gone % 4 == 0 || physicsMod()) {
+                    level.destroyBlock(pos, false, breaker);
+                } else {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+                if (++gone >= cap) {
+                    return gone;
                 }
             }
         }

@@ -3183,6 +3183,17 @@ public final class ModGameTests {
         Vec3 aim = ghidorah.locator(new Vec3(0.0, 24.0, 60.0));
         BlockPos at = BlockPos.containing(aim);
         level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        // (his beams strike the first thing in their way, and this is deep underground: a way for them through the rock)
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            Vec3 mouth = ghidorah.beamMouth(head);
+            double length = mouth.distanceTo(aim);
+            for (double d = 0.0; d < length - 5.0; d += 2.0) {
+                BlockPos middle = BlockPos.containing(mouth.lerp(aim, d / length));
+                for (BlockPos p : BlockPos.betweenClosed(middle.offset(-3, -3, -3), middle.offset(3, 3, 3))) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         }

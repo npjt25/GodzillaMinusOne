@@ -1770,6 +1770,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathMinDistance = blocks;
     }
 
+    /** Whether he's about to breathe on {@code target}, from where he stands: no climbing towards it first. */
+    private boolean breathComing(@Nullable LivingEntity target) {
+        return target != null && this.breathCooldown <= 0 && this.firstBreathDelay <= 40 && this.closingInTicks <= 0
+                && !holdsBreathAt(target) && farEnoughToBreathe(target);
+    }
+
     private void tickCharge(ServerLevel level, @Nullable LivingEntity target) {
         if (isPassenger() || offTheGround() || this.chargeTicks < BEAM_START_TICK && holdsBreathAt(target)) {
             // (carried off in King Ghidorah's talons or by anything, hauled up by his lift, falling: his breath is over;
@@ -4153,7 +4159,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.ploughTicks--;
         }
         boolean walks = this.zza > 0.0F && !isImmobile() && !isSwimmingAtSurface() && !isPassenger() && !isHeldAloft();
-        if (!walks) {
+        if (!walks || this.climbingOn <= 0 && breathComing(getTarget())) {      // (his breath first, his feet on the ground)
             this.blockedTicks = 0;
             this.climbingOn = 0;
             return;
