@@ -196,6 +196,14 @@ jobs:
             mods: oculus embeddium
             shaderpack: complementary-reimagined
             scene: beams
+          # (the Takao, on that same sea; and again with the shader pack on)
+          - with: takao
+            mods: ''
+            scene: takao
+          - with: takao-shaders
+            mods: oculus embeddium
+            shaderpack: complementary-reimagined
+            scene: takao
     steps:
       - uses: actions/checkout@v4
 
@@ -271,7 +279,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

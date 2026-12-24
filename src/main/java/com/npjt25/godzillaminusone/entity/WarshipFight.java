@@ -175,6 +175,14 @@ final class WarshipFight {
         return this.breathOn != null && !this.breathOn.isRemoved() ? this.breathOn : null;
     }
 
+    void breathe(TakaoEntity ship) {
+        this.breaths++;
+        this.cost = 0.0;
+        this.since = 0;
+        this.breathOn = ship;
+        this.g.breatheOnShip(ship);
+    }
+
     void breathOver() {
         this.breathOn = null;
     }
@@ -246,11 +254,7 @@ final class WarshipFight {
             double stand = (swims ? 22.0 : 13.0) * s;
             boolean free = this.g.readyToStrike();
             if (free && fight.breathes(ship, off)) {
-                fight.breaths++;
-                fight.cost = 0.0;
-                fight.since = 0;
-                fight.breathOn = ship;
-                this.g.breatheOnShip(ship);
+                fight.breathe(ship);
                 return;
             }
             if (this.g.isReared()) {

@@ -96,7 +96,7 @@ public final class ShotsHarness {
      * only the Shinsei Maru on a real ocean, in a normal world, for Physics Mod's waves), or "searchlight" (only the
      * searchlight's scenes, in a flat world: with a shader pack on, CI's "shaders" job), or "chase" (Godzilla Minus Zero
      * after an Emily, in a world that's all sea, 60 blocks deep), or "beams" (King Ghidorah's two beams, and G-Ghidorah's
-     * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job).
+     * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job), or "takao" (the Takao, on the chase's sea).
      */
     static final String SCENE = System.getProperty("godzillaminusone.shots.scene", "all");
     /** Everything has to be done within this many ticks of the world loading (30 minutes). */
@@ -168,6 +168,8 @@ public final class ShotsHarness {
                         Scenes.searchlightScript();
                     } else if (SCENE.equals("chase")) {
                         ChaseScenes.script();
+                    } else if (SCENE.equals("takao")) {
+                        TakaoScenes.script();
                     } else if (SCENE.equals("beams")) {
                         BeamScenes.script();
                         GGhidorahScenes.script();
@@ -347,7 +349,7 @@ public final class ShotsHarness {
         WorldOptions options = new WorldOptions(1954L, false, false);
         log("creating world " + name);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
-                registries -> SCENE.equals("chase") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
+                registries -> SCENE.equals("chase") || SCENE.equals("takao") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
                         .getHolderOrThrow(SCENE.equals("ocean") ? WorldPresets.NORMAL : WorldPresets.FLAT).value()
                         .createWorldDimensions());
     }

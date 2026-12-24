@@ -2985,6 +2985,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** For the game tests and the in-game checks: he breathes on her now, whatever she's done to him. */
+    public void startBreathAt(TakaoEntity ship) {
+        this.warship.breathe(ship);
+    }
+
     /** His breath on her: where he stands, or reared up out of the water (his roar first). */
     void breatheOnShip(TakaoEntity ship) {
         this.breathAt = WarshipFight.middle(ship);

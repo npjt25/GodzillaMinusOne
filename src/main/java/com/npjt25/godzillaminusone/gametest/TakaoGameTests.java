@@ -670,6 +670,33 @@ public class TakaoGameTests {
         });
     }
 
+    /** His breath, breathed: it strikes her side (it doesn't go through her), and that's the end of her. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_breath", timeoutTicks = 1200)
+    public static void hisBreathStrikesHer(GameTestHelper helper) {
+        Sea sea = new Sea(helper, -40, -110, 150, 110);
+        MobGriefing.off(helper);
+        TakaoEntity ship = sea.ship(-10.0, 0.0, 0.0F);
+        GodzillaEntity g = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 120.0, -DEPTH, 0.0, true);
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 20) {
+                g.startBreathAt(ship);
+            }
+            if (ship.getFate() == TakaoFate.ATOMIC) {
+                Vec3 at = ship.pose().on(ship.pose().at(ship.getStruckAt()));
+                GodzillaMinusOne.LOGGER.info("[takao] his breath struck her after {} ticks, at {}", now, at);
+                need(helper, now > 60 && TakaoShape.get().nearest(at).distanceTo(at) < 4.0, "struck after " + now + " ticks, at " + at + ", which isn't on her");
+                helper.succeed();
+            } else if (now > 1100) {
+                helper.fail("his breath hasn't touched her: " + g.whatHesAt() + ", " + g.getChargeTicks() + " ticks into it, at " + g.position() + ", her fate " + ship.getFate());
+            }
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "gmo_takao_atomic", timeoutTicks = 900)
     public static void anAtomicBreathIsTheEndOfHer(GameTestHelper helper) {
         Sea sea = new Sea(helper, -45, -110, 130, 110);

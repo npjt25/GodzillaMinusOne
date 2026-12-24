@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity;
 import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.LiftedBlocksEntity;
@@ -30,6 +31,7 @@ import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.shot;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.slow;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.until;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.untilServer;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.view;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.waitTicks;
 
@@ -155,6 +157,56 @@ final class BeamScenes {
         }, 400);
     }
 
+    /** Godzilla Minus One, a village in front of him: he goes into it, and what's built there comes down. */
+    private static void village() {
+        BlockPos corner = BlockPos.containing(AT.add(-20.0, 0.0, -150.0));
+        server("beams: a village, and Godzilla", level -> {
+            KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
+            if (king != null) {
+                king.discard();
+            }
+            street(level, Vec3.atBottomCenterOf(corner));
+            GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+            g.moveTo(corner.getX() - 62.0, corner.getY(), corner.getZ() - 6.0, -90.0F, 0.0F);
+            g.skipIntro();
+            g.setBreathCooldown(20 * 600);
+            level.addFreshEntity(g);
+        });
+        camera("beams: the village", Vec3.atLowerCornerOf(corner).add(30.0, 40.0, 78.0), Vec3.atLowerCornerOf(corner).add(-12.0, 12.0, 0.0), 80);
+        waitTicks(60);
+        shot("village_godzilla_1");
+        int[] was = {0};
+        server("beams: how much of it stands", level -> was[0] = built(level, corner));
+        for (int part = 2; part <= 3; part++) {
+            int left = part == 2 ? 75 : 35;
+            untilServer("beams: " + left + "% of the village left", level -> built(level, corner) * 100 < was[0] * left, 2400);
+            shot("village_godzilla_" + part);
+            checkServer("beams: Godzilla's feet are on the ground in the village", level -> {
+                GodzillaEntity g = onServer(level, GodzillaEntity.class);
+                return g != null && g.getY() < corner.getY() + 3.0 ? null : g == null ? "he's gone" : "he's " + (g.getY() - corner.getY()) + " blocks up";
+            });
+        }
+        server("beams: King Ghidorah back", level -> {
+            GodzillaEntity g = onServer(level, GodzillaEntity.class);
+            if (g != null) {
+                g.discard();
+            }
+            KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
+            king.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
+            king.setNoAi(true);
+            level.addFreshEntity(king);
+            face(king, THIRD);
+        });
+    }
+
+    private static int built(ServerLevel level, BlockPos middle) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-22, 0, -18), middle.offset(22, 14, 18))) {
+            n += level.getBlockState(p).isAir() ? 0 : 1;
+        }
+        return n;
+    }
+
     static void script() {
         commands("time set 6000", "weather clear", "gamerule mobGriefing true", "kill @e[type=godzillaminusone:king_ghidorah]",
                 "kill @e[type=godzillaminusone:godzilla_minus_zero]");
@@ -241,8 +293,65 @@ final class BeamScenes {
         });
         shot("beams_blue_minus_zero");
         slow(1);
+        camera("beams: where he's slammed down", SECOND.add(75.0, 34.0, 62.0), SECOND.add(0.0, 12.0, 0.0), 75);
+        untilServer("beams: slammed down on his body", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isFelled();
+        }, 200);
+        waitTicks(12);
+        shot("beams_slammed");
+        untilServer("beams: up again", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return zero != null && !zero.isKnockedBack();
+        }, 200);
         idle("slammed down again");
+
+        // a building flung at his head
+        BlockPos house = BlockPos.containing(AT.add(-52.0, 0.0, 34.0));
+        server("beams: a house, and Minus Zero back where he was", level -> {
+            fill(level, house, 0, 0, 0, 11, 9, 11, Blocks.BRICKS);
+            fill(level, house, 1, 1, 1, 9, 7, 9, Blocks.AIR);
+            fill(level, house, 0, 9, 0, 11, 1, 11, Blocks.DARK_OAK_PLANKS);
+            fill(level, house, 3, 3, 0, 2, 3, 1, Blocks.GLASS);
+            fill(level, house, 7, 3, 0, 2, 3, 1, Blocks.GLASS);
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            if (zero != null) {
+                zero.moveTo(SECOND.x, SECOND.y, SECOND.z, zero.getYRot(), 0.0F);
+                face(zero, AT);
+                zero.setNoAi(true);
+            }
+        });
+        camera("beams: the building, and both of them", AT.add(-112.0, 44.0, -52.0), AT.add(-56.0, 38.0, 44.0), 82);
+        waitTicks(50);
+        slow(PACE);
+        his("a building picked up", SECOND, (level, g) -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            if (zero != null) {
+                zero.setNoAi(false);
+                zero.setBreathCooldown(20 * 600);
+                g.startThrow(zero, house.offset(5, 9, 5));
+            }
+        });
+        at("the building held up in front of him", KingGhidorahEntity.ACTION_LIFT, KingGhidorahEntity.BEAM_END_AT - 24);
+        shot("beams_building_held");
+        untilServer("beams: it strikes his head", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isKnockedBack();
+        }, 200);
+        waitTicks(1);
+        shot("beams_building_strikes");
+        slow(1);
+        untilServer("beams: out cold", level -> {
+            GodzillaMinusZeroEntity zero = onServer(level, GodzillaMinusZeroEntity.class);
+            return zero != null && zero.isFelled();
+        }, 100);
+        waitTicks(30);
+        shot("beams_knocked_out");
+        idle("the building thrown");
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
+        if (!ShotsHarness.SCENE.equals("beams")) {
+            village();
+        }
 
         // the golden ones
         camera("beams: golden, from the side", AT.add(130.0, 30.0, -55.0), AT.add(60.0, 26.0, 40.0), 85);

@@ -132,9 +132,10 @@ final class GGhidorahScenes {
         waitTicks(40);
         shot("g_ghidorah_00_king_ghidorah_before");
         slow(PACE);
-        server("g: brought to a quarter of his health: he transforms", level -> {
+        server("g: brought to a quarter of his health, a head cut off: he transforms, and it grows back", level -> {
             KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
             if (king != null) {
+                king.severHead(KingGhidorahEntity.Head.LEFT, KingGhidorahEntity.HEAD_REGROW_TICKS);
                 king.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null), king.getMaxHealth() * 10.0F);
             }
         });
