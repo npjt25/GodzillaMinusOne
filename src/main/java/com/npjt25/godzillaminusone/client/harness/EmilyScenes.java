@@ -163,6 +163,17 @@ final class EmilyScenes {
         once("emily: how she moves, from here", () -> last[0] = Double.NaN);
         during("emily: climbing", 60, () -> smooth(last), () -> "smooth");
         shot("emily_10_climbing");
+        // (and in a game that sticks every so often, as one with a mod like the Physics Mod in it does: what the server's sent
+        // meanwhile is all read at once then, and as many ticks go by at once)
+        waitTicks(10);
+        once("emily: how she moves, the game sticking", () -> last[0] = Double.NaN);
+        int[] ticks = {0};
+        during("emily: climbing, the game sticking", 90, () -> {
+            if (++ticks[0] % 15 == 0) {
+                stick(ticks[0] % 30 == 0 ? 260 : 160);
+            }
+            return smooth(last);
+        }, () -> "smooth");
         // (the frames she'd have been missing from, flying into what isn't built yet)
         check("emily: drawn all the way, on this client", () -> plane().drawn ? null : "not drawn; filled in " + com.npjt25.godzillaminusone.client.render.EmilyUnbuilt.filled());
         once("emily: D down", () -> mc.options.keyRight.setDown(true));
@@ -252,6 +263,14 @@ final class EmilyScenes {
         String wrong = !Double.isNaN(last[0]) && Math.abs(moved - last[0]) > 0.6 ? String.format("moved %.2f, then %.2f", last[0], moved) : null;
         last[0] = moved;
         return wrong;
+    }
+
+    private static void stick(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static EmilyEntity only(ServerLevel level) {
