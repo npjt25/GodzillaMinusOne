@@ -1,0 +1,536 @@
+package com.npjt25.godzillaminusone.gametest;
+
+import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.NavalMineEntity;
+import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterPhase;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterScript;
+import com.npjt25.godzillaminusone.entity.TakaoEntity;
+import com.npjt25.godzillaminusone.entity.TakaoPose;
+import com.npjt25.godzillaminusone.entity.TakaoShellEntity;
+import com.npjt25.godzillaminusone.registry.ModEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Godzilla Minus One's battle with the Takao (entity.TakaoEncounterController): what brings it on and what doesn't; that
+ * it waits for his jaw; everything in it in its order; neither of them to be brought down in the middle of it, nor the boat
+ * hurt; and him himself again after it, saved in the middle of it or not. Where he and she are at any moment is worked out
+ * on paper by the same code the game goes by (TakaoEncounterPlan); how it looks isn't judged here.
+ */
+@GameTestHolder(GodzillaMinusOne.MODID)
+@PrefixGameTestTemplate(false)
+public class TakaoEncounterGameTests {
+    private static final String FLOOR = "test_floor";
+    private static final int DEPTH = 26;
+
+    private static void need(GameTestHelper helper, boolean ok, String otherwise) {
+        if (!ok) {
+            helper.fail(otherwise);
+        }
+    }
+
+    /**
+     * Water {@link #DEPTH} deep over whole chunks round the test, {@code r} chunks out each way, all of them ticking, and
+     * two more all round that aren't; gone again after. (To whoever looks for a way for her, what isn't loaded is as deep
+     * as the world: the ground's far below.)
+     */
+    private static final class Sea {
+        final ServerLevel level;
+        final BlockPos base;
+        final double surface;
+        private final List<BlockPos> spots = new ArrayList<>();
+        private final int r;
+
+        Sea(GameTestHelper helper, int r) {
+            this.level = helper.getLevel();
+            this.base = ShinseiMaruGameTests.base(helper);
+            this.surface = this.base.getY() + DEPTH + 8.0 / 9.0;
+            this.r = r;
+            int bx = this.base.getX() >> 4;
+            int bz = this.base.getZ() >> 4;
+            for (int cx = -r; cx <= r; cx++) {
+                for (int cz = -r; cz <= r; cz++) {
+                    this.level.setChunkForced(bx + cx, bz + cz, true);
+                    this.spots.add(new BlockPos((bx + cx) * 16 + 8, this.base.getY(), (bz + cz) * 16 + 8));
+                }
+            }
+            ChunkWaits.notTicking(this.level, this.spots);
+            clear();
+            fill(false);
+            MobGriefing.whenOver(helper, () -> {
+                clear();
+                fill(true);
+                ChunkWaits.release(this.level, this.base, this.spots);
+            });
+        }
+
+        private void fill(boolean gone) {
+            for (int cx = -this.r - 2; cx <= this.r + 2; cx++) {
+                for (int cz = -this.r - 2; cz <= this.r + 2; cz++) {
+                    LevelChunk chunk = this.level.getChunk((this.base.getX() >> 4) + cx, (this.base.getZ() >> 4) + cz);
+                    for (int y = 0; y <= DEPTH; y++) {
+                        int by = this.base.getY() + y;
+                        BlockState state = gone ? Blocks.AIR.defaultBlockState() : y == 0 ? Blocks.BEDROCK.defaultBlockState() : Blocks.WATER.defaultBlockState();
+                        for (int x = 0; x < 16; x++) {
+                            for (int z = 0; z < 16; z++) {
+                                chunk.getSection(chunk.getSectionIndex(by)).setBlockState(x, SectionPos.sectionRelative(by), z, state, false);
+                            }
+                        }
+                    }
+                    chunk.setUnsaved(true);
+                }
+            }
+        }
+
+        boolean ready() {
+            return ChunkWaits.notTicking(this.level, this.spots).isEmpty();
+        }
+
+        void clear() {
+            List<Entity> old = new ArrayList<>();
+            this.level.getAllEntities().forEach(e -> {
+                if (!(e instanceof Player) && e.getType().getDescriptionId().contains(GodzillaMinusOne.MODID)) {
+                    old.add(e);
+                }
+            });
+            old.forEach(Entity::discard);
+        }
+
+        Vec3 at(double x, double up, double z) {
+            return new Vec3(this.base.getX() + 0.5 + x, this.surface + up, this.base.getZ() + 0.5 + z);
+        }
+
+        <T extends GodzillaEntity> T godzilla(EntityType<T> type, double x, double z) {
+            T g = type.create(this.level);
+            Vec3 at = at(x, -GodzillaEntity.SWIM_SINK, z);
+            g.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            g.setYBodyRot(0.0F);
+            g.setYHeadRot(0.0F);
+            this.level.addFreshEntity(g);
+            g.skipIntro();
+            g.setNoAi(true);
+            g.setPersistenceRequired();
+            return g;
+        }
+
+        ShinseiMaruEntity boat(double x, double z) {
+            ShinseiMaruEntity boat = ModEntities.SHINSEI_MARU.get().create(this.level);
+            Vec3 at = at(x, 0.0, z);
+            boat.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            this.level.addFreshEntity(boat);
+            boat.placeParts();
+            return boat;
+        }
+
+        List<TakaoEntity> ships() {
+            List<TakaoEntity> all = new ArrayList<>();
+            this.level.getAllEntities().forEach(e -> {
+                if (e instanceof TakaoEntity ship && !ship.isRemoved()) {
+                    all.add(ship);
+                }
+            });
+            return all;
+        }
+    }
+
+    /** A mine in his jaws. */
+    private static NavalMineEntity inHisMouth(ServerLevel level, GodzillaEntity him) {
+        NavalMineEntity mine = ModEntities.NAVAL_MINE.get().create(level);
+        Vec3 mouth = him.mouthMineCentre();
+        mine.moveTo(mouth.x, mouth.y, mouth.z, 0.0F, 0.0F);
+        level.addFreshEntity(mine);
+        him.catchMine(mine);
+        return mine;
+    }
+
+    /** Something {@code player} has shot. */
+    private static DamageSource shotBy(ServerLevel level, Player player) {
+        return level.damageSources().arrow(new Arrow(level, player), player);
+    }
+
+    // ------------------------------------------------------------------ on paper
+
+    private static TakaoEncounterPlan plan(int side) {
+        return TakaoEncounterPlan.lay(new Vec3(100.0, 60.5, -300.0), 20.0F, 62.9, 35.0F, 30.0, side, 75.0, 200.0, 110.0, 12.0, 25.0, 20.0, 25.0, 4.0, 8.0);
+    }
+
+    /** Each part of it in its place, and when it's to be: the shell on his neck cuts the first roar off; he roars over her before his fist goes in; the sea lights up before she goes up. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_paper")
+    public static void everythingInItIsInItsOrder(GameTestHelper helper) {
+        TakaoEncounterScript script = TakaoEncounterScript.get();
+        Object[][] starts = {{TakaoEncounterPhase.EMERGING, 0}, {TakaoEncounterPhase.INTERRUPTED_ROAR, 120}, {TakaoEncounterPhase.TAKAO_BOMBARDMENT, 250},
+                {TakaoEncounterPhase.BREACHING, 760}, {TakaoEncounterPhase.BOARDING_ROAR, 860}, {TakaoEncounterPhase.BRIDGE_DESTRUCTION, 980},
+                {TakaoEncounterPhase.POINT_BLANK_BOMBARDMENT, 1080}, {TakaoEncounterPhase.FALLING_BACKWARD, 1220}, {TakaoEncounterPhase.UNDERWATER_ATOMIC_CHARGE, 1360},
+                {TakaoEncounterPhase.UNDERWATER_ATOMIC_FIRE, 1440}, {TakaoEncounterPhase.TAKAO_DESTRUCTION, 1450}, {TakaoEncounterPhase.SMOKE_AFTERMATH, 1560},
+                {TakaoEncounterPhase.FINAL_ROAR, 1720}, {TakaoEncounterPhase.RETREAT, 1880}, {TakaoEncounterPhase.COMPLETE, 1960}};
+        for (Object[] s : starts) {
+            need(helper, script.start((TakaoEncounterPhase) s[0]) == (int) s[1], s[0] + " starts at " + script.start((TakaoEncounterPhase) s[0]) + ", not " + s[1]);
+        }
+        TakaoEncounterScript.Shot first = script.shots().get(0);
+        need(helper, first.at() == 214 && first.point().equals("hit_neck"), "the first shell is on his " + first.point() + " at " + first.at());
+        need(helper, script.clip(213).endsWith("takao_roar_start") && script.clip(215).endsWith("takao_roar_interrupted"), "his roar goes on: " + script.clip(213) + ", " + script.clip(215));
+        need(helper, TakaoEncounterController.charge(1360.0) == 0.0 && TakaoEncounterController.charge(1400.0) > 0.2 && TakaoEncounterController.charge(1438.0) == 1.0
+                && TakaoEncounterController.charge(1450.0) == 0.0, "the glow's not before she goes up");
+        for (int side = -1; side <= 1; side += 2) {
+            TakaoEncounterPlan plan = plan(side);
+            need(helper, Math.abs(plan.length() / 20.0 - 98.0) < 1.0, "it's " + plan.length() / 20.0 + " seconds long, not about 98");
+            // his hands on her from when he's up against her till he's thrown off, and she leans to him under him
+            double leans = 0.0;
+            for (int n = 804; n <= 1000; n += 4) {
+                TakaoPose lies = plan.ship(n);
+                for (String palm : new String[] {"palm_right", "palm_left"}) {
+                    if (palm.equals(side > 0 ? "palm_left" : "palm_right") && n > 984) {
+                        continue;       // (one of them's a fist by then, going up)
+                    }
+                    Vec3 on = lies.on(plan.him(n).at(palm));
+                    need(helper, Math.abs(on.x) < 13.5 && on.y > 3.0 && on.y < 34.0 && on.z > -8.0 && on.z < 34.0, "tick " + n + ": his " + palm + " is nowhere on her, " + on);
+                }
+                leans = Math.max(leans, Math.abs(lies.roll()));
+            }
+            need(helper, leans > 19.0 && leans <= 25.5, "she leans " + leans + " degrees at the most, not 20 to 25");
+            // his fist's in her
+            Vec3 fist = plan.ship(1036.0).on(plan.him(1036.0).at(side > 0 ? "palm_left" : "palm_right"));
+            Vec3 other = plan.ship(1036.0).on(plan.him(1036.0).at(side > 0 ? "palm_right" : "palm_left"));
+            Vec3 lower = fist.y < other.y ? fist : other;
+            need(helper, lower.y < 7.0 && Math.abs(lower.x) < 10.0, "his fist's not down through her deck: " + fist + ", " + other);
+            // right under her as he fires, and under water
+            Vec3 mouth = plan.him(1445.0).at("throat");
+            Vec3 under = plan.ship(1445.0).on(mouth);
+            need(helper, mouth.y < plan.sea - 5.0 && Math.abs(under.x) < 9.0 && Math.abs(under.z) < 60.0, "he isn't under her as he fires: " + under + ", " + (plan.sea - mouth.y) + " down");
+        }
+        helper.succeed();
+    }
+
+    /** From tick to tick, neither he nor any part of him jumps, nor does she; and he swims no faster than he's to. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_paper")
+    public static void nothingInItJumps(GameTestHelper helper) {
+        String[] points = {"crown", "snout", "chest", "hips", "palm_right", "palm_left", "tail_tip", "fin_6"};
+        for (int side = -1; side <= 1; side += 2) {
+            TakaoEncounterPlan plan = plan(side);
+            Vec3[] was = null;
+            Vec3 lay = null;
+            Vec3 stood = null;
+            double worst = 0.0;
+            String when = "";
+            for (int t = 0; t < plan.length(); t++) {
+                double n = plan.nominal(t);
+                TakaoEncounterPlan.Him him = plan.him(n);
+                Vec3[] now = new Vec3[points.length];
+                for (int i = 0; i < points.length; i++) {
+                    now[i] = him.at(points[i]);
+                    double moved = was == null ? 0.0 : now[i].distanceTo(was[i]);
+                    if (moved > worst) {
+                        worst = moved;
+                        when = points[i] + " at " + Math.round(n);
+                    }
+                }
+                Vec3 ship = plan.ship(n).pos();
+                need(helper, lay == null || ship.distanceTo(lay) < 1.2, "she jumps at " + Math.round(n) + ": " + (lay == null ? 0.0 : ship.distanceTo(lay)));
+                double goes = stood == null ? 0.0 : him.origin().subtract(stood).horizontalDistance() * 20.0;
+                need(helper, goes < 27.0, "he goes at " + goes + " blocks a second at " + Math.round(n));
+                was = now;
+                lay = ship;
+                stood = him.origin();
+            }
+            GodzillaMinusOne.LOGGER.info("[takao battle] side {}: the most any part of him moves in a tick, {} blocks ({})", side, String.format(Locale.ROOT, "%.2f", worst), when);
+            need(helper, worst < 10.0, "a part of him jumps " + worst + " blocks: " + when);
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ what brings it on
+
+    /** A mine going off in his mouth any other way, one going off outside it, a wound, Minus Zero, him on land: none of them. A player's shot at sea: that, and only the once. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_trigger", timeoutTicks = 400)
+    public static void onlyAPlayersShotInMinusOnesMouthBringsHer(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 3);
+        ServerLevel level = sea.level;
+        Player player = helper.makeMockPlayer();
+        ShinseiMaruEntity[] boat = {null};
+        List<GodzillaEntity> all = new ArrayList<>();
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (!sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                boat[0] = sea.boat(0.0, 38.0);
+                Vec3 at = boat[0].position();
+                player.setPos(at.x, at.y + 2.0, at.z);
+                need(helper, player.startRiding(boat[0], true), "she's to take the player aboard");
+                for (int i = 0; i < 6; i++) {
+                    all.add(sea.godzilla(ModEntities.GODZILLA.get(), 0.0, -8.0));
+                }
+                all.add(sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 0.0, -8.0));
+            }
+            if (now != 12) {
+                return;
+            }
+            for (GodzillaEntity g : all) {
+                need(helper, g.isInWater(), "he's to be in the water");
+            }
+            // somebody else's shot, whoever's it is
+            inHisMouth(level, all.get(0)).hurt(level.damageSources().generic(), 20.0F);
+            need(helper, all.get(0).getJawTicks() > 0 && !all.get(0).battlePending(), "nobody's shot brings her");
+            // a player's explosion
+            inHisMouth(level, all.get(1)).hurt(level.damageSources().explosion(null, player), 50.0F);
+            need(helper, all.get(1).getJawTicks() > 0 && !all.get(1).battlePending(), "a blast of the player's brings her");
+            // the Remote Detonator
+            inHisMouth(level, all.get(2)).detonate(player);
+            need(helper, all.get(2).getJawTicks() > 0 && !all.get(2).battlePending(), "the detonator brings her");
+            // a wound; and a mine shot outside his mouth
+            all.get(3).hurt(shotBy(level, player), 40.0F);
+            NavalMineEntity outside = ModEntities.NAVAL_MINE.get().create(level);
+            Vec3 mouth = all.get(3).mouthMineCentre();
+            outside.moveTo(mouth.x + 4.0, mouth.y, mouth.z, 0.0F, 0.0F);
+            level.addFreshEntity(outside);
+            outside.hurt(shotBy(level, player), 50.0F);
+            need(helper, outside.isRemoved() && all.get(3).getJawTicks() == 0 && !all.get(3).battlePending(), "a mine outside his mouth, or a wound, brings her");
+            // Minus Zero
+            inHisMouth(level, all.get(6)).hurt(shotBy(level, player), 20.0F);
+            need(helper, all.get(6).getJawTicks() > 0 && !all.get(6).battlePending() && !TakaoEncounterController.canHave(all.get(6)), "Minus Zero brings her");
+            // turned off
+            boolean was = Config.ENCOUNTER_ENABLE.get();
+            Config.ENCOUNTER_ENABLE.set(false);
+            inHisMouth(level, all.get(4)).hurt(shotBy(level, player), 20.0F);
+            boolean off = all.get(4).battlePending();
+            Config.ENCOUNTER_ENABLE.set(was);
+            need(helper, !off, "turned off, she's coming all the same");
+            // and that
+            GodzillaEntity him = all.get(5);
+            him.setHealth(him.getMaxHealth() * 0.4F);
+            inHisMouth(level, him).hurt(shotBy(level, player), 20.0F);
+            need(helper, him.battlePending() && him.getJawTicks() == GodzillaEntity.JAW_TICKS && him.isAlive() && him.battle() == null,
+                    "a player's shot in his mouth at sea is to bring her, once his jaw's whole: pending " + him.battlePending() + ", alive " + him.isAlive());
+            need(helper, sea.ships().isEmpty(), "she's there already");
+            helper.succeed();
+        });
+    }
+
+    /** She comes as his jaw's whole and not before: from 180 to 220 blocks off, 60 to 90 degrees to one side of him, under way, turning her guns on him. And once each Godzilla. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_begins", timeoutTicks = 700)
+    public static void sheComesWhenHisJawsWholeAndNotBefore(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 4);
+        ServerLevel level = sea.level;
+        Player player = helper.makeMockPlayer();
+        ShinseiMaruEntity[] boat = {null};
+        GodzillaEntity[] him = {null};
+        int[] t = {0};
+        int[] began = {-1};
+        float[] trained = new float[1];
+        helper.onEachTick(() -> {
+            if (!sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                him[0] = sea.godzilla(ModEntities.GODZILLA.get(), 0.0, -8.0);
+                boat[0] = sea.boat(0.0, 40.0);
+                Vec3 at = boat[0].position();
+                player.setPos(at.x, at.y + 2.0, at.z);
+                need(helper, player.startRiding(boat[0], true), "she's to take the player aboard");
+            } else if (now == 12) {
+                inHisMouth(level, him[0]).hurt(shotBy(level, player), 20.0F);
+                need(helper, him[0].battlePending(), "she's to be on her way");
+            } else if (now > 12 && began[0] < 0) {
+                int jaw = him[0].getJawTicks();
+                need(helper, him[0].battle() == null || jaw == 0, "it's begun with " + jaw + " ticks of his jaw to go");
+                need(helper, jaw == 0 || sea.ships().isEmpty(), "she's there with " + jaw + " ticks of his jaw to go");
+                need(helper, now < 12 + GodzillaEntity.JAW_TICKS + 20, "his jaw's whole, and it hasn't begun: " + him[0].getJawTicks() + ", pending " + him[0].battlePending());
+                if (him[0].battle() == null) {
+                    return;
+                }
+                began[0] = now;
+                TakaoEncounterController battle = TakaoEncounterController.of(him[0]);
+                need(helper, battle != null && battle.ship() != null && sea.ships().size() == 1, "she's not there");
+                Vec3 off = battle.ship().position().subtract(him[0].position());
+                double far = off.horizontalDistance();
+                Vec3 to = boat[0].position().subtract(him[0].position());
+                double bearing = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(-off.x, off.z)) - Math.toDegrees(Math.atan2(-to.x, to.z))));
+                double speed = battle.battle().plan().shipSpeed(battle.n());
+                GodzillaMinusOne.LOGGER.info("[takao battle] begun: she's {} blocks off, {} degrees to one side, at {} blocks a second", Math.round(far), Math.round(bearing), speed);
+                need(helper, far > 165.0 && far < 235.0, "she's " + far + " blocks off");
+                need(helper, bearing > 45.0 && bearing < 105.0, "she's " + bearing + " degrees to one side of him");
+                need(helper, Math.abs(speed - Config.ENCOUNTER_APPROACH.get()) < 0.1, "she comes at " + speed);
+                need(helper, him[0].getHealth() > 0.0F, "he's been brought down");
+                trained[0] = (float) battle.ship().guns().turret(1).yaw;
+            } else if (began[0] >= 0 && now == began[0] + 60) {
+                TakaoEncounterController battle = TakaoEncounterController.of(him[0]);
+                need(helper, battle != null && battle.phase() == TakaoEncounterPhase.EMERGING, "he's to be coming up out of the sea");
+                need(helper, Math.abs(Mth.wrapDegrees(battle.ship().guns().turret(1).yaw - trained[0])) > 8.0, "her guns aren't turning to him");
+                battle.stop("seen enough");
+                need(helper, him[0].battle() == null && sea.ships().isEmpty(), "stopped, she's to be gone and he himself");
+                // the same again: that's his one
+                him[0].setHealth(him[0].getMaxHealth());
+                inHisMouth(level, him[0]).hurt(shotBy(level, player), 20.0F);
+                need(helper, him[0].getJawTicks() > 0 && !him[0].battlePending(), "he's had his battle: there's not to be another");
+                TakaoEncounterController.reset(him[0]);
+                him[0].setHealth(him[0].getMaxHealth());
+                inHisMouth(level, him[0]).hurt(shotBy(level, player), 20.0F);
+                need(helper, him[0].battlePending(), "but for the command to have it again");
+                helper.succeed();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ all of it
+
+    /** From first to last, for real: every part of it in turn; he and she shot at all the while for no harm; the boat and her crew whole at the end; he burnt black, making off, and she in pieces. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_all", timeoutTicks = 2700)
+    public static void itPlaysOutFromFirstToLast(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 4);
+        ServerLevel level = sea.level;
+        GodzillaEntity[] him = {null};
+        ShinseiMaruEntity[] boat = {null};
+        TakaoEncounterController[] battle = {null};
+        TakaoEntity[] ship = {null};
+        List<TakaoEncounterPhase> phases = new ArrayList<>();
+        List<String> wrong = new ArrayList<>();
+        float[] whole = new float[2];
+        double[] off = {0.0};
+        int[] shells = {0};
+        int[] most = {0};
+        long[] began = {0L};
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (!sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                him[0] = sea.godzilla(ModEntities.GODZILLA.get(), 0.0, -20.0);
+                him[0].setNoAi(false);
+                boat[0] = sea.boat(0.0, 44.0);
+            }
+            if (now < 12) {
+                return;
+            }
+            if (now == 12) {
+                him[0].setHealth(him[0].getMaxHealth() * 0.5F);
+                battle[0] = TakaoEncounterController.start(level, him[0], sea.surface, 0.0F, 10.0, -75.0, 0);
+                ship[0] = battle[0].ship();
+                whole[0] = him[0].getHealth();
+                whole[1] = boat[0].damage();
+                began[0] = level.getGameTime();
+                need(helper, ship[0] != null && him[0].battle() != null, "it's to have begun: " + battle[0].why());
+                return;
+            }
+            if (!battle[0].isOver()) {
+                if (phases.isEmpty() || phases.get(phases.size() - 1) != battle[0].phase()) {
+                    phases.add(battle[0].phase());
+                }
+                Vec3 to = battle[0].battle().plan().origin(battle[0].battle().n(level));
+                off[0] = Math.max(off[0], him[0].position().distanceTo(to));
+                int flying = level.getEntities(ModEntities.TAKAO_SHELL.get(), TakaoShellEntity::isAlive).size();
+                shells[0] += flying > most[0] ? 1 : 0;
+                most[0] = Math.max(most[0], flying);
+                if (now % 40 == 0) {
+                    him[0].invulnerableTime = 0;
+                    him[0].hurt(level.damageSources().generic(), 1.0E5F);
+                    if (!ship[0].isRemoved()) {
+                        ship[0].hurt(level.damageSources().generic(), 1.0E5F);
+                    }
+                    if (!him[0].isAlive() || him[0].getHealth() < whole[0] - 1.0F) {
+                        wrong.add("he's hurt at " + Math.round(battle[0].n()) + ": " + him[0].getHealth());
+                    }
+                    if (battle[0].n() < 1450.0 && (ship[0].isRemoved() || ship[0].isDoomed() || ship[0].isBlownApart())) {
+                        wrong.add("she's lost at " + Math.round(battle[0].n()));
+                    }
+                }
+                if (battle[0].n() > 1460.0 && !ship[0].isRemoved() && !ship[0].isBlownApart()) {
+                    wrong.add("she's whole at " + Math.round(battle[0].n()));
+                }
+                if (boat[0].isRemoved() || boat[0].damage() > whole[1]) {
+                    wrong.add("the boat's hurt at " + Math.round(battle[0].n()) + ": " + boat[0].damage());
+                }
+                need(helper, wrong.isEmpty(), String.join("; ", wrong));
+                return;
+            }
+            long took = level.getGameTime() - began[0];
+            GodzillaMinusOne.LOGGER.info("[takao battle] over ({}) after {} ticks: {}; never more than {} from where he's to be; {} shells in the air at most", battle[0].why(), took, phases,
+                    String.format(Locale.ROOT, "%.2f", off[0]), most[0]);
+            need(helper, battle[0].why().equals("played out"), "it ended because: " + battle[0].why() + ", " + phases);
+            List<TakaoEncounterPhase> wanted = new ArrayList<>(TakaoEncounterScript.get().phases());
+            wanted.remove(TakaoEncounterPhase.COMPLETE);
+            List<TakaoEncounterPhase> had = new ArrayList<>(phases);
+            had.remove(TakaoEncounterPhase.COMPLETE);
+            need(helper, had.equals(wanted), "its parts were " + phases + ", not " + wanted);
+            need(helper, Math.abs(took / 20.0 - 98.0) < 2.0, "it took " + took / 20.0 + " seconds");
+            need(helper, off[0] < 2.0, "he was " + off[0] + " blocks from where he's to be");
+            need(helper, most[0] >= 2, "her guns never fired");
+            need(helper, him[0].isAlive() && him[0].battle() == null && him[0].isKeepingAway() && him[0].charred(0.0F) > 0.9, "he's to be alive, burnt, making off: keeping away "
+                    + him[0].isKeepingAway() + ", burnt " + him[0].charred(0.0F));
+            need(helper, boat[0].isAlive() && boat[0].damage() <= whole[1], "the boat's hurt: " + boat[0].damage());
+            need(helper, sea.ships().isEmpty() || sea.ships().get(0).isBlownApart(), "she's whole after it");
+            helper.succeed();
+        });
+    }
+
+    /** Unloaded and saved in the middle of it, he's put back in it where he was, with one of her; not from the beginning, and not twice. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_battle_saved", timeoutTicks = 500)
+    public static void savedInTheMiddleOfItItGoesOn(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 4);
+        ServerLevel level = sea.level;
+        GodzillaEntity[] him = {null};
+        CompoundTag[] saved = {null};
+        double[] n = {0.0};
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (!sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                him[0] = sea.godzilla(ModEntities.GODZILLA.get(), 0.0, -20.0);
+                him[0].setNoAi(false);
+            } else if (now == 12) {
+                TakaoEncounterController.start(level, him[0], sea.surface, 0.0F, 10.0, 75.0, 900);
+            } else if (now == 40) {
+                n[0] = him[0].battle().n(level);
+                need(helper, sea.ships().size() == 1, "there's to be one of her: " + sea.ships().size());
+                saved[0] = new CompoundTag();
+                him[0].saveWithoutId(saved[0]);
+                him[0].setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            } else if (now == 50) {
+                need(helper, sea.ships().isEmpty(), "he's not there, and she is");
+                GodzillaEntity back = ModEntities.GODZILLA.get().create(level);
+                back.load(saved[0]);
+                back.setUUID(java.util.UUID.randomUUID());
+                level.addFreshEntity(back);
+                him[0] = back;
+            } else if (now == 62) {
+                need(helper, him[0].battle() != null && sea.ships().size() == 1, "it's to go on: " + him[0].battle() + ", " + sea.ships().size() + " of her");
+                double on = him[0].battle().n(level);
+                need(helper, on >= n[0] && on < n[0] + 30.0, "it was at " + n[0] + ", and goes on from " + on);
+                TakaoEncounterController.of(him[0]).stop("seen enough");
+                helper.succeed();
+            }
+        });
+    }
+}

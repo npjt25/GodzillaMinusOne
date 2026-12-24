@@ -373,7 +373,7 @@ public class RampageGameTests {
 
     /**
      * Risen, he makes for a village: his anti-gravity beams before anything else, the moment he's there; and with nothing
-     * of it left standing, he's off to the next (one registered far off).
+     * of it left standing, he's off to the next (one's registered far off).
      */
     @GameTest(template = FLOOR, batch = "gmo_rampage_villages", timeoutTicks = 6000)
     public static void kingGhidorahLiftsAVillageAndGoesOnToTheNext(GameTestHelper helper) {
@@ -416,7 +416,10 @@ public class RampageGameTests {
             for (BlockPos corner : corners) {
                 helper.assertTrue(!Structures.standing(level, corner.offset(4, 7, 4)), "every house is to come down" + state);
             }
-            helper.assertTrue(king[0].razedVillages().size() == 1 && next.equals(king[0].conquestVillage()), "and he's to go on to the next" + state);
+            // (the nearest: the one registered, or one of the world's own that's nearer still)
+            BlockPos to = king[0].conquestVillage();
+            helper.assertTrue(king[0].razedVillages().size() == 1 && to != null && !to.equals(king[0].razedVillages().get(0))
+                    && (next.equals(to) || village.distSqr(to.atY(village.getY())) < village.distSqr(next)), "and he's to go on to the next" + state);
             helper.assertTrue(king[0].isFlying() || king[0].isRemoved(), "flying there" + state);
             Settlements.get(level.getServer()).remove("rampage_test_next");
             ground.close(king[0]);

@@ -204,9 +204,9 @@ def body(t):
     float_ = 1.0 - ease(LEAN(t), 25.0, 55.0)
     b = math.sin(TAU * t / 3.4)
     # what's struck him: on the side of his neck (a), his right shoulder (s), his chest (c), and close by (n), thrown the way it threw him
-    neck = -hit(t, 10.70, 0.10, 0.16, 1.5)               # (from his right: flung to his left)
-    shoulder = hit(t, 16.30, 0.1, 0.08, 1.1) + 0.6 * hit(t, 16.45, 0.1) + 0.9 * hit(t, 20.15, 0.1, 0.1, 1.0)
-    chest = hit(t, 18.0, 0.1, 0.1, 1.2) + 0.5 * hit(t, 18.15, 0.1) + 1.1 * hit(t, 20.0, 0.1, 0.12, 1.2)
+    neck = -hit(t, 10.70, 0.28, 0.10, 1.5)               # (from his right: flung to his left)
+    shoulder = hit(t, 16.30, 0.18, 0.06, 1.1) + 0.6 * hit(t, 16.45, 0.18) + 0.9 * hit(t, 20.15, 0.18, 0.06, 1.0)
+    chest = hit(t, 18.0, 0.22, 0.06, 1.2) + 0.5 * hit(t, 18.15, 0.2) + 1.1 * hit(t, 20.0, 0.26, 0.06, 1.2)
     flinch = 0.8 * hit(t, 16.65, 0.12, 0.05, 0.8) + 0.8 * hit(t, 19.0, 0.12, 0.05, 0.8) + 0.6 * hit(t, 19.15) + 0.7 * hit(t, 21.0, 0.12)
     # his roars: shaking with it
     roar2 = window(t, 45.0, 45.6, 48.2, 49.0)

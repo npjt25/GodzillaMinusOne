@@ -130,7 +130,7 @@ public final class TakaoEncounterPlan {
      * his left (-1), {@code distance} blocks off, on a course that takes her past him at {@code closest} blocks, from ahead
      * of him to behind. The speeds in blocks a second, the lengths in seconds.
      */
-    static TakaoEncounterPlan lay(Vec3 at, float yaw, double sea, float face, double surge, int side, double bearing, double distance, double closest,
+    public static TakaoEncounterPlan lay(Vec3 at, float yaw, double sea, float face, double surge, int side, double bearing, double distance, double closest,
                                   double speed, double roll, double pursuit, double breach, double boardingRoar, double finalRoar) {
         double lift = at.y - sea - TakaoEncounterScript.get().rise(0.0);
         Vec3 middle = at.add(Vec3.directionFromRotation(0.0F, face).scale(surge));

@@ -97,6 +97,7 @@ public final class ShotsHarness {
      * searchlight's scenes, in a flat world: with a shader pack on, CI's "shaders" job), or "chase" (Godzilla Minus Zero
      * after an Emily, in a world that's all sea, 60 blocks deep), or "beams" (King Ghidorah's two beams, and G-Ghidorah's
      * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job), or "takao" (the Takao, on the chase's sea),
+     * or "battle" (Godzilla Minus One's battle with her, from first to last, there too),
      * or "replay" (a world recorded and played back with ReForgedPlay Mod: CI's "replay" job).
      */
     static final String SCENE = System.getProperty("godzillaminusone.shots.scene", "all");
@@ -172,6 +173,8 @@ public final class ShotsHarness {
                         ChaseScenes.script();
                     } else if (SCENE.equals("takao")) {
                         TakaoScenes.script();
+                    } else if (SCENE.equals("battle")) {
+                        TakaoBattleScenes.script();
                     } else if (SCENE.equals("replay")) {
                         ReplayScenes.script();
                     } else if (SCENE.equals("beams")) {
@@ -356,7 +359,7 @@ public final class ShotsHarness {
         WorldOptions options = new WorldOptions(1954L, false, false);
         log("creating world " + name);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
-                registries -> SCENE.equals("chase") || SCENE.equals("takao") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
+                registries -> SCENE.equals("chase") || SCENE.equals("takao") || SCENE.equals("battle") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
                         .getHolderOrThrow(SCENE.equals("ocean") ? WorldPresets.NORMAL : WorldPresets.FLAT).value()
                         .createWorldDimensions());
     }

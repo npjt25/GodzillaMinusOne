@@ -1,5 +1,6 @@
 package com.npjt25.godzillaminusone.client;
 
+import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.particle.Fx;
@@ -57,6 +58,7 @@ public final class TakaoEncounterEffects {
     private static final double STEP = 8.0;
     private static final Map<Integer, Seen> BATTLES = new HashMap<>();
     private static final List<Piece> PIECES = new ArrayList<>();
+    private static final List<Following> ROARS = new ArrayList<>();
     private static int cued;
     private static int thrown;
 
@@ -93,6 +95,15 @@ public final class TakaoEncounterEffects {
 
     public static int thrown() {
         return thrown;
+    }
+
+    /** How many there are in all; and whether a roar of his from the battle's still to be heard. */
+    public static int cues() {
+        return CUES.size();
+    }
+
+    public static boolean roaring() {
+        return ROARS.stream().anyMatch(s -> s.goingOn() || Minecraft.getInstance().getSoundManager().isActive(s));
     }
 
     // ------------------------------------------------------------------ keeping time
@@ -981,7 +992,10 @@ public final class TakaoEncounterEffects {
     /** A roar: from his mouth, heard {@code range} blocks off, till the battle's at {@code till} (cut off there, if it's not done). */
     private static void roar(Now now, SoundEvent event, float pitch, double range, double till) {
         Seen seen = now.seen;
-        play(new Following(event, pitch, range, () -> part(seen, "snout"), () -> seen.now == null || seen.now.n >= till ? -1.0 : 1.0));
+        Following sound = new Following(event, pitch, range, () -> part(seen, "snout"), () -> seen.now == null || seen.now.n >= till ? -1.0 : 1.0);
+        ROARS.removeIf(s -> !s.goingOn());
+        ROARS.add(sound);
+        play(sound);
     }
 
     /** His charging, from the bottom of the sea: loudest just before he fires, and over as he does. */
@@ -1030,6 +1044,10 @@ public final class TakaoEncounterEffects {
             this.z = at.z;
             this.volume = (float) (loud * Math.pow(Mth.clamp(1.0 - eye().distanceTo(at) / this.range, 0.0, 1.0), 1.3));
             return true;
+        }
+
+        boolean goingOn() {
+            return !isStopped() && this.loud.getAsDouble() >= 0.0;
         }
 
         @Override

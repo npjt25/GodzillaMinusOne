@@ -283,6 +283,11 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         });
     }
 
+    /** How badly she's been knocked about just now (0: not at all; over 40, she's broken up). */
+    public float damage() {
+        return this.entityData.get(DATA_DAMAGE);
+    }
+
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DATA_GUN_YAW, 0.0F);
