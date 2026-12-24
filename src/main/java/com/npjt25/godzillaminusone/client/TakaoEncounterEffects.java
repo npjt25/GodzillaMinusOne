@@ -226,8 +226,10 @@ public final class TakaoEncounterEffects {
         // the first roar: cut off as the shell goes off
         at(178.0, now -> {
             roar(now, ModSounds.GODZILLA_ROAR.get(), 1.0F, 320.0, 214.0);
-            Fx.roarRings(now.him.at("snout"));
         });
+        for (int n = 180; n < 214; n += 6) {
+            at(n, now -> ring(now, 0x80, 24.0F));         // (none once it's cut off)
+        }
         at(214.0, now -> {
             Vec3 hit = now.him.at("hit_neck");
             sound(ModSounds.TAKAO_AMMO_EXPLOSION.get(), SoundSource.HOSTILE, hit, 14.0F, 0.9F);
@@ -272,9 +274,10 @@ public final class TakaoEncounterEffects {
         // over her, before he does anything to her: a different one
         at(862.0, now -> {
             roar(now, ModSounds.GODZILLA_ROAR2.get(), pitch(4.67, Config.ENCOUNTER_BOARDING_ROAR.get()), 380.0, 1010.0);
-            Fx.roarRings(now.him.at("snout"));
         });
-        at(900.0, now -> Fx.roarRings(now.him.at("snout")));
+        for (int n = 866; n < 950; n += 9) {
+            at(n, now -> ring(now, 0x70, 26.0F));
+        }
         // his fist down through her bridge and her deck
         at(1031.0, now -> {
             Vec3 where = now.pose.at(now.plan().anchor("bridge").multiply(1.0, 0.8, 1.0));
@@ -350,8 +353,11 @@ public final class TakaoEncounterEffects {
             roar(now, ModSounds.GODZILLA_ROAR.get(), pitch(5.67, seconds), range, 1885.0);
             roar(now, ModSounds.GODZILLA_ROAR_FAR2.get(), pitch(8.4, seconds), range, 1890.0);        // (rolling back off the sea)
         });
-        for (int n = 1724; n < 1870; n += 24) {
-            at(n, now -> Fx.roarRings(now.him.at("snout")));
+        for (int n = 1734; n < 1860; n += 18) {
+            at(n, now -> {
+                ring(now, 0x34, 44.0F);           // (faint: it's his face that's to be seen)
+                Fx.groundRing(now.sea(now.him.at("chest")), 34.0F, 34, 0x60FFFFFF);
+            });
         }
         // spent; and away
         at(1886.0, now -> heard(now, "snout", ModSounds.EMILY_CHASE_RECOVERY.get(), 9.0F, 0.6F));
@@ -363,6 +369,14 @@ public final class TakaoEncounterEffects {
             heard(now, "hips", ModSounds.EMILY_CHASE_SWIM.get(), 9.0F, 0.5F);
             burst(now, now.sea(now.him.at("tail_tip")), 12.0, 1.0);       // (his tail, last)
         });
+    }
+
+    /** His roar going out from his mouth, {@code strong} (0 to 255) at the most, out to {@code size} blocks. */
+    private static void ring(Now now, int strong, float size) {
+        if (now.him != null && now.much > 0.0) {
+            Fx.of(ModParticles.SHOCKWAVE).at(now.him.at("snout")).life(12).size(1.0F, size).additive()
+                    .colors(0.0F, strong << 24 | 0xFFFFFF, 0.15F, strong << 24 | 0xFFFFFF, 1.0F, 0x00FFFFFF).spawn();
+        }
     }
 
     private static float pitch(double length, double wanted) {
@@ -584,7 +598,7 @@ public final class TakaoEncounterEffects {
             for (String point : TOP) {
                 Vec3 at = now.him.at(point);
                 if (at.y > now.sea + 1.0) {
-                    puff(now, at, 0.32 * burnt, 1.5, 2.6);
+                    puff(now, at, 0.18 * burnt, 1.4, 2.4);
                     if (random.nextDouble() < now.much * 0.3 * burnt) {
                         steam(now, at.add(TakaoEffects.spread(random, 2.5, 1.5, 2.5)), 1.4, 5.0);
                     }
@@ -597,10 +611,10 @@ public final class TakaoEncounterEffects {
             if (breath > 0.0) {
                 Vec3 mouth = now.him.at("snout");
                 Vec3 way = mouth.subtract(now.him.at("hinge")).normalize();
-                for (int i = count(random, now.much * 2.2 * breath); i > 0; i--) {
+                for (int i = count(random, now.much * 1.2 * breath); i > 0; i--) {
                     Vec3 v = way.scale(0.28 + 0.2 * random.nextDouble()).add(TakaoEffects.spread(random, 0.05, 0.05, 0.05));
                     Fx.of(ModParticles.SMOKE).soft().at(mouth.add(TakaoEffects.spread(random, 0.7, 0.5, 0.7))).velocity(v.x, v.y, v.z).life(46 + random.nextInt(34)).friction(0.95F)
-                            .size(0.9F, 4.6F).spin((random.nextFloat() - 0.5F) * 0.05F).colors(0.0F, 0x00383230, 0.1F, 0xB8383230, 0.5F, 0x80504A47, 1.0F, 0x00605A57).spawn();
+                            .size(0.9F, 4.6F).spin((random.nextFloat() - 0.5F) * 0.05F).colors(0.0F, 0x00383230, 0.1F, 0x90383230, 0.5F, 0x5C504A47, 1.0F, 0x00605A57).spawn();
                 }
             }
         }

@@ -147,6 +147,11 @@ public class TakaoEncounterGameTests {
             return boat;
         }
 
+        /**
+         * Those that are in the world for all to see. (One put down 200 blocks off isn't till the land there's loaded, which
+         * takes no longer here than anywhere, but the ticks here go by as fast as they can: she's asked after by
+         * {@link TakaoEncounterController#ship()} instead, where she's to be there.)
+         */
         List<TakaoEntity> ships() {
             List<TakaoEntity> all = new ArrayList<>();
             this.level.getAllEntities().forEach(e -> {
@@ -368,7 +373,7 @@ public class TakaoEncounterGameTests {
                 }
                 began[0] = now;
                 TakaoEncounterController battle = TakaoEncounterController.of(him[0]);
-                need(helper, battle != null && battle.ship() != null && sea.ships().size() == 1, "she's not there");
+                need(helper, battle != null && battle.ship() != null && !battle.ship().isRemoved() && sea.ships().size() <= 1, "she's not there");
                 Vec3 off = battle.ship().position().subtract(him[0].position());
                 double far = off.horizontalDistance();
                 Vec3 to = boat[0].position().subtract(him[0].position());
@@ -384,8 +389,9 @@ public class TakaoEncounterGameTests {
                 TakaoEncounterController battle = TakaoEncounterController.of(him[0]);
                 need(helper, battle != null && battle.phase() == TakaoEncounterPhase.EMERGING, "he's to be coming up out of the sea");
                 need(helper, Math.abs(Mth.wrapDegrees(battle.ship().guns().turret(1).yaw - trained[0])) > 8.0, "her guns aren't turning to him");
+                TakaoEntity ship = battle.ship();
                 battle.stop("seen enough");
-                need(helper, him[0].battle() == null && sea.ships().isEmpty(), "stopped, she's to be gone and he himself");
+                need(helper, him[0].battle() == null && ship.isRemoved() && sea.ships().isEmpty(), "stopped, she's to be gone and he himself");
                 // the same again: that's his one
                 him[0].setHealth(him[0].getMaxHealth());
                 inHisMouth(level, him[0]).hurt(shotBy(level, player), 20.0F);
@@ -499,6 +505,7 @@ public class TakaoEncounterGameTests {
         ServerLevel level = sea.level;
         GodzillaEntity[] him = {null};
         CompoundTag[] saved = {null};
+        TakaoEntity[] ship = {null};
         double[] n = {0.0};
         int[] t = {0};
         helper.onEachTick(() -> {
@@ -513,19 +520,22 @@ public class TakaoEncounterGameTests {
                 TakaoEncounterController.start(level, him[0], sea.surface, 0.0F, 10.0, 75.0, 900);
             } else if (now == 40) {
                 n[0] = him[0].battle().n(level);
-                need(helper, sea.ships().size() == 1, "there's to be one of her: " + sea.ships().size());
+                ship[0] = TakaoEncounterController.of(him[0]).ship();
+                need(helper, ship[0] != null && !ship[0].isRemoved() && sea.ships().size() <= 1, "there's to be one of her: " + ship[0] + ", " + sea.ships().size());
                 saved[0] = new CompoundTag();
                 him[0].saveWithoutId(saved[0]);
                 him[0].setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
             } else if (now == 50) {
-                need(helper, sea.ships().isEmpty(), "he's not there, and she is");
+                need(helper, ship[0].isRemoved() && sea.ships().isEmpty(), "he's not there, and she is");
                 GodzillaEntity back = ModEntities.GODZILLA.get().create(level);
                 back.load(saved[0]);
                 back.setUUID(java.util.UUID.randomUUID());
                 level.addFreshEntity(back);
                 him[0] = back;
             } else if (now == 62) {
-                need(helper, him[0].battle() != null && sea.ships().size() == 1, "it's to go on: " + him[0].battle() + ", " + sea.ships().size() + " of her");
+                need(helper, him[0].battle() != null, "it's to go on");
+                TakaoEntity again = TakaoEncounterController.of(him[0]).ship();
+                need(helper, again != null && again != ship[0] && !again.isRemoved() && sea.ships().size() <= 1, "she's to be there again: " + again + ", " + sea.ships().size());
                 double on = him[0].battle().n(level);
                 need(helper, on >= n[0] && on < n[0] + 30.0, "it was at " + n[0] + ", and goes on from " + on);
                 TakaoEncounterController.of(him[0]).stop("seen enough");

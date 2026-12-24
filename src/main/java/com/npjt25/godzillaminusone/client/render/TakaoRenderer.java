@@ -136,11 +136,12 @@ public class TakaoRenderer extends GeoEntityRenderer<TakaoEntity> {
             if (topmost && top >= 1.0 || falling && bridge >= 1.0) {
                 continue;
             }
+            poseStack.pushPose();       // (a turned cube leaves its turn behind it otherwise, and all after it are turned as well)
             if (!falling) {
                 renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                poseStack.popPose();
                 continue;
             }
-            poseStack.pushPose();
             if (topmost) {
                 // (toppling away from him, over her far side)
                 double k = top * top;
