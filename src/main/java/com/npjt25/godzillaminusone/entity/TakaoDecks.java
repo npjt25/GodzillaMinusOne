@@ -427,8 +427,8 @@ public final class TakaoDecks {
         for (TakaoEntity ship : ships(level)) {
             TakaoPose from = ship.deckPose();
             TakaoPose to = ship.pose();
-            boolean moving = Math.abs(ship.getSpeed()) > 0.02;
-            if ((ship.tickCount + ship.getId()) % (moving ? 2 : 10) == 0) {
+            // (at rest too: her decks rise with the waves, and what's just come aboard, not carried yet, would drop through them)
+            if ((ship.tickCount + ship.getId()) % 2 == 0) {
                 AABB all = new AABB(ship.position(), ship.position()).inflate(108.0, 46.0, 108.0);
                 ship.round = level.getEntities(ship, all, e -> !(e instanceof ServerPlayer) && carried(e));
             }

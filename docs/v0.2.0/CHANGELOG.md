@@ -370,6 +370,7 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **The Takao moves with the waves**, gently: her bow goes up and down by about a block, and she rolls about a degree each way, over
 ten seconds or so. Everyone and everything on her goes with her. `takaoWaveMotion` sets how much; run aground, she's still.
+Things that come aboard while she's at rest no longer drop through her deck now and then.
 
 ## Twelfth round
 

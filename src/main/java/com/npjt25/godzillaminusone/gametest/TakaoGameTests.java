@@ -548,6 +548,7 @@ public class TakaoGameTests {
         TakaoEntity ship = sea.ship(0.0, 0.0, 0.0F);
         Player player = GhidorahGameTests.survivalPlayer(helper);
         Entity[] out = {null, null};
+        List<ArmorStand> stands = new ArrayList<>();
         int[] t = {0};
         MobGriefing.whenOver(helper, () -> {
             for (Entity e : out) {
@@ -577,7 +578,17 @@ public class TakaoGameTests {
                 need(helper, on.x > 55.0 && on.x < 80.0 && Math.abs(on.z - 36.0) < 6.0, "he's put at " + on + " on her");
                 near(helper, "how high he's put", out[1].getY(), sea.surface, 1.1);
                 out[1].discard();
+            }
+            if (now >= 5 && now < 17) {
+                // whatever moment something comes aboard at, it stays there
+                Vec3 at = ship.pose().at(6.5, floor + 0.02, 40.0);
+                stands.add(new ArmorStand(sea.level, at.x, at.y, at.z));
+                sea.level.addFreshEntity(stands.get(stands.size() - 1));
             } else if (now == 40) {
+                for (int i = 0; i < stands.size(); i++) {
+                    Vec3 on = ship.pose().on(stands.get(i).position());
+                    need(helper, Math.abs(on.y - TakaoShape.get().floor(6.5, 40.0, 8.0)) < 0.3, "put on her deck at tick " + (5 + i) + ", it's at " + on);
+                }
                 Vec3 on = ship.pose().on(out[0].position());
                 need(helper, out[0].isAlive() && Math.abs(on.x) < 10.5 && Math.abs(on.y - floor) < 1.5, "the husk's at " + on + " on her");
                 helper.succeed();

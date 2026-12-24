@@ -256,7 +256,8 @@ final class SpawnScenes {
             mc.player.setYRot(ship().pose().yaw() + 90.0F);
             mc.player.setXRot(9.0F);
         });
-        waitTicks(5);
+        until("spawn: it's drawn from there", () -> Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                mc.gameRenderer.getMainCamera().getYRot() - ship().pose().yaw() - 90.0F)) < 5.0F, 100);
         rightClick();
         until("spawn: from her captain's seat, Godzilla comes out of his egg", () -> here(ModEntities.GODZILLA.get()), 40);
         waitTicks(15);
