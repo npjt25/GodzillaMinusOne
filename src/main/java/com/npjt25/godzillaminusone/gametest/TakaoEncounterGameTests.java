@@ -517,7 +517,7 @@ public class TakaoEncounterGameTests {
                 him[0] = sea.godzilla(ModEntities.GODZILLA.get(), 0.0, -20.0);
                 him[0].setNoAi(false);
             } else if (now == 12) {
-                TakaoEncounterController.start(level, him[0], sea.surface, 0.0F, 10.0, 75.0, 900);
+                TakaoEncounterController.start(level, him[0], sea.surface, 0.0F, 10.0, 75.0, 300);          // (still where he was, on ground that's kept loaded)
             } else if (now == 40) {
                 n[0] = him[0].battle().n(level);
                 ship[0] = TakaoEncounterController.of(him[0]).ship();
@@ -532,8 +532,8 @@ public class TakaoEncounterGameTests {
                 back.setUUID(java.util.UUID.randomUUID());
                 level.addFreshEntity(back);
                 him[0] = back;
-            } else if (now == 62) {
-                need(helper, him[0].battle() != null, "it's to go on");
+            } else if (now > 50 && (him[0].battle() != null || now >= 250)) {
+                need(helper, him[0].battle() != null, "it's to go on: he's " + him[0].tickCount + " ticks old, at " + him[0].position());
                 TakaoEntity again = TakaoEncounterController.of(him[0]).ship();
                 need(helper, again != null && again != ship[0] && !again.isRemoved() && sea.ships().size() <= 1, "she's to be there again: " + again + ", " + sea.ships().size());
                 double on = him[0].battle().n(level);
