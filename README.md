@@ -86,6 +86,7 @@ the blue one a player.*
 | *(new, the mod's own model)* | **King Ghidorah** (`godzillaminusone:king_ghidorah`), as tall as Godzilla Minus Zero, with his spawn egg |
 | *(new, the mod's own model)* | **G-Ghidorah** (`godzillaminusone:g_ghidorah`), what King Ghidorah turns into at a quarter of his health, with his own spawn egg |
 | *(new, from the film)* | **Shinsei Maru**, the minesweeper: a boat with a stern machine gun and a hold of naval mines |
+| *(new, the owner's own model)* | **IJN Takao** (`godzillaminusone:takao`), a heavy cruiser to crew, sail and fight Godzilla from |
 | *(new)* | **Searchlight**, a mountable WWII searchlight |
 | *(new, MCSP's T-90A, repainted)* | **Tank** (`godzillaminusone:tank`), greyish white: drive it, or leave it to fight the monsters on its own |
 | *(new)* | **Nuclear Bomb**, called in from the sky |
@@ -104,9 +105,10 @@ the blue one a player.*
   icon; it hurts every 2 seconds, faster at higher levels), instead of Wither, and there's no on-screen warning any
   more. A whole **hazmat suit** keeps it off (see **Hazmat suit** below). An atomic blast's fallout gives Radiation too.
 - Every footfall shakes the camera, hurts everything near him and **crushes a footprint** of rubble into the
-  ground. **Walking, he destroys everything in his path at Y 60 or above** (buildings, trees, the hillside: anything
-  but liquids and bedrock) **and nothing below Y 60** (`walkBreaksFromY`; his footprints too; needs `mobGriefing`), and
-  **buildings fall over** as he wades through them
+  ground. **Walking, he destroys whatever's built in his path, at any height** (houses, villages, another mod's
+  structures), from the ground his feet are on to over his head, so he never ends up standing on a roof; trees and the
+  like too at Y 60 or above (`walkBreaksFromY`; his footprints too; needs `mobGriefing`). **Hills and mountains he
+  climbs.** **Buildings fall over** as he wades through them
   or swipes at them: the walls high up beside him topple as falling blocks, thrown the way he's going (or away
   from his swipe), and come crashing down; what's below them breaks apart.
 - **He knocks down tall buildings**: when there's nothing in sight for him to kill and he sees anything built
@@ -115,6 +117,8 @@ the blue one a player.*
   **a quarter of his height (11 blocks)**, then leaves it alone, and **leaves buildings alone for 20 seconds**
   (`demolitionIntervalSeconds`) before he picks the next. Trees and hills don't count. A mob turning up sends him
   after it instead. (This is separate from what he breaks just by walking into it or treading on it.)
+- **He goes for villages:** with nothing to hunt, he makes for whatever's built within 128 blocks and flattens it, building
+  after building (`destroysVillages`).
 - **He roars every 2 minutes** (stopping where he is to do it); set how often in the config screen.
 - Up close he attacks in a combo: a **claw swipe with each hand**, then a **bite**. **His claws tear through what's
   built** where they rake (7 blocks round them, through walls too).
@@ -408,17 +412,22 @@ the blue one a player.*
     Zero's stomp's (from Y 60 up, as his walk).
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
     sweep and sweeping away what's built.
-  - **Gravity beams** (golden: they destroy), from 40 to 160 blocks: he braces, his wings half open, and his three heads
+  - **Gravity beams** (golden: they destroy), at a target from 40 to 240 blocks off (they reach 320): he braces, his wings half open, and his three heads
     fire in turn. Each is **Godzilla's own beam in gold with lightning crackling round it**, bright yellow at its heart. They
     bore straight through whatever is in their way, **leave a trail of explosions where they strike as they sweep**, and
     **vaporize every block 12 blocks round there**, and whatever is caught in it (all but liquids and bedrock;
     `breaksBlocks` and mobGriefing allowing). They blaze for 11.8 s in all and light up the ground and the air round them.
-  - **Anti-gravity beams** (blue: they pick things up): twisting wisps of bright blue energy that destroy nothing. Where
+  - **Anti-gravity beams** (blue: they pick things up): thin twisting wisps of bright blue energy you can see through. Where
     they strike there's **no gravity for 24 blocks round**: creatures, players, Godzilla, planes, tanks, boats and ships
     with whoever's in them, and the **street and its buildings, torn loose in pieces**, float up into the air, turning
     slowly. Then he **slams it all down**: vehicles are wrecked, buildings break up into rubble, and whoever's under them
     or in them is hurt. Settings: `antiGravityBeamRadius`, `antiGravityBeamLiftsBlocks`, `antiGravityBeamMaxPieces` (no
     blocks are lifted with `breaksBlocks` or mobGriefing off). [Pictures](docs/v0.2.0/king_ghidorah/31_in_game_anti_gravity.webp).
+  - **He tears up whatever's built** that he can see, within 220 blocks, with his anti-gravity beams: with nobody to hunt, or
+    now and then as he hunts (`kingGhidorahDestroysStructures`).
+  - **Slammed down, Godzilla falls:** he lands on his body, lies there 2 seconds, and gets up.
+  - **A building thrown at Godzilla's head**, once a fight: his anti-gravity beams tear a whole one off the ground, hold it up,
+    and fling it. It drives him 50 blocks back and knocks him out for 4 seconds.
   - **Grab**: he takes off, flies at his target, **seizes it in his talons** (a player, Godzilla, anything), carries
     it high (48 blocks), and **dives, slamming it into the ground**. A player can't wriggle free.
   - **A Shinden up in the air: he flies after it** (faster than it can fly, for up to 30 s), his body below it and
@@ -708,6 +717,66 @@ with him behind her, not 12.
 - **Trying it out:** `/summon godzillaminusone:godzilla_minus_zero`, get in her, then `/godzilla emily start` (see
   [COMMANDS.md](docs/v0.2.0/COMMANDS.md#the-emily)). Pictures and figures are in
   [docs/v0.2.0/emily_chase](docs/v0.2.0/emily_chase/README.md).
+
+### IJN Takao — Heavy Cruiser
+
+The owner's own Takao V2.1 model, unchanged: 204 blocks long, 20.4 across, about 41 above the water and 8 below it, 3,619
+cubes. Five twin turrets, ten barrels.
+
+- **Getting her:** in the creative tab, `/give @s godzillaminusone:takao`, or `/summon godzillaminusone:takao`. Crafted from
+  a boat, four iron blocks, two dispensers and two netherite ingots.
+- **Putting her down:** right-click a big stretch of water. She faces the way you look, beside you or ahead of you, wherever
+  there's room. She needs about 9 blocks of water and nothing in her way (land, buildings, another ship); if there's nowhere,
+  you're told and keep the item. She lies there, engines off and guns at rest, till she's sunk. She never despawns.
+- **Aboard:** right-click her side. Twelve places: **captain**, **fire control**, **a gunner for each turret**, **navigation**
+  and four more. The first aboard is the captain, on her bridge, and can sail and fight her alone. A turret with a gunner in it
+  is that gunner's. **N** takes you to the next free place.
+- **Her decks are solid**, under way too: walk about on the main deck and up on her bridge, and she carries you, turning
+  with her. To climb, look up and walk into her side or a ladder.
+
+| Key | |
+|---|---|
+| **R** | Engines on / off |
+| **W** / **S** | Telegraph up / down a notch: full, three quarter, half, slow, dead slow, stop, and three astern. It stays where you leave it |
+| **A** / **D** | Rudder |
+| **X** | Telegraph to stop |
+| **B** | Anchor |
+| **G** | Targeting: hold fire, manual, automatic, Minus One only, Minus Zero only |
+| **Right mouse** (hold) | Point the guns where you look (in manual) |
+| **Left mouse** | Fire the turrets you've picked |
+| **Space** | Broadside: every gun that bears |
+| **1** to **5**, **6** | Pick a turret; all of them |
+| **V** / **C** | Next camera / fire control |
+| **Mouse wheel** | Nearer or further; in fire control, zoom (up to 10x) |
+| **Left Control** (hold) | Look round, the guns and rudder as they were |
+| **H** | Her horn |
+| **N** | Next place |
+| **Left Shift** | Get out |
+
+  They're under Options, Controls, Godzilla Minus One, and only count aboard her.
+- **She handles like 200 metres of steel:** 30 seconds and about 240 blocks from rest to her full 16 blocks a second, about 40
+  to stop by herself (less full astern). Full speed, hard over, half a circle takes a bit under a minute; slower, she turns
+  slower, and at rest not at all. She leans out of a turn and swings her stern.
+- **Her guns** train at 18 degrees a second, each on its own, and only fire once they're on, loaded and **clear of her own
+  bridge, funnels and other turrets**. On either beam all five bear; ahead only the forward ones, astern only the after
+  ones. A broadside goes turret by turret, a quarter of a second apart, two shells each. They allow for how you're both
+  moving, and take 8 seconds to load.
+- **Her shells** fly 100 blocks a second. Each takes 0.5% of Godzilla Minus One's health off his body, 1% off his head and 1.5%
+  in his open mouth; half that off Minus Zero. They never run out (`takaoUnlimitedAmmo`; off, she fires **Takao Naval
+  Shells** out of her crew's pockets).
+- **By themselves** they pick up the nearest Godzilla within 250 blocks and aim for his mouth, head, then chest. They leave
+  alone statues, a dead or sleeping Godzilla, one under water, and Minus Zero lying in wait for an Emily or chasing her.
+- **He fights back:** shelled, he comes for her with his jaws, claws and tail, and, once he's had enough, his **atomic
+  breath**. `takaoGodzillaRetaliation` turns that off.
+- **Damage:** her hull has 5,000 health, over seven regions; each turret has 350 of its own. Hurt engines slow her, then fail;
+  a wrecked turret hangs there smoking; she burns, lists and settles as it gets worse. Nothing repairs her.
+- **Sunk**, she goes down in 30 seconds, towards where she's hurt. **An atomic breath** from either Godzilla tears her apart
+  in 10. Either way whoever's aboard is put off her first; but the breath's blast can still kill those near it.
+- **Five cameras:** behind her (where you start), the bridge, broadside on, fire control, and over the turret you've picked.
+- **Settings:** the `takao` sections of the common config (her figures) and the client's (spray, smoke, shaking, instruments,
+  volume): [CONFIGURATION.md](docs/v0.2.0/CONFIGURATION.md). F1 or `takaoHUD` hides her instruments.
+- **Her sounds are stand-ins** from the game itself. The recordings to supply are listed in
+  [docs/v0.2.0/takao](docs/v0.2.0/takao/README.md#sounds-to-supply), with pictures of her.
 
 ### Naval Mine
 
@@ -1143,7 +1212,8 @@ Flying, its wings span about 104 blocks.
 
   **Then he makes for the nearest village** (`kingGhidorahDestroysNearestVillage`; within
   `kingGhidorahVillageSearchDistance`, 2000 blocks; or a settlement you've registered; a villager living a good way
-  nearer than that comes first): he flies there, kills its villagers and breaks up its buildings with his beams and feet, and only then goes about hunting as ever. Hurt him and he turns on
+  nearer than that comes first): he flies there, **turns his anti-gravity beams on it at once**, kills its villagers and
+  breaks up its buildings, and goes on **to the next village, and the next**. Hurt him and he turns on
   you. If he flies out of where the world's running, he goes on anyway and waits over it until somebody's near.
 
   ![Ghidorah turning into King Ghidorah, 19 to 58 s on its animation's clock, from the side and the front (offline render)](docs/v0.2.0/ghidorah_transformation_one_body.webp)
@@ -1240,7 +1310,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   | **Z** | `/kingghidorah tailwhip` | Both tails swung round behind him |
   | **K** | `/kingghidorah roar` | His roar, wings spread: what's near cowers; on the ground his roars alternate with Roar 2 (his necks collapsing, whipped up and thrown back, then all three lunging forward roaring) |
   | **B** | `/kingghidorah beam` | **Gravity beams** from all three heads **where you look** (follow it with the mouse), a trail of explosions where they strike, 11.8 s; you stand your ground meanwhile; 15 s to recharge |
-  | **X** | `/kingghidorah lift` | **Anti-gravity beams**: everything round where you look (up to 160 blocks off), creatures, vehicles and the street itself, floats up into the air, and you slam it down; 20 s to recharge |
+  | **X** | `/kingghidorah lift` | **Anti-gravity beams**: everything round where you look (up to 320 blocks off), creatures, vehicles and the street itself, floats up into the air, and you slam it down; 20 s to recharge |
 
   **As G-Ghidorah** (his own shape) you have all of these but his gravity and anti-gravity beams, and one more:
 
@@ -1473,6 +1543,7 @@ python3 tools/godzilla_mouth_glow.py    # the glow inside his mouth for the post
 python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-raid siren, single gunshots (Shinden, Shinsei Maru)
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
 python3 tools/make_emily_assets.py      # the Emily's sounds and her propellers' blur (her model is the owner's)
+python3 tools/make_takao.py             # the Takao's item, and the shape her decks and guns go by (her model is the owner's)
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
 python3 tools/preview_boat.py           # docs/shinsei_maru_preview.png (offline renders of the Shinsei Maru)
 python3 tools/make_ghidorah.py          # King Ghidorah: model, texture and animations (--preview DIR: pictures of him)
@@ -1565,6 +1636,9 @@ with GojiDraw's other add-on, ask before publishing.
 
 The Kawanishi H8K2 "Emily" (model, texture, animation file, and the flight figures its behaviour is built on) is the mod's
 owner's own Emily V2; the files are used unchanged. Her sounds are synthesized by `tools/make_emily_assets.py`.
+
+The IJN Takao (model, texture and animation file) is the mod's owner's own Takao V2.1; the files are used unchanged, and
+her firing arcs grew out of its `Battery.java`.
 
 Ghidorah's meteor (its shape, blocks, textures and renderer) is the mod's own. Its look was guided by **"Oh My,
 Meteors!"** v1.6.0 by **Emafire003 and SlayerTheChikken** (MIT licence), supplied by the mod's owner. Nothing of it is

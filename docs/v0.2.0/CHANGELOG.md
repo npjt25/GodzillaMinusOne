@@ -359,6 +359,31 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Twelfth round
+
+**King Ghidorah**
+- **His anti-gravity beams** are thinner, and you can see through them.
+- **Risen, he goes straight for the nearest village and turns them on it**, then goes on to the next village, and the next.
+- **Anything built he sees**, within 220 blocks, he tears up with them (`kingGhidorahDestroysStructures`).
+- **His beams reach 320 blocks**, up from 160. The golden ones blew up in mid-air where they ran out, near him; now they only
+  explode where they strike something.
+- **He throws a building at Godzilla's head**, once a fight: 50 blocks back, and 4 seconds out cold.
+- **Slammed down out of his lift, Godzilla lands on his body** and gets up after 2 seconds.
+- **A head cut off grows back slowly** as he turns into G-Ghidorah, as G-Ghidorah's, over the whole transformation. It used to
+  be there whole as it began.
+
+**Ghidorah:** its lightning is drawn as King Ghidorah's golden beams are: one bright column with lightning round it.
+
+**Both Godzillas**
+- **Whatever's built in their way comes down**, at any height, another mod's structures too. They no longer float over
+  a village on its roofs. Hills and mountains they climb.
+- **They go for villages** within 128 blocks when there's nothing to hunt (`destroysVillages`).
+
+**The IJN Takao**, a heavy cruiser 204 blocks long, from the owner's Takao V2.1: twelve places, solid decks, five
+cameras, five turrets that aim for themselves or by hand, broadsides of ten shells, damage by region, sinking, and her
+end by atomic breath. Godzilla fights back. See the [README](../../README.md#ijn-takao--heavy-cruiser) and
+[her pictures](takao/README.md).
+
 ## Eleventh round
 
 **King Ghidorah's beams:**

@@ -282,6 +282,35 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 | `tools/make_g_ghidorah.py`, `make_transformation.py` | His eyes, plates and their punch; the transformation as one body. Their models, textures and animations rebuilt. |
 | `gametest/`, `client/harness/` | New and updated checks. |
 
+## Twelfth round
+
+**The Takao, new:**
+- **Assets:** `geo/entity/takao.geo.json`, `textures/entity/takao.png`, `animations/entity/takao.animation.json` (the owner's,
+  unchanged), `textures/item/takao.png`, `takao_shell.png`, their item models, `data/…/takao/shape.bin` (her decks and firing
+  arcs, worked out from the model), two recipes, `damage_type/takao_shell.json`, all by `tools/make_takao.py` but the first three.
+- **Her:** `entity/TakaoEntity.java`, `TakaoHelm.java` (engines, rudder), `TakaoPose.java`, `TakaoShape.java`, `TakaoDecks.java`
+  and `TakaoTile.java` (solid decks), `TakaoGuns.java`, `TakaoShellEntity.java`, `TakaoDamage.java`, `TakaoFate.java`
+  (sinking), `KaijuBody.java` (where on Godzilla a shell hits), `WarshipFight.java` (his side of it), `item/TakaoItem.java`,
+  `network/TakaoPacket.java`.
+- **On screen:** `client/TakaoControls.java`, `TakaoHud.java`, `TakaoEffects.java`, `TakaoSounds.java`,
+  `client/render/TakaoRenderer.java`, `TakaoShellRenderer.java`.
+- **Hooks into the game:** `mixin/LevelEntitiesMixin.java` (decks to stand on), `PlayerFloatingMixin.java` (nobody kicked for
+  flying on them), `ExplosionAccessor.java`.
+- **Checks:** `gametest/TakaoGameTests.java`, `client/harness/TakaoScenes.java`, CI's takao and takao-shaders jobs.
+
+**The Takao, changed:** `GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`, `GhidorahEntity.java`,
+`TailWhip.java`, `PlayerGodzilla.java`, `Blasts.java`, the registries, `Config.java`, `ClientConfig.java`, `ModNetwork.java`,
+`ClientFx.java`, `ShindenControls.java` (Free Look), `EmilyUnbuilt.java`, `sounds.json`, `en_us.json`.
+
+**The creatures:**
+- **New:** `entity/BeamPath.java` (how far a beam goes), `Structures.java` (what's built, and where), `HurledBuilding.java`,
+  `gametest/RampageGameTests.java`.
+- **Changed:** `KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GGhidorahEntity.java`, `GhidorahEntity.java`,
+  `GodzillaEntity.java`, `KnockedBack.java`, `Destruction.java`, `LiftedBlocksEntity.java`, `AntiGravityFieldEntity.java`,
+  `PlayerGhidorah.java`, `PlayerGodzilla.java`, `Rivals.java`, `client/GhidorahEffects.java`, `client/render/EnergyBeams.java`,
+  `GhidorahRenderer.java`, `KingGhidorahRenderer.java`, `GTransformModel.java`, `GTransformRenderer.java`, both Godzillas'
+  animation files (`slammed`, `knocked_out`).
+
 ## Eleventh round
 
 - **New:** `entity/AntiGravityFieldEntity.java` (where the blue beams strike), `entity/LiftedBlocksEntity.java` (a floating

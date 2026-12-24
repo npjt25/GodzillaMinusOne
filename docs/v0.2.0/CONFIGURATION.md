@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (290 gameplay settings, 25 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (321 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -18,6 +18,7 @@ Sections:
 - `cinematic_controls`: For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.
 - `ghidorah_meteor`: Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)
 - `emily`: The Kawanishi H8K2 "Emily", the flying boat. Speeds are in blocks a second. Settings that contradict each other (a top speed under her takeoff speed, say) are brought into line as she flies.
+- `takao`: The IJN Takao, the heavy cruiser. Speeds are in blocks a second.
 - `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -288,6 +289,37 @@ Sections:
 | emily | `emilyPassengerCapacity` | `4` | 1 to 4 |  | How many she takes: pilot, co-pilot, electronics operator, rear observer. |
 | emily | `emilyHealth` | `200.0` | 1.0 to 10000.0 |  | Her health. |
 | emily | `emilyCollisionDamage` | `1.0` | 0.0 to 10.0 |  | How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off and landing on water never does. |
+| takao | `takaoMaximumHealth` | `5000.0` | 1.0 to 1000000.0 |  | Her hull's health. |
+| takao | `takaoTurretHealth` | `350.0` | 1.0 to 100000.0 |  | Each main turret's own: at none left it stops turning and firing (she's repaired by nothing but a new ship). |
+| takao | `takaoMaximumSpeed` | `16.0` | 1.0 to 40.0 |  | Her full speed. |
+| takao | `takaoReverseSpeed` | `5.0` | 0.5 to 20.0 |  | ...and full astern. |
+| takao | `takaoAccelerationTime` | `30.0` | 1.0 to 300.0 |  | Seconds from rest to full speed. |
+| takao | `takaoStoppingTime` | `40.0` | 1.0 to 300.0 |  | Seconds from full speed to a stop, her engines stopped and nothing else done. |
+| takao | `takaoMaximumTurnRate` | `3.5` | 0.1 to 20.0 |  | How fast she turns at full speed, her rudder hard over (degrees a second; less the slower she goes, none at rest). |
+| takao | `takaoMaximumRudderAngle` | `35.0` | 5.0 to 60.0 |  | How far her rudder goes over (degrees). |
+| takao | `takaoMaximumRoll` | `3.0` | 0.0 to 15.0 |  | How far she leans out of a turn at most (degrees). |
+| takao | `takaoPassengerCapacity` | `12` | 1 to 12 |  | How many she has places for: captain, fire control, five gunners, navigation, four more. |
+| takao | `takaoTurretRotationSpeed` | `18.0` | 1.0 to 180.0 |  | How fast her turrets train (degrees a second). |
+| takao | `takaoBarrelElevationSpeed` | `10.0` | 1.0 to 180.0 |  | ...and their barrels rise and fall. |
+| takao | `takaoReloadTime` | `8.0` | 0.5 to 120.0 |  | Seconds a turret takes to load again. |
+| takao | `takaoBroadsideDelay` | `0.25` | 0.0 to 5.0 |  | Seconds between one turret and the next in a broadside. |
+| takao | `takaoShellVelocity` | `100.0` | 20.0 to 400.0 |  | How fast her shells fly (blocks a second). |
+| takao | `takaoTargetingRange` | `250.0` | 16.0 to 512.0 |  | How near a Godzilla has to come for her guns to pick him up by themselves (blocks). |
+| takao | `takaoMaximumTrackingRange` | `300.0` | 16.0 to 600.0 |  | ...and how far off they give him up (never less than takaoTargetingRange). |
+| takao | `takaoMinusOneBodyDamagePercent` | `0.5` | 0.0 to 100.0 |  | What a shell takes off Godzilla Minus One, percent of his full health: on his body... |
+| takao | `takaoMinusOneHeadDamagePercent` | `1.0` | 0.0 to 100.0 |  | ...his head... |
+| takao | `takaoMinusOneMouthDamagePercent` | `1.5` | 0.0 to 100.0 |  | ...his open mouth. |
+| takao | `takaoMinusZeroBodyDamagePercent` | `0.25` | 0.0 to 100.0 |  | And off Godzilla Minus Zero: on his body... |
+| takao | `takaoMinusZeroHeadDamagePercent` | `0.5` | 0.0 to 100.0 |  | ...his head... |
+| takao | `takaoMinusZeroMouthDamagePercent` | `0.75` | 0.0 to 100.0 |  | ...his open mouth. |
+| takao | `takaoUnlimitedAmmo` | `true` |  |  | Her guns never run out. Off: each barrel takes a Takao Naval Shell (the item) a shot, from whoever fires it, or from anyone else in her crew. |
+| takao | `takaoAutomaticTargeting` | `true` |  |  | Whether her guns can find a Godzilla and fire by themselves (the three automatic targeting modes). |
+| takao | `takaoDefaultTargetingMode` | `com.npjt25.godzillaminusone.entity.TakaoGuns.Mode.HOLD_FIRE` |  |  | What a new ship's guns are set to. |
+| takao | `takaoGodzillaRetaliation` | `true` |  |  | A Godzilla her shells hurt comes after her: bites, claws, tail, and his atomic breath. |
+| takao | `takaoAtomicBreathInstantDestruction` | `true` |  |  | His atomic breath hitting her blows her up, whatever health she has. Off: it takes 1500 off it. |
+| takao | `takaoSinkingDuration` | `30.0` | 5.0 to 300.0 |  | Seconds she takes to go down, her health gone. |
+| takao | `takaoAtomicDestructionDuration` | `10.0` | 3.0 to 120.0 |  | ...and hit by atomic breath. |
+| takao | `takaoBlockDestruction` | `false` |  |  | Whether her shells, and her own explosion as she's destroyed, break blocks (mobGriefing as well). |
 | emily_chase | `enableEmilyChase` | `true` |  |  | Whether he does. |
 | emily_chase | `emilyChaseRequiresRadarRange` | `true` |  |  | Only a Godzilla Minus Zero a radar at the plane would find (within radar.maximumDistance blocks). Off: any that's loaded in the same world. |
 | emily_chase | `emilyChaseStartGap` | `12.0` | 2.0 to 60.0 |  | How far behind her tail his snout is as he lies in wait (blocks). Where that's land, or too shallow, he waits further off. |
@@ -319,6 +351,7 @@ Sections:
 
 - `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
 - `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
+- `takao`: The IJN Takao as you see and hear her.
 - `atomicBlast`: What the atomic blast looks like (Godzilla's atomic breath landing, or a nuclear bomb). Only the look: the damage, crater and flattening happen at the moment of impact whatever these say. Times are counted from the impact.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -339,6 +372,13 @@ Sections:
 | emily | `emilyEngineVolume` | `1.0` | 0.0 to 2.0 |  | How loud her engines, the spray and the wind are. |
 | emily | `emilyEnableHUD` | `true` |  |  | The pilot's instruments: speed, rpm, altitude, throttle and what she's doing. (F1 hides them too.) |
 | emily | `emilyCameraVibration` | `true` |  |  | Your view trembles very slightly at high power. |
+| takao | `takaoWaterParticles` | `true` |  |  | Her bow waves, foam and wake, and the water her shells throw up. |
+| takao | `takaoExhaustParticles` | `true` |  |  | The smoke from her two funnels. |
+| takao | `takaoCameraShake` | `true` |  |  | Your view shakes as her guns fire, and as she's hit. |
+| takao | `takaoHUD` | `true` |  |  | Her instruments and the state of her guns, aboard her. (F1 hides them too.) |
+| takao | `takaoParticleMultiplier` | `1.0` | 0.0 to 3.0 |  | How much smoke, fire and water she makes (Minecraft's own Particles setting lowers it further). |
+| takao | `takaoCameraDistance` | `1.0` | 0.3 to 1.6 |  | How far off the outside cameras are, times their own distance (the mouse wheel changes it too, aboard her). |
+| takao | `takaoEngineVolume` | `1.0` | 0.0 to 2.0 |  | How loud her engines, her guns' machinery and her wake are. |
 | atomicBlast | `cloudHeight` | `240` | 20 to 1000 |  | How tall the mushroom cloud grows, in blocks above ground zero (the top of its cap). Everything else is in proportion: at 240 its cap is about 290 blocks across and 80 deep, its stem about 70 thick, the fireball about 70 across, and the dust wave rolls out about 230 blocks. |
 | atomicBlast | `flashStrength` | `100` | 0 to 100 |  | How strongly the flash whites out your view, in percent (0 = not at all). The flash in the world stays, dimmed at 0. Minecraft's "Hide Lightning Flashes" accessibility option also turns the white-out off. |
 | atomicBlast | `flashSeconds` | `1.5` | 0.2 to 5.0 |  | How long the blinding flash lasts: white-hot at once, then dying away. |

@@ -2,7 +2,10 @@ package com.npjt25.godzillaminusone.gametest;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.EmilyChaseState;
+import com.npjt25.godzillaminusone.entity.EmilyEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KaijuBody;
 import com.npjt25.godzillaminusone.entity.TakaoDamage;
 import com.npjt25.godzillaminusone.entity.TakaoDecks;
@@ -519,10 +522,10 @@ public class TakaoGameTests {
     }
 
     private static void broadside(GameTestHelper helper, boolean minusZero) {
-        Sea sea = new Sea(helper, -30, -110, 150, 110);
-        TakaoEntity ship = sea.ship(-10.0, 0.0, 0.0F);
-        // (to port of her: +x, with her heading +z)
-        GodzillaEntity g = minusZero ? sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 120.0, -12.0, 10.0, false)
+        // (Minus One to port of her: +x, with her heading +z; Minus Zero to starboard)
+        Sea sea = minusZero ? new Sea(helper, -150, -110, 30, 110) : new Sea(helper, -30, -110, 150, 110);
+        TakaoEntity ship = sea.ship(minusZero ? 10.0 : -10.0, 0.0, 0.0F);
+        GodzillaEntity g = minusZero ? sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), -120.0, -12.0, 10.0, false)
                 : sea.godzilla(ModEntities.GODZILLA.get(), 120.0, -12.0, 10.0, false);
         int[] t = {0};
         int[] firedAt = {0};
@@ -555,9 +558,10 @@ public class TakaoGameTests {
                 need(helper, ship.guns().target() == null, "after the wrong one of them");
                 ship.guns().setMode(TakaoGuns.Mode.AUTOMATIC);
             }
-            int fired = ship.guns().fired();
+            int fired = ship.guns().fired() / 2;
             if (fired > last[0]) {
-                need(helper, fired == last[0] + 1, "two turrets fired in one tick");
+                need(helper, fired == last[0] + 1 && ship.guns().fired() % 2 == 0, "not one turret's two barrels in one tick: " + last[0] + " turrets, then " + ship.guns().fired() + " shells");
+                fromHerMuzzles(helper, sea, ship, g);
                 when.add(now);
                 last[0] = fired;
                 if (firedAt[0] == 0) {
@@ -580,7 +584,113 @@ public class TakaoGameTests {
             if (now > firedAt[0] + 110 && when.size() > 5) {
                 need(helper, when.get(5) - when.get(0) >= 160, "fired again after " + (when.get(5) - when.get(0)) + " ticks, not the 160 loading takes");
                 need(helper, ship.getHullIntegrity() == 1.0F, "her own shells hit her");
+                if (minusZero) {
+                    helper.succeed();
+                    return;
+                }
+                // (all but dead: her next shells bring him down as anything would, into his own defeat, not out of the world)
+                if (g.isActive() && g.getHealth() > 5.0F) {
+                    g.setHealth(5.0F);
+                }
+                if (!g.isActive()) {
+                    need(helper, !g.isRemoved() && g.getPhase() != GodzillaEntity.Phase.ACTIVE, "brought down by her shells, he's " + g.getPhase());
+                    helper.succeed();
+                }
+            }
+        });
+    }
+
+    /** The two shells just fired: each from the end of one of a turret's barrels, along it. */
+    private static void fromHerMuzzles(GameTestHelper helper, Sea sea, TakaoEntity ship, GodzillaEntity at) {
+        int fresh = 0;
+        for (TakaoShellEntity shell : sea.level.getEntitiesOfClass(TakaoShellEntity.class, new AABB(ship.position(), ship.position()).inflate(320.0), e -> e.tickCount == 0)) {
+            fresh++;
+            double near = 1.0E9;
+            for (int i = 0; i < TakaoShape.TURRETS; i++) {
+                TakaoGuns.Turret turret = ship.guns().turret(i);
+                for (int side = -1; side <= 1; side += 2) {
+                    near = Math.min(near, ship.pose().at(TakaoGuns.muzzle(i, turret.yaw, turret.pitch, side)).distanceTo(shell.position()));
+                }
+            }
+            need(helper, near < 0.3, "a shell fired from " + near + " blocks off the nearest of her muzzles");
+            Vec3 way = shell.velocity().normalize();
+            double along = way.dot(at.position().add(0.0, 20.0, 0.0).subtract(shell.position()).multiply(1.0, 0.0, 1.0).normalize());
+            need(helper, along > 0.9, "a shell not going his way: " + way);
+            near(helper, "how fast a shell goes, blocks a tick", shell.velocity().length(), 5.0, 0.1);
+        }
+        need(helper, fresh == 2, fresh + " shells just fired, not 2");
+    }
+
+    /** On the move, both of them: she's under way, and he's crossing in front of her guns; they allow for it. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_moving", timeoutTicks = 1200)
+    public static void herGunsAllowForHowBothOfThemMove(GameTestHelper helper) {
+        Sea sea = new Sea(helper, -30, -110, 160, 320);
+        TakaoEntity ship = sea.ship(-10.0, 0.0, 0.0F);
+        GodzillaEntity g = sea.godzilla(ModEntities.GODZILLA.get(), 130.0, -12.0, -40.0, false);
+        int[] t = {0};
+        float[] had = {0.0F};
+        int[] hits = {0};
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                ship.helm().speed = 8.0;
+                ship.autopilot(true, TakaoHelm.Throttle.HALF, 0.0);
+                ship.guns().setMode(TakaoGuns.Mode.AUTOMATIC);
+                had[0] = g.getHealth();
+            }
+            // (six blocks a second along the shore, the other way about from her every so often)
+            g.setPos(g.getX(), g.getY(), g.getZ() + 0.3);
+            if (g.getHealth() < had[0]) {
+                hits[0] += Math.round((had[0] - g.getHealth()) / g.getMaxHealth() / 0.005F);
+                had[0] = g.getHealth();
+            }
+            if (ship.guns().fired() >= 20 && now > 100 && sea.level.getEntitiesOfClass(TakaoShellEntity.class, new AABB(ship.position(), ship.position()).inflate(320.0)).isEmpty()) {
+                GodzillaMinusOne.LOGGER.info("[takao] under way, at one moving: {} shells fired, {} body hits' worth of damage", ship.guns().fired(), hits[0]);
+                need(helper, hits[0] >= ship.guns().fired() * 0.8, "only " + hits[0] + " hits' worth of damage from " + ship.guns().fired() + " shells");
                 helper.succeed();
+            }
+        });
+    }
+
+    /** Minus Zero lying in wait for an Emily: her guns leave him be, set to find a target or not, and he goes on lying there. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_ambush", timeoutTicks = 1500)
+    public static void sheLeavesOneLyingInWaitAlone(GameTestHelper helper) {
+        Sea sea = new Sea(helper, -70, -150, 90, 110);
+        TakaoEntity ship = sea.ship(-45.0, 0.0, 0.0F);
+        ship.guns().setMode(TakaoGuns.Mode.AUTOMATIC);
+        EmilyEntity plane = ModEntities.EMILY.get().create(sea.level);
+        Vec3 at = sea.at(40.0, -EmilyEntity.DRAFT, 30.0);
+        plane.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        sea.level.addFreshEntity(plane);
+        GodzillaMinusZeroEntity[] zero = {null};
+        int[] t = {0};
+        int[] waited = {0};
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 0) {
+                Player pilot = helper.makeMockPlayer();
+                pilot.setPos(plane.getX(), plane.getY() + 2.0, plane.getZ());
+                need(helper, pilot.startRiding(plane, true), "couldn't get aboard the Emily");
+                ship.guns().setMode(TakaoGuns.Mode.HOLD_FIRE);
+                zero[0] = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 40.0, -DEPTH, -100.0, true);
+            }
+            if (zero[0].chaseState() == EmilyChaseState.AMBUSH_WAITING) {
+                if (waited[0]++ == 0) {
+                    ship.guns().setMode(TakaoGuns.Mode.AUTOMATIC);
+                }
+                need(helper, ship.guns().target() == null && ship.guns().fired() == 0, "her guns are on one lying in wait");
+                if (waited[0] == 260) {
+                    helper.succeed();
+                }
+            } else {
+                need(helper, waited[0] == 0, "he was lying in wait, and with her there he's " + zero[0].chaseState());
+                need(helper, now < 900, "not lying in wait after " + now + " ticks: " + zero[0].chaseState());
             }
         });
     }
