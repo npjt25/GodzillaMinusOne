@@ -309,7 +309,7 @@ public final class TakaoGuns {
         for (Turret turret : this.turrets) {
             if (turret.reload > 0 && --turret.reload == 0 && !turret.dead()) {
                 Vec3 at = this.ship.pose().at(0.0, TakaoShape.TURRET_UP[turret.index] + 3.0, TakaoShape.TURRET_FORWARD[turret.index]);
-                level.playSound(null, at.x, at.y, at.z, ModSounds.TAKAO_CANNON_RELOAD.get(), SoundSource.NEUTRAL, 2.5F, 0.9F + this.ship.getRandom().nextFloat() * 0.1F);
+                level.playSound(null, at.x, at.y, at.z, ModSounds.TAKAO_CANNON_RELOAD.get(), SoundSource.NEUTRAL, 2.5F, 0.9F + level.random.nextFloat() * 0.1F);
             }
             turret.bears = false;
             if (turret.dead()) {
@@ -529,7 +529,7 @@ public final class TakaoGuns {
                 double off = Math.toDegrees(Math.acos(Mth.clamp(exact.dot(along), -1.0, 1.0)));
                 way = off <= 2.0 ? exact : along.lerp(exact, 2.0 / off).normalize();
             }
-            var random = this.ship.getRandom();
+            var random = level.random;
             way = way.add(random.nextGaussian() * 0.0012, random.nextGaussian() * 0.0012, random.nextGaussian() * 0.0012).normalize();
             level.addFreshEntity(new TakaoShellEntity(level, this.ship, by, from, way.scale(shellSpeed()).add(moving)));
             this.fired++;
