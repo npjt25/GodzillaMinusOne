@@ -186,6 +186,7 @@ public final class TakaoEncounterEffects {
                 overHer(now);
             }
             glow(now);
+            rising(now);
             aftermath(now);
         }
         if (him != null) {
@@ -306,7 +307,7 @@ public final class TakaoEncounterEffects {
         at(1180.0, now -> {
             Vec3 face = now.him.at("snout").add(now.him.at("throat")).scale(0.5);
             for (int i = 0; i < 3; i++) {
-                Fx.of(ModParticles.GLOW).at(face).life(7 + 4 * i).size(12.0F + 5.0F * i, 24.0F + 8.0F * i).additive()
+                Fx.of(ModParticles.LIGHT).at(face).life(7 + 4 * i).size(12.0F + 5.0F * i, 24.0F + 8.0F * i).additive()
                         .colors(0.0F, 0xFFFFFFFF, 0.3F, 0xF0FFE2A0, 1.0F, 0x00FF7A18).spawn();
             }
             Fx.of(ModParticles.SHOCKWAVE).at(face).life(12).size(4.0F, 46.0F).fullBright().colors(0.0F, 0xA0FFFFFF, 1.0F, 0x00FFFFFF).spawn();
@@ -512,7 +513,7 @@ public final class TakaoEncounterEffects {
                         .add(moved.x * 0.4, 0.15 + 0.45 * random.nextDouble() * Math.min(1.4, speed + 0.3), moved.z * 0.4), 1.6F, 20, random);
             }
         }
-        double wet = Math.max(during(now.n, 18.0, 40.0, 90.0, 240.0), Math.max(during(now.n, 756.0, 768.0, 800.0, 960.0), during(now.n, 1660.0, 1690.0, 1720.0, 1860.0)));
+        double wet = Math.max(during(now.n, 18.0, 40.0, 90.0, 240.0), Math.max(during(now.n, 756.0, 768.0, 800.0, 960.0), 0.7 * during(now.n, 1660.0, 1680.0, 1700.0, 1748.0)));
         if (wet > 0.0) {
             for (String point : TOP) {
                 Vec3 at = now.him.at(point);
@@ -600,7 +601,7 @@ public final class TakaoEncounterEffects {
                 if (at.y > now.sea + 1.0) {
                     puff(now, at, 0.18 * burnt, 1.4, 2.4);
                     if (random.nextDouble() < now.much * 0.3 * burnt) {
-                        steam(now, at.add(TakaoEffects.spread(random, 2.5, 1.5, 2.5)), 1.4, 5.0);
+                        steam(now, at.add(TakaoEffects.spread(random, 2.5, 1.5, 2.5)), 1.2, 4.0);
                     }
                 }
             }
@@ -669,7 +670,7 @@ public final class TakaoEncounterEffects {
                 spray(at, new Vec3(in.x, 0.8 + 1.5 * random.nextDouble(), in.z), 3.6F, 40, random);
             }
             for (int i = count(random, now.much * 13.0 * wall); i > 0; i--) {
-                Vec3 at = now.sea(pose.at(side * (11.0 + 5.0 * random.nextDouble()), 0.0, 13.0 + 20.0 * (random.nextDouble() * 2.0 - 1.0)));
+                Vec3 at = now.sea(pose.at(side * (11.0 + 5.0 * random.nextDouble()), 0.0, 13.0 + 13.0 * random.nextGaussian()));
                 Vec3 in = pose.out(new Vec3(-side * 0.16, 0.0, 0.0));
                 mist(at.add(0.0, 3.0 + 24.0 * random.nextDouble(), 0.0), new Vec3(in.x, 0.12, in.z), 5.0, 13.0, 52, 0x90, now.sea, random);
             }
@@ -700,13 +701,18 @@ public final class TakaoEncounterEffects {
             Vec3 at = from.lerp(to, wave);
             Vec3 going = to.subtract(from).scale(0.6 / 34.0);
             double high = 5.0 + 9.0 * Math.sin(Math.PI * Math.min(1.0, wave * 1.15));
+            Vec3 ahead = to.subtract(from).multiply(1.0, 0.0, 1.0).normalize();
             for (int i = count(random, now.much * 60.0); i > 0; i--) {
-                Vec3 p = at.add(along.scale(34.0 * (random.nextDouble() * 2.0 - 1.0))).add(0.0, high * random.nextDouble(), 0.0);
-                spray(p, going.add(0.0, 0.1 + 0.35 * random.nextDouble(), 0.0), 2.6F, 26, random);
+                // (highest in the middle, uneven along it, ragged before and behind)
+                double k = Mth.clamp(random.nextGaussian() * 0.48, -1.15, 1.15);
+                double top = high * (1.0 - 0.62 * k * k) * (0.78 + 0.22 * Math.sin(k * 11.0 + now.n * 0.21));
+                double u = random.nextDouble();
+                Vec3 p = at.add(along.scale(36.0 * k)).add(ahead.scale(random.nextGaussian() * 2.6 * (1.2 - u) + 2.5 * u)).add(0.0, top * u, 0.0);
+                spray(p, going.add(0.0, 0.1 + 0.4 * random.nextDouble() * (1.0 - 0.6 * k * k), 0.0), 2.0F + 1.2F * random.nextFloat(), 24, random);
             }
             for (int i = count(random, now.much * 7.0); i > 0; i--) {
-                Vec3 p = at.add(along.scale(30.0 * (random.nextDouble() * 2.0 - 1.0))).add(0.0, high * random.nextDouble(), 0.0);
-                mist(p, going.add(0.0, 0.05, 0.0), 4.5, 10.0, 40, 0x90, now.sea, random);
+                double k = Mth.clamp(random.nextGaussian() * 0.45, -1.1, 1.1);
+                mist(at.add(along.scale(34.0 * k)).add(0.0, high * random.nextDouble() * (1.0 - 0.5 * k * k), 0.0), going.add(0.0, 0.05, 0.0), 4.5, 10.0, 40, 0x90, now.sea, random);
             }
         }
         // where her bridge was
@@ -754,46 +760,81 @@ public final class TakaoEncounterEffects {
         }
         RandomSource random = now.random;
         double much = Math.max(0.35, now.much);         // (it's the warning: never none of it)
-        double wide = Config.ENCOUNTER_GLOW.get() * (0.3 + 0.7 * c);
+        double wide = Config.ENCOUNTER_GLOW.get() * 1.4 * (0.45 + 0.55 * c);         // (it thins to nothing at its edge)
         Vec3 middle = now.sea(now.him.at("fin_8").add(now.him.at("chest")).scale(0.5));
-        int bright = lit(c, 0.10 + 0.20 * c);
-        int gone = bright & 0xFFFFFF;
         if (beat(now, 2)) {
-            Fx.of(ModParticles.GLOW).at(middle.add(TakaoEffects.spread(random, 2.0, 0.0, 2.0))).life(12).size((float) wide, (float) (wide * 1.08)).flat().additive()
-                    .colors(0.0F, gone, 0.5F, bright, 1.0F, gone).spawn();
+            // (laid on the sea as paint is, not added to it: light laid over itself goes white)
+            sheet(middle, wide, 0x0A38F0, 0.26 + 0.14 * c, random);
+            sheet(middle, wide * 0.68, lit(0.35 + 0.35 * c, 0.0), 0.40 * Mth.clamp((c - 0.12) / 0.88, 0.0, 1.0), random);
+            sheet(middle, wide * 0.38, 0xCFF6FF, 0.46 * Mth.clamp((c - 0.5) / 0.5, 0.0, 1.0), random);
         }
         String[] from = {"fin_3", "fin_6", "fin_9", "fin_12", "fin_16", "chest", "hips"};
-        int patch = lit(c, 0.16 + 0.24 * c);
-        for (int i = count(random, much * (1.0 + 5.0 * c)); i > 0; i--) {
-            Vec3 at = now.sea(now.him.at(from[random.nextInt(from.length)])).add(random.nextGaussian() * wide * 0.33, 0.04, random.nextGaussian() * wide * 0.33);
-            float size = (float) Mth.lerp(random.nextDouble(), 4.0, 6.0 + 9.0 * c);
-            Fx.of(ModParticles.GLOW).at(at).life(9 + random.nextInt(8)).size(size, size * 1.25F).flat().additive()
+        // brighter over him: the shape of his back
+        int patch = lit(0.5 + 0.35 * c, 0.10 + 0.14 * c);
+        for (int i = count(random, much * (0.6 + 1.8 * c)); i > 0; i--) {
+            Vec3 at = now.sea(now.him.at(from[random.nextInt(from.length)])).add(random.nextGaussian() * 3.0, 0.03, random.nextGaussian() * 3.0);
+            float size = (float) Mth.lerp(random.nextDouble(), 4.0, 6.0 + 7.0 * c);
+            Fx.of(ModParticles.SEA_LIGHT).at(at).life(9 + random.nextInt(8)).size(size, size * 1.25F).flat().soft().fullBright()
                     .colors(0.0F, patch & 0xFFFFFF, 0.4F, patch, 1.0F, patch & 0xFFFFFF).spawn();
             thrown++;
         }
         // catching on the waves
-        int fleck = lit(Math.min(1.0, c + 0.25), 0.75);
+        int fleck = lit(0.45 + 0.4 * c, 0.8);
         for (int i = count(random, much * 14.0 * c); i > 0; i--) {
-            Vec3 at = middle.add(random.nextGaussian() * wide * 0.45, 0.1, random.nextGaussian() * wide * 0.45);
-            Fx.of(ModParticles.GLOW).at(at).life(4 + random.nextInt(6)).size(0.35F, 1.1F).flat().additive()
+            Vec3 at = middle.add(random.nextGaussian() * wide * 0.34, 0.1, random.nextGaussian() * wide * 0.34);
+            Fx.of(ModParticles.LIGHT).at(at).life(4 + random.nextInt(6)).size(0.4F, 1.3F).flat().additive()
                     .colors(0.0F, fleck & 0xFFFFFF, 0.4F, fleck, 1.0F, fleck & 0xFFFFFF).spawn();
+        }
+        // and up out of it, on whatever's over it
+        int haze = lit(0.3 + 0.45 * c, 0.05 + 0.09 * c);
+        for (int i = count(random, much * 1.6 * c); i > 0; i--) {
+            float size = 7.0F + 6.0F * random.nextFloat();
+            Vec3 at = middle.add(random.nextGaussian() * wide * 0.22, 1.0 + 0.5 * size * random.nextDouble(), random.nextGaussian() * wide * 0.22);
+            Fx.of(ModParticles.LIGHT).at(at).velocity(0.0, 0.03, 0.0).life(14 + random.nextInt(8)).size(size, size * 1.2F).soft().fullBright().over(now.sea)
+                    .colors(0.0F, haze & 0xFFFFFF, 0.4F, haze, 1.0F, haze & 0xFFFFFF).spawn();
         }
         // and for whoever's down there with him
         for (int i = count(random, much * 3.0 * c); i > 0; i--) {
             Vec3 at = now.him.at(from[random.nextInt(from.length)]).add(TakaoEffects.spread(random, 2.0, 2.0, 2.0));
-            Fx.of(ModParticles.GLOW).at(at).velocity(0.0, 0.08, 0.0).life(10).size(2.0F, (float) (3.0 + 4.0 * c)).additive()
+            Fx.of(ModParticles.LIGHT).at(at).velocity(0.0, 0.08, 0.0).life(10).size(2.0F, (float) (3.0 + 4.0 * c)).additive()
                     .colors(0.0F, patch & 0xFFFFFF, 0.3F, patch, 1.0F, patch & 0xFFFFFF).spawn();
         }
         boiling(now, middle, c * c * 0.8);
     }
 
+    /** Round his breath as it goes up through her: its blue, seen by day too. */
+    private static void rising(Now now) {
+        double k = during(now.n, 1440.0, 1444.0, 1456.0, 1462.0);
+        if (k <= 0.0) {
+            return;
+        }
+        Vec3 mouth = now.him.at("throat").add(now.him.at("snout")).scale(0.5);
+        int blue = (int) (0x66 * k) << 24 | 0x2C98FF;
+        for (int i = 0; i < 5; i++) {
+            Fx.of(ModParticles.LIGHT).at(mouth.x, now.sea + 22.0 + 52.0 * i, mouth.z).life(3).size(5.2F, 5.6F).vertical().aspect(9.0F).soft().fullBright()
+                    .colors(0.0F, blue, 1.0F, blue & 0xFFFFFF).spawn();
+        }
+    }
+
+    /** A sheet of light lying on the sea, {@code wide} blocks from its middle to where it's nothing. */
+    private static void sheet(Vec3 at, double wide, int colour, double alpha, RandomSource random) {
+        int rgb = colour & 0xFFFFFF;
+        int full = (int) (Mth.clamp(alpha, 0.0, 1.0) * 255.0) << 24 | rgb;
+        if (full >>> 24 > 2) {
+            Fx.of(ModParticles.SEA_LIGHT).at(at.add(TakaoEffects.spread(random, 1.0, 0.0, 1.0))).life(12).size((float) wide, (float) (wide * 1.04)).flat().soft().fullBright()
+                    .colors(0.0F, rgb, 0.4F, full, 0.6F, full, 1.0F, rgb).spawn();
+        }
+    }
+
     /** The sea boiling round {@code at}: air coming up through it, and steam off it. */
     private static void boiling(Now now, Vec3 at, double hard) {
         RandomSource random = now.random;
-        for (int i = count(random, now.much * 16.0 * hard); i > 0; i--) {
+        for (int i = count(random, now.much * 9.0 * hard); i > 0; i--) {
             Vec3 on = at.add(random.nextGaussian() * 13.0, 0.0, random.nextGaussian() * 13.0);
             spray(on, new Vec3(0.0, 0.1 + 0.3 * random.nextDouble(), 0.0), 1.3F, 12, random);
-            foam(now, on, Vec3.ZERO, 1.0, 3.6, 50, 0.5F);
+            if (random.nextInt(3) == 0) {
+                foam(now, on, Vec3.ZERO, 1.0, 3.0, 40, 0.4F);        // (not so much as to hide the light)
+            }
             TakaoEffects.put(now.level, ParticleTypes.BUBBLE_COLUMN_UP, on.add(0.0, -3.0 * random.nextDouble(), 0.0), new Vec3(0.0, 0.3, 0.0));
         }
         for (int i = count(random, now.much * 4.0 * hard); i > 0; i--) {
@@ -821,7 +862,7 @@ public final class TakaoEncounterEffects {
         sound(ModSounds.TAKAO_AMMO_EXPLOSION.get(), SoundSource.NEUTRAL, at, 30.0F, 0.6F);
         shake(at, 420.0, 5.0F, 4.5F);
         for (int i = 0; i < 3; i++) {
-            Fx.of(ModParticles.GLOW).at(at.add(0.0, 4.0 * i, 0.0)).life(6 + 5 * i).size(r * 0.7F, r * (1.3F + 0.35F * i)).additive()
+            Fx.of(ModParticles.LIGHT).at(at.add(0.0, 4.0 * i, 0.0)).life(6 + 5 * i).size(r * 0.7F, r * (1.3F + 0.35F * i)).additive()
                     .colors(0.0F, 0xFFFFFFFF, 0.3F, i == 2 ? 0xE0FFE0A0 : 0xF0D8F0FF, 1.0F, i == 2 ? 0x00FF7010 : 0x003C8CFF).spawn();
         }
         // the ball: white and yellow at the heart, orange, then dark red as it goes to smoke

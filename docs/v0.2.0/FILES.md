@@ -370,13 +370,13 @@ the sea under her middle isn't, and so is every giant), `sounds.json`, `en_us.js
   `ModelPoses.java` (his pose worked out from his clips; taken out of `EmilyChasePose.java`).
 - `client/TakaoEncounterEffects.java` (water, smoke, fire, glow, explosion, debris, sounds, shaking).
 - `assets/godzillaminusone/takao_encounter/motion.json`, `textures/entity/godzilla_charred.png` and `godzilla_charred_glow.png`,
-  `textures/particle/heavy_smoke_0.png` to `_2.png` (with `particles/heavy_smoke.json`).
+  `textures/particle/heavy_smoke_0.png` to `_2.png`, `light.png`, `sea_light_0.png` and `_1.png` (with their `particles/*.json`).
 - 25 clips in `animations/entity/godzilla.animation.json`: `takao_emerge`, `roar_start`, `roar_interrupted`, `neck_impact`,
   `bombardment`, `chest_impact`, `forced_submerge`, `underwater_approach`, `breach`, `grab_ship`, `boarding_roar`, `fist_windup`,
   `fist_slam`, `fist_withdraw`, `point_blank_aim`, `point_blank_hit`, `release_ship`, `fall_backward`, `underwater_charge`,
   `vertical_atomic_breath`, `under_the_smoke`, `charred_emerge`, `final_roar`, `exhausted_idle`, `retreat`.
 - `tools/make_takao_encounter.py` (the clips and `motion.json`), `tools/make_charred.py` (the burnt skin),
-  `tools/make_heavy_smoke.py` (its smoke).
+  `tools/make_heavy_smoke.py` and `make_battle_light.py` (its smoke and its light).
 - `gametest/TakaoEncounterGameTests.java`, `client/harness/TakaoBattleScenes.java` (its checks and pictures).
 
 **The battle, changed:** `GodzillaEntity.java`, `NavalMineEntity.java`, `TakaoEntity.java`, `TakaoGuns.java`,

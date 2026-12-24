@@ -29,6 +29,9 @@ public final class ModParticles {
 
     /** Godzilla Minus One and the Takao (client.TakaoEncounterEffects): smoke in great billows. */
     public static final RegistryObject<SimpleParticleType> HEAVY_SMOKE = register("heavy_smoke");
+    /** Light with no colour of its own (GLOW's is orange), and the same come up through water, broken by the waves. */
+    public static final RegistryObject<SimpleParticleType> LIGHT = register("light");
+    public static final RegistryObject<SimpleParticleType> SEA_LIGHT = register("sea_light");
 
     private static RegistryObject<SimpleParticleType> register(String name) {
         return PARTICLES.register(name, () -> new SimpleParticleType(true));

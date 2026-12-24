@@ -215,7 +215,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     }
 
     /** His breath from the bottom of the sea, straight up through the Takao: how far up it goes above the water, and how long it's there (script ticks). */
-    private static final double UP_THROUGH_HER = 120.0;
+    private static final double UP_THROUGH_HER = 420.0;
     private static final double BREATH_FROM = 1440.0;
     private static final double BREATH_TILL = 1462.0;
 
