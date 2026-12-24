@@ -65,6 +65,7 @@ final class ReplayScenes {
             levelDat = level.getServer().getWorldPath(LevelResource.LEVEL_DATA_FILE).toAbsolutePath().normalize().toFile();
             world = levelDat.getParentFile().getName();
         });
+        once("its recordings saved without asking what to call them", ReplayScenes::saveWithoutAsking);
         leave();
         once("the world's numbers changed", ReplayScenes::swap);
         once("open it again", () -> {
@@ -123,6 +124,19 @@ final class ReplayScenes {
         }
         entity.moveTo(x, -60.0, 0.0, 180.0F, 0.0F);
         level.addFreshEntity(entity);
+    }
+
+    /** (Else it puts up a box as a world's left, and doesn't finish the recording till its "Done" is pressed.) */
+    private static void saveWithoutAsking() {
+        try {
+            Class<?> mod = Class.forName("com.replaymod.core.ReplayMod");
+            Object settings = mod.getMethod("getSettingsRegistry").invoke(mod.getField("instance").get(null));
+            Class<?> key = Class.forName("com.replaymod.core.SettingsRegistry$SettingKey");
+            Object rename = Class.forName("com.replaymod.recording.Setting").getField("RENAME_DIALOG").get(null);
+            settings.getClass().getMethod("set", key, Object.class).invoke(settings, rename, false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static boolean playing() {

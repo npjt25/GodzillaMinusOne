@@ -1006,7 +1006,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private boolean inTailReach(LivingEntity target) {
         double d = target.position().subtract(position()).horizontalDistance();
         double dy = target.getY() - getY();
-        return onGround() && !isSwimmingAtSurface() && d <= tailWhipReach() && Math.abs(dy) < 12.0 * bodyScale();
+        return onGround() && !isSwimmingAtSurface() && nearSide(target, d) <= tailWhipReach() && Math.abs(dy) < 12.0 * bodyScale();
     }
 
     /** For this long he does nothing but walk at his rival (his own blow drove him back, or he's been driven back himself). */
@@ -3231,7 +3231,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double d = Math.sqrt(target.position().subtract(position()).horizontalDistanceSqr());
         double s = bodyScale();
         double dy = target.getY() - getY();
-        return Math.abs(bearingOf(target)) >= 60.0F && d >= TAIL_WHIP_NEAR * s && d <= tailWhipReach() && dy > -4.0 * s && dy < 12.0 * s;
+        return Math.abs(bearingOf(target)) >= 60.0F && d >= TAIL_WHIP_NEAR * s && nearSide(target, d) <= tailWhipReach() && dy > -4.0 * s && dy < 12.0 * s;
+    }
+
+    /** How far off the near side of {@code target} is, its middle {@code d} away: King Ghidorah's a good way across, and it's that his tail meets first. */
+    private static double nearSide(LivingEntity target, double d) {
+        return d - target.getBbWidth() / 2.0;
     }
 
     /** The side his whip comes round on for {@code target}: to his left if it's on his left (and the config lets it). */
