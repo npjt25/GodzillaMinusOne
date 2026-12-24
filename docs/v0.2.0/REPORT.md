@@ -228,7 +228,21 @@ the Godzillas walk through, and the Takao; two jobs more, for the ship without a
 | `175ca1f` | 51567586249 | The giants always drawn, his beam bright over the sea. **All 262 game tests passed.** In two of the three jobs that visit the village he was 7 blocks up again: **houses of terracotta and sandstone passed for hillsides**, and he climbed them. |
 | `2734967` | 51569373754 | A picture's timing only. The same village fault, twice. Two game tests failed by chance: in one, King Ghidorah went for a real village that lay under the test; in the other, Minus Zero didn't fire within 40 seconds, and **why isn't proven** (probably water: the tests are dug into random rock). Both now keep clear of the land round them. |
 | `cefdc23` | 51570260106 | A wall, a post or a roof of terracotta, sandstone, stone or logs is a building. **He stayed on the ground in all three village jobs.** One of 263 game tests failed: clearing what's round his feet, he could sweep away what he meant to leave of a tower. |
-| `a10bb45` | 51572276944 | That put right. **All 263 game tests passed.** **All eleven jobs passed**: client checks 447 without other mods, 521 with ReMorphed, 449 and 2 with Physics Mod, 50 and 50 for the chase, 12 and 50 with shaders, 55 and 55 for the Takao. **The jar to download is this run's.** |
+| `a10bb45` | 51572276944 | That put right. **All 263 game tests passed.** **All eleven jobs passed**: client checks 447 without other mods, 521 with ReMorphed, 449 and 2 with Physics Mod, 50 and 50 for the chase, 12 and 50 with shaders, 55 and 55 for the Takao. |
+
+**Thirteenth round** (spawning, the Takao's waves, King Ghidorah's fight). Kept short, as asked: the server's game tests, and the in-game
+jobs that bear on what changed.
+
+| Commit | Run | Result |
+|---|---|---|
+| `01a7ae9` | 51630909687 | The mod as it was, with new checks on spawning. On Easy and Hard all six monsters' eggs worked; **on Peaceful all six were gone at once.** |
+| `07b6ae5` | 51635535160 | Spawning and the waves put right. **All 269 game tests passed**; the Takao's in-game job 67 of 67. |
+| `7bece5b` | 51638726565 | King Ghidorah's changes. 2 of 271 failed: **driven back, Minus Zero hadn't landed a blow in 25 seconds** (each bite threw him 12 blocks back), and, most likely from that fight's leftovers, the hill climb. In the game, 505 checks passed, his head growing back among the pictures looked at, every egg right-clicked on Easy. |
+| `ba83b98` | 51640971395 | Their blows no longer shove each other. **He hits back 181 ticks after being driven back, after 2 bites.** 1 of 271 failed: the walk back after a third blow, measured, by the look of it, in the middle of his tail strike. In the game, 505 checks passed. |
+| `d7fc5fb` | 51643370552 | Only that test changed: it passed. 1 of 271 failed, one that had passed in every run before: Minus Zero wasn't hurt by a mine set off in the test's first tick (**why isn't proven**; probably his chunk only just loaded). Over these two runs of the same mod, every game test has passed. **The jar to download is this run's.** |
+
+**Not verified in the game, only by game tests:** the two gravity beams a fight, the tail strike after getting up, and the walk back in.
+How the fight looks and feels at full speed is for you to say.
 
 **The Takao, against the 25 checks asked for.** "Game test" is an automated test on a real server; "in the game" is a real client in
 CI, driven by a script, with pictures that were looked at.

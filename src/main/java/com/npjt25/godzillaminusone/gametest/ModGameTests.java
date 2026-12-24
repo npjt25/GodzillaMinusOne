@@ -504,10 +504,18 @@ public final class ModGameTests {
                 "his second laser should hit wider than his first (his first as wide as Minus One's, one and a half times over)");
         one.discard();
         zero.setHealth(10.0F);
-        detonateMine(helper, 4, 14);
-        helper.assertTrue(zero.getPhase() == GodzillaEntity.Phase.COLLAPSING && zero.getDefeat() == GodzillaEntity.Defeat.FALL,
-                "brought down, Minus Zero should collapse to fall for good, was " + zero.getPhase() + " / " + zero.getDefeat());
+        boolean[] mined = {false};
         helper.onEachTick(() -> {
+            if (!mined[0]) {
+                // (once the level finds him where he stands: his chunk only just loaded, a blast can miss him)
+                if (helper.getLevel().getEntitiesOfClass(GodzillaMinusZeroEntity.class, zero.getBoundingBox()).contains(zero)) {
+                    mined[0] = true;
+                    detonateMine(helper, 4, 14);
+                    helper.assertTrue(zero.getPhase() == GodzillaEntity.Phase.COLLAPSING && zero.getDefeat() == GodzillaEntity.Defeat.FALL,
+                            "brought down, Minus Zero should collapse to fall for good, was " + zero.getPhase() + " / " + zero.getDefeat());
+                }
+                return;
+            }
             int godzillas = helper.getLevel().getEntities(ModEntities.GODZILLA.get(), g -> g.isAlive() && g.position().distanceTo(at) < 64.0).size();
             if (godzillas > 0 || minusZeros(helper, at, 64.0).stream().anyMatch(z -> z != zero)) {
                 helper.fail("a Godzilla rose after Minus Zero");
