@@ -139,6 +139,42 @@ public final class TakaoShape {
         return best;
     }
 
+    /**
+     * Where somebody at {@code on} who's in the thick of her (inside a wall, a deckhouse, a gun house: put there, or she's
+     * a little further on than whoever put them there thought) is to stand instead: the nearest open floor there's room to
+     * stand up on. Null: they aren't in the thick of her, or there's none near.
+     */
+    @Nullable
+    public Vec3 freed(Vec3 on) {
+        if (!solid(on.add(0.0, 0.6, 0.0)) || !solid(on.add(0.0, 1.2, 0.0))) {
+            return null;
+        }
+        Vec3 best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int f = -9; f <= 9; f++) {
+            for (int s = -9; s <= 9; s++) {
+                int c = column(on.x + s, on.z + f);
+                if (c < 0) {
+                    continue;
+                }
+                float[] levels = this.spans[c];
+                for (int i = 1; i < levels.length; i += 2) {
+                    double up = levels[i] - on.y;
+                    if (levels[i] < 5.0F || Math.abs(up) > 9.0 || i + 1 < levels.length && levels[i + 1] < levels[i] + 1.9F) {
+                        continue;
+                    }
+                    Vec3 at = new Vec3(sideOf(c), levels[i], forwardOf(c));
+                    double d = Mth.square(at.x - on.x) + Mth.square(at.z - on.z) + Mth.square(up * 1.5);
+                    if (d < bestD) {
+                        best = at;
+                        bestD = d;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     /** The top of her at (side, forward): the highest she's solid there; NaN: outside her. */
     public double top(double side, double forward) {
         return floor(side, forward, 100.0);

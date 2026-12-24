@@ -5573,6 +5573,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** How far off he sees something built to go and destroy, and how long he'll be at one building at most (ticks). */
     private static final int RUIN_SIGHT = 128;
+    /** ...and how far below where he stands, or above it: anything further down a cliff or up a mountain, he can't get at. */
+    private static final double RUIN_HEIGHT = 64.0;
     private static final int RUIN_PATIENCE = 45 * 20;
     /** What he couldn't bring down (somebody's claim, say): left alone. */
     private final List<BlockPos> leftStanding = new ArrayList<>();
@@ -5649,7 +5651,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         private BlockPos next() {
             GodzillaEntity g = this.godzilla;
             return Structures.nearest((ServerLevel) g.level(), g.blockPosition(), 0.0, RUIN_SIGHT,
-                    p -> g.leftStanding.stream().anyMatch(q -> Structures.flat(p, q) < 12.0 * 12.0));
+                    p -> p.getY() < g.getY() - RUIN_HEIGHT || g.leftStanding.stream().anyMatch(q -> Structures.flat(p, q) < 12.0 * 12.0)
+                            || p.getY() > g.getY() + RUIN_HEIGHT && Structures.foot((ServerLevel) g.level(), p).getY() > g.getY() + RUIN_HEIGHT);
         }
 
         @Override

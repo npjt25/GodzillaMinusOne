@@ -50,6 +50,8 @@ import java.util.List;
 public class TakaoGameTests {
     private static final String FLOOR = "test_floor";
     private static final int DEPTH = 14;
+    /** Just over the bottom, from the surface (any lower, and he's in the floor, and drops through it). */
+    private static final double STANDING = -DEPTH + 0.5;
 
     private static void need(GameTestHelper helper, boolean ok, String otherwise) {
         if (!ok) {
@@ -71,6 +73,7 @@ public class TakaoGameTests {
         private final int x1;
         private final int z1;
         private final List<BlockPos> spots = new ArrayList<>();
+        private int[] deep;
 
         Sea(GameTestHelper helper, int x0, int z0, int x1, int z1) {
             this(helper, x0, z0, x1, z1, 0);
@@ -154,9 +157,37 @@ public class TakaoGameTests {
             return g;
         }
 
+        /** {@code more} blocks deeper from (x0, z0) to (x1, z1) of it. */
+        Sea deeper(int x0, int z0, int x1, int z1, int more) {
+            this.deep = new int[] {x0, z0, x1, z1, more};
+            dig(false);
+            return this;
+        }
+
+        private void dig(boolean gone) {
+            BlockState air = Blocks.AIR.defaultBlockState();
+            for (int x = this.deep[0] - 1; x <= this.deep[2] + 1; x++) {
+                for (int z = this.deep[1] - 1; z <= this.deep[3] + 1; z++) {
+                    int bx = this.base.getX() + x;
+                    int bz = this.base.getZ() + z;
+                    LevelChunk chunk = this.level.getChunk(bx >> 4, bz >> 4);
+                    boolean edge = x < this.deep[0] || x > this.deep[2] || z < this.deep[1] || z > this.deep[3];
+                    for (int y = -this.deep[4]; y <= 0; y++) {
+                        int by = this.base.getY() + y;
+                        BlockState state = gone ? air : edge || y == -this.deep[4] ? Blocks.BEDROCK.defaultBlockState() : Blocks.WATER.defaultBlockState();
+                        chunk.getSection(chunk.getSectionIndex(by)).setBlockState(bx & 15, SectionPos.sectionRelative(by), bz & 15, state, false);
+                    }
+                    chunk.setUnsaved(true);
+                }
+            }
+        }
+
         private void close() {
             clear();
             fill(this.x0, this.z0, this.x1, this.z1, DEPTH, true);
+            if (this.deep != null) {
+                dig(true);
+            }
             this.spots.forEach(p -> this.level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
         }
     }
@@ -282,7 +313,7 @@ public class TakaoGameTests {
             }
             need(helper, shape.canFire(i, TakaoGuns.rest(i), 0.0) || shape.leastPitch(i, TakaoGuns.rest(i)) < 0.0, "turret " + (i + 1) + " rests in her at " + TakaoGuns.rest(i));
         }
-        need(helper, shape.canFire(0, 0.0, 2.0) && shape.canFire(1, 0.0, 6.0), "her two foremost turrets can't fire ahead");
+        need(helper, shape.canFire(0, 0.0, 4.0) && shape.canFire(1, 0.0, 6.0), "her two foremost turrets can't fire ahead");
         need(helper, shape.canFire(3, 180.0, 6.0) && shape.canFire(4, 180.0, 2.0), "her two aftermost turrets can't fire astern");
         need(helper, !shape.canFire(2, 0.0, 0.0) || TakaoShape.TURRET_UP[2] > TakaoShape.TURRET_UP[1], "turret 3 fires through turret 2");
         for (int i = 0; i < 3; i++) {
@@ -383,7 +414,7 @@ public class TakaoGameTests {
             int now = t[0]++;
             if (now == 0) {
                 // one amidships on her main deck, one up on her bridge
-                double[][] spots = {{6.5, 6.1, 20.0}, {0.0, 26.4, 14.0}};
+                double[][] spots = {{6.5, 6.1, 40.0}, {0.0, 26.1, 18.0}};
                 for (int i = 0; i < 2; i++) {
                     double floor = TakaoShape.get().floor(spots[i][0], spots[i][2], spots[i][1] + 1.0);
                     need(helper, !Double.isNaN(floor), "no deck at " + spots[i][0] + ", " + spots[i][2]);
@@ -425,7 +456,7 @@ public class TakaoGameTests {
     /** Hard over, she comes round, her stern swinging out, and what stands on her comes round with her. */
     @GameTest(template = FLOOR, batch = "gmo_takao_turn", timeoutTicks = 1200)
     public static void sheTurnsAndWhatsOnHerTurnsWithHer(GameTestHelper helper) {
-        Sea sea = new Sea(helper, -260, -130, 60, 260);
+        Sea sea = new Sea(helper, -270, -130, 60, 310);     // (she comes round in a circle of some 230 blocks)
         TakaoEntity ship = sea.ship(0.0, -10.0, 0.0F);
         ArmorStand[] stood = {null};
         Vec3[] put = {null};
@@ -678,7 +709,7 @@ public class TakaoGameTests {
                 pilot.setPos(plane.getX(), plane.getY() + 2.0, plane.getZ());
                 need(helper, pilot.startRiding(plane, true), "couldn't get aboard the Emily");
                 ship.guns().setMode(TakaoGuns.Mode.HOLD_FIRE);
-                zero[0] = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 40.0, -DEPTH, -100.0, true);
+                zero[0] = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 40.0, STANDING, -100.0, true);
             }
             if (zero[0].chaseState() == EmilyChaseState.AMBUSH_WAITING) {
                 if (waited[0]++ == 0) {
@@ -786,7 +817,7 @@ public class TakaoGameTests {
         Sea sea = new Sea(helper, -40, -110, 150, 110);
         MobGriefing.off(helper);
         TakaoEntity ship = sea.ship(-10.0, 0.0, 0.0F);
-        GodzillaEntity g = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 120.0, -DEPTH, 0.0, true);
+        GodzillaEntity g = sea.godzilla(ModEntities.GODZILLA_MINUS_ZERO.get(), 120.0, STANDING, 0.0, true);
         int[] t = {0};
         helper.onEachTick(() -> {
             if (t[0] == 0 && !sea.ready()) {
@@ -805,6 +836,71 @@ public class TakaoGameTests {
                 helper.fail("his breath hasn't touched her: " + g.whatHesAt() + ", " + g.getChargeTicks() + " ticks into it, at " + g.position() + ", her fate " + ship.getFate());
             }
         });
+    }
+
+    /** The same from water too deep for him to stand in: he rears up out of it, roars, and breathes; it doesn't fall short of her. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_breath_deep_zero", timeoutTicks = 1200)
+    public static void minusZerosBreathStrikesHerFromDeepWater(GameTestHelper helper) {
+        breathesFromTheDeep(helper, ModEntities.GODZILLA_MINUS_ZERO.get());
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_takao_breath_deep_one", timeoutTicks = 1200)
+    public static void minusOnesBreathStrikesHerFromDeepWater(GameTestHelper helper) {
+        breathesFromTheDeep(helper, ModEntities.GODZILLA.get());
+    }
+
+    private static void breathesFromTheDeep(GameTestHelper helper, EntityType<? extends GodzillaEntity> which) {
+        Sea sea = new Sea(helper, -40, -110, 170, 110).deeper(70, -45, 165, 45, 24);
+        MobGriefing.off(helper);
+        TakaoEntity ship = sea.ship(-10.0, 0.0, 0.0F);
+        GodzillaEntity g = sea.godzilla(which, 125.0, -6.0, 0.0, true);
+        int[] t = {0};
+        boolean[] reared = {false};
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            if (now == 40) {
+                need(helper, g.isSwimmingAtSurface(), "he isn't swimming: " + g.whatHesAt());
+                g.startBreathAt(ship);
+            }
+            reared[0] |= now > 40 && g.isReared();
+            if (ship.getFate() == TakaoFate.ATOMIC) {
+                GodzillaMinusOne.LOGGER.info("[takao] from the deep, his breath struck her after {} ticks, at {}", now, ship.getStruckAt());
+                need(helper, reared[0], "he didn't rear up out of the water to do it");
+                need(helper, now > 300, "struck after " + now + " ticks: he can't have fired yet");
+                helper.succeed();
+            } else if (now > 1100) {
+                helper.fail("his breath hasn't touched her: " + g.whatHesAt() + ", " + g.getChargeTicks() + " ticks into it, reared " + reared[0] + ", her fate " + ship.getFate());
+            }
+        });
+    }
+
+    /** Whoever finds themselves inside one of her walls is put out on the nearest open deck. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_paper")
+    public static void nobodyIsLeftInsideHerWalls(GameTestHelper helper) {
+        TakaoShape shape = TakaoShape.get();
+        int inside = 0;
+        for (double f = -90.0; f <= 90.0; f += 1.5) {
+            for (double s = -9.5; s <= 9.5; s += 1.0) {
+                for (double y = 6.2; y < 24.0; y += 1.7) {
+                    Vec3 on = new Vec3(s, y, f);
+                    boolean in = shape.solid(on.add(0.0, 0.6, 0.0)) && shape.solid(on.add(0.0, 1.2, 0.0));
+                    Vec3 out = shape.freed(on);
+                    need(helper, in == (out != null), (in ? "nowhere to go from inside her at " : "moved, and there was nothing round them at ") + on);
+                    if (out != null) {
+                        inside++;
+                        for (double up = 0.1; up < 1.85; up += 0.25) {
+                            need(helper, !shape.solid(out.add(0.0, up, 0.0)), "from " + on + " to " + out + ", which is inside her too");
+                        }
+                        need(helper, Math.abs(shape.floor(out.x, out.z, out.y + 0.2) - out.y) < 0.01, "from " + on + " to " + out + ", with no floor there");
+                    }
+                }
+            }
+        }
+        need(helper, inside > 300, "only " + inside + " places inside her tried");
+        helper.succeed();
     }
 
     @GameTest(template = FLOOR, batch = "gmo_takao_atomic", timeoutTicks = 900)

@@ -149,9 +149,9 @@ final class WarshipFight {
         return wall.getType() == HitResult.Type.MISS || TakaoDecks.clip(this.g.level(), mouth, wall.getLocation(), null) != null;
     }
 
-    /** What he aims his breath at: her tower, low down. */
+    /** What he aims his breath at: the foot of her tower, the most of her there is to hit, with as much again above it. */
     static Vec3 middle(TakaoEntity ship) {
-        return ship.pose().at(0.0, 9.0, 4.0);
+        return ship.pose().at(0.0, 12.0, 13.0);
     }
 
     /** His blow at her from {@code off} blocks away; whichever of them it's time for (each Godzilla to his own liking). */

@@ -149,29 +149,30 @@ public final class TakaoHud {
         Font font = mc.font;
         Component title = say("title");
         List<Line> lines = lines(ship);
-        // (as big as there's room for: at a large GUI scale it's drawn smaller)
+        int seat = ship.seatOf(mc.player);
+        if (seat >= 0) {
+            lines.add(0, new Line(say("seat." + seat).append("  ·  ").append(say("view." + TakaoControls.name(TakaoControls.view()))), DIM));
+        }
+        // (half as big as the rest of the screen's, in whole pixels, and smaller still where there's no room: it's her he's
+        // to see; up in the corners, clear of her, of the bosses' bars and of the hotbar)
         int wide = Math.max(112, width(font, title, lines));
         Component main = say("battery");
         List<Line> guns = battery(ship, TakaoControls.picked());
         int gunsWide = width(font, main, guns);
-        float scale = Math.min(1.0F, Math.min((width * 0.5F - 24.0F) / Math.max(wide, gunsWide), (height * 0.5F) / ((lines.size() + 2) * ROW)));
+        double gui = Math.max(1.0, mc.getWindow().getGuiScale());
+        float scale = (float) Math.min(gui <= 2.0 ? 1.0 : Math.ceil(gui / 2.0) / gui, Math.min((width * 0.5F - 24.0F) / Math.max(wide, gunsWide), (height * 0.5F) / ((lines.size() + 2) * ROW)));
         graphics.pose().pushPose();
         graphics.pose().scale(scale, scale, 1.0F);
         int w = Math.round(width / scale);
-        int h = Math.round(height / scale);
-        panel(graphics, font, title, lines, 11, Math.max(11, h / 2 - (lines.size() + 1) * ROW / 2 - 8), wide);
-        panel(graphics, font, main, guns, w - gunsWide - 11, Math.max(11, h / 2 - (guns.size() + 1) * ROW / 2 - 8), gunsWide);
+        panel(graphics, font, title, lines, 11, 11, wide);
+        panel(graphics, font, main, guns, w - gunsWide - 11, 11, gunsWide);
         graphics.pose().popPose();
 
         sight(graphics, font, ship, width, height, partialTick);
 
-        int seat = ship.seatOf(mc.player);
         Component hint = hint(mc, ship, seat);
         if (hint != null) {
-            graphics.drawCenteredString(font, hint, width / 2, 14, YELLOW);
-        }
-        if (seat >= 0) {
-            graphics.drawCenteredString(font, say("seat." + seat).append("  ·  ").append(say("view." + TakaoControls.name(TakaoControls.view()))), width / 2, 3, DIM);
+            graphics.drawCenteredString(font, hint, width / 2, height - 84, YELLOW);
         }
     }
 

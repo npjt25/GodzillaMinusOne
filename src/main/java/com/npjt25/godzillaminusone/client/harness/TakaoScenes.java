@@ -17,6 +17,8 @@ import com.npjt25.godzillaminusone.entity.TakaoShellEntity;
 import com.npjt25.godzillaminusone.entity.TakaoTile;
 import com.npjt25.godzillaminusone.item.TakaoItem;
 import com.npjt25.godzillaminusone.registry.ModEntities;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -73,6 +75,15 @@ final class TakaoScenes {
             }
         }
         throw new IllegalStateException("she's not there");
+    }
+
+    private static GodzillaMinusZeroEntity zero(ServerLevel level) {
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof GodzillaMinusZeroEntity zero && !zero.isRemoved()) {
+                return zero;
+            }
+        }
+        throw new IllegalStateException("he's not there");
     }
 
     private static void press(KeyMapping key) {
@@ -222,6 +233,7 @@ final class TakaoScenes {
         shot("takao_07_gathering_way");
         server("takao: up to speed", level -> ship(level).helm().speed = 15.6);
         waitTicks(60);
+        once("takao: from here", () -> last[0] = null);
         during("takao: at full speed", 60, () -> smooth(last), () -> "smooth");
         check("takao: her wake", () -> TakaoEffects.thrown() > 0 ? null : "no spray at all");
         shot("takao_08_full_speed");
@@ -254,6 +266,7 @@ final class TakaoScenes {
 
         // ------------------------------------------------------------ walked about on, under way
         press(TakaoControls.ALL_STOP);
+        until("takao: all stop", () -> ship().getThrottle() == TakaoHelm.Throttle.STOP, 60);
         server("takao: at half speed", level -> {
             TakaoEntity ship = ship(level);
             ship.helm().speed = 8.0;
@@ -265,8 +278,8 @@ final class TakaoScenes {
             player.stopRiding();
             player.setGameMode(GameType.SURVIVAL);
             TakaoEntity ship = ship(level);
-            double floor = TakaoShape.get().floor(6.5, 26.0, 8.0);
-            Vec3 at = ship.pose().at(6.5, floor + 0.1, 26.0);
+            double floor = TakaoShape.get().floor(6.5, 36.0, 8.0);
+            Vec3 at = ship.pose().at(6.5, floor + 0.1, 36.0);
             player.teleportTo(level, at.x, at.y, at.z, ship.pose().yaw(), 6.0F);
         });
         waitTicks(30);
@@ -294,9 +307,19 @@ final class TakaoScenes {
             Vec3 on = ship(level).pose().on(serverPlayer(level).position());
             return on.distanceTo(here[0]) < 0.8 ? null : "here at " + here[0] + ", there at " + on;
         });
-        beside("the one on her deck, from beside her", new Vec3(24.0, 11.0, 40.0), new Vec3(5.0, 7.0, 34.0), 6);
+        beside("the one on her deck, from beside her", new Vec3(24.0, 11.0, 50.0), new Vec3(5.0, 7.0, 44.0), 6);
         shot("takao_14_on_deck_from_beside");
         game();
+        server("takao: put inside her deckhouse", level -> {
+            TakaoEntity ship = ship(level);
+            Vec3 at = ship.pose().at(6.5, 6.3, 19.0);
+            serverPlayer(level).teleportTo(level, at.x, at.y, at.z, ship.pose().yaw(), 6.0F);
+        });
+        waitTicks(30);
+        check("takao: put out on deck again, not dropped through her", () -> {
+            Vec3 on = ship().pose().on(mc.player.position());
+            return on.y > 6.0 && on.y < 16.0 && Math.abs(on.x) < 10.0 && on.z > 9.0 && on.z < 30.0 && mc.player.onGround() ? null : "at " + on;
+        });
 
         // ------------------------------------------------------------ her guns
         server("takao: her captain again, and Godzilla abeam", level -> {
@@ -308,7 +331,12 @@ final class TakaoScenes {
             player.startRiding(ship, true);
             GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
             Vec3 at = ship.pose().at(-125.0, 0.0, 14.0);
-            g.moveTo(at.x, SURFACE - 24.0, at.z, ship.pose().yaw() - 90.0F, 0.0F);
+            // (on a shoal, so he stands there, the sea up to his thighs)
+            BlockPos shoal = BlockPos.containing(at.x, SURFACE - 12.0, at.z);
+            for (BlockPos p : BlockPos.betweenClosed(shoal.offset(-22, 0, -22), shoal.offset(22, 0, 22))) {
+                level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+            }
+            g.moveTo(at.x, shoal.getY() + 1.0, at.z, ship.pose().yaw() - 90.0F, 0.0F);
             g.setYBodyRot(g.getYRot());
             g.setYHeadRot(g.getYRot());
             g.skipIntro();
@@ -383,7 +411,7 @@ final class TakaoScenes {
         until("takao: where they strike him", () -> {
             GodzillaEntity g = find(GodzillaEntity.class);
             Vec3 at = g.position().add(0.0, 34.0, 0.0);
-            view(ship().pose().at(-70.0, 34.0, 74.0), at);
+            view(ship().pose().at(-64.0, 30.0, 66.0), at);
             return g.hurtTime > 0 || TakaoEffects.volleys() >= volleys[0] + 5;
         }, 200);
         waitTicks(2);
@@ -413,9 +441,10 @@ final class TakaoScenes {
             ship.struck(level, ship.pose().at(-6.0, 2.0, 50.0), 20000.0F, null);
         });
         until("takao: sinking", () -> ship() != null && ship().getFate() == TakaoFate.SINKING, 40);
-        int[] at = {120, 170, 150, 90};
-        for (int i = 0; i < at.length; i++) {
-            beside("going down, " + (i + 1), new Vec3(-105.0, 36.0, 120.0), new Vec3(0.0, 8.0, 0.0), at[i]);
+        float[] down = {0.2F, 0.48F, 0.72F, 0.86F};
+        for (int i = 0; i < down.length; i++) {
+            float share = down[i];
+            until("takao: going down, " + (i + 1), () -> along(new Vec3(-105.0, 36.0, 120.0), new Vec3(0.0, 8.0, 0.0)) == null && ship().getFateShare(0.0F) >= share, 700);
             shot("takao_24_sinking_" + (i + 1));
         }
         check("takao: the player's off her", () -> !mc.player.isPassenger() ? null : "still aboard");
@@ -428,15 +457,24 @@ final class TakaoScenes {
         placed(", another");
         server("takao: Minus Zero abeam of her", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-            Vec3 where = AT.add(150.0, -30.0, 4.0);
+            Vec3 where = AT.add(150.0, -8.0, 4.0);
             zero.moveTo(where.x, where.y, where.z, 90.0F, 0.0F);
             zero.setYBodyRot(90.0F);
             zero.setYHeadRot(90.0F);
             zero.skipIntro();
             level.addFreshEntity(zero);
+        });
+        waitTicks(80);
+        server("takao: he breathes on her", level -> {
+            GodzillaMinusZeroEntity zero = zero(level);
+            log("takao: he's " + (zero.isSwimmingAtSurface() ? "swimming, " : "not swimming, ") + zero.whatHesAt());
             zero.startBreathAt(ship(level));
         });
+        until("takao: he's reared up out of the sea", () -> find(GodzillaMinusZeroEntity.class) != null && find(GodzillaMinusZeroEntity.class).isReared(), 60);
+        waitTicks(60);
+        shot("takao_25_breath_0");
         until("takao: his breath's on her", () -> ship() != null && ship().getFate() == TakaoFate.ATOMIC, 900);
+        server("takao: as it strikes", level -> log("takao: " + zero(level).getChargeTicks() + " ticks into his breath, " + zero(level).whatHesAt()));
         slow(2);
         waitTicks(4);
         shot("takao_25_breath_1");

@@ -327,6 +327,24 @@ public final class TakaoDecks {
         settle(to, e);
     }
 
+    /** {@code e}, if it's inside a wall or a deckhouse of hers, is put out on the open deck nearest: else it'd drop through her into the sea. */
+    static boolean free(TakaoPose from, TakaoPose to, Entity e) {
+        Vec3 on = from.on(e.position());
+        if (!carried(e) || on.y < 4.0) {
+            return false;
+        }
+        Vec3 open = TakaoShape.get().freed(on);
+        if (open == null) {
+            return false;
+        }
+        Vec3 at = to.at(open);
+        e.setPos(at.x, at.y + 0.01, at.z);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.fallDistance = 0.0F;
+        e.setOnGround(true);
+        return true;
+    }
+
     static void settle(TakaoPose pose, Entity e) {
         double floor = floorUnder(pose, e);
         if (Double.isNaN(floor)) {
@@ -420,7 +438,7 @@ public final class TakaoDecks {
                 }
                 if (aboard(ship, e)) {
                     carry(from, to, e);
-                } else if (e.isInWater() || e instanceof Boat) {
+                } else if (!free(from, to, e) && (e.isInWater() || e instanceof Boat)) {
                     shoulder(ship, to, e);
                 }
             }
@@ -471,6 +489,8 @@ public final class TakaoDecks {
                 Entity body = me.getVehicle() instanceof Boat boat ? boat : me;
                 if (aboard(ship, me)) {
                     carry(from, to, me);
+                    mine = ship;
+                } else if (free(from, to, me)) {
                     mine = ship;
                 } else if (body == me ? me.isInWater() && !me.isPassenger() : body.isControlledByLocalInstance()) {
                     shoulder(ship, to, body);

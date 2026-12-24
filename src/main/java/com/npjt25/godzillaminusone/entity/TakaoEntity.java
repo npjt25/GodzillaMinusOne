@@ -1627,6 +1627,10 @@ public class TakaoEntity extends Entity implements GeoEntity {
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
+        if (!this.posed) {
+            // (where she is, from the moment she's there: not only once she's ticked)
+            this.pose = this.poseO = this.deckPose = new TakaoPose(position(), getYRot(), 0.0, 0.0);
+        }
         TakaoDecks.add(this);
     }
 

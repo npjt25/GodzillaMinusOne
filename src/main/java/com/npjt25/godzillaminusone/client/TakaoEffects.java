@@ -138,18 +138,18 @@ public final class TakaoEffects {
         for (int side = -1; side <= 1; side += 2) {
             Vec3 at = pose.at(TakaoGuns.muzzle(i, yaw, pitch, side));
             // a white-hot core, a ball of orange round it (four to seven blocks across), a cone of fire out along the barrel
-            Fx.of(ModParticles.GLOW).at(at.add(dir.scale(0.6))).life(4).size(1.8F, 2.8F).additive()
+            Fx.of(ModParticles.GLOW).at(at.add(dir.scale(0.6))).life(4).size(2.4F, 3.6F).additive()
                     .colors(0.0F, 0xFFFFFFF0, 0.5F, 0xFFFFE9A0, 1.0F, 0x00FFB040).spawn();
-            Fx.of(ModParticles.GLOW).at(at.add(dir.scale(1.6))).life(6).size(2.6F, 3.6F).additive()
+            Fx.of(ModParticles.GLOW).at(at.add(dir.scale(1.6))).life(6).size(3.4F, 4.8F).additive()
                     .colors(0.0F, 0xFFFFC860, 0.4F, 0xDDFF8A28, 1.0F, 0x00D04008).spawn();
             Fx.of(ModParticles.GUNLIGHT).at(at.add(dir.scale(0.4))).life(4).size(2.4F, 3.2F).additive().spin(0.4F)
                     .colors(0.0F, 0xFFFFF2C0, 1.0F, 0x00FF9030).spawn();
-            for (int n = count(random, 12.0 * Math.min(1.0, much)); n > 0; n--) {
+            for (int n = count(random, 18.0 * Math.min(1.0, much)); n > 0; n--) {
                 double along = random.nextDouble();
                 Vec3 off = around(random).scale(along * 1.1);
                 Vec3 v = dir.scale(0.35 + 0.35 * random.nextDouble()).add(off.scale(0.1));
                 Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(0.4 + along * 5.0)).add(off)).velocity(v.x, v.y, v.z).life(4 + random.nextInt(3))
-                        .size(1.5F - (float) along * 0.7F, 0.9F).fullBright().friction(0.8F)
+                        .size(2.1F - (float) along * 0.9F, 1.2F).fullBright().friction(0.8F)
                         .colors(0.0F, 0xFFFFF0B0, 0.35F, 0xFFFFA030, 0.75F, 0xCCB03A10, 1.0F, 0x00401008).spawn();
             }
             for (int n = count(random, 7.0 * Math.min(1.5, much)); n > 0; n--) {
@@ -157,16 +157,16 @@ public final class TakaoEffects {
                 Fx.of(ModParticles.GLOW).at(at).velocity(v.x, v.y, v.z).life(8 + random.nextInt(8)).size(0.16F, 0.05F).additive().gravity(0.4F).friction(0.93F)
                         .colors(0.0F, 0xFFFFE6A0, 1.0F, 0x00FF5500).spawn();
             }
-            // the smoke: dark at first, paling as it swells and drifts off on the wind (four to seven seconds)
-            for (int n = count(random, 13.0 * much); n > 0; n--) {
+            // the smoke: thick and dark at first, then a great pale cloud as it swells and drifts off on the wind (four to seven seconds)
+            for (int n = count(random, 26.0 * much); n > 0; n--) {
                 double along = random.nextDouble();
-                Vec3 v = dir.scale(0.12 + along * 0.62).add(around(random).scale(0.07)).add(WIND);
+                Vec3 v = dir.scale(0.12 + along * 0.72).add(around(random).scale(0.09)).add(WIND);
                 Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(along * 3.5)).add(around(random).scale(0.5))).velocity(v.x, v.y + 0.012, v.z)
-                        .life(80 + random.nextInt(60)).size(0.9F + 0.5F * random.nextFloat(), 3.6F + 2.2F * random.nextFloat()).friction(0.93F)
+                        .life(80 + random.nextInt(60)).size(1.5F + 0.9F * random.nextFloat(), 6.0F + 3.2F * random.nextFloat()).friction(0.93F)
                         .spin((random.nextFloat() - 0.5F) * 0.04F)
-                        .colors(0.0F, 0xE0302C2A, 0.12F, 0xD0494542, 0.45F, 0x90938F8B, 1.0F, 0x00D0CDCA).spawn();
+                        .colors(0.0F, 0xF6302C2A, 0.12F, 0xF04C4845, 0.4F, 0xC49A9692, 0.7F, 0x78B8B5B1, 1.0F, 0x00D4D1CE).spawn();
             }
-            thrown += 40;
+            thrown += 60;
         }
         // the blast: a ring of air, and the sea beaten white under the muzzles
         Vec3 between = pose.at(TakaoGuns.muzzle(i, yaw, pitch, 0));
@@ -272,7 +272,7 @@ public final class TakaoEffects {
         double going = Mth.clamp(Math.abs(ship.getSpeed()) / 16.0, 0.0, 1.0);
         float hurt = 1.0F - ship.getEngineIntegrity();
         boolean starting = on && steam < 0.95F;
-        double puffs = !on ? 0.35 * steam : starting ? 0.35 : 0.14 + 0.32 * going + 0.75 * working;
+        double puffs = !on ? 0.5 * steam : starting ? 0.8 : 0.35 + 0.5 * going + 1.4 * working;
         puffs += hurt > 0.5F ? 0.5 : 0.0;
         // (how black it is: raising steam, working hard, or hurt)
         double black = Mth.clamp((starting ? 0.8 : 0.25 + 0.6 * working) + 0.6 * hurt, 0.0, 1.0);
@@ -286,8 +286,8 @@ public final class TakaoEffects {
                 int shade = (int) Mth.lerp(black, 0x8A, 0x26);
                 int late = (int) Mth.lerp(black, 0xA8, 0x58);
                 Fx.of(ModParticles.SMOKE).at(at).velocity(v.x, v.y, v.z).life(80 + random.nextInt(60)).friction(0.985F)
-                        .size((float) (0.8 * size), (float) (3.2 * size + 1.4 * random.nextDouble())).spin((random.nextFloat() - 0.5F) * 0.03F)
-                        .colors(0.0F, grey(0xC4, shade), 0.3F, grey((int) (0x70 + 0x30 * black), shade), 1.0F, grey(0, late)).spawn();
+                        .size((float) (1.5 * size), (float) (5.0 * size + 2.2 * random.nextDouble())).spin((random.nextFloat() - 0.5F) * 0.03F)
+                        .colors(0.0F, grey(0xEC, shade), 0.35F, grey((int) (0x90 + 0x38 * black), shade), 0.7F, grey((int) (0x40 + 0x24 * black), late), 1.0F, grey(0, late)).spawn();
                 thrown++;
             }
         }

@@ -245,7 +245,10 @@ public class EncounterGameTests {
         helper.runAfterDelay(60, () -> guarded(settings, cleanUp, () ->
                 helper.assertTrue(sounding(helper, rel), "it should keep sounding a while (automaticDeactivationSeconds)")));
         helper.runAfterDelay(5 + 5 * 20 + 30, () -> guarded(settings, cleanUp, () -> {
-            helper.assertFalse(sounding(helper, rel), "nothing keeping it on, it should have wound down");
+            helper.assertFalse(sounding(helper, rel), "nothing keeping it on, it should have wound down (lingering " + Config.SIREN_LINGER.get() + " s, detecting to "
+                    + Config.SIREN_DETECTION.get() + " blocks, warned " + (level.getGameTime() - warned[0]) + " ticks ago, monsters about: "
+                    + com.npjt25.godzillaminusone.encounter.KaijuEncounterManager.monsters(level).stream().map(m -> m.getType().toShortString() + " "
+                    + Math.round(Math.sqrt(m.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(abs)))) + " off").toList() + ")");
             AirRaidSirenBlockEntity siren = (AirRaidSirenBlockEntity) level.getBlockEntity(abs);
             helper.assertTrue(siren != null, "it should have its block entity");
             helper.assertTrue(siren.toggle(level.getGameTime()) && sounding(helper, rel), "switched on by hand, it should sound");
