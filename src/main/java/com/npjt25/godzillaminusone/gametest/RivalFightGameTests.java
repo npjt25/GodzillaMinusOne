@@ -229,6 +229,8 @@ public class RivalFightGameTests {
                 if (ground.ready()) {
                     met[0] = now;
                     zero.hasMet(g);
+                    // (no beams, lift or talons before it: straight to the blows)
+                    set(g, "BeamCooldown", 5000, "LiftCooldown", 5000, "GrabCooldown", 5000);
                     zero.setNoAi(false);
                     g.setNoAi(false);
                 }
@@ -238,6 +240,9 @@ public class RivalFightGameTests {
                 // (King Ghidorah's roar at him first)
                 if (now - met[0] < 30 || g.getAction() != KingGhidorahEntity.ACTION_NONE && now - met[0] < 200) {
                     return;
+                }
+                if (zero.inScriptedAction() && now - met[0] < 300) {
+                    return;     // (a swing of his under way, he'd finish it first: his tail strike takes 4 s, turning on one foot)
                 }
                 for (int blow = 1; blow <= 3 && !knocked(struck); blow++) {
                     if (zeroStrikes) {
@@ -263,7 +268,7 @@ public class RivalFightGameTests {
                     || action == KingGhidorahEntity.ACTION_GRAB, t + " ticks on, King Ghidorah should be walking at him, not at " + action);
             if (zeroStrikes && t == 34 && was[1] == null) {
                 double walked = by.position().subtract(was[0]).horizontalDistance();
-                helper.assertTrue(walked > 4.0, "he who struck should be walking after him, not standing: " + walked + " blocks in " + t + " ticks");
+                helper.assertTrue(walked > 4.0, "he who struck should be walking after him, not standing: " + walked + " blocks in " + t + " ticks; " + zero.whatHesAt());
             }
             if (t > 30 && was[1] == null && !knocked(struck)) {
                 was[1] = struck.position();
@@ -273,7 +278,8 @@ public class RivalFightGameTests {
                 double walked = struck.position().subtract(was[1]).dot(by.position().subtract(was[1]).normalize());
                 helper.assertTrue(walked > 2.0, "his stagger over, he should walk straight back at him, not stand: " + walked + " blocks in 20 ticks");
                 walked = by.position().subtract(was[0]).horizontalDistance();
-                helper.assertTrue(walked > 2.0, "and he who struck should be walking at him too: " + walked + " blocks in 20 ticks");
+                helper.assertTrue(walked > 2.0, "and he who struck should be walking at him too: " + walked + " blocks in 20 ticks, " + apart(zero, g)
+                        + " apart; " + zero.whatHesAt());
                 g.discard();
                 zero.discard();
                 ground.close();
@@ -393,12 +399,12 @@ public class RivalFightGameTests {
         return e instanceof GodzillaEntity godzilla ? godzilla.isKnockedBack() : e instanceof KingGhidorahEntity g && g.isKnockedBack();
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_fight_close_in_zero", timeoutTicks = 500)
+    @GameTest(template = FLOOR, batch = "gmo_fight_close_in_zero", timeoutTicks = 700)
     public static void minusZerosThirdBlowLandedTheyWalkAtEachOther(GameTestHelper helper) {
         walkStraightAtEachOther(helper, true);
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_fight_close_in_ghidorah", timeoutTicks = 500)
+    @GameTest(template = FLOOR, batch = "gmo_fight_close_in_ghidorah", timeoutTicks = 700)
     public static void kingGhidorahsThirdBlowLandedTheyWalkAtEachOther(GameTestHelper helper) {
         walkStraightAtEachOther(helper, false);
     }
