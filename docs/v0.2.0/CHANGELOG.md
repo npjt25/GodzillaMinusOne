@@ -380,6 +380,9 @@ Things that come aboard while she's at rest no longer drop through her deck now 
   small head swells out of the end of it, throws its jaws open and roars. It used to be back all at once.
 - **His bite reaches 8 blocks less far**, 42 blocks, in all three heads (`bite_c`, `bite_r`, `bite_l`, made again: he coils back and
   strikes down nearer him). At 50 he bit Godzilla from where Godzilla couldn't reach him.
+- **Their blows don't shove each other any more**, but for every third one that lands (40 blocks, as before). Each bite threw
+  Godzilla some 12 blocks back and off his feet, further than he could walk in before the next, so he could go on being bitten
+  without ever getting near enough to hit back; his own claws and tail threw King Ghidorah out of his reach in the same way.
 - **Godzilla, up again after King Ghidorah's knocked him down, hits him with his tail strike first** (Minus One: his tail whip).
 
 ## Twelfth round

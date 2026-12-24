@@ -3660,6 +3660,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     continue;
                 }
                 living.hurt(source, damage);
+                if (!Rivals.shoves(striker, living)) {
+                    continue;
+                }
                 Vec3 away = e.position().subtract(c).multiply(1.0, 0.0, 1.0).normalize().scale(3.0).add(0.0, 1.0, 0.0);
                 living.setDeltaMovement(living.getDeltaMovement().add(away));
                 living.hurtMarked = true;
@@ -3738,6 +3741,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         for (LivingEntity entity : Blasts.livingNear(level, center, radius, this)) {
             if (entity != spared && !(entity instanceof GodzillaEntity) && !Blasts.isPilot(entity)) {
                 entity.hurt(source, damage);
+                if (!Rivals.shoves(this, entity)) {
+                    continue;
+                }
                 Vec3 away = push != null ? push
                         : entity.position().subtract(center).multiply(1.0, 0.0, 1.0).normalize().scale(2.0).add(0.0, 0.8, 0.0);
                 entity.setDeltaMovement(entity.getDeltaMovement().add(away));

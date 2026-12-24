@@ -48,6 +48,15 @@ public final class Rivals {
         return a instanceof GodzillaEntity && b instanceof KingGhidorahEntity || a instanceof KingGhidorahEntity && b instanceof GodzillaEntity;
     }
 
+    /**
+     * Whether a blow of {@code by}'s shoves {@code victim} back as it would anything else: not King Ghidorah and a Godzilla.
+     * They're as heavy as each other, and thrown a dozen blocks back by every bite, Godzilla lost more ground than he could
+     * walk in before the next: he never got near enough to hit back. What drives them back is every third blow ({@link #landed}).
+     */
+    public static boolean shoves(Entity by, Entity victim) {
+        return !foes(by, victim);
+    }
+
     /** Whether {@code a} and {@code b} are rivals: one Godzilla Minus Zero, the other King Ghidorah. */
     public static boolean rivals(@Nullable Entity a, @Nullable Entity b) {
         return a instanceof GodzillaMinusZeroEntity && b instanceof KingGhidorahEntity

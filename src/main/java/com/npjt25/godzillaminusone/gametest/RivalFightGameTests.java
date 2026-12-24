@@ -85,7 +85,8 @@ public class RivalFightGameTests {
         Vec3 at = helper.absoluteVec(new Vec3(4, 0, 4));
         at = new Vec3(at.x, SKY, at.z);
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at, at).inflate(600.0),
-                e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity)) {
+                e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity
+                        || e instanceof com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity)) {
             e.discard();
         }
     }
@@ -300,6 +301,8 @@ public class RivalFightGameTests {
         GodzillaMinusZeroEntity zero = zero(helper, 40.0, 180.0F);
         long[] from = {-1};
         float[] health = {0.0F};
+        int[] blows = {0};
+        int[] taken = {0};
         helper.onEachTick(() -> {
             if (from[0] < 0) {
                 if (ground.ready()) {
@@ -323,15 +326,24 @@ public class RivalFightGameTests {
                 return;
             }
             long t = helper.getTick() - from[0];
+            if (Rivals.taken(zero) > taken[0]) {
+                blows[0]++;
+                GodzillaMinusOne.LOGGER.info("fight: King Ghidorah's blow {} on him at {} ticks, {} blocks off", blows[0], t, apart(zero, g));
+            }
+            taken[0] = Rivals.taken(zero);
+            helper.assertTrue(zero.isKnockedBack() || zero.getDeltaMovement().horizontalDistance() < 1.0 && zero.getDeltaMovement().y < 0.5,
+                    "a blow of his shouldn't throw him back but for the third: " + zero.getDeltaMovement());
             if (g.getHealth() < health[0]) {
-                GodzillaMinusOne.LOGGER.info("fight: driven back, he's hit King Ghidorah again {} ticks later, {} blocks off", t, apart(zero, g));
+                GodzillaMinusOne.LOGGER.info("fight: driven back, he's hit King Ghidorah again {} ticks later, {} blocks off, after {} blows of his",
+                        t, apart(zero, g), blows[0]);
                 g.discard();
                 zero.discard();
                 ground.close();
                 helper.succeed();
                 return;
             }
-            helper.assertTrue(t < 500, "he should have got back at him by now: " + apart(zero, g) + " blocks off, King Ghidorah at " + g.getAction());
+            helper.assertTrue(t < 500, "he should have got back at him by now: " + apart(zero, g) + " blocks off, King Ghidorah at " + g.getAction()
+                    + ", " + blows[0] + " blows taken; " + zero.whatHesAt());
         });
     }
 

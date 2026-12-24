@@ -107,7 +107,8 @@ public class RampageGameTests {
 
     private static void discardMonsters(GameTestHelper helper) {
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, new AABB(at(helper, 0, 0, 0)).inflate(700.0),
-                e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity)) {
+                e -> e instanceof KingGhidorahEntity || e instanceof GodzillaEntity
+                        || e instanceof com.npjt25.godzillaminusone.entity.AntiGravityFieldEntity)) {
             e.discard();
         }
         KingGhidorahConquest.get(helper.getLevel().getServer()).forget();

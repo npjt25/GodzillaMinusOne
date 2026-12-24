@@ -581,6 +581,9 @@ public final class TailWhip {
         if (damage > 0.0F) {
             living.hurt(source, damage);
         }
+        if (!Rivals.shoves(this.godzilla, living)) {
+            return;
+        }
         double outer = (segment + 1) / (double) (JOINTS - 1);
         Vec3 away = living.position().subtract(this.godzilla.position()).multiply(1.0, 0.0, 1.0);
         away = away.lengthSqr() > 1.0E-6 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);

@@ -2023,7 +2023,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Hurt and fling something (spared: other King Ghidorahs, spectators). */
     private void strike(LivingEntity e, float damage, Vec3 away, double push, double up) {
-        if (e.hurt(damageSources().mobAttack(this), damage)) {
+        if (e.hurt(damageSources().mobAttack(this), damage) && Rivals.shoves(this, e)) {
             Vec3 h = away.multiply(1, 0, 1);
             h = h.lengthSqr() > 1.0E-6 ? h.normalize() : Vec3.ZERO;
             e.setDeltaMovement(e.getDeltaMovement().add(h.scale(push)).add(0.0, up, 0.0));
@@ -3952,6 +3952,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("BeamCooldown", this.beamCooldown);
+        tag.putInt("LiftCooldown", this.liftCooldown);
+        tag.putInt("GrabCooldown", this.grabCooldown);
         tag.putBoolean("Roar2Next", this.roar2Next);
         // (his entrance is had once: a reload neither replays it nor loses one under way)
         tag.putBoolean("EntranceDone", this.entranceDone || this.wantsEntrance);
@@ -4003,6 +4005,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.inspected.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
         }
         this.beamCooldown = tag.getInt("BeamCooldown");
+        if (tag.contains("LiftCooldown")) {
+            this.liftCooldown = tag.getInt("LiftCooldown");
+        }
+        if (tag.contains("GrabCooldown")) {
+            this.grabCooldown = tag.getInt("GrabCooldown");
+        }
         this.threwBuilding = tag.getBoolean("ThrewBuilding");
         this.beamsAtGodzilla = tag.getInt("BeamsAtGodzilla");
         this.razed.clear();
