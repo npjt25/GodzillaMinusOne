@@ -224,7 +224,11 @@ the Godzillas walk through, and the Takao; two jobs more, for the ship without a
 | `ec3f7ad` | 51532599708 | 8 of 256 failed: his breath missing her, somebody left inside her deckhouse. In the pictures her instruments covered the screen. |
 | `643ecbc` | 51535854384 | 3 failed: **turret 3 firing long before the rest**, and a siren that never wound down (the tests' own fault: the ship's test let go of the ground the next one stood on). In the pictures her smoke hardly showed. |
 | `c1a49de` | 51537805847 | **All 261 game tests passed.** In the game with Physics Mod, **Godzilla stood 3.5 blocks up in a village, on a lamp post**. The checks on where the server has a player on her deck failed too, asking at the wrong moment. |
-| `9ac9b19` | 51565377788 | He's no longer left standing on posts and bare walls. Its results weren't in yet when this was written. |
+| `9ac9b19` | 51565377788 | He's no longer left standing on posts and bare walls. **All 262 game tests passed.** With Physics Mod he **still ended up 7 blocks up** in the village. At sea the giants sometimes weren't drawn, and his beam was washed out. |
+| `175ca1f` | 51567586249 | The giants always drawn, his beam bright over the sea. **All 262 game tests passed.** In two of the three jobs that visit the village he was 7 blocks up again: **houses of terracotta and sandstone passed for hillsides**, and he climbed them. |
+| `2734967` | 51569373754 | A picture's timing only. The same village fault, twice. Two game tests failed by chance: in one, King Ghidorah went for a real village that lay under the test; in the other, Minus Zero didn't fire within 40 seconds, and **why isn't proven** (probably water: the tests are dug into random rock). Both now keep clear of the land round them. |
+| `cefdc23` | 51570260106 | A wall, a post or a roof of terracotta, sandstone, stone or logs is a building. **He stayed on the ground in all three village jobs.** One of 263 game tests failed: clearing what's round his feet, he could sweep away what he meant to leave of a tower. |
+| `a10bb45` | 51572276944 | That put right. **All 263 game tests passed.** Eight of its eleven jobs had passed when this was written; the last three were still running. |
 
 **The Takao, against the 25 checks asked for.** "Game test" is an automated test on a real server; "in the game" is a real client in
 CI, driven by a script, with pictures that were looked at.

@@ -11,6 +11,17 @@ How to get her, her keys and how she behaves are in the [README](../../../README
 5. By hand: **G** once (manual), hold the **right mouse button** on him till the turrets read READY, then **Space**.
    By themselves: **G** again (automatic).
 
+## In the game
+
+Pictures from the automated in-game checks: on the left without shaders, on the right with Complementary Reimagined. The test
+machine has no graphics card and draws the sea late, so parts of it are missing.
+
+- **[Afloat](01_in_game_afloat.webp):** the V2.1 model as it is in the zip, at her waterline.
+- **[Under way](02_in_game_under_way.webp):** full speed, her wake, her smoke, and walking her deck.
+- **[Her guns](03_in_game_guns.webp):** the sights, a full broadside, a hit, and firing at night.
+- **[Sinking](04_in_game_sinking.webp):** damaged, then going down over 30 seconds.
+- **[Atomic breath](05_in_game_atomic_breath.webp):** Minus Zero's beam on her, and what follows.
+
 ## Sounds to supply
 
 Each of these plays a sound of Minecraft's own for now. Send the recordings, or put them in

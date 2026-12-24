@@ -4307,7 +4307,8 @@ public final class ModGameTests {
 
     /**
      * King Ghidorah down to a sixth of his health: Minus Zero fires at him one last time (even having fired at him
-     * before), and his beam rips King Ghidorah's middle head off; he collapses, and his corpse lies where he fell.
+     * before), and his beam rips King Ghidorah's middle head off; he collapses, and his corpse lies where he fell. (In a
+     * room of their own: digging about in the rock, he might open it on a cave or water, and he doesn't fire swimming.)
      */
     @GameTest(template = FLOOR, batch = "gmo_zero_finishes_ghidorah", timeoutTicks = 800)
     public static void minusZerosLastBeamFinishesKingGhidorah(GameTestHelper helper) {
@@ -4316,11 +4317,13 @@ public final class ModGameTests {
         boolean transforms = Config.G_TRANSFORMATION.get();
         MobGriefing.whenOver(helper, () -> Config.G_TRANSFORMATION.set(transforms));
         Config.G_TRANSFORMATION.set(false);
+        MobGriefing.whenOver(helper, room(helper, floorY(helper), -16, -16, 24, 24, 60));
         GodzillaMinusZeroEntity zero = spawnZero(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
         CompoundTag tag = zero.saveWithoutId(new CompoundTag());
         tag.putBoolean("BreathedAtGhidorah", true);     // (his one breath at him already fired)
         zero.load(tag);
+        zero.setWalkFloorY(helper.getLevel().getMaxBuildHeight());
         helper.assertFalse(zero.finishingBreathAt(ghidorah), "at full health, King Ghidorah isn't to be finished off");
         ghidorah.setHealth(ghidorah.getMaxHealth() / 6.0F - 1.0F);
         helper.assertTrue(ghidorah.finishable() && zero.finishingBreathAt(ghidorah), "at a sixth of his health, Minus Zero finishes him");
@@ -4335,6 +4338,8 @@ public final class ModGameTests {
                 // heals meanwhile, every 5 s, and might be over a sixth of his health again by then)
                 ghidorah.setHealth(ghidorah.getMaxHealth() / 6.0F - 1.0F);
                 if (!zero.isCharging()) {
+                    helper.assertTrue(helper.getTick() < 600, "he should have fired at him by now: " + zero.whatHesAt() + ", swimming "
+                            + zero.isSwimmingAtSurface() + ", in water " + zero.isInWater() + "; King Ghidorah at " + ghidorah.position());
                     return;
                 }
                 struck[0] = helper.getTick();

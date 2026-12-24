@@ -303,7 +303,7 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 `TailWhip.java`, `PlayerGodzilla.java`, `Blasts.java`, the registries, `Config.java`, `ClientConfig.java`, `ModNetwork.java`,
 `ClientFx.java`, `ClientSetup.java`, `ModKeyMappings.java`, `ModKeyContexts.java`, `CameraPacket.java`, `FxPacket.java`,
 `EffectHooks.java`, `client/particle/Fx.java`, `FxParticle.java` (smoke that clears the camera), `EmilyUnbuilt.java` (she's drawn when
-the sea under her middle isn't), `sounds.json`, `en_us.json`, `godzillaminusone.mixins.json`, three of Minecraft's damage type tags.
+the sea under her middle isn't, and so is every giant), `sounds.json`, `en_us.json`, `godzillaminusone.mixins.json`, three of Minecraft's damage type tags.
 
 **The creatures:**
 - **New:** `entity/BeamPath.java` (how far a beam goes), `Structures.java` (what's built, and where), `HurledBuilding.java`,
@@ -311,7 +311,7 @@ the sea under her middle isn't), `sounds.json`, `en_us.json`, `godzillaminusone.
 - **Changed:** `KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GGhidorahEntity.java`, `GhidorahEntity.java`,
   `GodzillaEntity.java`, `KnockedBack.java`, `Destruction.java`, `LiftedBlocksEntity.java`, `AntiGravityFieldEntity.java`,
   `PlayerGhidorah.java`, `PlayerGodzilla.java`, `Rivals.java`, `client/GhidorahEffects.java`, `client/render/EnergyBeams.java`,
-  `GhidorahRenderer.java`, `KingGhidorahRenderer.java`, `GTransformModel.java`, `GTransformRenderer.java`, both Godzillas'
+  `GhidorahRenderer.java`, `KingGhidorahRenderer.java`, `GodzillaRenderer.java` (his beam over the sea), `GTransformModel.java`, `GTransformRenderer.java`, both Godzillas'
   animation files (`slammed`, `knocked_out`: made by `tools/make_godzilla_falls.py`), `encounter/SettlementFinder.java`.
 - **Checks changed:** `gametest/ModGameTests.java`, `ConquestGameTests.java`, `EncounterGameTests.java`, `RivalFightGameTests.java`,
   `ChunkWaits.java`, `client/harness/BeamScenes.java`, `GGhidorahScenes.java`.

@@ -1,6 +1,8 @@
 package com.npjt25.godzillaminusone.gametest;
 
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.encounter.SettlementFinder;
 import com.npjt25.godzillaminusone.entity.Destruction;
 import com.npjt25.godzillaminusone.entity.KingGhidorahConquest;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
@@ -72,7 +74,8 @@ public class ConquestGameTests {
 
     /**
      * A villager and a bell 50 blocks off: risen, he goes for them, his anti-gravity beams first; the villager's dead and
-     * the bell's gone, and he's done with it: himself again, or (there's another village somewhere) off to the next.
+     * the bell's gone, and he's done with it: himself again, or (there's another village somewhere) off to the next. (The
+     * world's a new one every time: with a real village on the ground below, he'd rightly go for that first, so he's told.)
      */
     @GameTest(template = FLOOR, batch = "gmo_conquest", timeoutTicks = 3600)
     public static void kingGhidorahDestroysTheNearestVillage(GameTestHelper helper) {
@@ -97,7 +100,13 @@ public class ConquestGameTests {
                 level.addFreshEntity(villager[0]);
                 king[0] = king(level, base);
                 helper.assertTrue(!king[0].isConquering(), "not one who hasn't risen from Ghidorah");
-                king[0].seekVillage();
+                SettlementFinder.Found real = SettlementFinder.nearest(level, base, Config.KING_GHIDORAH_VILLAGE_SEARCH.get(), false, null);
+                if (real == null) {
+                    king[0].seekVillage();
+                } else {
+                    GodzillaMinusOne.LOGGER.info("conquest test: a real village at {}: he's sent to the villager", real.center());
+                    king[0].seekVillage(villager[0].blockPosition());
+                }
                 helper.assertTrue(king[0].isConquering(), "he should be after a village");
                 return;
             }
