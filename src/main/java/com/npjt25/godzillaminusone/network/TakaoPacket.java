@@ -36,7 +36,9 @@ public record TakaoPacket(int entityId, Action action, int arg, Vec3 at) {
         FIRE,
         BROADSIDE,
         /** arg: which seat; less than 0, the next free one. */
-        SEAT
+        SEAT,
+        /** Use the spawn egg in hand arg (InteractionHand) at at, a place on her. */
+        EGG
     }
 
     public TakaoPacket(TakaoEntity ship, Action action) {
@@ -52,7 +54,7 @@ public record TakaoPacket(int entityId, Action action, int arg, Vec3 at) {
     }
 
     private boolean hasPlace() {
-        return action == Action.DECK || action == Action.AIM;
+        return action == Action.DECK || action == Action.AIM || action == Action.EGG;
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -70,7 +72,7 @@ public record TakaoPacket(int entityId, Action action, int arg, Vec3 at) {
         int id = buf.readVarInt();
         Action action = buf.readEnum(Action.class);
         int arg = buf.readVarInt();
-        boolean place = action == Action.DECK || action == Action.AIM;
+        boolean place = action == Action.DECK || action == Action.AIM || action == Action.EGG;
         return new TakaoPacket(id, action, arg, place ? new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()) : Vec3.ZERO);
     }
 

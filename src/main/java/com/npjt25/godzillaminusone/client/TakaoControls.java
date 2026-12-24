@@ -7,9 +7,11 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.KaijuBody;
 import com.npjt25.godzillaminusone.entity.TakaoDecks;
+import com.npjt25.godzillaminusone.entity.TakaoEggs;
 import com.npjt25.godzillaminusone.entity.TakaoEntity;
 import com.npjt25.godzillaminusone.entity.TakaoPose;
 import com.npjt25.godzillaminusone.entity.TakaoShape;
+import com.npjt25.godzillaminusone.entity.TakaoTile;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.network.TakaoPacket;
 import net.minecraft.Util;
@@ -19,9 +21,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -367,7 +372,7 @@ public final class TakaoControls {
         boolean guns = ship.directsGuns(me) || ship.isGunner(me);
         pointing = Math.max(0, pointing - 1);
         shooting = Math.max(0, shooting - 1);
-        if (guns && !looking && mc.options.keyUse.isDown() && pointing == 0) {
+        if (guns && !looking && mc.options.keyUse.isDown() && pointing == 0 && !(me.getMainHandItem().getItem() instanceof SpawnEggItem)) {
             pointing = POINT;
             aim = sighted(mc, me, ship);
             if (aim != null) {
@@ -417,11 +422,52 @@ public final class TakaoControls {
 
     @SubscribeEvent
     public static void onUseKey(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isUseItem() && egg(event.getHand())) {
+            event.setCanceled(true);
+            return;
+        }
         if (seated != null && (event.isUseItem() || event.isAttack())) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
     }
+
+    /**
+     * A spawn egg in hand, in a seat of hers, on her deck, or clicking on her: it's used ({@link TakaoEggs}), not her guns
+     * or her seats. False: it's not the Takao's business.
+     */
+    private static boolean egg(InteractionHand hand) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer me = mc.player;
+        if (me == null || !(me.getItemInHand(hand).getItem() instanceof SpawnEggItem)) {
+            return false;
+        }
+        TakaoEntity ship = seated;
+        Vec3 at = null;
+        if (ship != null) {
+            at = sighted(mc, me, ship);
+        } else if (me.isPassenger()) {
+            return false;
+        } else if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof TakaoTile tile) {
+            ship = tile.getParent();
+            at = hit.getLocation();
+        } else if (TakaoEggs.isGiants(me.getItemInHand(hand)) && (mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS)) {
+            // (a giant's, held up at the sea from her deck)
+            ship = TakaoDecks.shipOf(me);
+            at = ship == null ? null : sighted(mc, me, ship);
+        }
+        if (ship == null || at == null) {
+            return false;
+        }
+        // (held down, the game asks again every few ticks: one click, one egg)
+        if (ticks - eggAt > 6) {
+            ModNetwork.CHANNEL.sendToServer(new TakaoPacket(ship, TakaoPacket.Action.EGG, hand.ordinal(), ship.pose().on(at)));
+        }
+        eggAt = ticks;
+        return true;
+    }
+
+    private static int eggAt = -100;
 
     /** (Space is the broadside's: it doesn't set someone in creative flying in their seat.) */
     @SubscribeEvent

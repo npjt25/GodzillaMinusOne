@@ -896,7 +896,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     /** (Her crew, whatever sort of mood he's in.) */
     @Override
     public boolean isValidTarget(LivingEntity entity) {
-        if (this.quarry != null && entity.getVehicle() == this.quarry && entity instanceof Player player && !player.isCreative() && !player.isSpectator()) {
+        if (this.quarry != null && entity.getVehicle() == this.quarry && entity instanceof Player player && !Peace.spares(player)) {
             return true;
         }
         return super.isValidTarget(entity);

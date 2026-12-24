@@ -573,7 +573,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** Whether {@code player} has spotted him (looking at him from within {@link #SPOT_RANGE}) or he has spotted them
      * (within {@link #SIGHT_RANGE}), with nothing in between; if so, he goes into a frenzy after them. */
     public boolean noticePlayer(Player player) {
-        if (isBurnt() || !isAlive() || !player.isAlive() || player.isCreative() || player.isSpectator() || this.fleeing
+        if (isBurnt() || !isAlive() || !player.isAlive() || Peace.spares(player) || this.fleeing
                 || this.satedTicks > 0) {
             return false;
         }
@@ -606,7 +606,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.searchTicks = 0;
         this.frenzyTicks = FRENZY_TICKS;
         boolean busy = this.frenzyTarget != null && this.frenzyTarget.isAlive() && this.frenzyTarget != who;
-        if (who != null && (retarget || !busy) && who.isAlive() && !(who instanceof Player p && (p.isSpectator() || p.isCreative()))) {
+        if (who != null && (retarget || !busy) && who.isAlive() && !(who instanceof Player p && Peace.spares(p))) {
             this.frenzyTarget = who;
             if (getTarget() != who) {
                 setTarget(who);
@@ -787,7 +787,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         if (hunted != null && this.tickCount % 10 == 0 && this.roarTicks <= 0) {
             // a player coming up close draws him off the light, onto them
             Player near = level.getNearestPlayer(getX(), getY(), getZ(), DISTRACTED_BY_PLAYER,
-                    p -> p.isAlive() && !p.isSpectator() && !((Player) p).isCreative() && p != this.lightOperator
+                    p -> p.isAlive() && !Peace.spares((Player) p) && p != this.lightOperator
                             && p.getVehicle() != this.huntedLight && hasLineOfSight(p));
             if (near != null) {
                 this.huntedLight = null;
@@ -1113,6 +1113,11 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return Peace.endsHim(this);
     }
 
     @Override

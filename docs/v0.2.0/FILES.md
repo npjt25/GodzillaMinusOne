@@ -290,7 +290,7 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
   arcs, worked out from the model), two recipes, `damage_type/takao_shell.json`, all by `tools/make_takao.py` but the first three.
 - **Her:** `entity/TakaoEntity.java`, `TakaoHelm.java` (engines, rudder), `TakaoPose.java`, `TakaoShape.java`, `TakaoDecks.java`
   and `TakaoTile.java` (solid decks), `TakaoGuns.java`, `TakaoShellEntity.java`, `TakaoDamage.java`, `TakaoFate.java`
-  (sinking), `KaijuBody.java` (where on Godzilla a shell hits), `WarshipFight.java` (his side of it), `item/TakaoItem.java`,
+  (sinking), `TakaoEggs.java` (spawn eggs used aboard), `KaijuBody.java` (where on Godzilla a shell hits), `WarshipFight.java` (his side of it), `item/TakaoItem.java`,
   `network/TakaoPacket.java`.
 - **On screen:** `client/TakaoControls.java`, `TakaoHud.java`, `TakaoEffects.java`, `TakaoSounds.java`,
   `client/render/TakaoRenderer.java`, `TakaoShellRenderer.java`.

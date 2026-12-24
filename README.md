@@ -729,11 +729,15 @@ cubes. Five twin turrets, ten barrels.
 - **Putting her down:** right-click a big stretch of water. She faces the way you look, beside you or ahead of you, wherever
   there's room. She needs about 9 blocks of water and nothing in her way (land, buildings, another ship); if there's nowhere,
   you're told and keep the item. She lies there, engines off and guns at rest, till she's sunk. She never despawns.
+- **She moves with the waves**, gently: her bow up and down about a block, a degree or so of roll. `takaoWaveMotion` sets how
+  much (0: none).
 - **Aboard:** right-click her side. Twelve places: **captain**, **fire control**, **a gunner for each turret**, **navigation**
   and four more. The first aboard is the captain, on her bridge, and can sail and fight her alone. A turret with a gunner in it
   is that gunner's. **N** takes you to the next free place.
 - **Her decks are solid**, under way too: walk about on the main deck and up on her bridge, and she carries you, turning
   with her. To climb, look up and walk into her side or a ladder.
+- **Spawn eggs work aboard:** on her deck a small creature comes out where you click. A giant is put in the sea, the way you're
+  looking, at least 45 blocks clear of her; from a seat too (with an egg in your hand, the right mouse button is the egg's).
 
 | Key | |
 |---|---|

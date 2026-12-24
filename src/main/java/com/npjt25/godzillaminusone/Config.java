@@ -124,6 +124,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAKAO_TURN;
     public static final ForgeConfigSpec.DoubleValue TAKAO_RUDDER;
     public static final ForgeConfigSpec.DoubleValue TAKAO_ROLL;
+    public static final ForgeConfigSpec.DoubleValue TAKAO_WAVES;
     public static final ForgeConfigSpec.IntValue TAKAO_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue TAKAO_TURRET_SPEED;
     public static final ForgeConfigSpec.DoubleValue TAKAO_BARREL_SPEED;
@@ -338,6 +339,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue CINEMATIC_STAGE_TIME;
     public static final ForgeConfigSpec.LongValue CINEMATIC_SEED;
     // Ghidorah's meteor
+    public static final ForgeConfigSpec.BooleanValue MONSTERS_STAY_ON_PEACEFUL;
     public static final ForgeConfigSpec.BooleanValue METEOR_ENTRANCE;
     public static final ForgeConfigSpec.DoubleValue METEOR_SCALE;
     public static final ForgeConfigSpec.IntValue METEOR_ENTRY_SECONDS;
@@ -428,6 +430,10 @@ public final class Config {
                         "a village's houses, yours, or another mod's structures, and flattens it, building after building (also needs",
                         "breaksBlocks and mobGriefing). What's in his way as he walks he destroys whether this is on or not.")
                 .define("destroysVillages", true);
+        MONSTERS_STAY_ON_PEACEFUL = BUILDER
+                .comment("On Peaceful the game does away with every monster the moment it's spawned. With this on, the mod's own stay if you",
+                        "spawn them (an egg, /summon); they leave players alone there, and none come by themselves. Off: they vanish as any other.")
+                .define("monstersStayOnPeaceful", true);
         KNOCKS_DOWN_TALL_BUILDINGS = BUILDER
                 .comment("When there's nothing for him to kill and he sees a building (or anything else built) standing",
                         "demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight,",
@@ -1331,6 +1337,10 @@ public final class Config {
         TAKAO_ROLL = BUILDER
                 .comment("How far she leans out of a turn at most (degrees).")
                 .defineInRange("takaoMaximumRoll", 3.0, 0.0, 15.0);
+        TAKAO_WAVES = BUILDER
+                .comment("How much she moves with the waves, at rest too: 1 is gentle (her bow up and down about a block), 0 none, 2 twice as much.",
+                        "(On a server, the same there and for whoever plays on it.)")
+                .defineInRange("takaoWaveMotion", 1.0, 0.0, 3.0);
         TAKAO_CAPACITY = BUILDER
                 .comment("How many she has places for: captain, fire control, five gunners, navigation, four more.")
                 .defineInRange("takaoPassengerCapacity", 12, 1, 12);

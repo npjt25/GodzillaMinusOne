@@ -359,6 +359,18 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Thirteenth round
+
+**Spawning monsters**
+- **From aboard the Takao:** an egg did nothing there. On her deck the click put you in a seat; in a seat it went to her guns.
+  Now a small creature comes out on the deck where you click, and a giant in the sea off the side you're looking, at least 45
+  blocks clear of her.
+- **On Peaceful** the game removes every monster the moment it's spawned, the mod's too. The mod's own now stay if you spawn
+  them, and you're told that they won't hunt players there (`monstersStayOnPeaceful`). None come by themselves on Peaceful.
+
+**The Takao moves with the waves**, gently: her bow goes up and down by about a block, and she rolls about a degree each way, over
+ten seconds or so. Everyone and everything on her goes with her. `takaoWaveMotion` sets how much; run aground, she's still.
+
 ## Twelfth round
 
 **King Ghidorah**

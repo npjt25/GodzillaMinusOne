@@ -392,6 +392,8 @@
   "message.godzillaminusone.takao.mode": "Guns: %s",
   "message.godzillaminusone.takao.hurt": "The Takao is damaged: she can't be packed up like this",
   "message.godzillaminusone.takao.destroyed": "The Takao has been destroyed",
+  "message.godzillaminusone.takao.egg": "Not from here: too far out, or nothing's loaded there",
+  "message.godzillaminusone.peaceful": "The world is on Peaceful: %s will stay, but won't hunt players. For a fight, set the difficulty to Easy or higher.",
   "message.godzillaminusone.takao.sinking": "The Takao is sinking: abandon ship!",
   "hud.godzillaminusone.takao.mode.hold_fire": "HOLD FIRE",
   "hud.godzillaminusone.takao.mode.manual": "MANUAL",

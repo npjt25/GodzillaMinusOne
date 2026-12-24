@@ -9,6 +9,7 @@ import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KaijuBody;
 import com.npjt25.godzillaminusone.entity.TakaoDamage;
 import com.npjt25.godzillaminusone.entity.TakaoDecks;
+import com.npjt25.godzillaminusone.entity.TakaoEggs;
 import com.npjt25.godzillaminusone.entity.TakaoEntity;
 import com.npjt25.godzillaminusone.entity.TakaoFate;
 import com.npjt25.godzillaminusone.entity.TakaoGuns;
@@ -17,6 +18,7 @@ import com.npjt25.godzillaminusone.entity.TakaoShape;
 import com.npjt25.godzillaminusone.entity.TakaoShellEntity;
 import com.npjt25.godzillaminusone.item.TakaoItem;
 import com.npjt25.godzillaminusone.registry.ModEntities;
+import com.npjt25.godzillaminusone.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,10 +26,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -481,14 +487,103 @@ public class TakaoGameTests {
                 if (now == 500) {
                     float round = Mth.wrapDegrees(ship.getYRot());
                     need(helper, round > 45.0F && round < 85.0F, "she's come round " + round + " degrees to starboard in 25 seconds");
-                    need(helper, ship.pose().roll() < 0.0, "she leans into her turn: " + ship.pose().roll());
+                    // (the waves in her can lean her a little the other way)
+                    need(helper, ship.helm().heel < -1.0 && ship.pose().roll() < ship.helm().heel + 1.7, "she leans into her turn: " + ship.helm().heel + ", "
+                            + ship.pose().roll());
                     helper.succeed();
                 }
             }
         });
     }
 
+    /** At rest on the sea she moves with it, gently; run dry, she doesn't. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_waves", timeoutTicks = 1600)
+    public static void sheMovesGentlyWithTheWaves(GameTestHelper helper) {
+        Sea sea = new Sea(helper, -45, -110, 45, 110);
+        TakaoEntity ship = sea.ship(0.0, 0.0, 0.0F);
+        double[] low = {9.0, 9.0, 9.0};
+        double[] high = {-9.0, -9.0, -9.0};
+        double[] last = {Double.NaN, 0.0};
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            double bow = ship.pose().at(0.0, 0.0, 100.0).y - sea.surface;
+            double[] is = {ship.pose().roll(), ship.pose().pitch(), bow};
+            if (now >= 20 && now < 620 || now >= 1200) {
+                for (int i = 0; i < 3; i++) {
+                    low[i] = Math.min(low[i], is[i]);
+                    high[i] = Math.max(high[i], is[i]);
+                }
+            }
+            if (now > 20 && now < 620) {
+                last[1] = Math.max(last[1], Math.abs(bow - last[0]));
+            }
+            last[0] = bow;
+            if (now == 620) {
+                String how = String.format("she rolls %.2f to %.2f and pitches %.2f to %.2f degrees, her bow %.2f to %.2f blocks up, %.3f a tick at most", low[0], high[0],
+                        low[1], high[1], low[2], high[2], last[1]);
+                GodzillaMinusOne.LOGGER.info("takao: at rest {}", how);
+                need(helper, high[0] - low[0] > 1.4 && high[2] - low[2] > 0.9, "nobody'd see it: " + how);
+                need(helper, high[0] < 1.7 && low[0] > -1.7 && high[2] < 1.6 && low[2] > -1.6 && last[1] < 0.05, "too much: " + how);
+                near(helper, "her waterline", ship.getY(), sea.surface, 0.15);
+                sea.fill(sea.x0, sea.z0, sea.x1, sea.z1, DEPTH, true);
+                java.util.Arrays.fill(low, 999.0);
+                java.util.Arrays.fill(high, -999.0);
+            } else if (now == 1300) {
+                need(helper, high[0] - low[0] < 0.05 && high[1] - low[1] < 0.05, "dry, she still rolls " + (high[0] - low[0]) + " and pitches " + (high[1] - low[1]));
+                helper.succeed();
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ her crew
+
+    /** An egg used on her deck puts a small creature there, a giant in the sea off her; and it's used up. */
+    @GameTest(template = FLOOR, batch = "gmo_takao_eggs", timeoutTicks = 600)
+    public static void spawnEggsWorkAboardHer(GameTestHelper helper) {
+        Sea sea = new Sea(helper, -110, -110, 30, 110);
+        TakaoEntity ship = sea.ship(0.0, 0.0, 0.0F);
+        Player player = GhidorahGameTests.survivalPlayer(helper);
+        Entity[] out = {null, null};
+        int[] t = {0};
+        MobGriefing.whenOver(helper, () -> {
+            for (Entity e : out) {
+                if (e != null) {
+                    e.discard();
+                }
+            }
+        });
+        helper.onEachTick(() -> {
+            if (t[0] == 0 && !sea.ready()) {
+                return;
+            }
+            int now = t[0]++;
+            double floor = TakaoShape.get().floor(6.5, 36.0, 8.0);
+            if (now == 5) {
+                Vec3 at = ship.pose().at(4.5, floor, 36.0);
+                player.setPos(at.x, at.y, at.z);
+                player.setYRot(90.0F);      // (out to starboard)
+                ItemStack egg = new ItemStack(Items.HUSK_SPAWN_EGG, 2);
+                player.setItemInHand(InteractionHand.MAIN_HAND, egg);
+                out[0] = TakaoEggs.use(sea.level, ship, player, InteractionHand.MAIN_HAND, new Vec3(6.5, floor, 36.0));
+                need(helper, out[0] instanceof Husk && egg.getCount() == 1, "on her deck: " + out[0] + ", and " + egg.getCount() + " eggs left of 2");
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.GODZILLA_MINUS_ZERO_SPAWN_EGG.get()));
+                out[1] = TakaoEggs.use(sea.level, ship, player, InteractionHand.MAIN_HAND, new Vec3(6.5, floor, 36.0));
+                need(helper, out[1] instanceof GodzillaMinusZeroEntity && player.getMainHandItem().isEmpty(), "off her: " + out[1]);
+                Vec3 on = ship.pose().on(out[1].position());
+                need(helper, on.x > 55.0 && on.x < 80.0 && Math.abs(on.z - 36.0) < 6.0, "he's put at " + on + " on her");
+                near(helper, "how high he's put", out[1].getY(), sea.surface, 1.1);
+                out[1].discard();
+            } else if (now == 40) {
+                Vec3 on = ship.pose().on(out[0].position());
+                need(helper, out[0].isAlive() && Math.abs(on.x) < 10.5 && Math.abs(on.y - floor) < 1.5, "the husk's at " + on + " on her");
+                helper.succeed();
+            }
+        });
+    }
 
     @GameTest(template = FLOOR, batch = "gmo_takao_crew", timeoutTicks = 600)
     public static void twelveCanBoardHerEachWithTheirOwnSeat(GameTestHelper helper) {

@@ -25,6 +25,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -152,6 +153,16 @@ public final class KaijuEncounterManager {
         return list;
     }
 
+    /** Whether {@code id} is a Godzilla who came of his own accord (a natural encounter's, under way). */
+    public static boolean cameByHimself(ServerLevel level, UUID id) {
+        for (EncounterData.Active a : EncounterData.get(level.getServer()).active(level.dimension().location())) {
+            if (a.natural && id.equals(a.kaiju)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether an encounter under way has its Godzilla {@code id} (false: none does, or it's over). */
     public static boolean exists(ServerLevel level, UUID id) {
         return EncounterData.get(level.getServer()).byId(id) != null;
@@ -160,7 +171,7 @@ public final class KaijuEncounterManager {
     // ------------------------------------------------------------------ natural encounters
 
     private static void natural(MinecraftServer server, EncounterData data) {
-        if (!Config.NATURAL_ENCOUNTERS.get() || cinematic(data)) {
+        if (!Config.NATURAL_ENCOUNTERS.get() || cinematic(data) || server.overworld().getDifficulty() == Difficulty.PEACEFUL) {
             return;
         }
         ServerLevel overworld = server.overworld();

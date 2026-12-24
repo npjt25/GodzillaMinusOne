@@ -119,7 +119,7 @@ final class WarshipFight {
                 continue;
             }
             for (Player player : level.players()) {
-                if (!player.isCreative() && !player.isSpectator() && player.isAlive() && TakaoDecks.shipOf(player) == near && this.g.minds(player)) {
+                if (!Peace.spares(player) && player.isAlive() && TakaoDecks.shipOf(player) == near && this.g.minds(player)) {
                     turnOn(near);
                     this.grudge = GRUDGE / 2;
                     return;

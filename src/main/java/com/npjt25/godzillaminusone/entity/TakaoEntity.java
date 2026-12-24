@@ -444,6 +444,18 @@ public class TakaoEntity extends Entity implements GeoEntity {
         }
     }
 
+    /** The sea's own movement in her, on open water (blocks, degrees; and ticks from one wave to the next, two for each so it never repeats). */
+    private static final double[] HEAVE = {0.20, 170.0, 0.06, 101.0};
+    private static final double[] ROLL = {1.05, 210.0, 0.30, 131.0};
+    private static final double[] PITCH = {0.42, 250.0, 0.12, 97.0};
+    /** How much of it's in her: all of it afloat, none run aground (and slowly from one to the other). */
+    private double riding = 1.0;
+
+    private static double swell(double[] of, double t, double first, double second) {
+        double turn = 2.0 * Math.PI * t;
+        return of[0] * Math.sin(turn / of[1] + first) + of[2] * Math.sin(turn / of[3] + second);
+    }
+
     private static final double KICK_STIFF = 2.2;
     /** How hard one turret, fired straight abeam, sets her leaning (degrees a second). */
     private static final double KICK = 1.3;
@@ -452,10 +464,11 @@ public class TakaoEntity extends Entity implements GeoEntity {
     private TakaoPose lies() {
         boolean client = level().isClientSide;
         double t = level().getGameTime() + getId() * 37L % 1000L;
-        double wave = 2.0 * Math.PI * t;
-        double up = 0.10 * Math.sin(wave / 170.0) + 0.03 * Math.sin(wave / 101.0 + 1.0);
-        double roll = 0.42 * Math.sin(wave / 210.0) + 0.12 * Math.sin(wave / 131.0 + 2.0) + this.swellRoll;
-        double pitch = 0.22 * Math.sin(wave / 250.0 + 0.7) + 0.07 * Math.sin(wave / 97.0) + this.swellPitch;
+        this.riding += (((this.entityData.get(DATA_FLAGS) & 8) == 0 ? 1.0 : 0.0) - this.riding) * 0.03;
+        double sea = this.riding * Config.TAKAO_WAVES.get();
+        double up = sea * swell(HEAVE, t, 0.0, 1.0);
+        double roll = sea * swell(ROLL, t, 0.0, 2.0) + this.swellRoll;
+        double pitch = sea * swell(PITCH, t, 0.7, 0.0) + this.swellPitch;
         pitch += 0.25 * Mth.clamp(getSpeed() / Math.max(1.0, Config.TAKAO_SPEED.get()), -0.5, 1.0);     // (her bow lifted a little by her speed)
         roll += (client ? this.heel : this.helm.heel) + this.kick;
         Vector3f hurt = this.entityData.get(DATA_LIE);
@@ -547,7 +560,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
 
         this.entityData.set(DATA_YAW, getYRot());
         this.entityData.set(DATA_THROTTLE, this.throttle.ordinal());
-        this.entityData.set(DATA_FLAGS, (this.enginesOn ? 1 : 0) | (this.anchored ? 2 : 0) | (this.stalled > 0 || whole <= 0.0 ? 4 : 0));
+        this.entityData.set(DATA_FLAGS, (this.enginesOn ? 1 : 0) | (this.anchored ? 2 : 0) | (this.stalled > 0 || whole <= 0.0 ? 4 : 0) | (this.afloat ? 0 : 8));
         sync(DATA_SPEED, this.helm.speed, 0.01);
         sync(DATA_TURNING, this.helm.turning, 0.002);
         sync(DATA_RUDDER, this.helm.rudder, 0.1);
@@ -1246,6 +1259,12 @@ public class TakaoEntity extends Entity implements GeoEntity {
             case BOARD -> board(from);
             case STRIKE -> knock(level, from);
             case DECK -> TakaoDecks.standing(this, from, order.at());
+            case EGG -> {
+                if (finite(order.at()) && (from.getVehicle() == this || !from.isPassenger() && inReach(from))
+                        && TakaoEggs.use(level, this, from, order.arg() == 1 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, order.at()) == null) {
+                    say(from, "egg");
+                }
+            }
             default -> {
                 if (from.getVehicle() == this && !isDoomed()) {
                     command(level, from, order);

@@ -3649,6 +3649,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return Peace.endsHim(this);
+    }
+
+    @Override
     public boolean canBeLeashed(Player player) {
         return false;
     }
@@ -4165,7 +4170,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (entity instanceof ShindenEntity shinden && !shinden.isVehicle()) {
             return false;
         }
-        if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) {
+        if (entity instanceof Player player && Peace.spares(player)) {
             return false;
         }
         if (entity instanceof GodzillaEntity godzilla && !godzilla.isActive()) {

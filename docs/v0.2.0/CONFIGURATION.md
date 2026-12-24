@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (321 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (323 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -40,6 +40,7 @@ Sections:
 | godzilla | `footprints` | `true` |  |  | Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing). |
 | godzilla | `walkBreaksFromY` | `60` | -2048 to 2048 |  | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys whatever's built in his path, wherever it stands, and trees; and at this Y level or above all else in his way too, and stamps footprints there (his blows and his breath are another matter). Hills and mountains he climbs. Also needs breaksBlocks and mobGriefing. |
 | godzilla | `destroysVillages` | `true` |  |  | With nothing to hunt, Godzilla (Minus One and Minus Zero) goes for whatever's built within 128 blocks of him, a village's houses, yours, or another mod's structures, and flattens it, building after building (also needs breaksBlocks and mobGriefing). What's in his way as he walks he destroys whether this is on or not. |
+| godzilla | `monstersStayOnPeaceful` | `true` |  |  | On Peaceful the game does away with every monster the moment it's spawned. With this on, the mod's own stay if you spawn them (an egg, /summon); they leave players alone there, and none come by themselves. Off: they vanish as any other. |
 | godzilla | `knocksDownTallBuildings` | `true` |  |  | When there's nothing for him to kill and he sees a building (or anything else built) standing demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight, then leaves it alone (also needs breaksBlocks and mobGriefing). |
 | godzilla | `demolishFromHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) a building must be for him to go and knock it down. -1 = half his real height (he stands ~45 blocks tall: 23). |
 | godzilla | `demolishDownToHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) he leaves a building he knocks down. -1 = a quarter of his real height (11). Always kept below demolishFromHeight. |
@@ -298,6 +299,7 @@ Sections:
 | takao | `takaoMaximumTurnRate` | `3.5` | 0.1 to 20.0 |  | How fast she turns at full speed, her rudder hard over (degrees a second; less the slower she goes, none at rest). |
 | takao | `takaoMaximumRudderAngle` | `35.0` | 5.0 to 60.0 |  | How far her rudder goes over (degrees). |
 | takao | `takaoMaximumRoll` | `3.0` | 0.0 to 15.0 |  | How far she leans out of a turn at most (degrees). |
+| takao | `takaoWaveMotion` | `1.0` | 0.0 to 3.0 |  | How much she moves with the waves, at rest too: 1 is gentle (her bow up and down about a block), 0 none, 2 twice as much. (On a server, the same there and for whoever plays on it.) |
 | takao | `takaoPassengerCapacity` | `12` | 1 to 12 |  | How many she has places for: captain, fire control, five gunners, navigation, four more. |
 | takao | `takaoTurretRotationSpeed` | `18.0` | 1.0 to 180.0 |  | How fast her turrets train (degrees a second). |
 | takao | `takaoBarrelElevationSpeed` | `10.0` | 1.0 to 180.0 |  | ...and their barrels rise and fall. |

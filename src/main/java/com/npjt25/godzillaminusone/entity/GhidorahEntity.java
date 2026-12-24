@@ -864,12 +864,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** What it hunts: players (not in creative, not spectating) and villagers. */
     public static boolean isPrey(LivingEntity e) {
-        return e.isAlive() && (e instanceof Player p && !p.isCreative() && !p.isSpectator() || e instanceof AbstractVillager);
+        return e.isAlive() && (e instanceof Player p && !Peace.spares(p) || e instanceof AbstractVillager);
     }
 
     /** Whether it stays after {@code t}: still alive and about (not too far off, not a creative player or a spectator). */
     private boolean keeps(LivingEntity t) {
-        return t.isAlive() && !t.isRemoved() && !t.isSpectator() && !(t instanceof Player p && p.isCreative())
+        return t.isAlive() && !t.isRemoved() && !t.isSpectator() && !(t instanceof Player p && Peace.spares(p))
                 && distanceToSqr(t) < 260.0 * 260.0 && t.level() == level();
     }
 
@@ -2020,6 +2020,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return Peace.endsHim(this);
     }
 
     @Override
