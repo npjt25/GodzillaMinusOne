@@ -59,7 +59,7 @@ public final class TakaoEffects {
         return volleys;
     }
 
-    private static double setting() {
+    static double setting() {
         return ClientConfig.TAKAO_PARTICLE_MULTIPLIER.get() * switch (Minecraft.getInstance().options.particles().get()) {
             case ALL -> 1.0;
             case DECREASED -> 0.5;
@@ -110,6 +110,9 @@ public final class TakaoEffects {
                     TakaoSounds.echo(pose.at(0.0, 10.0, TakaoShape.TURRET_FORWARD[i]));
                     fire(ship, pose, i, Math.max(much, 0.3));
                 }
+            }
+            if (ship.isBlownApart()) {
+                continue;       // (TakaoEncounterEffects has what's left of her)
             }
             if (!ship.isDoomed()) {
                 if (ClientConfig.TAKAO_WATER_PARTICLES.get()) {
@@ -337,7 +340,7 @@ public final class TakaoEffects {
         }
     }
 
-    private static void smoke(Vec3 at, double n, double size, RandomSource random) {
+    static void smoke(Vec3 at, double n, double size, RandomSource random) {
         for (int i = count(random, n); i > 0; i--) {
             Vec3 v = WIND.add((random.nextDouble() - 0.5) * 0.04, 0.1 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.04);
             Fx.of(ModParticles.SMOKE).soft().at(at).velocity(v.x, v.y, v.z).life(90 + random.nextInt(60)).friction(0.985F)
@@ -347,7 +350,7 @@ public final class TakaoEffects {
         }
     }
 
-    private static void flames(Vec3 at, double n, double size, RandomSource random) {
+    static void flames(Vec3 at, double n, double size, RandomSource random) {
         for (int i = count(random, n); i > 0; i--) {
             Vec3 from = at.add(spread(random, 1.3 * size, 0.3, 1.3 * size));
             Fx.of(ModParticles.SMOKE).soft().at(from).velocity((random.nextDouble() - 0.5) * 0.03, 0.09 + random.nextDouble() * 0.08, (random.nextDouble() - 0.5) * 0.03)
@@ -412,7 +415,7 @@ public final class TakaoEffects {
     }
 
     /** The breath meets her: a blinding blue-white flash, and what it's melted off her. */
-    private static void struck(Vec3 at, RandomSource random) {
+    static void struck(Vec3 at, RandomSource random) {
         for (int i = 0; i < 3; i++) {
             Fx.of(ModParticles.GLOW).at(at).life(10 + 4 * i).size(6.0F + 3.0F * i, 13.0F + 5.0F * i).additive()
                     .colors(0.0F, 0xFFFFFFFF, 0.3F, 0xFFB8F0FF, 0.7F, 0x903A9CFF, 1.0F, 0x000A40FF).spawn();
@@ -427,7 +430,7 @@ public final class TakaoEffects {
     }
 
     /** Something in her goes up: {@code size} 1 a few blocks of it, 4 a magazine. */
-    private static void explode(ClientLevel level, Vec3 at, float size, double sea, double much) {
+    static void explode(ClientLevel level, Vec3 at, float size, double sea, double much) {
         RandomSource random = level.random;
         much = Math.max(much, 0.3);
         for (int i = 0; i < 2; i++) {
@@ -564,21 +567,21 @@ public final class TakaoEffects {
         return away > 460.0 ? 0.0 : Mth.clamp(1.3 - away / 260.0, 0.3, 1.0);
     }
 
-    private static void spray(Vec3 at, Vec3 v, float size, int life, RandomSource random) {
+    static void spray(Vec3 at, Vec3 v, float size, int life, RandomSource random) {
         Fx.of(ModParticles.WATER_SPRAY).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size(size * 0.6F, size * 1.5F)
                 .gravity(0.85F).friction(0.965F).spin((random.nextFloat() - 0.5F) * 0.16F)
                 .colors(0.0F, 0xE8FFFFFF, 0.5F, 0xB8EEF6F8, 1.0F, 0x00DDEBEE).spawn();
         thrown++;
     }
 
-    private static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
+    static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
         Fx.of(ModParticles.WATER_MIST).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to).friction(0.96F).soft().over(sea)
                 .spin((random.nextFloat() - 0.5F) * 0.02F).colors(0.0F, 0x00F4FAFB, 0.2F, alpha << 24 | 0xF4FAFB, 1.0F, 0x00EAF2F4).spawn();
         thrown++;
     }
 
     /** Foam lying on the sea, spreading and fading. */
-    private static void foam(ClientLevel level, Vec3 at, Vec3 v, double from, double to, int life, float alpha, RandomSource random) {
+    static void foam(ClientLevel level, Vec3 at, Vec3 v, double from, double to, int life, float alpha, RandomSource random) {
         if (!onWater(level, at.x, at.y, at.z)) {
             return;
         }
@@ -588,21 +591,21 @@ public final class TakaoEffects {
         thrown++;
     }
 
-    private static Vec3 around(RandomSource random) {
+    static Vec3 around(RandomSource random) {
         Vec3 v = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
         return v.lengthSqr() < 1.0E-6 ? new Vec3(0.0, 1.0, 0.0) : v.normalize();
     }
 
-    private static Vec3 spread(RandomSource random, double x, double y, double z) {
+    static Vec3 spread(RandomSource random, double x, double y, double z) {
         return new Vec3((random.nextDouble() * 2.0 - 1.0) * x, (random.nextDouble() * 2.0 - 1.0) * y, (random.nextDouble() * 2.0 - 1.0) * z);
     }
 
-    private static int count(RandomSource random, double n) {
+    static int count(RandomSource random, double n) {
         int whole = (int) n;
         return whole + (random.nextDouble() < n - whole ? 1 : 0);
     }
 
-    private static void put(ClientLevel level, ParticleOptions particle, Vec3 at, Vec3 going) {
+    static void put(ClientLevel level, ParticleOptions particle, Vec3 at, Vec3 going) {
         thrown++;
         level.addAlwaysVisibleParticle(particle, true, at.x, at.y, at.z, going.x, going.y, going.z);
     }

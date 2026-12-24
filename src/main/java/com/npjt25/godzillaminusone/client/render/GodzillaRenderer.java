@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -56,6 +58,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     static final ResourceLocation BEAM_SWIRL = new ResourceLocation("textures/entity/creeper/creeper_armor.png");
     private static final ResourceLocation BURNS = GodzillaMinusOne.id("textures/entity/godzilla_burns.png");
     private static final ResourceLocation BURNS_GLOW = GodzillaMinusOne.id("textures/entity/godzilla_burns_glow.png");
+    /** Burnt black by the Takao blowing up on him, healing in the order its alpha has; and what's still glowing (tools/make_charred.py). */
+    private static final ResourceLocation CHARRED = GodzillaMinusOne.id("textures/entity/godzilla_charred.png");
+    private static final ResourceLocation CHARRED_GLOW = GodzillaMinusOne.id("textures/entity/godzilla_charred_glow.png");
     private static final String BEAM_BONE = "B";
     /** The plate at the tip of his tail (Minus Zero's tail strike: punched up and glowing). */
     private static final String TAIL_TIP_BONE = "T22";
@@ -179,12 +184,25 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             drawn.z = drawZ;
             drawn.yaw = drawYaw;
         }
+        TakaoEncounterPlan.Him battle = entity.battleView(partialTick);
+        double lift = 0.0;
+        if (battle != null) {
+            // (in his battle with the Takao, exactly where it has him: his hands are on her)
+            drawX = battle.origin().x;
+            drawZ = battle.origin().z;
+            lift = battle.origin().y - Mth.lerp(partialTick, entity.yo, entity.getY());
+            drawYaw = battle.yaw();
+            turned = true;
+        }
         this.drawYaw = turned ? drawYaw : Float.NaN;
         poseStack.pushPose();
         if (turned) {
-            poseStack.translate(drawX - x, 0.0, drawZ - z);
+            poseStack.translate(drawX - x, lift, drawZ - z);
         }
         super.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        if (battle != null) {
+            renderBreathUnderHer(battle, poseStack, bufferSource, (float) (now % 100000.0));
+        }
         poseStack.popPose();
         this.drawYaw = Float.NaN;
         this.upperJaw = 1.0F;
@@ -194,6 +212,24 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             entity.setDrawnMouth(new net.minecraft.world.phys.Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()) + local.x,
                     Mth.lerp(partialTick, entity.yo, entity.getY()) + local.y, Mth.lerp(partialTick, entity.zo, entity.getZ()) + local.z));
         }
+    }
+
+    /** His breath from the bottom of the sea, straight up through the Takao: how far up it goes above the water, and how long it's there (script ticks). */
+    private static final double UP_THROUGH_HER = 120.0;
+    private static final double BREATH_FROM = 1440.0;
+    private static final double BREATH_TILL = 1462.0;
+
+    private void renderBreathUnderHer(TakaoEncounterPlan.Him battle, PoseStack poseStack, MultiBufferSource buffers, float time) {
+        double n = battle.n();
+        if (n < BREATH_FROM || n >= BREATH_TILL) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 mouth = battle.at("throat").add(battle.at("snout")).scale(0.5).subtract(battle.origin());
+        // (from his mouth to the sky in four ticks: it's through her before she goes up)
+        double far = (UP_THROUGH_HER - mouth.y) * Mth.clamp((n - BREATH_FROM) / 4.0, 0.0, 1.0);
+        float width = 1.9F * (float) Mth.clamp((BREATH_TILL - n) / 8.0, 0.0, 1.0);
+        GGhidorahRenderer.column(poseStack, buffers, mouth, mouth.add(0.0, far, 0.0), width, time);
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 7.0F * width, 1.0F);
     }
 
     /** In his tail whip, turned as it turns him (entity.TailWhip), between ticks too. */
@@ -501,6 +537,55 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         }
     }
 
+    // ------------------------------------------------------------------ his battle with the Takao
+
+    /** Burnt black all over, and the cracks in him still glowing: both going as he heals. */
+    private void renderCharred(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick, int packedLight) {
+        float charred = (float) entity.charred(partialTick);
+        if (charred <= 0.0F) {
+            return;
+        }
+        renderPass(Pass.MODEL, poseStack, entity, model, buffers, RenderType.entityTranslucent(CHARRED), partialTick, packedLight, 1.0F, 1.0F, 1.0F,
+                (float) Math.pow(charred, 0.6));
+        // (they die down long before he's healed)
+        float heat = Mth.clamp((charred - 0.55F) / 0.4F, 0.0F, 1.0F);
+        if (heat > 0.0F) {
+            float time = entity.tickCount + partialTick;
+            heat *= 0.62F * (0.86F + 0.09F * Mth.sin(time * 0.21F) + 0.05F * Mth.sin(time * 0.83F));
+            renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(CHARRED_GLOW), partialTick, heat, heat, heat);
+        }
+    }
+
+    /**
+     * Under the Takao, about to fire: his plates lighting one after another from his tail to his neck, a deep faint blue at
+     * first, brighter and paler till they're nearly white; then his mouth; and all of it dying out once he's fired.
+     */
+    private void renderBattleGlow(double n, PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
+        float charge = (float) TakaoEncounterController.charge(Math.min(n, 1449.0));
+        float out = 1.0F - Mth.clamp((float) (n - BREATH_TILL) / 40.0F, 0.0F, 1.0F);
+        if (charge <= 0.0F || out <= 0.0F) {
+            return;
+        }
+        this.legacyCharge = false;
+        this.fullPower = false;
+        this.coolingFade = -1.0F;
+        this.chargeSeconds = n >= BREATH_FROM ? FIRE : 0.1F + 9.4F * Mth.clamp((float) (n - 1376.0) / 46.0F, 0.0F, 1.0F)
+                + (FIRE - 9.5F) * Mth.clamp((float) (n - 1418.0) / 22.0F, 0.0F, 1.0F);
+        float k = out * (0.35F + 0.65F * charge);
+        renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(plateGlow()), partialTick,
+                k * Mth.lerp(charge, 0.12F, 1.0F), k * Mth.lerp(charge, 0.38F, 1.0F), k);
+        if (charge > 0.45F) {
+            float hot = out * (charge - 0.45F) / 0.55F;
+            renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(plateGlow()), partialTick, 0.7F * hot, 0.95F * hot, hot);
+            renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(plateGlow()), partialTick, 0.5F * hot * hot, 0.7F * hot * hot, 0.8F * hot);
+        }
+        float mouth = mouthGlow() * out;
+        if (mouth > 0.01F) {
+            renderPass(Pass.MOUTH, poseStack, entity, model, buffers, RenderType.eyes(MOUTH_GLOW), partialTick, mouth, mouth, mouth);
+            renderPass(Pass.MOUTH, poseStack, entity, model, buffers, RenderType.eyes(MOUTH_GLOW), partialTick, mouth * mouth, mouth, mouth);
+        }
+    }
+
     private static class GlowLayer extends GeoRenderLayer<GodzillaEntity> {
         private final GodzillaRenderer godzilla;
 
@@ -526,6 +611,12 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 this.godzilla.renderPass(Pass.EYES, poseStack, entity, model, buffers, RenderType.eyes(EYES), partialTick, 1.0F, 1.0F, 1.0F);
             }
             this.godzilla.renderIntimidation(poseStack, entity, model, buffers, partialTick);
+            this.godzilla.renderCharred(poseStack, entity, model, buffers, partialTick, packedLight);
+            TakaoEncounterPlan.Him battle = entity.battleView(partialTick);
+            if (battle != null) {
+                this.godzilla.renderBattleGlow(battle.n(), poseStack, entity, model, buffers, partialTick);
+                return;
+            }
             float burns = entity.getBurns(partialTick);
             if (entity.getJawTicks() > 0) {
                 // his upper jaw blown off: the wound raw and hot, closing up as the jaw grows back

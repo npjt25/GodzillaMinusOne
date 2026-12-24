@@ -155,7 +155,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
     }
 
     /** One atomic beam from a to b (relative to him), {@code width} times as wide as Minus One's: Godzilla's, drawn as his is. */
-    private static void column(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float width, float time) {
+    static void column(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float width, float time) {
         Vec3 d = b.subtract(a);
         if (d.lengthSqr() < 0.25) {
             return;
@@ -232,7 +232,10 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
 
     /** A blaze of light at a point, always facing the camera. */
     private void flare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, float k) {
-        Quaternionf camera = this.entityRenderDispatcher.cameraOrientation();
+        flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, at, size, k);
+    }
+
+    static void flare(Quaternionf camera, PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size, float k) {
         Vec3 right = new Vec3(camera.transform(new Vector3f(size, 0.0F, 0.0F)));
         Vec3 up = new Vec3(camera.transform(new Vector3f(0.0F, size, 0.0F)));
         Matrix4f pose = poseStack.last().pose();

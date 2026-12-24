@@ -2,6 +2,8 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.ModelPoses;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -33,6 +35,20 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
     @Override
     public void setCustomAnimations(GodzillaEntity entity, long instanceId, AnimationState<GodzillaEntity> animationState) {
         super.setCustomAnimations(entity, instanceId, animationState);
+        TakaoEncounterPlan.Him battle = entity.battleView(animationState.getPartialTick());
+        if (battle != null) {
+            // his battle with the Takao has every joint of his (taken up as he swam: out of that, not at a jump); his head isn't
+            // aimed, his breath's not this one, nothing's eased out of an attack
+            entity.actionPose.clear();
+            pose(battle.pose(), (float) entity.battleIn(animationState.getPartialTick()));
+            return;
+        }
+        double left = entity.battleLeft(animationState.getPartialTick());
+        if (left > 0.0 && entity.lastBattleView() != null) {
+            entity.actionPose.clear();
+            pose(entity.lastBattleView().pose(), (float) left);         // (and out of it into his own swimming)
+            return;
+        }
         easeOutOfAction(entity, animationState);
         float aim = entity.getAimPitch(animationState.getPartialTick());
         float yaw = entity.getAimYaw(animationState.getPartialTick());
@@ -54,6 +70,28 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
             beam.setPosZ(beam.getPosZ() * reach - BEAM_FORWARD);
             beam.setScaleZ(beam.getScaleZ() * reach);
         });
+    }
+
+    /** Every joint of his put {@code k} of the way (1: all of it) from how it is to {@code pose}. */
+    protected final void pose(ModelPoses.Pose pose, float k) {
+        for (CoreGeoBone bone : getAnimationProcessor().getRegisteredBones()) {
+            double[] turn = pose.turn(bone.getName());
+            double[] move = pose.move(bone.getName());
+            if (turn == null || move == null || bone.getInitialSnapshot() == null) {
+                continue;
+            }
+            // (as GeckoLib puts a clip's values on a bone: x and y the other way round from the file's)
+            bone.setRotX(Mth.lerp(k, bone.getRotX(), bone.getInitialSnapshot().getRotX() - (float) Math.toRadians(turn[0])));
+            bone.setRotY(Mth.lerp(k, bone.getRotY(), bone.getInitialSnapshot().getRotY() - (float) Math.toRadians(turn[1])));
+            bone.setRotZ(Mth.lerp(k, bone.getRotZ(), bone.getInitialSnapshot().getRotZ() + (float) Math.toRadians(turn[2])));
+            bone.setPosX(Mth.lerp(k, bone.getPosX(), (float) move[0]));
+            bone.setPosY(Mth.lerp(k, bone.getPosY(), (float) move[1]));
+            bone.setPosZ(Mth.lerp(k, bone.getPosZ(), (float) move[2]));
+            bone.setScaleX(Mth.lerp(k, bone.getScaleX(), 1.0F));
+            bone.setScaleY(Mth.lerp(k, bone.getScaleY(), 1.0F));
+            bone.setScaleZ(Mth.lerp(k, bone.getScaleZ(), 1.0F));
+            bone.resetStateChanges();       // (not GeckoLib's doing: next frame it puts back what no clip moves, as ever)
+        }
     }
 
     /** Ticks an attack or a roar takes to ease back into what he does after it. */

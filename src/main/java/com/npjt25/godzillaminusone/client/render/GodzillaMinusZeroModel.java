@@ -1,12 +1,10 @@
 package com.npjt25.godzillaminusone.client.render;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
-import com.npjt25.godzillaminusone.entity.EmilyChasePose;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 
 /**
@@ -74,28 +72,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
                 beam.setScaleX(beam.getScaleX() * wider);
                 beam.setScaleY(beam.getScaleY() * wider);
             });
-        }
-    }
-
-    /** Every joint of his put {@code k} of the way (1: all of it) from how it is to {@code pose}. */
-    private void pose(EmilyChasePose.Pose pose, float k) {
-        for (CoreGeoBone bone : getAnimationProcessor().getRegisteredBones()) {
-            double[] turn = pose.turn(bone.getName());
-            double[] move = pose.move(bone.getName());
-            if (turn == null || move == null || bone.getInitialSnapshot() == null) {
-                continue;
-            }
-            // (as GeckoLib puts a clip's values on a bone: x and y the other way round from the file's)
-            bone.setRotX(Mth.lerp(k, bone.getRotX(), bone.getInitialSnapshot().getRotX() - (float) Math.toRadians(turn[0])));
-            bone.setRotY(Mth.lerp(k, bone.getRotY(), bone.getInitialSnapshot().getRotY() - (float) Math.toRadians(turn[1])));
-            bone.setRotZ(Mth.lerp(k, bone.getRotZ(), bone.getInitialSnapshot().getRotZ() + (float) Math.toRadians(turn[2])));
-            bone.setPosX(Mth.lerp(k, bone.getPosX(), (float) move[0]));
-            bone.setPosY(Mth.lerp(k, bone.getPosY(), (float) move[1]));
-            bone.setPosZ(Mth.lerp(k, bone.getPosZ(), (float) move[2]));
-            bone.setScaleX(Mth.lerp(k, bone.getScaleX(), 1.0F));
-            bone.setScaleY(Mth.lerp(k, bone.getScaleY(), 1.0F));
-            bone.setScaleZ(Mth.lerp(k, bone.getScaleZ(), 1.0F));
-            bone.resetStateChanges();       // (not GeckoLib's doing: next frame it puts back what no clip moves, as ever)
         }
     }
 

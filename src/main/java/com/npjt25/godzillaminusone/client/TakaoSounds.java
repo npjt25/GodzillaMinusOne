@@ -56,7 +56,7 @@ public final class TakaoSounds {
 
         /** How loud it should be now (0 to 1). */
         float level(TakaoEntity ship) {
-            if (ship.isDoomed()) {
+            if (ship.isDoomed() || ship.isBlownApart()) {
                 return 0.0F;
             }
             float steam = ship.haveEnginesFailed() ? 0.0F : ship.getSteam();

@@ -283,6 +283,11 @@ public class TakaoEntity extends Entity implements GeoEntity {
         sync(DATA_SPEED, battle.plan().shipSpeed(n), 0.01);
         sync(DATA_STEAM, holed ? Math.max(0.0, 1.0 - (n - script.start(TakaoEncounterPhase.BRIDGE_DESTRUCTION) - 44) / 200.0) : 1.0, 0.01);
         this.entityData.set(DATA_HEALTH, n < 768.0 ? 1.0F : n < 1031.0 ? 0.7F : n < 1192.0 ? 0.45F : 0.22F);
+        if (n >= 1196.0) {
+            // (what they fired at him so close has done for the two nearest him)
+            this.guns.turret(1).health = 0.0F;
+            this.guns.turret(2).health = 0.0F;
+        }
         if (n > ends && n > battle.plan().nominal(battle.plan().actual(ends) + Config.ENCOUNTER_WRECK_TIME.get() * 20.0)) {
             discard();
         }
