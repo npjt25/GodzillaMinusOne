@@ -339,6 +339,8 @@ final class TakaoScenes {
             return on.y > 6.0 && on.y < 16.0 && Math.abs(on.x) < 10.0 && on.z > 9.0 && on.z < 30.0 && mc.player.onGround() ? null : "at " + on;
         });
 
+        SpawnScenes.aboard();
+
         // ------------------------------------------------------------ her guns
         server("takao: her captain again, and Godzilla abeam", level -> {
             ServerPlayer player = serverPlayer(level);

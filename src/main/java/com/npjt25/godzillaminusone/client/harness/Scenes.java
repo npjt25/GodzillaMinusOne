@@ -97,6 +97,7 @@ final class Scenes {
         hazmat();
         statue();
         odo();
+        SpawnScenes.land();
         roars();
         searchlight();
         searchlightOperator();
