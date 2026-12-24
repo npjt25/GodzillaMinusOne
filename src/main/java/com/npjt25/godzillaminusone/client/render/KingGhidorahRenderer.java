@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.npjt25.godzillaminusone.entity.BeamPath;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import net.minecraft.client.renderer.LightTexture;
@@ -15,7 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -28,7 +28,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * firing head's mouth (bone mouth_c / _r / _l, where it really is in the animation) to where it strikes (EnergyBeams): his
  * gravity beams, Godzilla's own beam in gold with lightning crackling round it; his anti-gravity beams, wisps of blue
  * light twisting round each other. (The world round them is lit up by the server: light along the beams,
- * KingGhidorahEntity.lightBeams.) {@link #drawBeam} and {@link #drawBolt} are Ghidorah's lightning (GhidorahRenderer).
+ * KingGhidorahEntity.lightBeams.) {@link #drawBolt} is the lightning flickering in Ghidorah's jaws (GhidorahRenderer).
  */
 public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     /**
@@ -40,16 +40,6 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             {2.6F, 1.0F, 0.6F, 0.1F, 0.35F, 1.0F},
             {0.95F, 0.98F, 0.76F, 0.18F, 0.85F, 0.0F},
             {0.4F, 1.0F, 0.96F, 0.7F, 0.95F, 1.0F}};
-    /**
-     * The beam itself: {half width, red, green, blue, alpha, emissive (1: glowing, added on, as Godzilla's breath; 0:
-     * the golden body, laid over what's behind it so it stays gold against a bright sky)}. A wide glow, a nearer one,
-     * the golden body, its white-hot core.
-     */
-    private static final float[][] BEAM = {
-            {7.0F, 0.75F, 0.5F, 0.08F, 1.0F, 1.0F},
-            {3.6F, 1.0F, 0.78F, 0.2F, 1.0F, 1.0F},
-            {2.0F, 1.0F, 0.8F, 0.22F, 0.9F, 0.0F},
-            {0.9F, 1.0F, 1.0F, 0.88F, 1.0F, 1.0F}};
     /** How wide each of his gravity beams is, as many times Godzilla Minus One's breath (G-Ghidorah's: 1.25). */
     static final float GRAVITY_BEAM_WIDTH = 1.2F;
     static final ResourceLocation BEAM_GLOW = GodzillaMinusOne.id("textures/entity/king_ghidorah_beam.png");
@@ -159,7 +149,8 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             if (!entity.isFiring(head)) {
                 continue;
             }
-            Vec3 end = entity.beamEnd(head, origin.add(mouth), entity.getAim()).subtract(origin);
+            BeamPath.Strike strike = entity.beamStrike(head, origin.add(mouth), entity.getAim());
+            Vec3 end = strike.at().subtract(origin);
             int ticks = entity.getActionTicks() - head.fireAt;
             float grow = Mth.clamp((ticks + partialTick) / 3.0F, 0.0F, 1.0F);
             Vec3 to = gape.lerp(end, grow);
@@ -175,7 +166,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             // (its lightning struck anew every other tick)
             long seed = entity.getId() * 31L + head.ordinal() * 7919L + entity.level().getGameTime() / 2L;
             beams.gold(gape, to, GRAVITY_BEAM_WIDTH * fade, time + head.ordinal() * 1.7F, seed);
-            if (grow >= 1.0F) {
+            if (grow >= 1.0F && strike.struck()) {
                 beams.goldStrike(to, 9.0F * fade * (0.88F + 0.12F * Mth.sin(time * 2.3F + head.ordinal() * 1.7F)), seed);
             }
         }
@@ -201,84 +192,6 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         Vec3 down = ahead.cross(right.normalize());
         double half = -0.5 * model.getBone("jaw_" + head.bone).map(b -> (double) b.getRotX()).orElse(0.0);
         return mouth.subtract(ahead.scale(JAW)).add(ahead.scale(JAW * out * Math.cos(half))).add(down.scale(JAW * out * Math.sin(half)));
-    }
-
-    /**
-     * The beam from a to b (relative to him): a bolt of lightning, zigzagging about the straight line between them (its
-     * kinks a few blocks apart, furthest out in the middle, none at either end), in layers, each three ways round so
-     * it's round from any side.
-     */
-    static void drawBeam(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, float scale, RandomSource random) {
-        Matrix4f pose = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
-        Vec3 d = b.subtract(a);
-        double length = d.length();
-        if (length < 0.5) {
-            return;
-        }
-        Vec3 dir = d.scale(1.0 / length);
-        Vec3 u = dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
-        Vec3 v = dir.cross(u).normalize();
-        int n = Mth.clamp((int) (length / 5.0), 3, 64);
-        Vec3[] pts = new Vec3[n + 1];
-        double zig = Math.min(2.6, 0.35 + length * 0.02) * scale;
-        for (int i = 0; i <= n; i++) {
-            double f = (double) i / n;
-            double jag = (i == 0 || i == n) ? 0.0 : zig * (0.35 + 0.65 * Math.sin(Math.PI * f));
-            double side = (i % 2 == 0 ? 1.0 : -1.0) * (0.4 + 0.6 * random.nextDouble());
-            pts[i] = a.add(d.scale(f)).add(u.scale(side * jag)).add(v.scale((random.nextDouble() - 0.5) * 1.4 * jag));
-        }
-        for (float[] layer : BEAM) {
-            boolean glows = layer[5] > 0.0F;
-            VertexConsumer vc = buffers.getBuffer(glows ? RenderType.eyes(BEAM_GLOW) : RenderType.debugQuads());
-            float w = layer[0] * scale;
-            for (int i = 0; i < n; i++) {
-                Vec3 seg = pts[i + 1].subtract(pts[i]).normalize();
-                Vec3 su = seg.cross(Math.abs(seg.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
-                Vec3 sv = seg.cross(su).normalize();
-                for (int k = 0; k < 3; k++) {
-                    double angle = k * Math.PI / 3.0;
-                    Vec3 side = su.scale(Math.cos(angle) * w).add(sv.scale(Math.sin(angle) * w));
-                    // (each joint a little longer, so the zigzag's kinks are closed)
-                    Vec3 p = pts[i].subtract(seg.scale(w * 0.3));
-                    Vec3 q = pts[i + 1].add(seg.scale(w * 0.3));
-                    if (glows) {
-                        glowQuad(vc, pose, normal, p, q, side, layer);
-                    } else {
-                        quad(vc, pose, p, q, side, layer);
-                    }
-                }
-            }
-        }
-    }
-
-    /** A quad of glowing light (RenderType.eyes, BEAM_GLOW across its width: brightest down its middle). */
-    static void glowQuad(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p, Vec3 q, Vec3 side, float[] c) {
-        glowVertex(vc, pose, normal, p.add(side), c, 0.0F, 0.0F);
-        glowVertex(vc, pose, normal, p.subtract(side), c, 1.0F, 0.0F);
-        glowVertex(vc, pose, normal, q.subtract(side), c, 1.0F, 1.0F);
-        glowVertex(vc, pose, normal, q.add(side), c, 0.0F, 1.0F);
-    }
-
-    private static void glowVertex(VertexConsumer vc, Matrix4f pose, Matrix3f normal, Vec3 p, float[] c, float u, float v) {
-        vc.vertex(pose, (float) p.x, (float) p.y, (float) p.z).color(c[1], c[2], c[3], c[4]).uv(u, v)
-                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(normal, 0.0F, 1.0F, 0.0F).endVertex();
-    }
-
-    /** A blaze of light where a beam strikes: a few crossed quads, glowing. */
-    static void drawFlare(PoseStack poseStack, MultiBufferSource buffers, Vec3 at, float size) {
-        Matrix4f pose = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
-        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(BEAM_GLOW));
-        float[] hot = {0.0F, 1.0F, 0.95F, 0.7F, 1.0F};
-        float[] glow = {0.0F, 0.9F, 0.6F, 0.12F, 1.0F};
-        Vec3[] axes = {new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)};
-        for (int i = 0; i < 3; i++) {
-            Vec3 p = axes[i].scale(size);
-            Vec3 q = axes[(i + 1) % 3];
-            glowQuad(vc, pose, normal, at.subtract(p), at.add(p), q.scale(size), glow);
-            glowQuad(vc, pose, normal, at.subtract(p.scale(0.45)), at.add(p.scale(0.45)), q.scale(size * 0.45), hot);
-        }
     }
 
     /** A jagged bolt from a to b (relative to him), in layers of glow, with a couple of forks off it. */
@@ -338,8 +251,8 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         if (entity.getAction() != KingGhidorahEntity.ACTION_BEAM && entity.getAction() != KingGhidorahEntity.ACTION_LIFT) {
             return false;
         }
-        Vec3 aim = entity.getAim();
-        return frustum.isVisible(entity.getBoundingBox().minmax(new AABB(aim, aim)).inflate(8.0));
+        Vec3 end = entity.beamEnd(KingGhidorahEntity.Head.MIDDLE, entity.beamMouth(KingGhidorahEntity.Head.MIDDLE), entity.getAim());
+        return frustum.isVisible(entity.getBoundingBox().minmax(new AABB(end, end)).inflate(8.0));
     }
 
     /** Brought down, he falls where he stands (not over sideways as small mobs do). */

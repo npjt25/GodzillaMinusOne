@@ -91,6 +91,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -335,6 +336,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final RawAnimation ROAR = RawAnimation.begin().thenPlay("animation.gojira.roar");
     /** (Minus Zero: tools/make_minus_zero_fight.py) driven back by King Ghidorah; bitten by him as he lies there; his breath spent. */
     private static final RawAnimation KNOCKED_BACK = RawAnimation.begin().thenPlay("animation.gojira.knocked_back");
+    // (tools/make_godzilla_falls.py)
+    private static final RawAnimation HURLED = RawAnimation.begin().thenPlayAndHold("animation.gojira.hurled");
+    private static final RawAnimation SLAMMED = RawAnimation.begin().thenPlay("animation.gojira.slammed");
+    private static final RawAnimation KNOCKED_OUT = RawAnimation.begin().thenPlay("animation.gojira.knocked_out");
     private static final RawAnimation MAULED = RawAnimation.begin().thenPlay("animation.gojira.mauled");
     private static final RawAnimation BEAM_SPENT = RawAnimation.begin().thenPlayAndHold("animation.gojira.beam_spent");
     /** How long he looks down, getting over the breath that killed G-Ghidorah, before he roars (animation.gojira.beam_spent: 5 s). */
@@ -613,6 +618,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
         super.onSyncedDataUpdated(accessor);
+        if (DATA_PHASE.equals(accessor) && level().isClientSide && getPhase() == Phase.COLLAPSING && actionController() != null) {
+            actionController().cut();       // (brought down as he fell, say: his collapse, and nothing over it)
+        }
         if (DATA_CHARGE.equals(accessor)) {
             this.chargeChangedTick = this.tickCount;
             if (getChargeState() == CHARGE_GLOWING && level().isClientSide && actionController() != null) {
@@ -630,6 +638,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(1, new EncounterGoal(this));
         this.goalSelector.addGoal(2, new ChaseGoal(this));
         this.goalSelector.addGoal(4, new DemolishGoal(this));
+        this.goalSelector.addGoal(5, new RuinGoal(this));
         this.goalSelector.addGoal(6, new WanderGoal(this));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 48.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -916,12 +925,26 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 || isSwimmingAtSurface() || isReared() || holdsMine() || getJawTicks() > 0 || isIntimidating()) {
             return false;
         }
-        stagger(by, KnockedBack.DISTANCE);
+        stagger(by, KnockedBack.Kind.STAGGERED);
         return true;
     }
 
-    /** Staggered by {@code by}, and driven back this far (0: where he is). Whatever he was at is over, that instant. */
-    void stagger(LivingEntity by, double distance) {
+    /**
+     * A building flung at his head by {@code by}, King Ghidorah (HurledBuilding): it knocks him out. Driven back 50 blocks,
+     * he goes down and lies there for 4 s, whatever he was doing (his breath too) cut short. False: not now (held, in the
+     * water, off the ground, down already).
+     */
+    boolean strikeDown(LivingEntity by) {
+        if (!isActive() || isPassenger() || isHeldAloft() || this.hurledDown || this.knocked != null && this.knocked.kind().fells()
+                || offTheGround() || isSwimmingAtSurface() || isReared() || inChase()) {
+            return false;
+        }
+        stagger(by, KnockedBack.Kind.KNOCKED_OUT);
+        return true;
+    }
+
+    /** Staggered (or felled) by {@code by}. Whatever he was at is over, that instant. */
+    void stagger(LivingEntity by, KnockedBack.Kind kind) {
         if (!(level() instanceof ServerLevel level) || !isActive()) {
             return;
         }
@@ -936,13 +959,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.delayedRoar = null;
         this.delayedRoarTicks = 0;
         getNavigation().stop();
-        this.knocked = new KnockedBack(this, by, distance);
-        if (distance > 0.0) {
+        this.knocked = new KnockedBack(this, by, kind);
+        if (kind.distance > 0.0) {
             this.knocked.begin(level);
         }
-        this.attackCooldown = Math.max(this.attackCooldown, KnockedBack.TICKS);
-        closeIn(KnockedBack.TICKS + KnockedBack.CLOSING_IN);
-        triggerAnim("action", "knocked_back");
+        this.attackCooldown = Math.max(this.attackCooldown, kind.ticks);
+        closeIn(kind.ticks + KnockedBack.CLOSING_IN);
+        triggerAnim("action", kind.clip);
     }
 
     /** For this long he does nothing but walk at his rival (his own blow drove him back, or he's been driven back himself). */
@@ -954,6 +977,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     void hurlDown() {
         this.hurledDown = true;
         this.liftHeldTicks = 0;
+        triggerAnim("action", "hurled");        // (his body swinging level: it's what hits the ground)
+    }
+
+    /** Whether he's lying on the ground, slammed down or knocked out by King Ghidorah, to get up in a moment. */
+    public boolean isFelled() {
+        return this.knocked != null && this.knocked.lying();
     }
 
     /** Whether he's staggering, driven back (or slammed) by King Ghidorah (the game tests, the harness). */
@@ -971,8 +1000,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.closingInTicks--;
         }
         if (this.knocked != null) {
-            if (this.knocked.by().isAlive()) {
-                faceTowards(this.knocked.by(), 10.0F, 0.0F);
+            if (this.knocked.by().isAlive() && !this.knocked.kind().fells()) {
+                faceTowards(this.knocked.by(), 10.0F, 0.0F);        // (not turning as he lies there)
             }
             if (this.knocked.sliding()) {
                 smashBlocks(level, this.knocked.away());
@@ -996,9 +1025,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.hurledDown = false;
         KnockedBack.crash(level, this);
         LivingEntity by = getTarget() != null ? getTarget() : this;
-        if (this.knocked == null) {
-            stagger(by, 0.0);
-        }
+        // (on dry land his whole body hits it: he lies there 2 s, and gets up. Into the sea, he's only jolted)
+        stagger(by, isInWater() || isSwimmingAtSurface() ? KnockedBack.Kind.JOLTED : KnockedBack.Kind.SLAMMED);
     }
 
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
@@ -1369,8 +1397,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         } else if (++this.stillTicks > 6) {
             this.walkTicks = 0;
         }
+        climb();
         if ((moving || this.horizontalCollision) && this.tickCount % 5 == 0) {
             smashBlocks(level);
+        } else if (this.tickCount % 40 == 0 && !isNoAi() && onGround() && !isSwimmingAtSurface()) {
+            smashBlocks(level, Vec3.ZERO);          // (standing on something built: it doesn't bear him)
         }
     }
 
@@ -4047,8 +4078,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Clears blocks in his path (the add-on clears a column in front of him when he attacks): everything there, as high
-     * as he stands, but nothing below {@link #walkFloorY} (walkBreaksFromY, 60).
+     * Clears what's in his path (Destruction.trample): everything built, wherever it stands, under his feet too (he never
+     * walks about on a village's roofs), and trees; hills and mountains he climbs ({@link #climb}). Only what's built
+     * below {@link #walkFloorY} (walkBreaksFromY, 60).
      */
     private void smashBlocks(ServerLevel level) {
         smashBlocks(level, Vec3.directionFromRotation(0.0F, getYRot()));
@@ -4062,44 +4094,28 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         AABB box = getBoundingBox().expandTowards(forward.x * 3.0, 0.0, forward.z * 3.0).inflate(1.5, 0.0, 1.5);
         int minX = Mth.floor(box.minX);
         int maxX = Mth.floor(box.maxX);
-        int minY = Math.max(Mth.floor(getY()) + 1, walkFloorY());
         int maxY = Mth.floor(box.maxY);
-        if (maxY < minY) {
-            return;
-        }
         int minZ = Mth.floor(box.minZ);
         int maxZ = Mth.floor(box.maxZ);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int broken = 0;
-        int toppled = 0;
+        int[] toppled = {0};
         // (the building he's knocking down to size keeps what he means to leave of it, even if he walks into it)
         Building spared = this.demolishing;
         int sparedTop = spared != null ? spared.ground() + keptHeight() : Integer.MIN_VALUE;
-        for (int y = minY; y <= maxY; y++) {
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    if (y <= sparedTop && Math.abs(x - spared.x()) <= KNOCK_RADIUS && Math.abs(z - spared.z()) <= KNOCK_RADIUS) {
-                        continue;
-                    }
-                    pos.set(x, y, z);
-                    BlockState state = level.getBlockState(pos);
-                    if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getFluidState().is(FluidTags.LAVA)) {
-                        continue;
-                    }
-                    if (Destruction.canBreak(level, pos, state, this)) {
-                        // what he barges through high up is flung on ahead of him; the rest crumbles
-                        boolean high = y > getY() + 6.0 && Destruction.godzillaBreaks(state) && this.random.nextInt(3) == 0;
-                        if (high && Destruction.topple(level, pos, state, throwAhead(forward, y - getY()), toppled < 48)) {
-                            toppled++;
-                        } else if (!high) {
-                            level.destroyBlock(pos, false, this);
-                        }
-                        if (++broken >= 400) {
-                            return;
-                        }
-                    }
-                }
+        int broken = Destruction.trample(level, this, box, maxY, this.ploughTicks <= 0, (int) (400 * bodyScale()), (at, state) -> {
+            if (at.getY() <= sparedTop && Math.abs(at.getX() - spared.x()) <= KNOCK_RADIUS && Math.abs(at.getZ() - spared.z()) <= KNOCK_RADIUS) {
+                return true;
             }
+            // what he barges through high up is flung on ahead of him; the rest crumbles
+            if (at.getY() > getY() + 6.0 && toppled[0] < 48 && Destruction.godzillaBreaks(state) && this.random.nextInt(3) == 0
+                    && Destruction.topple(level, at.immutable(), state, throwAhead(forward, at.getY() - getY()), true)) {
+                toppled[0]++;
+                return true;
+            }
+            return false;
+        });
+        if (broken == 0 && toppled[0] == 0) {
+            return;
         }
         // and what stood above the gap he has torn through comes crashing down
         int over = 0;
@@ -4115,6 +4131,56 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     }
                 }
             }
+        }
+    }
+
+    /** How fast he climbs a hillside too steep to stride up (blocks a tick), and how long he's pushed on over its edge (ticks). */
+    private static final double CLIMB_SPEED = 0.42;
+    private static final int OVER_THE_EDGE = 12;
+    /** How long he's been held up by what he's walking at, and how high he was; how long he's still pushed on; and goes through it. */
+    private int blockedTicks;
+    private double blockedAt;
+    private int climbingOn;
+    private int ploughTicks;
+
+    /**
+     * Hills and mountains don't stop him, nor does he dig through them: what he can't stride up he climbs, straight up
+     * its face and on over the edge. (Something over his head, an arch of rock say, keeping him from getting any higher:
+     * then he does go through it.)
+     */
+    private void climb() {
+        if (this.ploughTicks > 0) {
+            this.ploughTicks--;
+        }
+        boolean walks = this.zza > 0.0F && !isImmobile() && !isSwimmingAtSurface() && !isPassenger() && !isHeldAloft();
+        if (!walks) {
+            this.blockedTicks = 0;
+            this.climbingOn = 0;
+            return;
+        }
+        if (this.horizontalCollision) {
+            if (this.blockedTicks++ == 0) {
+                this.blockedAt = getY();
+            }
+            if (this.blockedTicks > 10) {
+                this.climbingOn = OVER_THE_EDGE;
+            }
+            if (this.blockedTicks % 60 == 0) {
+                if (getY() < this.blockedAt + 1.0) {
+                    this.ploughTicks = 60;
+                }
+                this.blockedAt = getY();
+            }
+        } else if (this.climbingOn > 0) {
+            this.climbingOn--;
+        } else {
+            this.blockedTicks = 0;
+        }
+        if (this.climbingOn > 0 && this.ploughTicks <= 0) {
+            Vec3 on = Vec3.directionFromRotation(0.0F, getYRot()).scale(0.22);
+            setDeltaMovement(on.x, this.horizontalCollision ? CLIMB_SPEED : Math.max(getDeltaMovement().y, 0.0), on.z);
+            this.hasImpulse = true;
+            this.fallDistance = 0.0F;
         }
     }
 
@@ -4908,6 +4974,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("entrance_roar", ENTRANCE_ROAR)
                 .triggerableAnim("rest", REST)
                 .triggerableAnim("knocked_back", KNOCKED_BACK)
+                .triggerableAnim("hurled", HURLED)
+                .triggerableAnim("slammed", SLAMMED)
+                .triggerableAnim("knocked_out", KNOCKED_OUT)
                 .triggerableAnim("mauled", MAULED)
                 .setAnimationSpeedHandler(GodzillaEntity::actionSpeed)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
@@ -5015,17 +5084,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isSwimmingAtSurface() || this.shapeSwimming) {
             return state.setAndContinue(SWIM);
         }
-        if (state.isMoving() && !staggering()) {
+        if ((state.isMoving() || getY() - this.yo > 0.1) && !staggering()) {     // (or climbing: straight up a steep hillside)
             this.walkAnimation = true;
             return state.setAndContinue(WALK);
         }
         return state.setAndContinue(IDLE);
     }
 
-    /** (Client side) his stagger playing: he's being driven back over the ground, not walking. */
+    /** (Client side) his stagger or his fall playing: he's being driven back over the ground, or lies there; not walking. */
     private boolean staggering() {
         ActionController c = actionController();
-        return c != null && c.isPlayingTriggeredAnimation() && c.getCurrentRawAnimation() == KNOCKED_BACK;
+        RawAnimation playing = c == null || !c.isPlayingTriggeredAnimation() ? null : c.getCurrentRawAnimation();
+        return playing != null && (playing == KNOCKED_BACK || playing == HURLED || playing == SLAMMED || playing == KNOCKED_OUT);
+    }
+
+    /** (Client side) whether he's down on the ground, slammed or knocked out, or getting up again: for the in-game checks. */
+    public boolean isFalling() {
+        ActionController c = actionController();
+        RawAnimation playing = c == null || !c.isPlayingTriggeredAnimation() ? null : c.getCurrentRawAnimation();
+        return playing != null && (playing == SLAMMED || playing == KNOCKED_OUT);
     }
 
     /** His charge (Minus Zero's has his second blast in it: animation.gojira.charge_zero). */
@@ -5321,6 +5398,135 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             } else {
                 this.godzilla.demolishing = null;
             }
+        }
+    }
+
+    /** How far off he sees something built to go and destroy, and how long he'll be at one building at most (ticks). */
+    private static final int RUIN_SIGHT = 128;
+    private static final int RUIN_PATIENCE = 45 * 20;
+    /** What he couldn't bring down (somebody's claim, say): left alone. */
+    private final List<BlockPos> leftStanding = new ArrayList<>();
+    @Nullable
+    private BlockPos ruining;
+    private int ruinAttacks;
+
+    /** The building he's destroying, or on his way to destroy (null: none). */
+    @Nullable
+    public BlockPos getRuining() {
+        return this.ruining;
+    }
+
+    private boolean canRuin() {
+        return isActive() && getTarget() == null && getHuntedBoat() == null && !isCharging() && !isSwimmingAtSurface() && !isIntimidating()
+                && this.demolishing == null && !inChase() && Config.GODZILLA_DESTROYS_VILLAGES.get() && Config.GODZILLA_BREAKS_BLOCKS.get()
+                && level() instanceof ServerLevel level && ForgeEventFactory.getMobGriefingEvent(level, this);
+    }
+
+    /** A blow at the building he's at: his feet, his claws if it's tall enough for them, and every third one his tail. */
+    private void startRuinAttack(ServerLevel level) {
+        int height = this.ruining.getY() - Mth.floor(getY());
+        int n = this.ruinAttacks++;
+        if (n % 3 == 2 && onGround() && Config.TAIL_WHIP_IMPROVED.get()) {
+            startTailWhip(this.random.nextBoolean());
+            return;
+        }
+        Attack attack = height > 8.0 * bodyScale() ? styled(n % 2 == 0 ? Attack.SWIPE_RIGHT : Attack.SWIPE_LEFT)
+                : !Config.ANIM_STOMPS.get() ? Attack.STOMP : n % 2 == 0 ? Attack.STOMP_1 : Attack.STOMP_2;
+        this.pendingAttack = attack;
+        this.pendingHitTicks = attackTicks(attack, false);
+        this.attackCooldown = attackTicks(attack, true) + 10;
+        triggerAnim("action", attack.anim);
+    }
+
+    /**
+     * With nothing to hunt, whatever's built within sight of him is destroyed, building by building, the nearest first: a
+     * village, a town, another mod's towers. He walks to it (through whatever's in between) and over it, stamping on it,
+     * raking it down and sweeping it away with his tail, till there's nothing of it standing; then the next.
+     */
+    static class RuinGoal extends Goal {
+        private final GodzillaEntity godzilla;
+        private int scanDelay;
+        private int ticks;
+
+        RuinGoal(GodzillaEntity godzilla) {
+            this.godzilla = godzilla;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            GodzillaEntity g = this.godzilla;
+            if (--this.scanDelay > 0 || !g.canRuin()) {
+                return false;
+            }
+            this.scanDelay = 20;
+            if (g.hasPreyInSight()) {
+                return false;
+            }
+            g.ruining = next();
+            return g.ruining != null;
+        }
+
+        @Nullable
+        private BlockPos next() {
+            GodzillaEntity g = this.godzilla;
+            return Structures.nearest((ServerLevel) g.level(), g.blockPosition(), 0.0, RUIN_SIGHT,
+                    p -> g.leftStanding.stream().anyMatch(q -> Structures.flat(p, q) < 12.0 * 12.0));
+        }
+
+        @Override
+        public void start() {
+            this.ticks = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.godzilla.ruining != null && this.godzilla.canRuin();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            GodzillaEntity g = this.godzilla;
+            if (g.ruining == null || !(g.level() instanceof ServerLevel level)) {
+                return;
+            }
+            this.ticks++;
+            if (this.ticks % 10 == 0 && !Structures.standing(level, g.ruining)) {
+                g.ruining = next();             // (flat: on to the next)
+                this.ticks = 0;
+                return;
+            }
+            double x = g.ruining.getX() + 0.5;
+            double z = g.ruining.getZ() + 0.5;
+            double d = Math.hypot(x - g.getX(), z - g.getZ());
+            if (d < 24.0 * g.bodyScale() && this.ticks > RUIN_PATIENCE || this.ticks > 4 * RUIN_PATIENCE) {
+                if (g.leftStanding.size() > 32) {
+                    g.leftStanding.remove(0);
+                }
+                g.leftStanding.add(g.ruining);  // (it won't come down, or he can't get at it)
+                g.ruining = null;
+                return;
+            }
+            g.getLookControl().setLookAt(x, g.ruining.getY(), z);
+            if (g.pendingHitTicks >= 0 || g.roaringTicks > 0) {
+                return;
+            }
+            if (d < 17.0 * g.bodyScale() && g.attackCooldown <= 0 && (d < 4.0 || g.faceTowards(x, z, 4.0F) < 30.0F)) {
+                g.startRuinAttack(level);
+                return;
+            }
+            g.getMoveControl().setWantedPosition(x, g.getY(), z, 0.9);
+        }
+
+        @Override
+        public void stop() {
+            this.godzilla.ruining = null;
+            this.scanDelay = 10;
         }
     }
 

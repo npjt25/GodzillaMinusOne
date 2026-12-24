@@ -40,13 +40,19 @@ public final class SettlementFinder {
      */
     @Nullable
     public static Found nearest(ServerLevel level, BlockPos from, int range, boolean cooled, @Nullable EncounterData data) {
+        return nearest(level, from, range, cooled, data, p -> false);
+    }
+
+    /** ...but for any whose center's to be skipped. */
+    @Nullable
+    public static Found nearest(ServerLevel level, BlockPos from, int range, boolean cooled, @Nullable EncounterData data, Predicate<BlockPos> skip) {
         long now = level.getGameTime();
         long cooldown = (long) Config.SETTLEMENT_COOLDOWN_DAYS.get() * KaijuEncounterManager.DAY;
         Found best = null;
         double bestD = (double) range * range;
         if (Config.SETTLEMENT_MANUAL.get()) {
             for (Settlements.Settlement s : Settlements.get(level.getServer()).all()) {
-                if (!s.dimension.equals(level.dimension().location())) {
+                if (!s.dimension.equals(level.dimension().location()) || skip.test(s.center)) {
                     continue;
                 }
                 double d = s.center.distSqr(from);
@@ -60,6 +66,9 @@ public final class SettlementFinder {
             double d = center.distSqr(from);
             if (d >= bestD) {
                 break;
+            }
+            if (skip.test(center)) {
+                continue;
             }
             Found v = village(level, center);
             if (v == null || cooled && recentlyInvaded(data, level, center, now - cooldown)) {

@@ -355,6 +355,7 @@ public class RivalFightGameTests {
         long[] from = {-1};
         double[] floor = {0.0};
         double[] top = {0.0};
+        long[] down = {-1};
         helper.onEachTick(() -> {
             if (from[0] < 0) {
                 if (ground.ready()) {
@@ -371,12 +372,24 @@ public class RivalFightGameTests {
                 return;
             }
             helper.assertTrue(top[0] - floor[0] > 20.0, "his lift should have had him high up, " + (top[0] - floor[0]) + " blocks");
-            if (zero.onGround() && zero.getY() < floor[0] + 3.0) {
-                helper.assertTrue(zero.isKnockedBack(), "he should come down hard, staggering");
+            if (down[0] >= 0) {
+                // (his body on the ground, not standing there: up again after 2 s)
+                long lying = helper.getTick() - down[0];
+                helper.assertTrue(lying > 38 || zero.isFelled(), "slammed down, he should be lying there, " + lying + " ticks on");
+                if (zero.isFelled() || zero.isKnockedBack() && lying < 74) {
+                    helper.assertTrue(lying <= 41 || !zero.isFelled(), "for 2 s, not " + lying + " ticks");
+                    return;
+                }
+                helper.assertTrue(!zero.isKnockedBack(), "and on his feet again by " + lying);
                 g.discard();
                 zero.discard();
                 ground.close();
                 helper.succeed();
+                return;
+            }
+            if (zero.onGround() && zero.getY() < floor[0] + 3.0) {
+                helper.assertTrue(zero.isFelled(), "he should come down hard, on his body");
+                down[0] = helper.getTick();
                 return;
             }
             helper.assertTrue(t < KingGhidorahEntity.BEAM_END_AT + 30, "hurled down, he should be on the ground by now, not "

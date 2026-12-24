@@ -446,23 +446,8 @@ public final class PlayerGodzilla {
         ServerLevel level = player.serverLevel();
         Vec3 dir = moved.normalize();
         AABB box = player.getBoundingBox().expandTowards(dir.x * 3.0, 0.0, dir.z * 3.0).inflate(1.0, 0.0, 1.0);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int broken = 0;
-        int cap = 300 * (int) Math.round(scale(player) * scale(player));
-        for (int y = Math.max(Mth.floor(player.getY()) + 1, Destruction.walkFloorY(player)); y <= Mth.floor(box.maxY) && broken < cap; y++) {
-            for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX) && broken < cap; x++) {
-                for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ) && broken < cap; z++) {
-                    BlockState state = level.getBlockState(pos.set(x, y, z));
-                    if (state.isAir() || !state.getFluidState().isEmpty()) {
-                        continue;
-                    }
-                    if (Destruction.canBreak(level, pos, state, player)) {
-                        level.destroyBlock(pos, false, player);
-                        broken++;
-                    }
-                }
-            }
-        }
+        // (what's built, wherever it stands, under his feet too; and the ground and trees he walks into, from walkBreaksFromY up)
+        Destruction.trample(level, player, box, Mth.floor(box.maxY), false, 300 * (int) Math.round(scale(player) * scale(player)), null);
         // every couple of seconds' walking, a foot comes down: a footprint crushed where it lands
         int strides = STRIDES.merge(player.getUUID(), 1, Integer::sum);
         if (strides % 4 == 0 && player.onGround() && Config.PLAYER_GODZILLA_FOOTPRINTS.get() && Config.FOOTPRINTS.get()) {

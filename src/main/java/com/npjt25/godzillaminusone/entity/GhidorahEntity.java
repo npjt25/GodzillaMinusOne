@@ -43,7 +43,6 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -225,7 +224,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Damage of its attacks. */
     private static final float LIGHTNING_DAMAGE = 40.0F;
     private static final float LIGHTNING_POWER = 4.0F;
-    private static final double LIGHTNING_RANGE = 220.0;
     private static final float BITE_DAMAGE = 60.0F;
     private static final float STOMP_DAMAGE = 45.0F;
 
@@ -252,6 +250,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Float> DATA_ROLL = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_PITCH = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Vector3f> DATA_BEAM_END = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.VECTOR3);
+    /** Whether there was anything there for its lightning to strike. */
+    private static final EntityDataAccessor<Boolean> DATA_BEAM_STRUCK = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_IMMUNE = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_FLASH = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_TRANSFORMING = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
@@ -400,6 +400,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_ROLL, 0.0F);
         this.entityData.define(DATA_PITCH, 0.0F);
         this.entityData.define(DATA_BEAM_END, new Vector3f());
+        this.entityData.define(DATA_BEAM_STRUCK, false);
         this.entityData.define(DATA_IMMUNE, false);
         this.entityData.define(DATA_FLASH, Integer.MIN_VALUE / 2);
         this.entityData.define(DATA_TRANSFORMING, false);
@@ -470,6 +471,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public boolean isFiring() {
         int age = actionAge();
         return getAction() == ACTION_LIGHTNING && age >= LIGHTNING_FIRE_TICK && age < LIGHTNING_FIRE_TICK + LIGHTNING_FIRE_TICKS;
+    }
+
+    /** Where its lightning struck, as it was sent out. */
+    public BeamPath.Strike getBeamStrike() {
+        return new BeamPath.Strike(getBeamEnd(), this.entityData.get(DATA_BEAM_STRUCK));
     }
 
     public Vec3 getBeamEnd() {
@@ -925,6 +931,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         flightTick();
+        if (isFiring()) {
+            EffectHooks.ghidorahLightning.tick(this);
+        }
         if (getPhase() != Phase.ENTRANCE) {
             return;
         }
@@ -1377,14 +1386,19 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         LivingEntity target = getTarget();
         Vec3 dir = target != null ? aimAt(from, target).subtract(from).normalize()
                 : Vec3.directionFromRotation(this.phase == Phase.AIR ? 30.0F : 15.0F, getYRot());
-        Vec3 impact = lightningHit(level, from, dir);
+        BeamPath.Strike strike = lightningStrike(level, from, dir);
+        Vec3 impact = strike.at();
         this.entityData.set(DATA_BEAM_END, impact.toVector3f());
+        this.entityData.set(DATA_BEAM_STRUCK, strike.struck());
+        sound(SoundEvents.LIGHTNING_BOLT_THUNDER, from, 30.0F, 1.2F);
+        if (!strike.struck()) {
+            return;             // (nothing in its way: gone into the distance)
+        }
         level.explode(this, impact.x, impact.y, impact.z, LIGHTNING_POWER, Level.ExplosionInteraction.MOB);
         for (LivingEntity e : Blasts.inBox(level, LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
             e.hurt(damageSources().lightningBolt(), LIGHTNING_DAMAGE);
         }
         sound(SoundEvents.LIGHTNING_BOLT_IMPACT, impact, 20.0F, 0.8F);
-        sound(SoundEvents.LIGHTNING_BOLT_THUNDER, from, 30.0F, 1.2F);
     }
 
     /**
@@ -1420,14 +1434,17 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** Where a ray from {@code from} along {@code dir} first meets something: an entity (not it) or a block. */
     public Vec3 lightningHit(ServerLevel level, Vec3 from, Vec3 dir) {
-        Vec3 to = from.add(dir.scale(LIGHTNING_RANGE));
-        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-        Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
+        return lightningStrike(level, from, dir).at();
+    }
+
+    private BeamPath.Strike lightningStrike(ServerLevel level, Vec3 from, Vec3 dir) {
+        BlockHitResult block = BeamPath.cast(level, this, from, dir, BeamPath.REACH);
+        Vec3 end = block.getLocation();
         // (looking well below its path too: the game files a creature under where its feet are, and Godzilla is tall)
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, this, from, end,
                 new AABB(from, end).inflate(2.0).expandTowards(0.0, -LightningRodSpearEntity.TALL, 0.0),
                 e -> e != this && !e.isSpectator() && e.isPickable() && !(e instanceof LightningRodSpearEntity));
-        return hit != null ? hit.getLocation() : end;
+        return new BeamPath.Strike(hit != null ? hit.getLocation() : end, hit != null || block.getType() != HitResult.Type.MISS);
     }
 
     /** Its bite: as its jaws close, what's where they close (ahead of it; never round its tail). */

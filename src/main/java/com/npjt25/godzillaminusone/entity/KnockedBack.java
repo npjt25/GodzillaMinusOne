@@ -17,8 +17,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Godzilla Minus Zero or King Ghidorah driven back over the ground by the other's third blow ({@link Rivals#landed}):
  * {@link #DISTANCE} blocks straight away from him, fast and then slower, his feet dragging, over
- * {@link #SLIDE_TICKS}; his stagger ({@code knocked_back}) lasts {@link #TICKS}. Server side: moved by it each tick
- * (whatever he runs into stops him; the caller clears what he can break).
+ * {@link #SLIDE_TICKS}; his stagger ({@code knocked_back}) lasts {@link #TICKS}. Or a Godzilla felled by King Ghidorah
+ * ({@link Kind}): slammed down on his body, or knocked out by a building flung at his head. Server side: moved by it each
+ * tick (whatever he runs into stops him; the caller clears what he can break).
  */
 final class KnockedBack {
     static final double DISTANCE = 40.0;
@@ -31,16 +32,54 @@ final class KnockedBack {
      */
     static final int CLOSING_IN = 100;
 
+    /** How long he lies there, slammed down on his body, before he gets up; and till he's on his feet (animation slammed, 3.6 s). */
+    static final int SLAMMED_LIES = 40;
+    static final int SLAMMED_TICKS = 72;
+    /** Knocked out: how far he's driven back, when he's down (and then for 4 s), and till he's on his feet (knocked_out, 7.1 s). */
+    static final double OUT_DISTANCE = 50.0;
+    static final int OUT_DOWN = 21;
+    static final int OUT_TICKS = 142;
+
+    /** What's become of him. */
+    enum Kind {
+        /** Driven back on his feet. */
+        STAGGERED(DISTANCE, TICKS, "knocked_back"),
+        /** Struck down where he is, or splashed into the sea: just his stagger. */
+        JOLTED(0.0, TICKS, "knocked_back"),
+        /** Slammed down out of King Ghidorah's lift (or his talons): his whole body hits the ground; up again after 2 s. */
+        SLAMMED(0.0, SLAMMED_TICKS, "slammed"),
+        /** A building in his face: driven back, and out cold on the ground for 4 s. */
+        KNOCKED_OUT(OUT_DISTANCE, OUT_TICKS, "knocked_out");
+
+        final double distance;
+        final int ticks;
+        /** (his clip: the action controller's) */
+        final String clip;
+
+        Kind(double distance, int ticks, String clip) {
+            this.distance = distance;
+            this.ticks = ticks;
+            this.clip = clip;
+        }
+
+        /** Whether he ends up lying on the ground. */
+        boolean fells() {
+            return this == SLAMMED || this == KNOCKED_OUT;
+        }
+    }
+
     private final LivingEntity who;
     private final LivingEntity by;
     private final Vec3 away;
+    private final Kind kind;
     private final double distance;
     private int ticks;
 
-    KnockedBack(LivingEntity who, LivingEntity by, double distance) {
+    KnockedBack(LivingEntity who, LivingEntity by, Kind kind) {
         this.who = who;
         this.by = by;
-        this.distance = distance;
+        this.kind = kind;
+        this.distance = kind.distance;
         Vec3 d = who.position().subtract(by.position()).multiply(1.0, 0.0, 1.0);
         // (one on top of the other: the way the other faces)
         this.away = d.lengthSqr() > 1.0 ? d.normalize() : Vec3.directionFromRotation(0.0F, by.getYRot());
@@ -55,6 +94,10 @@ final class KnockedBack {
         return this.by;
     }
 
+    Kind kind() {
+        return this.kind;
+    }
+
     /** Whether he's still being driven back (not just getting his feet under him again). */
     boolean sliding() {
         return this.distance > 0.0 && this.ticks < SLIDE_TICKS;
@@ -63,6 +106,12 @@ final class KnockedBack {
     /** How far of the way he's gone, {@code t} ticks in (0 to 1): fast at first. */
     static double gone(int t) {
         return 1.0 - Math.pow(1.0 - Mth.clamp(t / (double) SLIDE_TICKS, 0.0, 1.0), 2.2);
+    }
+
+    /** Whether he's lying on the ground (felled, and not getting up yet). */
+    boolean lying() {
+        return this.kind == Kind.SLAMMED && this.ticks < SLAMMED_LIES
+                || this.kind == Kind.KNOCKED_OUT && this.ticks >= OUT_DOWN && this.ticks < OUT_DOWN + 80;
     }
 
     /** The blow: heard and felt. */
@@ -88,7 +137,10 @@ final class KnockedBack {
                 ModNetwork.shake(level, this.who.position(), 120.0, 0.5F, 0.4F);
             }
         }
-        return this.ticks < TICKS && this.who.isAlive();
+        if (this.kind == Kind.KNOCKED_OUT && this.ticks == OUT_DOWN) {
+            crash(level, this.who);         // (down he goes)
+        }
+        return this.ticks < this.kind.ticks && this.who.isAlive();
     }
 
     /** Earth thrown up where his feet drag through it. */

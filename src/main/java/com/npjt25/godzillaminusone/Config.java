@@ -26,6 +26,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue STEP_RADIUS;
     public static final ForgeConfigSpec.BooleanValue FOOTPRINTS;
     public static final ForgeConfigSpec.IntValue WALK_BREAKS_FROM_Y;
+    public static final ForgeConfigSpec.BooleanValue GODZILLA_DESTROYS_VILLAGES;
     public static final ForgeConfigSpec.BooleanValue KNOCKS_DOWN_TALL_BUILDINGS;
     public static final ForgeConfigSpec.IntValue TALL_BUILDING_HEIGHT;
     public static final ForgeConfigSpec.IntValue KNOCK_DOWN_TO_HEIGHT;
@@ -161,6 +162,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
     public static final ForgeConfigSpec.IntValue KING_GHIDORAH_VILLAGE_SEARCH;
+    public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_DESTROYS_STRUCTURES;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY;
 
     // the monster radar
@@ -385,11 +387,16 @@ public final class Config {
                 .comment("Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing).")
                 .define("footprints", true);
         WALK_BREAKS_FROM_Y = BUILDER
-                .comment("Walking (Godzilla, Minus Zero, and a player playing as either), he destroys everything in his path",
-                        "at this Y level or above (buildings, trees, the hillside: anything but liquids and bedrock) and stamps",
-                        "footprints there; below it he destroys nothing as he walks (his blows and his breath are another matter).",
+                .comment("Walking (Godzilla, Minus Zero, and a player playing as either), he destroys whatever's built in his path,",
+                        "wherever it stands, and at this Y level or above the trees and all else in his way too, and stamps footprints",
+                        "there; below it only what's built (his blows and his breath are another matter). Hills and mountains he climbs.",
                         "Also needs breaksBlocks and mobGriefing.")
                 .defineInRange("walkBreaksFromY", 60, -2048, 2048);
+        GODZILLA_DESTROYS_VILLAGES = BUILDER
+                .comment("With nothing to hunt, Godzilla (Minus One and Minus Zero) goes for whatever's built within 128 blocks of him,",
+                        "a village's houses, yours, or another mod's structures, and flattens it, building after building (also needs",
+                        "breaksBlocks and mobGriefing). What's in his way as he walks he destroys whether this is on or not.")
+                .define("destroysVillages", true);
         KNOCKS_DOWN_TALL_BUILDINGS = BUILDER
                 .comment("When there's nothing for him to kill and he sees a building (or anything else built) standing",
                         "demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight,",
@@ -709,12 +716,18 @@ public final class Config {
                 .define("ghidorahTransformation", true);
         KING_GHIDORAH_RAZES_VILLAGE = BUILDER
                 .comment("Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with",
-                        "/godzilla settlement register) and destroys it, its villagers and its buildings, before anything else;",
-                        "whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.)")
+                        "/godzilla settlement register) and destroys it, its villagers and its buildings, his anti-gravity beams first,",
+                        "before anything else; then the next, and the next. Whoever hurts him he turns on. (What he breaks: as",
+                        "anywhere, with mobGriefing and godzillaBreaksBlocks.)")
                 .define("kingGhidorahDestroysNearestVillage", true);
         KING_GHIDORAH_VILLAGE_SEARCH = BUILDER
                 .comment("...the nearest within this many blocks.")
                 .defineInRange("kingGhidorahVillageSearchDistance", 2000, 64, 10000);
+        KING_GHIDORAH_DESTROYS_STRUCTURES = BUILDER
+                .comment("Whatever's built that he can see (within 220 blocks: a village, your house, another mod's structures) King",
+                        "Ghidorah tears up with his anti-gravity beams, with nobody to hunt, or now and then as he hunts them. (Not",
+                        "with antiGravityBeamLiftsBlocks, mobGriefing or godzillaBreaksBlocks off.)")
+                .define("kingGhidorahDestroysStructures", true);
         GHIDORAH_TRANSFORMATION_SHAKE = BUILDER
                 .comment("The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into",
                         "King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars.")

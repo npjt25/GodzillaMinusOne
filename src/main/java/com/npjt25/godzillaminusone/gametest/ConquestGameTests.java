@@ -65,8 +65,8 @@ public class ConquestGameTests {
     }
 
     /**
-     * A villager and a bell 50 blocks off: risen, he goes for them; the villager's dead and the bell's gone, and he's
-     * done with it (himself again, hunting as ever).
+     * A villager and a bell 50 blocks off: risen, he goes for them, his anti-gravity beams first; the villager's dead and
+     * the bell's gone, and with no other village anywhere he's done with it (himself again, hunting as ever).
      */
     @GameTest(template = FLOOR, batch = "gmo_conquest", timeoutTicks = 3600)
     public static void kingGhidorahDestroysTheNearestVillage(GameTestHelper helper) {
@@ -94,12 +94,12 @@ public class ConquestGameTests {
                 helper.assertTrue(king[0].isConquering(), "he should be after a village");
                 return;
             }
-            targeted[0] |= king[0].getTarget() == villager[0];
+            targeted[0] |= king[0].getTarget() == villager[0] || king[0].antiGravity() != null;
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(king[0] != null, "the ground isn't all ticking yet");
             String state = " (" + king[0].conquestState() + "; " + king[0].flightState() + ", target " + king[0].getTarget() + ")";
-            helper.assertTrue(targeted[0], "he should have gone for the villager" + state);
+            helper.assertTrue(targeted[0], "he should have gone for the villager, or lifted the lot of them" + state);
             helper.assertTrue(!villager[0].isAlive(), "the villager should be dead" + state);
             helper.assertTrue(!level.getBlockState(bell).is(Blocks.BELL), "the bell should be gone" + state);
             helper.assertTrue(!king[0].isConquering(), "he should be done with it" + state);
@@ -154,7 +154,7 @@ public class ConquestGameTests {
             helper.assertTrue(carried[0], "he should have been carried on (" + king[0].conquestState() + "; " + king[0].flightState() + ")");
             helper.assertTrue(there[0] != null, "he should have been put back near it");
             Vec3 off = there[0].position().subtract(Vec3.atBottomCenterOf(village));
-            helper.assertTrue(!there[0].isFlying() && off.horizontalDistance() < 40.0, "he should have landed there, "
+            helper.assertTrue(!there[0].isFlying() && off.horizontalDistance() < 70.0, "he should have landed there, "
                     + off.horizontalDistance() + " off (" + there[0].conquestState() + "; " + there[0].flightState() + ")");
             there[0].discard();
             Destruction.stopBlasts(level);

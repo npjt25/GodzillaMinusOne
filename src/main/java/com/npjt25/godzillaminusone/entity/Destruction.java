@@ -14,9 +14,11 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GlazedTerracottaBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.ForgeEventFactory;
@@ -829,7 +831,7 @@ public final class Destruction {
         return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER)
                 || state.is(Tags.Blocks.SAND) || state.is(Tags.Blocks.GRAVEL) || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)
                 || state.is(Tags.Blocks.ORES) || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.CLAY) || state.is(Blocks.SNOW_BLOCK)
-                || state.is(BlockTags.ICE) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.BEDROCK) || state.is(Blocks.MUD)
+                || state.is(BlockTags.ICE) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND) || state.is(Blocks.BEDROCK) || state.is(Blocks.MUD)
                 || state.is(Blocks.CALCITE) || state.is(Blocks.DRIPSTONE_BLOCK) || state.is(Blocks.END_STONE)
                 || state.is(Blocks.SOUL_SAND) || state.is(Blocks.SOUL_SOIL) || state.is(Blocks.MAGMA_BLOCK)
                 || state.is(Blocks.INFESTED_STONE) || state.is(Blocks.INFESTED_DEEPSLATE);
@@ -1021,6 +1023,127 @@ public final class Destruction {
             physicsMod = mods != null && mods.isLoaded("physicsmod");
         }
         return physicsMod;
+    }
+
+    /** How far down under a giant's feet what's built (or grows) there is looked for, to be trodden flat. */
+    private static final int UNDERFOOT = 24;
+
+    /** What becomes of a block a giant walks through: whether he spares it, or it's dealt with some other way than just broken. */
+    @FunctionalInterface
+    interface Trodden {
+        /** Whether it's been dealt with (toppled, or it's to be left): else it's broken. */
+        boolean handled(BlockPos pos, BlockState state);
+    }
+
+    /**
+     * A giant walking: whatever stands in {@code box} is trodden flat, down to the ground. What's built (houses, walls,
+     * roofs, another mod's towers: GodzillaEntity.isBuilt) wherever it is, even under his feet: he doesn't walk about on
+     * rooftops; trees and whatever else is in his way from {@link #walkFloorY} up. The lie of the land he climbs
+     * ({@code climbs}): natural ground with more of it behind and beside it is a hill, and is left; a mere wall of earth or
+     * rock is no hill. Not climbing (King Ghidorah; or he can't get up it), he goes through that too.
+     *
+     * @param maxY   as high as he stands
+     * @param cap    how many blocks at most, each time
+     * @param special what else might become of a block, or null
+     * @return how many blocks went
+     */
+    static int trample(ServerLevel level, LivingEntity breaker, AABB box, int maxY, boolean climbs, int cap, @Nullable Trodden special) {
+        int feet = Mth.floor(breaker.getY() + 0.01);
+        int from = walkFloorY(breaker);
+        boolean standing = breaker.onGround() || breaker.isInWater();      // (flying over a town, he doesn't tread on it)
+        int gone = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
+            for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
+                if (!level.hasChunk(x >> 4, z >> 4)) {
+                    continue;
+                }
+                int ground = landUnder(level, x, z, feet);
+                int land = ground;
+                if (climbs && ground >= feet) {
+                    while (land < maxY && isHill(level, x, land + 1, z, land + 1 > feet + 1 && (land < feet + 8 || (land & 1) == 0))) {
+                        land++;
+                    }
+                }
+                // (at his feet and up; under them only what's hollow, a house he's standing on, not a road or a paved square)
+                int low = ground == Integer.MIN_VALUE ? feet - UNDERFOOT : ground + 1;
+                int bottom = low < feet && (!standing || !isHollow(level, x, z, low, feet - 1)) ? feet : low;
+                for (int y = Math.max(bottom, level.getMinBuildHeight()); y <= maxY; y++) {
+                    BlockState state = level.getBlockState(pos.set(x, y, z));
+                    if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)
+                            || y <= land) {
+                        continue;
+                    }
+                    boolean built = GodzillaEntity.isBuilt(state);
+                    if (!built && (y < from || y <= feet && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES))) {
+                        continue;       // (the grass he treads on; anything at all, below walkBreaksFromY)
+                    }
+                    if (!canBreak(level, pos, state, breaker) || special != null && special.handled(pos, state)) {
+                        continue;
+                    }
+                    if (gone % 4 == 0 || physicsMod()) {
+                        level.destroyBlock(pos, false, breaker);
+                    } else {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                    }
+                    if (++gone >= cap) {
+                        return gone;
+                    }
+                }
+            }
+        }
+        return gone;
+    }
+
+    /** The top of the ground a column stands on, from just over {@code feet} down (two of ground, one on the other), or MIN_VALUE. */
+    private static int landUnder(ServerLevel level, int x, int z, int feet) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, feet + 1, z);
+        boolean above = isGround(level.getBlockState(p));
+        for (int y = feet; y >= Math.max(feet - UNDERFOOT, level.getMinBuildHeight()); y--) {
+            boolean here = isGround(level.getBlockState(p.setY(y)));
+            if (here && (above || y == level.getMinBuildHeight() || isGround(level.getBlockState(p.setY(y - 1))))) {
+                // (a block of it just over his feet: the row he steps up onto without noticing)
+                return above ? y + 1 : y;
+            }
+            above = here;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /** Whether there's something with nothing under it in a column: a roof, a floor over a room, a bridge, the crown of a tree. */
+    private static boolean isHollow(ServerLevel level, int x, int z, int low, int high) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, high, z);
+        boolean over = false;
+        for (int y = high; y >= Math.max(low, level.getMinBuildHeight()); y--) {
+            BlockState state = level.getBlockState(p.setY(y));
+            if (state.isAir() || !state.getFluidState().isEmpty()) {
+                if (over) {
+                    return true;
+                }
+            } else {
+                over = true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the ground goes on up here as a hillside does: earth or rock, with more of it on three sides at least. */
+    private static boolean isHill(ServerLevel level, int x, int y, int z, boolean wide) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
+        if (!isGround(level.getBlockState(p))) {
+            return false;
+        }
+        if (!wide) {
+            return true;
+        }
+        int sides = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            p.set(x + d.getStepX() * 2, y, z + d.getStepZ() * 2);
+            if (level.hasChunk(p.getX() >> 4, p.getZ() >> 4) && isGround(level.getBlockState(p))) {
+                sides++;
+            }
+        }
+        return sides >= 3;
     }
 
     /** Whether a block may be destroyed; {@code breaker} is the mob doing it, or null for a bomb. */

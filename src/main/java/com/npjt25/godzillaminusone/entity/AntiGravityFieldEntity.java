@@ -65,6 +65,8 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
     private static final int COMES_DOWN = 100;
     /** How many pieces of the street it tears loose a tick. */
     private static final int PIECES_A_TICK = 6;
+    /** How tall a building it takes all of: a tower taller than this keeps its top (blocks over the ground). */
+    private static final int TALLEST = 96;
     /** How far up a creature floats at least and at most (blocks). */
     private static final double LOWEST = 12.0;
     private static final double HIGHEST = 28.0;
@@ -286,7 +288,7 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
                 int top = Integer.MIN_VALUE;
                 for (int x = x0; x < x0 + s; x++) {
                     for (int z = z0; z < z0 + s; z++) {
-                        int high = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, c.getY() + 36);
+                        int high = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, c.getY() + TALLEST);
                         ground = Math.max(ground, ground(level, x, z, high, c.getY() - 8));
                         top = Math.max(top, high);
                     }
@@ -294,9 +296,9 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
                 if (ground == Integer.MIN_VALUE || ground > c.getY() + 10) {
                     continue;       // (a hole; or rock overhead: under the ground)
                 }
-                int layers = Mth.clamp((top - ground + s - 1) / s, 0, 9);
+                int layers = Mth.clamp((top - ground + s - 1) / s, 0, TALLEST / s);
                 for (int k = 0; k < layers; k++) {
-                    float height = (float) (6.0 + 5.0 * k + this.random.nextDouble() * 7.0);
+                    float height = (float) (6.0 + 5.0 * Math.min(k, 9) + this.random.nextDouble() * 7.0);
                     this.toTear.add(new Piece(new BlockPos(x0, ground + 1 + k * s, z0), height, out + 0.5 * (layers - k), false));
                 }
                 if (this.random.nextFloat() < (layers > 0 ? 0.25F : 0.4F)) {

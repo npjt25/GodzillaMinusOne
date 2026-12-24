@@ -147,6 +147,12 @@ public final class Rivals {
         }
     }
 
+    /** One of them's been knocked right out by the other: they start again even, no blows counted. */
+    static void even(LivingEntity a, LivingEntity b) {
+        TAKEN.remove(a);
+        TAKEN.remove(b);
+    }
+
     /** For the game tests: how many of his rival's blows he's taken since he was last knocked back. */
     public static int taken(LivingEntity victim) {
         return TAKEN.getOrDefault(victim, 0);

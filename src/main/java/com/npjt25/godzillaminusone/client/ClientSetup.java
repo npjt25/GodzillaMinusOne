@@ -39,6 +39,7 @@ public final class ClientSetup {
         EffectHooks.beamImpact = Fx::beamImpact;
         EffectHooks.ghidorah = GhidorahEffects::tick;
         EffectHooks.antiGravity = GhidorahEffects::antiGravity;
+        EffectHooks.ghidorahLightning = GhidorahEffects::lightning;
         EffectHooks.transformation = TransformationEffects::tick;
         event.enqueueWork(() -> MenuScreens.register(ModMenus.SHINSEI_MARU.get(), ShinseiMaruScreen::new));
         // the monster radar's light (its model's overrides: its light / 5: 0 green, 0.2 yellow, 0.4 red, 0.6 orange,

@@ -54,7 +54,7 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     public void renderCubesOfBone(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
                                   float red, float green, float blue, float alpha) {
         if (this.pass == Pass.GREY) {
-            float k = greyed(bone.getName(), this.time);
+            float k = regrows(bone.getName()) ? 1.0F : greyed(bone.getName(), this.time);
             if (k <= 0.004F) {
                 return;
             }
@@ -69,6 +69,23 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
             blue *= k;
         }
         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
+    /** Which of his heads had been cut off as he began (bits: KingGhidorahEntity.Head). */
+    private int severed;
+
+    /** Whether a bone's part of a head that was cut off: what grows back in its place is G-Ghidorah's, skin and all. */
+    private boolean regrows(String name) {
+        if (this.severed == 0) {
+            return false;
+        }
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            if ((this.severed & 1 << head.ordinal()) != 0 && (name.equals("neck_" + head.bone + "_8") || name.equals("head_" + head.bone)
+                    || name.equals("jaw_" + head.bone) || name.equals("mouth_" + head.bone))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static float smooth(float x) {
@@ -181,6 +198,10 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
             float t = entity.gTransformSeconds(partialTick);
             this.renderer.time = t;
+            this.renderer.severed = 0;
+            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                this.renderer.severed |= entity.isSevered(head) ? 1 << head.ordinal() : 0;
+            }
             RenderType grey = RenderType.entityTranslucent(G_SKIN);
             pass(Pass.GREY, poseStack, entity, model, buffers, grey, partialTick, packedLight, 1.0F, 1.0F, 1.0F);
             if (t >= 7.0F) {

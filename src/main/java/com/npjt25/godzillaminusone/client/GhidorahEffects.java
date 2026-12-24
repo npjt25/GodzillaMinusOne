@@ -8,6 +8,8 @@ import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.client.particle.Fx;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.ClientConfig;
+import com.npjt25.godzillaminusone.entity.BeamPath;
+import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.network.CameraPacket;
 import net.minecraft.client.Minecraft;
@@ -277,35 +279,53 @@ public final class GhidorahEffects {
      * round it, and sparks crackling off it all the way along.
      */
     private static void beams(ClientLevel level, KingGhidorahEntity g) {
-        RandomSource r = g.getRandom();
         Vec3 aim = g.getAim();
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             if (!g.isFiring(head)) {
                 continue;
             }
             Vec3 from = mouth(g, head);
-            Vec3 end = g.beamEnd(head, from, aim);
-            Vec3 dir = end.subtract(from).normalize();
-            BlockHitResult hit = level.clip(new ClipContext(end.subtract(dir.scale(3.0)), end.add(dir.scale(3.0)), ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, g));
-            boolean met = hit.getType() != HitResult.Type.MISS;
-            Fx.goldBeamImpact(1.2, end, met ? Vec3.atLowerCornerOf(hit.getDirection().getNormal()) : dir.reverse(),
-                    met ? level.getBlockState(hit.getBlockPos()) : Blocks.AIR.defaultBlockState());
-            for (int i = 0; i < 8; i++) {
-                add(level, ParticleTypes.ELECTRIC_SPARK, end.x + r.nextGaussian() * 2.0, end.y + r.nextDouble() * 3.0, end.z + r.nextGaussian() * 2.0,
-                        r.nextGaussian() * 0.8, 0.4 + r.nextDouble() * 1.0, r.nextGaussian() * 0.8);
-            }
-            if (g.tickCount % 3 == 0) {
-                add(level, ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0.0, 0.0, 0.0);
-            }
-            for (int i = 0; i < 3; i++) {
-                double a = r.nextDouble() * Mth.TWO_PI;
-                double d = r.nextDouble() * KingGhidorahEntity.VAPORIZE_RADIUS;
-                add(level, ParticleTypes.LARGE_SMOKE, end.x + Math.cos(a) * d, end.y + r.nextGaussian() * 4.0, end.z + Math.sin(a) * d, 0.0, 0.2, 0.0);
-            }
-            for (int i = 0; i < 4; i++) {
-                Fx.beamSpark(from.lerp(end, r.nextDouble()), 1.6, 0xFFFFF2B8, 0xFFFFB81E, 0x00B06A00);
-            }
+            goldenBeam(level, g, from, g.beamStrike(head, from, aim), 1.2, KingGhidorahEntity.VAPORIZE_RADIUS);
+        }
+    }
+
+    /** Ghidorah's lightning, each tick of it: the same golden beam, a head's. */
+    public static void lightning(GhidorahEntity g) {
+        if (g.level() instanceof ClientLevel level && g.isFiring()) {
+            goldenBeam(level, g, !g.drawnMouth.equals(Vec3.ZERO) ? g.position().add(g.drawnMouth) : g.mouth(), g.getBeamStrike(), 1.0, 8.0);
+        }
+    }
+
+    /**
+     * A golden beam, a tick of it, from {@code from}: sparks crackling off it all the way along; where it's stopped, its
+     * impact ({@code size}, as Fx.beamImpact), blasts, and smoke {@code wide} blocks round.
+     */
+    private static void goldenBeam(ClientLevel level, Entity g, Vec3 from, BeamPath.Strike strike, double size, double wide) {
+        RandomSource r = level.random;
+        Vec3 end = strike.at();
+        for (int i = 0; i < 4; i++) {
+            Fx.beamSpark(from.lerp(end, r.nextDouble()), 1.6, 0xFFFFF2B8, 0xFFFFB81E, 0x00B06A00);
+        }
+        if (!strike.struck()) {
+            return;       // (nothing in its way: gone into the distance, nothing's struck)
+        }
+        Vec3 dir = end.subtract(from).normalize();
+        BlockHitResult hit = level.clip(new ClipContext(end.subtract(dir.scale(3.0)), end.add(dir.scale(3.0)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, g));
+        boolean met = hit.getType() != HitResult.Type.MISS;
+        Fx.goldBeamImpact(size, end, met ? Vec3.atLowerCornerOf(hit.getDirection().getNormal()) : dir.reverse(),
+                met ? level.getBlockState(hit.getBlockPos()) : Blocks.AIR.defaultBlockState());
+        for (int i = 0; i < 8; i++) {
+            add(level, ParticleTypes.ELECTRIC_SPARK, end.x + r.nextGaussian() * 2.0, end.y + r.nextDouble() * 3.0, end.z + r.nextGaussian() * 2.0,
+                    r.nextGaussian() * 0.8, 0.4 + r.nextDouble() * 1.0, r.nextGaussian() * 0.8);
+        }
+        if (g.tickCount % 3 == 0) {
+            add(level, ParticleTypes.EXPLOSION_EMITTER, end.x, end.y, end.z, 0.0, 0.0, 0.0);
+        }
+        for (int i = 0; i < 3; i++) {
+            double a = r.nextDouble() * Mth.TWO_PI;
+            double d = r.nextDouble() * wide;
+            add(level, ParticleTypes.LARGE_SMOKE, end.x + Math.cos(a) * d, end.y + r.nextGaussian() * 4.0, end.z + Math.sin(a) * d, 0.0, 0.2, 0.0);
         }
     }
 

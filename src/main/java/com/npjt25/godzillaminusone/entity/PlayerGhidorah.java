@@ -26,9 +26,10 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -57,7 +58,7 @@ import java.util.UUID;
  *   <li>{@link Move#GRAVITY_BEAM}: all three heads fire where he's looking, for as long as the mob's (11.8 s), a trail of
  *       explosions where they strike, following his look; he stands his ground meanwhile. Then they need 15 s to
  *       recharge.</li>
- *   <li>{@link Move#LIFT}: his blue anti-gravity beams strike where he's looking (up to 160 blocks off): what's there and
+ *   <li>{@link Move#LIFT}: his blue anti-gravity beams strike where he's looking (up to 320 blocks off): what's there and
  *       everything round it, creatures, vehicles, the street and its buildings, floats up, and he slams it down. 20 s to
  *       recharge.</li>
  *   <li>{@link Move#ATOMIC_BREATH}: playing as G-Ghidorah (who has all of these but the gravity beams and the lift), his triple atomic breath, as the mob's:
@@ -224,7 +225,7 @@ public final class PlayerGhidorah {
                     return false;
                 }
                 LivingEntity seized = lookedAt(player);
-                if (seized == null && aim(player).distanceTo(player.getEyePosition()) > KingGhidorahEntity.BEAM_RANGE - 1.0) {
+                if (seized == null && look(player).getType() == HitResult.Type.MISS) {
                     player.displayClientMessage(Component.translatable("message." + GodzillaMinusOne.MODID + ".ghidorah_nothing_to_lift"), true);
                     return false;
                 }
@@ -292,8 +293,7 @@ public final class PlayerGhidorah {
     @Nullable
     private static LivingEntity lookedAt(ServerPlayer player) {
         Vec3 eye = player.getEyePosition();
-        Vec3 far = eye.add(player.getLookAngle().scale(KingGhidorahEntity.BEAM_RANGE));
-        Vec3 end = player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+        Vec3 end = look(player).getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, Blasts.downToFeet(new AABB(eye, end).inflate(4.0)),
                 e -> e instanceof LivingEntity living && living.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), eye.distanceToSqr(end));
         return hit != null && hit.getEntity() instanceof LivingEntity living ? living : null;
@@ -575,9 +575,11 @@ public final class PlayerGhidorah {
 
     /** Where he's looking, as far as his beams reach (or the first thing solid in the way). */
     public static Vec3 aim(Player player) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 far = eye.add(player.getLookAngle().scale(KingGhidorahEntity.BEAM_RANGE));
-        return player.level().clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+        return look(player).getLocation();
+    }
+
+    private static BlockHitResult look(Player player) {
+        return BeamPath.cast(player.level(), player, player.getEyePosition(), player.getLookAngle(), BeamPath.REACH);
     }
 
     /**
@@ -608,8 +610,11 @@ public final class PlayerGhidorah {
                 Vec3 mouth = at(player, head.beamMouth);
                 Vec3 spread = head.spread(t);
                 Vec3 to = aim.add(right.scale(spread.x)).add(0.0, spread.y, 0.0);
-                Vec3 far = mouth.add(to.subtract(mouth).normalize().scale(KingGhidorahEntity.BEAM_RANGE));
-                Vec3 hit = level.clip(new ClipContext(mouth, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
+                BlockHitResult struck = BeamPath.cast(level, player, mouth, to.subtract(mouth).normalize(), BeamPath.REACH);
+                if (struck.getType() == HitResult.Type.MISS) {
+                    continue;           // (nothing in its way: nothing's struck, nothing blows up in mid-air)
+                }
+                Vec3 hit = struck.getLocation();
                 if (since % 8 == 0) {
                     zap(player, hit);
                 }
@@ -683,7 +688,7 @@ public final class PlayerGhidorah {
             for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
                 Vec3 mouth = at(player, head.beamMouth);
                 Vec3 dir = GGhidorahEntity.beamDirection(head, mouth, aim, player.getYRot(), state.recoilSeed, firing, Config.G_UNSTABLE.get());
-                net.minecraft.world.phys.BlockHitResult hit = GGhidorahEntity.castBeam(level, player, mouth, dir);
+                BlockHitResult hit = GGhidorahEntity.castBeam(level, player, mouth, dir);
                 Vec3 end = hit.getLocation();
                 state.ends[head.ordinal()] = end;
                 if (firing % 2 == 0) {

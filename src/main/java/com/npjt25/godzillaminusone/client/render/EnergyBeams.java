@@ -60,7 +60,11 @@ final class EnergyBeams {
     /** (round the beam itself: a golden haze over what's behind it, by day too, where light added to a blue sky is only white) */
     private static final float[] GOLD_HAZE = {1.0F, 0.80F, 0.10F, 0.4F};
     private static final float[] GOLD_BEAM_GLOW = {0.14F, 0.07F, 0.0F};
-    private static final float[] BLUE_BODY = {0.10F, 0.46F, 1.0F, 0.4F};
+    private static final float[] BLUE_BODY = {0.10F, 0.46F, 1.0F, 0.26F};
+    /** (his anti-gravity beam's heart and wisps: what's behind them shows through a little) */
+    private static final float[] SEEN_THROUGH = {1.0F, 1.0F, 1.0F, 0.55F};
+    /** How wide his anti-gravity beam is, next to what it was. */
+    private static final float BLUE_WIDTH = 0.7F;
     private static final float[] BLUE_GLOW = {0.06F, 0.30F, 0.72F};
     /** (a heart's colours are its texture's own) */
     private static final float[] AS_IT_IS = {1.0F, 1.0F, 1.0F};
@@ -174,9 +178,10 @@ final class EnergyBeams {
 
     /**
      * His anti-gravity beam from {@code a} to {@code b}: five wisps twisting round each other, closing at his jaws,
-     * spreading apart towards what it has hold of.
+     * spreading apart towards what it has hold of. A little of what's behind it shows through it.
      */
-    void blue(Vec3 a, Vec3 b, float width, float time, int which) {
+    void blue(Vec3 a, Vec3 b, float fade, float time, int which) {
+        float width = fade * BLUE_WIDTH;
         Vec3 d = b.subtract(a);
         double length = d.length();
         if (length < 0.5) {
@@ -185,9 +190,9 @@ final class EnergyBeams {
         Vec3 dir = d.scale(1.0 / length);
         Vec3 u = level(dir);
         Vec3 v = dir.cross(u).normalize();
-        strip(light(LIGHT), true, a, b, 4.2F * width, new float[] {0.05F, 0.2F, 0.48F});
+        strip(light(LIGHT), true, a, b, 4.2F * width, new float[] {0.04F, 0.16F, 0.40F});
         strip(body(), false, a, b, 2.9F * width, BLUE_BODY);
-        strip(heart(false), false, a, b, (0.75F + 0.12F * Mth.sin(time * 1.9F + which)) * width, AS_IT_IS);
+        strip(heart(false), false, a, b, (0.75F + 0.12F * Mth.sin(time * 1.9F + which)) * width, SEEN_THROUGH);
         int n = Mth.clamp((int) (length / 1.8), 8, 72);
         for (int k = 0; k < 5; k++) {
             Vec3[] pts = new Vec3[n + 1];
@@ -200,7 +205,7 @@ final class EnergyBeams {
             }
             line(pts, (k % 2 == 0 ? 0.68F : 0.46F) * width, false);
         }
-        drawLines();
+        drawLines(SEEN_THROUGH);
         flare(BLUE_FLARE, a, 3.6F * width, 1.0F);
     }
 
@@ -300,6 +305,11 @@ final class EnergyBeams {
 
     /** Draws the lines asked for so far (all gold, or all blue), all of them a layer at a time (each change of layer costs). */
     private void drawLines() {
+        drawLines(AS_IT_IS);
+    }
+
+    /** ...their hearts tinted (or half clear). */
+    private void drawLines(float[] heartColour) {
         if (this.lines.isEmpty()) {
             return;
         }
@@ -312,7 +322,7 @@ final class EnergyBeams {
         }
         VertexConsumer heart = heart(gold);
         for (Line line : this.lines) {
-            strips(heart, false, line.pts, line.half * 1.3F, AS_IT_IS);
+            strips(heart, false, line.pts, line.half * 1.3F, heartColour);
         }
         if (gold && this.pack) {
             VertexConsumer lit = this.buffers.getBuffer(Types.GOLD);

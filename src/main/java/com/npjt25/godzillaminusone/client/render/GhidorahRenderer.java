@@ -25,13 +25,15 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /**
  * Ghidorah (entity.GhidorahEntity), drawn 43.6 blocks tall standing (RENDER_SCALE): banked into its turns and pitched
  * as it climbs and dives (about its middle, not its feet); its lightning from its mouth (bone mouth, where the
- * animation has it) to where it strikes, as King Ghidorah's gravity beams are drawn; in its entrance, its meteor's
+ * animation has it) to where it strikes, one of King Ghidorah's gravity beams (EnergyBeams.gold); in its entrance, its meteor's
  * seams and leading edge glowing (the glow texture, emissive), and lightning flickering in its jaws as it roars; and
  * the flash over its wings and neck when lightning strikes its corpse.
  */
 public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
     private static final ResourceLocation GLOW = GodzillaMinusOne.id("textures/entity/ghidorah_glow.png");
     private static final ResourceLocation SKIN = GodzillaMinusOne.id("textures/entity/ghidorah.png");
+    /** How wide its lightning is, as many times Godzilla Minus One's breath (King Ghidorah's three beams: 1.2 each). */
+    private static final float LIGHTNING_WIDTH = 1.0F;
     /** How long (ticks) the flash over its corpse lasts after each strike. */
     private static final int FLASH_TICKS = 12;
     /** The height of its middle above its feet, in its model's units over 16 (what it banks and pitches about). */
@@ -112,13 +114,14 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
             float grow = Mth.clamp((ticks + partialTick) / 3.0F, 0.0F, 1.0F);
             Vec3 to = mouth.lerp(end, grow);
             float flicker = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTick) * 2.1F);
-            RandomSource random = RandomSource.create(entity.getId() * 31L + entity.tickCount / 2);
-            KingGhidorahRenderer.drawBeam(poseStack, bufferSource, mouth, to, 0.8F * flicker, random);
-            for (int k = 0; k < 3; k++) {
-                KingGhidorahRenderer.drawBolt(poseStack, bufferSource, mouth, to, random, 0.45F);
-            }
-            if (grow >= 1.0F) {
-                KingGhidorahRenderer.drawFlare(poseStack, bufferSource, to, 9.0F * flicker);
+            // King Ghidorah's own golden beam, lightning crackling round it (struck anew every other tick)
+            float time = entity.level().getGameTime() % 24000L + partialTick;
+            float fade = Mth.clamp((GhidorahEntity.LIGHTNING_FIRE_TICKS - ticks - partialTick) / 4.0F, 0.15F, 1.0F);
+            long seed = entity.getId() * 31L + entity.level().getGameTime() / 2L;
+            EnergyBeams beam = new EnergyBeams(poseStack, bufferSource, origin);
+            beam.gold(mouth, to, LIGHTNING_WIDTH * fade, time, seed);
+            if (grow >= 1.0F && entity.getBeamStrike().struck()) {
+                beam.goldStrike(to, 8.0F * fade * flicker, seed);
             }
         }
         int age = entity.phaseAge(partialTick);

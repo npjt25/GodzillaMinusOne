@@ -22,7 +22,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -62,7 +61,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     public static final int ACTION_G_FIRE = 18;
     public static final int ACTION_G_RECOVER = 19;
     public static final int ACTION_G_DEATH = 20;
-    /** How far his beams reach (blocks). */
+    /** How far off he fires his beams at what he's after (blocks: they reach {@link BeamPath#REACH}). */
     public static final double BEAM_RANGE = 160.0;
     /** How wide each beam burns (blocks round its line, times gGhidorahAtomicBeamWidth). */
     public static final double BEAM_RADIUS = 3.0;
@@ -162,6 +161,12 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         this.entityData.define(DATA_UNSTABLE, true);
         this.entityData.define(DATA_CLASH, false);
         this.entityData.define(DATA_SKYWARD, false);
+    }
+
+    /** (He's no anti-gravity beams.) */
+    @Override
+    protected boolean liftsBuildings() {
+        return false;
     }
 
     @Override
@@ -620,8 +625,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     /** Where a head's beam stops: the first solid block in its way, or as far as it reaches (a miss). */
     static BlockHitResult castBeam(ServerLevel level, Entity firing, Vec3 mouth, Vec3 dir) {
-        return level.clip(new ClipContext(mouth.add(dir.scale(3.0)), mouth.add(dir.scale(BEAM_RANGE)), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, firing));
+        return BeamPath.cast(level, firing, mouth.add(dir.scale(3.0)), dir, BeamPath.REACH);
     }
 
     /** One head's beam, a tick of it, from {@code mouth} to where it stops: what it strikes there, the ground trenched. */

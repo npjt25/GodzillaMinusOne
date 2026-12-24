@@ -1813,8 +1813,9 @@ public final class ModGameTests {
     }
 
     /**
-     * Walking, he destroys everything in his path at walkBreaksFromY (60) and above, ground and all (here, with that level
-     * set on him a few blocks above his feet: the tests are at y -60), and nothing below it.
+     * Walking, he destroys everything in his path at walkBreaksFromY (60) and above, a wall of earth and rock too (here,
+     * with that level set on him a few blocks above his feet: the tests are at y -60), and nothing of that below it; but
+     * what's built he destroys wherever it is.
      */
     @GameTest(template = FLOOR, batch = "gmo_walk_floor", timeoutTicks = 40)
     public static void walkingHeDestroysOnlyFromY60Up(GameTestHelper helper) {
@@ -1850,6 +1851,17 @@ public final class ModGameTests {
         }
         helper.assertTrue(above == 0, "walking, he should destroy everything in his path from that level up, " + above + " of 15 left");
         helper.assertTrue(below == 15, "and nothing below it, " + (15 - below) + " of 15 gone");
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 1; dy <= 3; dy++) {
+                helper.getLevel().setBlockAndUpdate(wall.offset(dx, dy, 0), (dy == 2 ? Blocks.BRICKS : Blocks.OAK_PLANKS).defaultBlockState());
+            }
+        }
+        godzilla.smashPathNow();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = 1; dy <= 3; dy++) {
+                helper.assertTrue(helper.getLevel().getBlockState(wall.offset(dx, dy, 0)).isAir(), "a wall somebody built goes, however low");
+            }
+        }
         remove(godzilla);
         helper.succeed();
     }
@@ -4371,13 +4383,16 @@ public final class ModGameTests {
         });
     }
 
-    /** His gravity beams (to destroy, not his lift) blaze 4 s longer than they did, their trail of explosions too. */
+    /** His gravity beams (to destroy, not his lift; at the ground ahead of him) blaze 4 s longer than they did, their trail of explosions too. */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_long_beam", timeoutTicks = 300)
     public static void kingGhidorahsGravityBeamsLastFourSecondsLonger(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean griefing = level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
         MobGriefing.off(helper);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        Vec3 struck = ghidorah.locator(new Vec3(0.0, -0.5, 60.0));
+        level.setChunkForced(Mth.floor(struck.x) >> 4, Mth.floor(struck.z) >> 4, true);
+        level.setBlock(BlockPos.containing(struck), Blocks.STONE.defaultBlockState(), 2);
         long[] from = {-1};
         int[] blasts = {0};
         helper.onEachTick(() -> {
@@ -4386,7 +4401,7 @@ public final class ModGameTests {
                     return;
                 }
                 from[0] = helper.getTick();
-                ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 24.0, 60.0)));
+                ghidorah.startBeam(struck);
             }
             long t = helper.getTick() - from[0];
             if (t == KingGhidorahEntity.BEAM_END_AT + 20) {
@@ -4398,6 +4413,7 @@ public final class ModGameTests {
             }
             if (t == KingGhidorahEntity.GRAVITY_BEAM_END_AT + 10) {
                 helper.assertFalse(ghidorah.isFiringAny(), "4 s on, they should have stopped");
+                level.setChunkForced(Mth.floor(struck.x) >> 4, Mth.floor(struck.z) >> 4, false);
                 level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(griefing, level.getServer());
                 remove(ghidorah);
                 helper.succeed();
