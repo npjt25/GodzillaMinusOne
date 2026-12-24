@@ -259,6 +259,7 @@ final class BeamScenes {
         camera("beams: golden, where they strike", AT.add(60.0, 18.0, 132.0), THIRD.add(-20.0, 16.0, -14.0), 80);
         waitTicks(6);       // (the land there has to be drawn first)
         shot("beams_gold_strike");
+        tryGold("strike");
         camera("beams: golden, his mouths", AT.add(52.0, 62.0, 78.0), AT.add(14.0, 58.0, 18.0), 60);
         waitTicks(4);
         shot("beams_gold_mouths");
@@ -286,22 +287,16 @@ final class BeamScenes {
 
     /** TEMPORARY: his golden beams at several brightnesses under a shader pack. */
     private static void tryGold(String where) {
-        float[][] full = {{1.0F, 1.0F, 1.0F}, {1.0F, 1.0F, 1.0F}};
-        float[][] less = {{0.80F, 0.66F, 0.40F}, {0.90F, 0.80F, 0.60F}};
-        float[][] least = {{0.60F, 0.48F, 0.20F}, {0.75F, 0.64F, 0.35F}};
-        float[][][] tries = {full, less, least, full, less, least};
+        float[][][] tries = {
+                {{0.30F, 0.24F, 0.01F}, {0.30F, 0.26F, 0.05F}},
+                {{0.45F, 0.36F, 0.02F}, {0.45F, 0.40F, 0.08F}},
+                {{0.62F, 0.50F, 0.03F}, {0.60F, 0.52F, 0.10F}},
+                {{0.85F, 0.68F, 0.05F}, {0.80F, 0.70F, 0.15F}}};
         for (int i = 0; i < tries.length; i++) {
             float[][] by = tries[i];
-            int how = i / 3;
-            once("gold " + i, () -> {
-                com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = by;
-                com.npjt25.godzillaminusone.client.render.EnergyBeams.tryHow = how;
-            });
+            once("gold " + i, () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = by);
             shot("beams_try_" + where + "_" + i);
         }
-        once("gold as it is", () -> {
-            com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = null;
-            com.npjt25.godzillaminusone.client.render.EnergyBeams.tryHow = 0;
-        });
+        once("gold as it is", () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = null);
     }
 }

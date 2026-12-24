@@ -66,33 +66,28 @@ public final class EnergyBeams {
     private static final float[] AS_IT_IS = {1.0F, 1.0F, 1.0F};
 
     /**
-     * With a shader pack on, his golden beam's colours by these: first the beam's, then its lightning's. (And it's drawn as
-     * a beacon's beam is: whatever's drawn as glowing, as it is without one, a pack adds to what's behind it, solid or
-     * not, and yellow and a day's blue sky make white.)
+     * With a shader pack on, the light laid on his golden beam, and on its lightning. (Whatever's drawn as glowing, as all
+     * of it is without one, a pack adds to what's behind it, solid or not, and yellow and a day's blue sky make white. So
+     * with one it's drawn as a beacon's beam is, hiding the sky, and only then is its light added, to its own yellow.)
      */
-    private static final float[][] PACK_GOLD = {{0.80F, 0.66F, 0.40F}, {0.90F, 0.80F, 0.60F}};
+    private static final float[][] PACK_LIGHT = {{0.45F, 0.36F, 0.02F}, {0.45F, 0.40F, 0.08F}};
+    /** How much nearer than what it's laid on that light is drawn (blocks), so it isn't lost in it. */
+    private static final double NEARER = 0.35;
     /** (the in-game pictures' alone, to compare them: client.harness) */
     @org.jetbrains.annotations.Nullable
     public static float[][] tryGold;
-    public static int tryHow;
-
-    private static final float[] NO_PACK = {1.0F, 1.0F, 1.0F};
 
     private final PoseStack.Pose pose;
     private final MultiBufferSource buffers;
     /** Where whoever's looking is, from the drawn thing's own place. */
     private final Vec3 eye;
     private final boolean pack = SearchlightRenderer.ShaderPacks.inUse();
-    private final float[] beamBy;
-    private final float[] boltBy;
+    private final float[][] packLight = tryGold != null ? tryGold : PACK_LIGHT;
 
     EnergyBeams(PoseStack poseStack, MultiBufferSource buffers, Vec3 origin) {
         this.pose = poseStack.last();
         this.buffers = buffers;
         this.eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(origin);
-        float[][] by = tryGold != null ? tryGold : PACK_GOLD;
-        this.beamBy = this.pack ? by[0] : NO_PACK;
-        this.boltBy = this.pack ? by[1] : NO_PACK;
     }
 
     // ------------------------------------------------------------------ the two of them
@@ -116,9 +111,12 @@ public final class EnergyBeams {
         if (!this.pack) {
             strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_BEAM_GLOW);
         }
-        strip(goldBody(), false, a, b, half * 3.6F, by(GOLD_HAZE, this.beamBy));
-        strip(goldBody(), false, a, b, half * 2.3F, by(GOLD_BODY, this.beamBy));
-        strip(this.buffers.getBuffer(this.pack ? Types.PACK_GOLD_BEAM[tryHow] : Types.GOLD_BEAM), false, a, b, half * 1.5F, this.beamBy);
+        strip(goldBody(), false, a, b, half * 3.6F, GOLD_HAZE);
+        strip(goldBody(), false, a, b, half * 2.3F, GOLD_BODY);
+        strip(this.buffers.getBuffer(this.pack ? Types.PACK_GOLD_BEAM : Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
+        if (this.pack) {
+            strips(this.buffers.getBuffer(Types.GOLD_BEAM), false, nearer(along(a, b)), half * 1.5F, this.packLight[0]);
+        }
         // energy swirling along it, out from his jaws
         Vec3 dir = d.scale(1.0 / length);
         Vec3 u = level(dir);
@@ -265,15 +263,6 @@ public final class EnergyBeams {
         return dir.cross(Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
     }
 
-    /** A colour (its opacity, if it has one, as it is) by another. */
-    private static float[] by(float[] c, float[] k) {
-        float[] to = c.clone();
-        for (int i = 0; i < 3; i++) {
-            to[i] *= k[i];
-        }
-        return to;
-    }
-
     private VertexConsumer light(ResourceLocation texture) {
         return this.buffers.getBuffer(RenderType.eyes(texture));
     }
@@ -283,11 +272,11 @@ public final class EnergyBeams {
     }
 
     private VertexConsumer goldBody() {
-        return this.pack ? this.buffers.getBuffer(Types.PACK_BODY[tryHow]) : body();
+        return this.pack ? this.buffers.getBuffer(Types.PACK_BODY) : body();
     }
 
     private VertexConsumer heart(boolean gold) {
-        return this.buffers.getBuffer(!gold ? Types.BLUE : this.pack ? Types.PACK_GOLD[tryHow] : Types.GOLD);
+        return this.buffers.getBuffer(!gold ? Types.BLUE : this.pack ? Types.PACK_GOLD : Types.GOLD);
     }
 
     /** The solid heart of a blue beam, for G-Ghidorah's atomic ones too (white-hot at u 0.5): clouds and smoke behind it stay behind it. */
@@ -324,23 +313,42 @@ public final class EnergyBeams {
         boolean gold = this.lines.get(0).gold;
         VertexConsumer glow = gold ? goldBody() : light(LIGHT);
         for (Line line : this.lines) {
-            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? by(GOLD_GLOW, this.beamBy) : BLUE_GLOW);
+            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
         }
         VertexConsumer heart = heart(gold);
         for (Line line : this.lines) {
-            strips(heart, false, line.pts, line.half * 1.3F, gold ? this.boltBy : AS_IT_IS);
+            strips(heart, false, line.pts, line.half * 1.3F, AS_IT_IS);
+        }
+        if (gold && this.pack) {
+            VertexConsumer lit = this.buffers.getBuffer(Types.GOLD);
+            for (Line line : this.lines) {
+                strips(lit, false, nearer(line.pts), line.half * 1.3F, this.packLight[1]);
+            }
         }
         this.lines.clear();
     }
 
     private void strip(VertexConsumer vc, boolean bothWays, Vec3 a, Vec3 b, float half, float[] c) {
-        // (in lengths: facing whoever's looking all along it, however near one end of it they are)
+        strips(vc, bothWays, along(a, b), half, c);
+    }
+
+    /** From a to b in lengths (a strip through them faces whoever's looking all along it, however near one end they are). */
+    private static Vec3[] along(Vec3 a, Vec3 b) {
         int n = Mth.clamp((int) (a.distanceTo(b) / 10.0), 1, 20);
         Vec3[] pts = new Vec3[n + 1];
         for (int i = 0; i <= n; i++) {
             pts[i] = a.lerp(b, (double) i / n);
         }
-        strips(vc, bothWays, pts, half, c);
+        return pts;
+    }
+
+    /** The same points, each {@link #NEARER} whoever's looking. */
+    private Vec3[] nearer(Vec3[] pts) {
+        Vec3[] to = new Vec3[pts.length];
+        for (int i = 0; i < pts.length; i++) {
+            to[i] = pts[i].add(this.eye.subtract(pts[i]).normalize().scale(NEARER));
+        }
+        return to;
     }
 
     /** One strip through all of them, facing whoever's looking, its joints closed. */
@@ -409,9 +417,10 @@ public final class EnergyBeams {
         static final RenderType GOLD = heart("gold", GOLD_HEART);
         static final RenderType BLUE = heart("blue", BLUE_HEART);
 
-        static final RenderType[] PACK_GOLD_BEAM = {beacon("gold_beam", EnergyBeams.GOLD_BEAM, true), lit("gold_beam", EnergyBeams.GOLD_BEAM, true)};
-        static final RenderType[] PACK_GOLD = {beacon("gold", GOLD_HEART, true), lit("gold", GOLD_HEART, true)};
-        static final RenderType[] PACK_BODY = {beacon("body", EnergyBeams.BODY, false), lit("body", EnergyBeams.BODY, false)};
+        // (with a shader pack on: as a beacon's beam)
+        static final RenderType PACK_GOLD_BEAM = beacon("gold_beam", EnergyBeams.GOLD_BEAM, true);
+        static final RenderType PACK_GOLD = beacon("gold", GOLD_HEART, true);
+        static final RenderType PACK_BODY = beacon("body", EnergyBeams.BODY, false);
 
         private static RenderType beacon(String name, ResourceLocation texture, boolean solid) {
             return create(GodzillaMinusOne.MODID + ":energy_beacon_" + name, DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 16, false, false,
@@ -420,19 +429,6 @@ public final class EnergyBeams {
                             .setTextureState(new TextureStateShard(texture, false, false))
                             .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                             .setCullState(NO_CULL)
-                            .setWriteMaskState(solid ? COLOR_DEPTH_WRITE : COLOR_WRITE)
-                            .createCompositeState(false));
-        }
-
-        private static RenderType lit(String name, ResourceLocation texture, boolean solid) {
-            return create(GodzillaMinusOne.MODID + ":energy_lit_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 16, true, false,
-                    CompositeState.builder()
-                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                            .setTextureState(new TextureStateShard(texture, false, false))
-                            .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                            .setCullState(NO_CULL)
-                            .setLightmapState(LIGHTMAP)
-                            .setOverlayState(OVERLAY)
                             .setWriteMaskState(solid ? COLOR_DEPTH_WRITE : COLOR_WRITE)
                             .createCompositeState(false));
         }
