@@ -143,7 +143,7 @@ final class GGhidorahScenes {
             KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
             return king != null && king.isAlive() && king.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM ? null : "not transforming";
         });
-        for (float stage : new float[] {0.3F, 5.0F, 10.0F, 15.0F, 19.6F}) {
+        for (float stage : new float[] {0.3F, 4.0F, 7.0F, 10.0F, 13.0F, 16.0F, 19.6F}) {
             String when = String.format("%.1f s", stage);
             until("g: the transformation at " + when + " (drawn on this client)", () -> {
                 GTransformModel model = transformModel();
@@ -159,6 +159,17 @@ final class GGhidorahScenes {
                 }
             });
             shot("g_ghidorah_transformation_" + Math.round(stage) + "s");
+            // (and close to, the head that had been cut off, as it grows back)
+            once("g: his stump at " + when, () -> {
+                KingGhidorahEntity king = client(KingGhidorahEntity.class);
+                if (king != null) {
+                    Vec3 fore = Vec3.directionFromRotation(0.0F, king.yBodyRot);
+                    Vec3 at = king.stump(KingGhidorahEntity.Head.LEFT).add(fore.scale(3.0)).add(0.0, 2.0, 0.0);
+                    view(at.add(fore.scale(30.0)).add(fore.z * 22.0, 5.0, -fore.x * 22.0), at);
+                }
+            });
+            shot("g_ghidorah_regrowing_" + Math.round(stage) + "s");
+            camera("g: in front of him after " + when, AT.add(45.0, 45.0, 100.0), AT.add(0.0, 42.0, 0.0), 80);
         }
         until("g: G-Ghidorah in his place", () -> client(GGhidorahEntity.class) != null && client(KingGhidorahEntity.class) instanceof GGhidorahEntity, 120);
         checkServer("g: exactly one G-Ghidorah, King Ghidorah gone", level -> {

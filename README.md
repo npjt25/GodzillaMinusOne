@@ -599,7 +599,8 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
 
 - **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **60 blocks back** from whoever he's
   fighting, facing him, lands, and over **20 seconds** mutates (Minus Zero roars after him and waits): the dark skin spreads from his chest out, crystalline plates break out of his back, then his
-  three faces change one after another. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
+  three faces change one after another. **A head Minus Zero has torn off grows back slowly** out of its stump as he
+  changes, already one of G-Ghidorah's. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
   G-Ghidorah stands where he stood, **a quarter of his health** left (`gGhidorahHealthLeftAfterTransformation`). His egg and `/summon godzillaminusone:g_ghidorah` give him finished.
 - **His triple atomic breath:** his plates are black until he charges it: over 8 seconds they
   punch up out of him and light, row by row, from his tails' ends to his shoulders. Then **three atomic beams**, each a single solid column like Godzilla's own, burst from his three
@@ -1139,7 +1140,7 @@ Flying, its wings span about 104 blocks.
   (config screen, or `bossFlightSpeedPercent`), read by the server every tick, so a change takes hold mid-flight.
 - **Its attacks**, each with its windup and cooldown: **lightning** from its mouth (a ray from its mouth the way its
   head is aimed, to the first thing or block in its way; an explosion there that breaks blocks only if `mobGriefing`
-  is on; the beam drawn to it). Its lightning breath **recharges for 15 to 20 seconds** after each, on the ground and
+  is on; the beam drawn to it, **in the style of King Ghidorah's golden beams**, reaching over 200 blocks). Its lightning breath **recharges for 15 to 20 seconds** after each, on the ground and
   in the air alike (an attack pass made meanwhile is a fly-by), and **at a player it's aimed true 40% of the time**:
   otherwise it's aimed to miss: the beam comes down past them, **striking the ground 8 to 12 blocks to one side of
   them**, across the line of fire, clear of its blast (on the ground and from the air alike; other creatures it's

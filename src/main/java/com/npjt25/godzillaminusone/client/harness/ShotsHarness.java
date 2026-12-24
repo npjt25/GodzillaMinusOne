@@ -139,7 +139,8 @@ public final class ShotsHarness {
 
     // ------------------------------------------------------------------ driving the game
 
-    @SubscribeEvent
+    /** (Last of all, so what it looks at is as the tick leaves it: whoever's on the Takao's deck carried along with her, say.) */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (!ENABLED || event.phase != TickEvent.Phase.END) {
             return;

@@ -61,6 +61,11 @@ final class TakaoScenes {
     /** How many times slower than real her guns fire here (there's no graphics card to draw them with). */
     private static final int PACE = 4;
 
+    /** When she was last looked at ({@link #smooth}), how long this machine's still catching up, and how many ticks were judged. */
+    private static long looked;
+    private static int catchingUp;
+    private static int steady;
+
     private TakaoScenes() {
     }
 
@@ -140,13 +145,21 @@ final class TakaoScenes {
 
     /** She never jumps on the screen: from tick to tick, no more than her speed, and a bit. */
     private static String smooth(Vec3[] last) {
+        // (this machine stopped for a moment, building or drawing: she's a while catching up with the server after; judged
+        // where it keeps up, in the job without shaders)
+        long at = System.nanoTime();
+        if (looked != 0L && at - looked > 250_000_000L) {
+            catchingUp = 25;
+        }
+        looked = at;
         TakaoEntity ship = ship();
         if (ship == null) {
             return "she's gone";
         }
         Vec3 now = ship.pose().pos();
         String wrong = null;
-        if (last[0] != null) {
+        if (last[0] != null && --catchingUp <= 0) {
+            steady++;
             double moved = now.subtract(last[0]).length();
             if (moved > Math.abs(ship.getSpeed()) / 20.0 + 0.6) {
                 wrong = String.format("moved %.2f in a tick, at %.1f blocks a second", moved, ship.getSpeed());
@@ -158,7 +171,7 @@ final class TakaoScenes {
 
     static void script() {
         Minecraft mc = Minecraft.getInstance();
-        commands("gamerule doMobSpawning false", "time set 6000", "weather clear");
+        commands("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "time set 6000", "weather clear");
         once("takao: seeing 16 chunks", () -> {
             mc.options.renderDistance().set(16);
             mc.options.simulationDistance().set(14);
@@ -224,7 +237,7 @@ final class TakaoScenes {
         until("takao: her telegraph at full ahead", () -> ship().getThrottle() == TakaoHelm.Throttle.FULL, 90);
         hold(mc.options.keyUp, false);
         Vec3[] last = {null};
-        during("takao: gathering way", 200, () -> smooth(last), () -> "smooth");
+        during("takao: gathering way", 200, () -> smooth(last), () -> "smooth (" + steady + " ticks judged)");
         check("takao: it's stayed at full, she's moving, and her engines and wake are heard", () -> {
             int loops = TakaoSounds.playing(ship());
             return ship().getThrottle() == TakaoHelm.Throttle.FULL && ship().getSpeed() > 2.0 && loops >= 1 ? null
@@ -233,8 +246,12 @@ final class TakaoScenes {
         shot("takao_07_gathering_way");
         server("takao: up to speed", level -> ship(level).helm().speed = 15.6);
         waitTicks(60);
-        once("takao: from here", () -> last[0] = null);
-        during("takao: at full speed", 60, () -> smooth(last), () -> "smooth");
+        once("takao: from here", () -> {
+            last[0] = null;
+            looked = 0L;
+            steady = 0;
+        });
+        during("takao: at full speed", 60, () -> smooth(last), () -> "smooth (" + steady + " ticks judged)");
         check("takao: her wake", () -> TakaoEffects.thrown() > 0 ? null : "no spray at all");
         shot("takao_08_full_speed");
         beside("at full speed, from ahead", new Vec3(-46.0, 13.0, 140.0), new Vec3(0.0, 9.0, 40.0), 30);
@@ -452,12 +469,13 @@ final class TakaoScenes {
         game();
 
         // ------------------------------------------------------------ and torn apart by his breath
-        camera("takao: another, and Minus Zero", AT.add(-130.0, 46.0, 120.0), AT.add(30.0, 18.0, 0.0), 75);
+        // (near enough to both: he's only sent to a client within 12 chunks of him)
+        camera("takao: another, and Minus Zero", AT.add(-45.0, 48.0, 85.0), AT.add(40.0, 16.0, 0.0), 75);
         waitTicks(60);
         placed(", another");
         server("takao: Minus Zero abeam of her", level -> {
             GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
-            Vec3 where = AT.add(150.0, -8.0, 4.0);
+            Vec3 where = AT.add(110.0, -8.0, 4.0);
             zero.moveTo(where.x, where.y, where.z, 90.0F, 0.0F);
             zero.setYBodyRot(90.0F);
             zero.setYHeadRot(90.0F);
@@ -478,6 +496,7 @@ final class TakaoScenes {
         slow(2);
         waitTicks(4);
         shot("takao_25_breath_1");
+        camera("takao: from further off", AT.add(-130.0, 46.0, 120.0), AT.add(30.0, 18.0, 0.0), 75);
         int[] then = {16, 34, 50, 60};
         for (int i = 0; i < then.length; i++) {
             waitTicks(then[i]);

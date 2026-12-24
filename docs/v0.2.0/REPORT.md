@@ -35,6 +35,11 @@ The server decides everything new. Clients only draw it and play its sounds.
   - **The Emily chase:** the server moves him and her, times it, and tests his bite. What he's at, since when, his speed
     and heading are synced entity data, so whoever comes along part way sees him where he's got to. Each client draws his
     pose from that, and makes the water itself. Nobody's camera is taken over.
+  - **The Takao:** the server sails her, aims and loads her guns, flies her shells and works out what they hit. Her
+    place, speed, telegraph, rudder, turrets, barrels, loading, target, crew, damage and sinking are synced entity
+    data. The keys go up in one packet, and the server heeds each only from the place it belongs to: the captain's for
+    the ship and the guns, a gunner's for that turret. Whoever's on her deck is carried by the server, and by their own
+    client in step with it. Smoke, spray, sounds and the instruments are each client's own.
 - **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him and on towards her loaded, with tickets
   that lapse by themselves after 3 seconds. That goes on for as long as he's after her, in the sea or on land.
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
@@ -61,6 +66,9 @@ The server decides everything new. Clients only draw it and play its sounds.
     with a coarser one for when it's far off.
 - **The Emily chase's water** is thinner the further off he is, and with the game's own particle setting turned down.
   `emilyChaseWaterEffectDensity` thins it further, and `emilyChaseWaterEffects` turns it off.
+- **The Takao** is 3,619 cubes in one model. Her solid decks and walls are a table worked out beforehand
+  (`data/godzillaminusone/takao/shape.bin`), looked up only for what's near her. She looks for a Godzilla twice a second,
+  within her range only. `takaoParticleMultiplier` thins her smoke and spray.
 - **The Performance preset** checks for encounters less often and turns off the trench's debris.
 - **Not measured:** no frame rate or tick time was measured. CI's machines are software-rendered, so their frame rates
   say nothing about a player's.
@@ -220,6 +228,8 @@ motion); how the beams sound; shader packs other than Complementary Reimagined.
   `tools/make_emily_assets.py`. To use recordings, replace the files under the same names.
 - **The chase's sounds** weren't supplied either. Its nine (`sounds/emily_chase_*.ogg`) are synthesized by
   `tools/make_emily_chase_sounds.py`, and can be replaced in the same way. As he catches her, his bite is the mod's own.
+- **The Takao's 18 sounds** weren't supplied. Each plays one of Minecraft's own for now; the files to send are listed in
+  [takao/](takao/README.md#sounds-to-supply).
 - **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
   fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
   [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).

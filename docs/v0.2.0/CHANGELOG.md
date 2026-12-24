@@ -377,7 +377,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 **Both Godzillas**
 - **Whatever's built in their way comes down**, at any height, another mod's structures too. They no longer float over
   a village on its roofs. Hills and mountains they climb.
-- **They go for villages** within 128 blocks when there's nothing to hunt (`destroysVillages`).
+- **They go for villages** within 128 blocks when there's nothing to hunt (`destroysVillages`). What's built more than 64
+  blocks above or below them they leave alone.
 
 **The IJN Takao**, a heavy cruiser 204 blocks long, from the owner's Takao V2.1: twelve places, solid decks, five
 cameras, five turrets that aim for themselves or by hand, broadsides of ten shells, damage by region, sinking, and her

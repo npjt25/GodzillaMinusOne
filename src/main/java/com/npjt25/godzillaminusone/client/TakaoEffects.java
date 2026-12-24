@@ -148,7 +148,7 @@ public final class TakaoEffects {
                 double along = random.nextDouble();
                 Vec3 off = around(random).scale(along * 1.1);
                 Vec3 v = dir.scale(0.35 + 0.35 * random.nextDouble()).add(off.scale(0.1));
-                Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(0.4 + along * 5.0)).add(off)).velocity(v.x, v.y, v.z).life(4 + random.nextInt(3))
+                Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(0.4 + along * 5.0)).add(off)).velocity(v.x, v.y, v.z).life(4 + random.nextInt(3))
                         .size(2.1F - (float) along * 0.9F, 1.2F).fullBright().friction(0.8F)
                         .colors(0.0F, 0xFFFFF0B0, 0.35F, 0xFFFFA030, 0.75F, 0xCCB03A10, 1.0F, 0x00401008).spawn();
             }
@@ -161,7 +161,7 @@ public final class TakaoEffects {
             for (int n = count(random, 26.0 * much); n > 0; n--) {
                 double along = random.nextDouble();
                 Vec3 v = dir.scale(0.12 + along * 0.72).add(around(random).scale(0.09)).add(WIND);
-                Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(along * 3.5)).add(around(random).scale(0.5))).velocity(v.x, v.y + 0.012, v.z)
+                Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(along * 3.5)).add(around(random).scale(0.5))).velocity(v.x, v.y + 0.012, v.z)
                         .life(80 + random.nextInt(60)).size(1.5F + 0.9F * random.nextFloat(), 6.0F + 3.2F * random.nextFloat()).friction(0.93F)
                         .spin((random.nextFloat() - 0.5F) * 0.04F)
                         .colors(0.0F, 0xF6302C2A, 0.12F, 0xF04C4845, 0.4F, 0xC49A9692, 0.7F, 0x78B8B5B1, 1.0F, 0x00D4D1CE).spawn();
@@ -259,6 +259,8 @@ public final class TakaoEffects {
 
     // ------------------------------------------------------------------ her funnels
 
+    // (all her smoke's soft: else the oldest, thinnest puffs, trailing nearest whoever's astern of her, are drawn first and
+    // hide all the thick smoke behind them)
     private static void exhaust(ClientLevel level, TakaoEntity ship, TakaoPose pose, double much) {
         RandomSource random = level.random;
         float steam = ship.getSteam();
@@ -285,7 +287,7 @@ public final class TakaoEffects {
                 Vec3 v = carried.scale(0.3).add(WIND).add((random.nextDouble() - 0.5) * 0.03, 0.11 + 0.09 * working + random.nextDouble() * 0.04, (random.nextDouble() - 0.5) * 0.03);
                 int shade = (int) Mth.lerp(black, 0x8A, 0x26);
                 int late = (int) Mth.lerp(black, 0xA8, 0x58);
-                Fx.of(ModParticles.SMOKE).at(at).velocity(v.x, v.y, v.z).life(80 + random.nextInt(60)).friction(0.985F)
+                Fx.of(ModParticles.SMOKE).soft().at(at).velocity(v.x, v.y, v.z).life(80 + random.nextInt(60)).friction(0.985F)
                         .size((float) (1.5 * size), (float) (5.0 * size + 2.2 * random.nextDouble())).spin((random.nextFloat() - 0.5F) * 0.03F)
                         .colors(0.0F, grey(0xEC, shade), 0.35F, grey((int) (0x90 + 0x38 * black), shade), 0.7F, grey((int) (0x40 + 0x24 * black), late), 1.0F, grey(0, late)).spawn();
                 thrown++;
@@ -338,7 +340,7 @@ public final class TakaoEffects {
     private static void smoke(Vec3 at, double n, double size, RandomSource random) {
         for (int i = count(random, n); i > 0; i--) {
             Vec3 v = WIND.add((random.nextDouble() - 0.5) * 0.04, 0.1 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.04);
-            Fx.of(ModParticles.SMOKE).at(at).velocity(v.x, v.y, v.z).life(90 + random.nextInt(60)).friction(0.985F)
+            Fx.of(ModParticles.SMOKE).soft().at(at).velocity(v.x, v.y, v.z).life(90 + random.nextInt(60)).friction(0.985F)
                     .size((float) (0.7 * size), (float) (3.0 * size)).spin((random.nextFloat() - 0.5F) * 0.03F)
                     .colors(0.0F, 0xD0201D1C, 0.4F, 0xA0302D2B, 1.0F, 0x00504C4A).spawn();
             thrown++;
@@ -348,7 +350,7 @@ public final class TakaoEffects {
     private static void flames(Vec3 at, double n, double size, RandomSource random) {
         for (int i = count(random, n); i > 0; i--) {
             Vec3 from = at.add(spread(random, 1.3 * size, 0.3, 1.3 * size));
-            Fx.of(ModParticles.SMOKE).at(from).velocity((random.nextDouble() - 0.5) * 0.03, 0.09 + random.nextDouble() * 0.08, (random.nextDouble() - 0.5) * 0.03)
+            Fx.of(ModParticles.SMOKE).soft().at(from).velocity((random.nextDouble() - 0.5) * 0.03, 0.09 + random.nextDouble() * 0.08, (random.nextDouble() - 0.5) * 0.03)
                     .life(12 + random.nextInt(10)).size((float) (0.9 * size), (float) (0.25 * size)).fullBright()
                     .colors(0.0F, 0xFFFFE08A, 0.35F, 0xFFFF8A20, 0.75F, 0xD0C03A10, 1.0F, 0x00401810).spawn();
             thrown++;
@@ -435,7 +437,7 @@ public final class TakaoEffects {
         for (int i = count(random, 22.0 * size * much); i > 0; i--) {
             Vec3 dir = around(random);
             Vec3 v = dir.scale((0.12 + 0.2 * random.nextDouble()) * size).add(0.0, 0.05 * size, 0.0);
-            Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(random.nextDouble() * size))).velocity(v.x, v.y, v.z).life(24 + random.nextInt(24)).friction(0.88F)
+            Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(random.nextDouble() * size))).velocity(v.x, v.y, v.z).life(24 + random.nextInt(24)).friction(0.88F)
                     .size(1.5F * size, 2.6F * size).spin((random.nextFloat() - 0.5F) * 0.2F).fullBright()
                     .colors(0.0F, 0xFFFFF0B0, 0.18F, 0xFFFFA428, 0.42F, 0xFFB43A12, 0.7F, 0xDD3C3532, 1.0F, 0x00282423).spawn();
         }
@@ -485,7 +487,7 @@ public final class TakaoEffects {
         for (int i = count(random, 18.0 * size * much); i > 0; i--) {
             Vec3 dir = around(random);
             Vec3 v = dir.scale(0.14 + 0.22 * random.nextDouble()).scale(size);
-            Fx.of(ModParticles.SMOKE).at(at.add(dir.scale(0.6 * size))).velocity(v.x, v.y, v.z).life(14 + random.nextInt(16)).friction(0.86F)
+            Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(0.6 * size))).velocity(v.x, v.y, v.z).life(14 + random.nextInt(16)).friction(0.86F)
                     .size(1.2F * size, 2.4F * size).spin((random.nextFloat() - 0.5F) * 0.3F).fullBright()
                     .colors(0.0F, 0xFFFFF0B8, 0.2F, 0xFFFFA02C, 0.5F, 0xF0A03814, 0.75F, 0xC0403A37, 1.0F, 0x002C2826).spawn();
         }

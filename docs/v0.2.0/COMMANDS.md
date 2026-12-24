@@ -150,6 +150,14 @@ For trying out the [chase](emily_chase/README.md) (operators, permission level 2
 | `/godzilla emily report [ticks]` | The last chase, a line every so many ticks, in the server's log. |
 | `/godzilla emily simulate [distance]` | The chase worked out on paper with your settings (he starts that many blocks behind her, 2 to 100): speeds, distances and by how much she gets away. All of it is in the server's log. Nothing in the world moves. |
 
+## The Takao
+
+| Command | |
+|---|---|
+| `/give @s godzillaminusone:takao` | Her item: right-click deep, open water with it. She's put down facing the way you are. |
+| `/summon godzillaminusone:takao` | Puts her where you stand, facing south (`{Rotation:[90f,0f]}` after the position: west). |
+| `/kill @e[type=godzillaminusone:takao]` | Takes her away at once. |
+
 ## Moves while playing as a monster (any player)
 
 These are the same moves as the keys, with the same waits and recharge.
