@@ -101,7 +101,7 @@ final class SpawnScenes {
             Minecraft mc = Minecraft.getInstance();
             mc.player.getInventory().selected = 0;
         });
-        waitTicks(5);
+        until("spawn: " + what + "'s egg is in hand", () -> Minecraft.getInstance().player.getMainHandItem().is(egg.get()), 100);
     }
 
     private static void rightClick() {
@@ -251,6 +251,7 @@ final class SpawnScenes {
         });
         until("spawn: seated", () -> mc.player.getVehicle() instanceof TakaoEntity, 40);
         hold("godzilla", ModItems.GODZILLA_SPAWN_EGG);
+        waitTicks(25);
         once("spawn: looking out to starboard", () -> {
             mc.player.setYRot(ship().pose().yaw() + 90.0F);
             mc.player.setXRot(9.0F);
@@ -267,6 +268,7 @@ final class SpawnScenes {
         server("spawn: nobody about", level -> {
             noMonsters(level);
             serverPlayer(level).stopRiding();
+            serverPlayer(level).getInventory().clearContent();      // (an egg in hand, the right button's the egg's, not the guns')
         });
         commands("difficulty normal");
         waitTicks(10);

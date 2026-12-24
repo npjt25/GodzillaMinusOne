@@ -106,6 +106,11 @@ public final class TakaoEggs {
         if (!level.hasChunkAt(column)) {
             return null;
         }
+        // (the sea she floats on, if it's there too)
+        BlockPos sea = BlockPos.containing(there.x, ship.getY() - 0.2, there.z);
+        if (!level.getFluidState(sea).isEmpty() && level.getFluidState(sea.above()).isEmpty()) {
+            return new Vec3(there.x, sea.getY(), there.z);
+        }
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ());
         BlockPos under = new BlockPos(column.getX(), top - 1, column.getZ());
         // (as an egg used on water has it: in the top of it)
