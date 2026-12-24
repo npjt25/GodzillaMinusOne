@@ -132,6 +132,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     @Override
     public void render(GodzillaEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
+        EmilyUnbuilt.drew(entity);
         this.upperJaw = entity.upperJaw(partialTick);
         getGeoModel().getBone(MOUTH_BONE).ifPresent(bone -> bone.setTrackingMatrices(true));
         this.mouthLocal = null;
@@ -644,6 +645,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers,
                     RenderType.energySwirl(BEAM_SWIRL, (t * 0.03F) % 1.0F, (t * 0.02F) % 1.0F), partialTick, 0.3F, 0.7F, 1.0F);
+            // (and how near it is, which light laid on leaves no mark of: the sea and the clouds, drawn after him, were laid over
+            // the beam wherever they were behind it, and washed it out)
+            this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.waterMask(), partialTick, 1.0F, 1.0F, 1.0F);
         }
     }
 }

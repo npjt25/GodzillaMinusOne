@@ -379,6 +379,10 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
   a village on its roofs. Hills and mountains they climb.
 - **They go for villages** within 128 blocks when there's nothing to hunt (`destroysVillages`). What's built more than 64
   blocks above or below them they leave alone.
+- **Their breath is as bright over the sea as against the sky.** The sea used to be drawn over it.
+
+**All the giants** are drawn whenever they're in sight. One whose feet were in a part of the world your game hadn't drawn yet,
+deep in the sea or behind a hill, used to vanish whole.
 
 **The IJN Takao**, a heavy cruiser 204 blocks long, from the owner's Takao V2.1: twelve places, solid decks, five
 cameras, five turrets that aim for themselves or by hand, broadsides of ten shells, damage by region, sinking, and her

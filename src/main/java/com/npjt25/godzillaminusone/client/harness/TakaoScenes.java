@@ -4,6 +4,7 @@ import com.npjt25.godzillaminusone.client.TakaoControls;
 import com.npjt25.godzillaminusone.client.TakaoEffects;
 import com.npjt25.godzillaminusone.client.TakaoHud;
 import com.npjt25.godzillaminusone.client.TakaoSounds;
+import com.npjt25.godzillaminusone.client.render.EmilyUnbuilt;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KaijuBody;
@@ -490,12 +491,15 @@ final class TakaoScenes {
         });
         until("takao: he's reared up out of the sea", () -> find(GodzillaMinusZeroEntity.class) != null && find(GodzillaMinusZeroEntity.class).isReared(), 60);
         waitTicks(60);
+        check("takao: he's drawn, the sea he's standing in built yet or not", TakaoScenes::zeroDrawn);
         shot("takao_25_breath_0");
         until("takao: his breath's on her", () -> ship() != null && ship().getFate() == TakaoFate.ATOMIC, 900);
         server("takao: as it strikes", level -> log("takao: " + zero(level).getChargeTicks() + " ticks into his breath, " + zero(level).whatHesAt()));
         slow(2);
         waitTicks(9);       // (his head whips down as he fires, and his beam with it: on her within a fifth of a second)
+        check("takao: he's drawn, breathing on her", TakaoScenes::zeroDrawn);
         shot("takao_25_breath_1");
+        once("takao: giants the game left out", () -> log("takao: giants drawn in " + EmilyUnbuilt.giants() + " frames the game left them out of"));
         camera("takao: from further off", AT.add(-130.0, 46.0, 120.0), AT.add(30.0, 18.0, 0.0), 75);
         int[] then = {11, 34, 50, 60};
         for (int i = 0; i < then.length; i++) {
@@ -511,6 +515,11 @@ final class TakaoScenes {
             mc.options.hideGui = true;
         });
         waitTicks(5);
+    }
+
+    private static String zeroDrawn() {
+        GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+        return zero == null ? "he's not there" : EmilyUnbuilt.wasDrawn(zero) ? null : "not drawn; giants filled in " + EmilyUnbuilt.giants() + " times";
     }
 
     /** The player's own view turned onto the middle of him (from the camera they have). */

@@ -70,6 +70,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     @Override
     public void render(KingGhidorahEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
+        EmilyUnbuilt.drew(entity);
         if (entity.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM && TransformationClip.gTransform() != null) {
             this.gTransform.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
             return;

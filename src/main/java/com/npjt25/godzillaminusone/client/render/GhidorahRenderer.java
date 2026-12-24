@@ -61,6 +61,7 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
     @Override
     public void render(GhidorahEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
+        EmilyUnbuilt.drew(entity);
         if (entity.isTransforming() && TransformationClip.get() != null) {
             this.transformation.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
             return;
