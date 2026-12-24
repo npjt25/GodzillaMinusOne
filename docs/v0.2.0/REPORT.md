@@ -198,6 +198,7 @@ Ghidorah's golden and blue beams):
 | `a5b9fcb` | 51462856414 | That check made in one picture: his heads sit 17 degrees over their beams, his open jaws' own tilt. **All 235 game tests passed**, and all 42 checks with shaders. By day, with shaders, his three golden beams together **still bleached to white**. |
 | `9d0f4bc` | 51464965491 | Glows laid over what's behind them. **All nine jobs passed** (235 game tests, 435 client checks). Still white by day with shaders. |
 | `53d1ccf`, `226e2d8`, `7622bd2` | 51467168138, 51469370511, 51471506417 | Pictures only, to find out why: **the shader pack adds whatever's drawn as glowing to what's behind it**, solid or not, and yellow and a blue sky make white (the same beam was yellow before the ground and white before the sky). Drawn as a beacon's beam it hides the sky and **stays yellow by day**; its light is then laid on that, at the third of four strengths compared. |
+| `bbfabb1` | 51473586929 | **All nine jobs passed**: 235 game tests; client checks 435 without other mods, 509 with ReMorphed, 437 and 2 with Physics Mod, 50 and 50 for the chase, 12 and 42 with shaders. In the pictures with shaders, close to, there was a pale striped haze round the golden beams. |
 
 ## Missing assets
 

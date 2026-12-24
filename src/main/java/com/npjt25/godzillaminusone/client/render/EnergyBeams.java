@@ -104,14 +104,15 @@ final class EnergyBeams {
         float now = Mth.lerp(time - tick, FLICKER[Math.floorMod(tick, FLICKER.length)], FLICKER[Math.floorMod(tick + 1, FLICKER.length)]);
         float half = now * GodzillaRenderer.SCALE / 16.0F * width;
         // the glow round it, its golden body, and its heart: solid, bright yellow
-        if (!this.pack) {
-            strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_BEAM_GLOW);
-        }
-        strip(goldBody(), false, a, b, half * 3.6F, GOLD_HAZE);
-        strip(goldBody(), false, a, b, half * 2.3F, GOLD_BODY);
-        strip(this.buffers.getBuffer(this.pack ? Types.PACK_GOLD_BEAM : Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
+        strip(light(LIGHT), true, a, b, half * 4.2F, GOLD_BEAM_GLOW);
         if (this.pack) {
-            strips(this.buffers.getBuffer(Types.GOLD_BEAM), false, nearer(along(a, b)), half * 1.5F, PACK_LIGHT[0]);
+            // (no haze: a pack draws what's half clear in stripes)
+            strip(this.buffers.getBuffer(Types.PACK_GOLD_BEAM), false, a, b, half * 1.8F, AS_IT_IS);
+            strips(this.buffers.getBuffer(Types.GOLD_BEAM), false, nearer(along(a, b)), half * 1.8F, PACK_LIGHT[0]);
+        } else {
+            strip(body(), false, a, b, half * 3.6F, GOLD_HAZE);
+            strip(body(), false, a, b, half * 2.3F, GOLD_BODY);
+            strip(this.buffers.getBuffer(Types.GOLD_BEAM), false, a, b, half * 1.5F, AS_IT_IS);
         }
         // energy swirling along it, out from his jaws
         Vec3 dir = d.scale(1.0 / length);
@@ -267,10 +268,6 @@ final class EnergyBeams {
         return this.buffers.getBuffer(RenderType.entityTranslucentEmissive(BODY));
     }
 
-    private VertexConsumer goldBody() {
-        return this.pack ? this.buffers.getBuffer(Types.PACK_BODY) : body();
-    }
-
     private VertexConsumer heart(boolean gold) {
         return this.buffers.getBuffer(!gold ? Types.BLUE : this.pack ? Types.PACK_GOLD : Types.GOLD);
     }
@@ -307,9 +304,11 @@ final class EnergyBeams {
             return;
         }
         boolean gold = this.lines.get(0).gold;
-        VertexConsumer glow = gold ? goldBody() : light(LIGHT);
-        for (Line line : this.lines) {
-            strips(glow, !gold, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
+        if (!gold || !this.pack) {
+            VertexConsumer glow = gold ? body() : light(LIGHT);
+            for (Line line : this.lines) {
+                strips(glow, !gold, line.pts, line.half * 3.4F, gold ? GOLD_GLOW : BLUE_GLOW);
+            }
         }
         VertexConsumer heart = heart(gold);
         for (Line line : this.lines) {
@@ -414,18 +413,17 @@ final class EnergyBeams {
         static final RenderType BLUE = heart("blue", BLUE_HEART);
 
         // (with a shader pack on: as a beacon's beam)
-        static final RenderType PACK_GOLD_BEAM = beacon("gold_beam", EnergyBeams.GOLD_BEAM, true);
-        static final RenderType PACK_GOLD = beacon("gold", GOLD_HEART, true);
-        static final RenderType PACK_BODY = beacon("body", EnergyBeams.BODY, false);
+        static final RenderType PACK_GOLD_BEAM = beacon("gold_beam", EnergyBeams.GOLD_BEAM);
+        static final RenderType PACK_GOLD = beacon("gold", GOLD_HEART);
 
-        private static RenderType beacon(String name, ResourceLocation texture, boolean solid) {
+        private static RenderType beacon(String name, ResourceLocation texture) {
             return create(GodzillaMinusOne.MODID + ":energy_beacon_" + name, DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 16, false, false,
                     CompositeState.builder()
                             .setShaderState(RENDERTYPE_BEACON_BEAM_SHADER)
                             .setTextureState(new TextureStateShard(texture, false, false))
                             .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                             .setCullState(NO_CULL)
-                            .setWriteMaskState(solid ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+                            .setWriteMaskState(COLOR_DEPTH_WRITE)
                             .createCompositeState(false));
         }
 
