@@ -108,6 +108,9 @@ public class TakaoEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_STATES = SynchedEntityData.defineId(TakaoEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TURRET_HEALTH = SynchedEntityData.defineId(TakaoEntity.class, EntityDataSerializers.INT);
 
+    /** Her battle with Godzilla Minus One ({@link TakaoBattle}); empty: none. */
+    private static final EntityDataAccessor<CompoundTag> DATA_BATTLE = SynchedEntityData.defineId(TakaoEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
     private static final byte EVENT_FIRED = 70;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -206,6 +209,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
         }
         this.entityData.define(DATA_STATES, 0);
         this.entityData.define(DATA_TURRET_HEALTH, -1);
+        this.entityData.define(DATA_BATTLE, new CompoundTag());
     }
 
     @Override
@@ -214,7 +218,80 @@ public class TakaoEntity extends Entity implements GeoEntity {
         if (DATA_CREW.equals(data) && level().isClientSide) {
             int[] ids = this.entityData.get(DATA_CREW).getIntArray("Ids");
             this.crew = Arrays.copyOf(ids, SEATS);
+        } else if (DATA_BATTLE.equals(data)) {
+            this.battle = TakaoBattle.load(this.entityData.get(DATA_BATTLE));
         }
+    }
+
+    // ------------------------------------------------------------------ her battle with Godzilla Minus One
+
+    /** Her battle with him ({@link TakaoEncounterController}), if she's in it: she goes, lies and is drawn by it alone. */
+    @Nullable
+    private TakaoBattle battle;
+
+    @Nullable
+    public TakaoBattle battle() {
+        return this.battle;
+    }
+
+    /** (Server) {@code battle} has her from here; null: she's an ordinary ship again. */
+    void setBattle(@Nullable TakaoBattle battle) {
+        this.entityData.set(DATA_BATTLE, battle == null ? new CompoundTag() : battle.save());
+        this.battle = battle;
+        if (battle != null) {
+            ejectPassengers();
+            this.throttle = TakaoHelm.Throttle.FULL;
+            this.anchored = false;
+            this.steam = 1.0;
+            this.healthKnown = true;
+            for (int i = 0; i < TakaoShape.TURRETS; i++) {
+                this.guns.turret(i).health = Config.TAKAO_TURRET_HEALTH.get().floatValue();
+            }
+            this.guns.setMode(TakaoGuns.Mode.HOLD_FIRE);
+        }
+    }
+
+    /** Blown apart in it: there's nothing left to stand on, or to hit. */
+    public boolean isBlownApart() {
+        return this.battle != null && this.battle.n(level()) >= TakaoEncounterScript.get().start(TakaoEncounterPhase.TAKAO_DESTRUCTION) + 4;
+    }
+
+    /** (Both sides) where the battle has her now. */
+    void fight(TakaoBattle battle) {
+        double n = battle.n(level());
+        Vec3 at = battle.plan().shipBase(n);
+        setPos(at.x, at.y, at.z);
+        setYRot(battle.plan().course);
+        this.yRotO = getYRot();
+        setDeltaMovement(at.subtract(this.xo, this.yo, this.zo));
+        this.helm.stopped();
+        this.heel = 0.0;
+        this.afloat = true;
+        if (!(level() instanceof ServerLevel)) {
+            this.drawnTicks++;
+            this.serverPos = null;
+            this.rudderO = this.rudderNow;
+            this.rudderNow *= 0.9;
+            return;
+        }
+        TakaoEncounterScript script = TakaoEncounterScript.get();
+        int ends = script.start(TakaoEncounterPhase.TAKAO_DESTRUCTION);
+        boolean holed = n >= script.start(TakaoEncounterPhase.BRIDGE_DESTRUCTION) + 44;
+        this.entityData.set(DATA_YAW, getYRot());
+        this.entityData.set(DATA_FLAGS, n < ends && !holed ? 1 : 0);
+        this.entityData.set(DATA_THROTTLE, (holed ? TakaoHelm.Throttle.STOP : TakaoHelm.Throttle.FULL).ordinal());
+        sync(DATA_SPEED, battle.plan().shipSpeed(n), 0.01);
+        sync(DATA_STEAM, holed ? Math.max(0.0, 1.0 - (n - script.start(TakaoEncounterPhase.BRIDGE_DESTRUCTION) - 44) / 200.0) : 1.0, 0.01);
+        this.entityData.set(DATA_HEALTH, n < 768.0 ? 1.0F : n < 1031.0 ? 0.7F : n < 1192.0 ? 0.45F : 0.22F);
+        if (n > ends && n > battle.plan().nominal(battle.plan().actual(ends) + Config.ENCOUNTER_WRECK_TIME.get() * 20.0)) {
+            discard();
+        }
+    }
+
+    /** (She's lost at the end of it, or it's begun again from where it was: TakaoEncounterController. Never kept without him.) */
+    @Override
+    public boolean shouldBeSaved() {
+        return this.battle == null && super.shouldBeSaved();
     }
 
     // ------------------------------------------------------------------ for the rest of the mod
@@ -412,7 +489,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
 
     /** Whether anyone's still able to stand on her. */
     public boolean hasDecks() {
-        return !isRemoved() && (getFate() == TakaoFate.AFLOAT || getFateShare(0.0F) < (getFate() == TakaoFate.ATOMIC ? 0.3F : 0.8F));
+        return !isRemoved() && !isBlownApart() && (getFate() == TakaoFate.AFLOAT || getFateShare(0.0F) < (getFate() == TakaoFate.ATOMIC ? 0.3F : 0.8F));
     }
 
     // ------------------------------------------------------------------ each tick
@@ -421,7 +498,13 @@ public class TakaoEntity extends Entity implements GeoEntity {
     public void tick() {
         super.tick();
         this.poseO = this.pose;
-        if (level() instanceof ServerLevel level) {
+        if (this.battle != null) {
+            fight(this.battle);
+            if (isRemoved()) {
+                return;
+            }
+            followTurrets(this.drawnTicks <= 2);
+        } else if (level() instanceof ServerLevel level) {
             sail(level);
             if (isRemoved()) {
                 return;
@@ -466,6 +549,14 @@ public class TakaoEntity extends Entity implements GeoEntity {
         double t = level().getGameTime() + getId() * 37L % 1000L;
         this.riding += (((this.entityData.get(DATA_FLAGS) & 8) == 0 ? 1.0 : 0.0) - this.riding) * 0.03;
         double sea = this.riding * Config.TAKAO_WAVES.get();
+        if (this.battle != null) {
+            // (his hands on her, she lies as he has her; the sea and her own guns move her otherwise)
+            double n = this.battle.n(level());
+            double free = 1.0 - this.battle.plan().still(n);
+            TakaoPose as = this.battle.plan().ship(n);
+            return new TakaoPose(as.pos().add(0.0, free * sea * swell(HEAVE, t, 0.0, 1.0), 0.0), as.yaw(), as.pitch() + free * sea * swell(PITCH, t, 0.7, 0.0),
+                    as.roll() + free * (sea * swell(ROLL, t, 0.0, 2.0) + this.kick));
+        }
         double up = sea * swell(HEAVE, t, 0.0, 1.0);
         double roll = sea * swell(ROLL, t, 0.0, 2.0) + this.swellRoll;
         double pitch = sea * swell(PITCH, t, 0.7, 0.0) + this.swellPitch;
@@ -995,6 +1086,13 @@ public class TakaoEntity extends Entity implements GeoEntity {
         this.heel += (this.entityData.get(DATA_HEEL) - this.heel) * 0.3;
         this.rudderO = this.rudderNow;
         this.rudderNow += (this.entityData.get(DATA_RUDDER) - this.rudderNow) * 0.5;
+        followTurrets(first);
+    }
+
+    private void followTurrets(boolean first) {
+        if (!level().isClientSide) {
+            return;
+        }
         for (int i = 0; i < TakaoShape.TURRETS; i++) {
             Vector3f to = this.entityData.get(DATA_TURRETS.get(i));
             this.turretYawO[i] = this.turretYaw[i];
@@ -1371,7 +1469,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
     }
 
     private void board(ServerPlayer player) {
-        if (player.isPassenger() || player.isSpectator() || isDoomed() || !inReach(player)) {
+        if (player.isPassenger() || player.isSpectator() || isDoomed() || this.battle != null || !inReach(player)) {
             return;
         }
         if (freeSeat(0) < 0) {
@@ -1447,6 +1545,9 @@ public class TakaoEntity extends Entity implements GeoEntity {
         if (isDoomed() || isRemoved() || isInvulnerable() || amount <= 0.0F) {
             return false;
         }
+        if (isBlownApart()) {
+            return false;
+        }
         Vec3 on = TakaoShape.get().nearest(this.pose.on(at));
         harm(level, on, amount);
         Vec3 where = this.pose.at(on);
@@ -1456,8 +1557,8 @@ public class TakaoEntity extends Entity implements GeoEntity {
     }
 
     private void harm(ServerLevel level, Vec3 on, float amount) {
-        if (isDoomed() || amount <= 0.0F || isInvulnerable()) {
-            return;
+        if (isDoomed() || amount <= 0.0F || isInvulnerable() || this.battle != null) {
+            return;             // (in her battle with him, it's he who's the end of her: anything else is only seen to hit her)
         }
         double before = this.damage.share();
         this.damage.take(on, amount);
@@ -1484,7 +1585,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
 
     /** An atomic breath's beam meets her at {@code at}: it's the end of her, whatever she had left. */
     public void atomicHit(ServerLevel level, Vec3 at, @Nullable Entity by) {
-        if (isDoomed() || isRemoved() || isInvulnerable()) {
+        if (isDoomed() || isRemoved() || isInvulnerable() || this.battle != null) {
             return;
         }
         Vec3 on = TakaoShape.get().nearest(this.pose.on(at));
@@ -1504,6 +1605,12 @@ public class TakaoEntity extends Entity implements GeoEntity {
     }
 
     private static final float ATOMIC_DAMAGE = 1500.0F;
+
+    /** (The battle broken off with her half wrecked) she goes down, slowly. */
+    void founder(ServerLevel level, int side) {
+        this.damage.take(new Vec3(8.0 * side, -2.0, 12.0), 1.0F);
+        sink(level);
+    }
 
     /** What's been done to her is too much: she goes down, slowly. */
     void sink(ServerLevel level) {

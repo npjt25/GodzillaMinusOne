@@ -309,6 +309,14 @@ public final class TakaoGuns {
     // ------------------------------------------------------------------ each tick
 
     void tick(ServerLevel level) {
+        if (this.ship.battle() != null) {
+            for (Turret turret : this.turrets) {
+                turret.reload = Math.max(0, turret.reload - 1);
+                turret.bears = false;
+                turret.state = turret.reload > 0 ? State.RELOADING : State.TRACKING;
+            }
+            return;             // (trained and fired by it alone: TakaoEncounterController)
+        }
         if (this.mode.finds() && !Config.TAKAO_AUTO_TARGETING.get()) {
             setMode(Mode.HOLD_FIRE);
         }
@@ -552,6 +560,51 @@ public final class TakaoGuns {
         turret.state = State.RELOADING;
         this.ship.fired(level, i, turret.yaw);
         return true;
+    }
+
+    /**
+     * (Her battle with Godzilla Minus One.) Turret {@code i} trained on {@code at}, for a shell that's {@code ticks} getting
+     * there; {@code near}: at him right over her, whatever of her is in the way, his having torn it down.
+     */
+    void trainOn(int i, Vec3 at, int ticks, boolean near) {
+        Turret turret = this.turrets[i];
+        Vec3 pivot = trunnion(i, turret.yaw);
+        Vec3 way = this.ship.pose().in(launch(this.ship.pose().at(pivot), at, ticks).subtract(this.ship.velocityAt(pivot))).normalize();
+        double yaw = Math.toDegrees(Math.atan2(way.x, way.z));
+        double pitch = Mth.clamp(Math.toDegrees(Math.asin(Mth.clamp(way.y, -1.0, 1.0))), LOWEST, HIGHEST);
+        double yawMost = Math.max(18.0, Config.TAKAO_TURRET_SPEED.get()) / 20.0;
+        double pitchMost = Math.max(10.0, Config.TAKAO_BARREL_SPEED.get()) / 20.0;
+        if (near) {
+            double off = Mth.wrapDegrees(yaw - turret.yaw);
+            turret.yawSpeed = Turret.steer(off, turret.yawSpeed, 0.0, yawMost * 1.3);
+            turret.yaw = Mth.wrapDegrees(turret.yaw + turret.yawSpeed);
+            turret.pitchSpeed = Turret.steer(pitch - turret.pitch, turret.pitchSpeed, 0.0, pitchMost);
+            turret.pitch += turret.pitchSpeed;
+        } else {
+            turret.train(yaw, pitch, yawMost, pitchMost);
+        }
+    }
+
+    /** How a shell leaves {@code from} (blocks a tick) to be at {@code to} in {@code ticks} ticks. */
+    static Vec3 launch(Vec3 from, Vec3 to, int ticks) {
+        return to.subtract(from).scale(1.0 / ticks).add(0.0, GRAVITY * (ticks - 1) * 0.5, 0.0);
+    }
+
+    /** (The battle's) one of turret {@code i}'s barrels fires, and its shell's at {@code at} in {@code ticks} ticks. */
+    void fireAt(ServerLevel level, int i, int barrel, Vec3 at, int ticks) {
+        Turret turret = this.turrets[i];
+        for (int side = -1; side <= 1; side += 2) {
+            if (barrel == 0 || barrel == side) {
+                Vec3 from = this.ship.pose().at(muzzle(i, turret.yaw, turret.pitch, side));
+                level.addFreshEntity(new TakaoShellEntity(level, this.ship, from, launch(from, at, ticks), ticks));
+                this.fired++;
+            }
+        }
+        int loading = Math.max(1, (int) Math.round(Config.TAKAO_RELOAD.get() * 20.0));
+        if (turret.reload < loading - 8) {
+            this.ship.fired(level, i, turret.yaw);      // (its two a moment apart: one flash and one crash of them)
+        }
+        turret.reload = loading;
     }
 
     /** As many Takao Naval Shells as there are, up to {@code n}, off whoever's firing, or the rest of her crew. */

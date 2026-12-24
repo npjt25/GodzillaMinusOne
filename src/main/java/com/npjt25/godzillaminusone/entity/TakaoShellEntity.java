@@ -54,6 +54,8 @@ public class TakaoShellEntity extends Projectile {
 
     private int shipId = -1;
     private boolean flying;
+    /** (One of those fired in her battle with Godzilla Minus One) how long it has to go: it's at what it's meant for then, and meets nothing on the way. */
+    private int fuse = -1;
 
     public TakaoShellEntity(EntityType<? extends TakaoShellEntity> type, Level level) {
         super(type, level);
@@ -68,6 +70,12 @@ public class TakaoShellEntity extends Projectile {
         setPos(from.x, from.y, from.z);
         launch(velocity);
         this.entityData.set(DATA_VELOCITY, velocity.toVector3f());
+    }
+
+    /** One that's where it's going in {@code ticks} ticks (what it does there is the battle's own: TakaoEncounterController). */
+    TakaoShellEntity(Level level, TakaoEntity ship, Vec3 from, Vec3 velocity, int ticks) {
+        this(level, ship, null, from, velocity);
+        this.fuse = ticks;
     }
 
     private void launch(Vec3 velocity) {
@@ -117,7 +125,12 @@ public class TakaoShellEntity extends Projectile {
         Vec3 v = getDeltaMovement();
         Vec3 from = position();
         Vec3 to = from.add(v);
-        if (level() instanceof ServerLevel level) {
+        if (this.fuse >= 0) {
+            if (--this.fuse < 0) {
+                discard();
+                return;
+            }
+        } else if (level() instanceof ServerLevel level) {
             if (this.tickCount > LIFE || to.y < level.getMinBuildHeight() - 16 || !level.hasChunkAt(BlockPos.containing(to)) || meet(level, from, to)) {
                 discard();
                 return;

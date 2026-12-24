@@ -62,6 +62,18 @@ public class RampageGameTests {
             ChunkWaits.notTicking(this.level, this.spots);
             lay(-2, Blocks.BEDROCK);
             lay(-1, Blocks.STONE);
+            // (nothing over it: a floor another test had left up there was a tall building to him, and he went off to bring it down)
+            clear(0);
+        }
+
+        private void clear(int from) {
+            for (BlockPos p : this.spots) {
+                for (BlockPos at : BlockPos.betweenClosed(p.offset(-8, from, -8), p.offset(7, 64, 7))) {
+                    if (!this.level.getBlockState(at).isAir()) {
+                        this.level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
         }
 
         private void lay(int y, Block block) {
@@ -91,11 +103,9 @@ public class RampageGameTests {
                         || e instanceof net.minecraft.world.entity.item.FallingBlockEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
                     e.discard();
                 }
-                for (BlockPos at : BlockPos.betweenClosed(p.offset(-8, -2, -8), p.offset(7, 34, 7))) {
-                    if (!this.level.getBlockState(at).isAir()) {
-                        this.level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
-                    }
-                }
+            }
+            clear(-2);
+            for (BlockPos p : this.spots) {
                 this.level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false);
             }
             Destruction.stopBlasts(this.level);
@@ -319,21 +329,6 @@ public class RampageGameTests {
     /** A hill of rock between him and a house: he climbs over it, and the hill's still there. */
     @GameTest(template = FLOOR, batch = "gmo_rampage_hill", timeoutTicks = 2400)
     public static void godzillaClimbsAHillAndDoesntDigThroughIt(GameTestHelper helper) {
-        hill(helper);
-    }
-
-    // TEMPORARY: the same again and again
-    @net.minecraft.gametest.framework.GameTestGenerator
-    public static List<net.minecraft.gametest.framework.TestFunction> hills() {
-        List<net.minecraft.gametest.framework.TestFunction> all = new ArrayList<>();
-        for (int i = 0; i < 12; i++) {
-            all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_hill_" + i, "zz_hill_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
-                    net.minecraft.world.level.block.Rotation.NONE, 2400, 0L, true, RampageGameTests::hill));
-        }
-        return all;
-    }
-
-    private static void hill(GameTestHelper helper) {
         clear(helper);
         ServerLevel level = helper.getLevel();
         Ground ground = new Ground(helper, 3, 2, 7);
@@ -357,14 +352,6 @@ public class RampageGameTests {
             }
             if (godzilla[0] != null) {
                 top[0] = Math.max(top[0], godzilla[0].getY() - SKY);
-                if (helper.getTick() % 60 == 0) {
-                    int stands = 0;
-                    for (BlockPos p : BlockPos.betweenClosed(from, from.offset(88, 11, 15))) {
-                        stands += level.getBlockState(p).isAir() ? 0 : 1;
-                    }
-                    GodzillaMinusOne.LOGGER.info("hill: tick {} at {} hill {} {}", helper.getTick(),
-                            godzilla[0].position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))), stands, godzilla[0].whatHesAt());
-                }
             }
         });
         helper.succeedWhen(() -> {

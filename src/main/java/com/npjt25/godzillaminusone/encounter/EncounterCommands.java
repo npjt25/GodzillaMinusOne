@@ -16,6 +16,8 @@ import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GhidorahMeteor;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
+import com.npjt25.godzillaminusone.entity.TakaoEncounterPhase;
 import com.npjt25.godzillaminusone.item.MonsterRadarItem;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -56,7 +58,9 @@ import java.util.Locale;
  *       {@code ghidorah village nearest|target <name>|fly|invade}, {@code ghidorah encounter pause|resume|status|reset},
  *       {@code ghidorah cinematic enable|disable};</li>
  *   <li>{@code emily start|go|stop|status|report [ticks]|simulate [distance]}: Godzilla Minus Zero after an Emily, for trying
- *       it out (entity.EmilyChaseController).</li>
+ *       it out (entity.EmilyChaseController);</li>
+ *   <li>{@code takao start|stop|reset|status|debug|phase <phase>|testroar <1|2|3>}: Godzilla Minus One's battle with the
+ *       Takao, without the mine (entity.TakaoEncounterController).</li>
  * </ul>
  * Without a selector, a Godzilla command is for the nearest Godzilla within 512 blocks.
  */
@@ -131,6 +135,7 @@ public final class EncounterCommands {
                         .then(Commands.literal("enable").executes(c -> meteorCinematic(c, true)))
                         .then(Commands.literal("disable").executes(c -> meteorCinematic(c, false)))));
         root.then(emily());
+        root.then(takao());
         event.getDispatcher().register(root);
     }
 
@@ -500,6 +505,96 @@ public final class EncounterCommands {
                     GhidorahMeteor.get(c.getSource().getServer()).reset();
                     return reply(c, true, "Ghidorah's meteors forgotten (their rock stays where it is).");
                 }));
+    }
+
+    // ------------------------------------------------------------------ Godzilla Minus One and the Takao
+
+    private static final SuggestionProvider<CommandSourceStack> PHASES = (c, b) -> SharedSuggestionProvider.suggest(
+            Arrays.stream(TakaoEncounterPhase.values()).filter(TakaoEncounterPhase::scripted).map(TakaoEncounterPhase::id), b);
+
+    /**
+     * {@code start} (the nearest Minus One straight into it, no mine needed: he has to be in deep, open water), {@code stop}
+     * (she's gone, he's himself), {@code reset} (that, and he can have it again), {@code status}, {@code debug} (the status every
+     * second, till it's given again), {@code phase <phase>} (from the beginning of that one, everything before it done) and
+     * {@code testroar <1|2|3>} (that roar of the three alone, as it is in it).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> takao() {
+        return admin("takao")
+                .then(Commands.literal("start").executes(c -> battle(c, null, null)))
+                .then(Commands.literal("stop").executes(c -> battleOver(c, false)))
+                .then(Commands.literal("reset").executes(c -> battleOver(c, true)))
+                .then(Commands.literal("status").executes(c -> {
+                    TakaoEncounterController battle = battleNear(c);
+                    if (battle == null) {
+                        return reply(c, false, "He's in no battle with the Takao, nor about to be.");
+                    }
+                    battle.status().forEach(line -> reply(c, true, line));
+                    return 1;
+                }))
+                .then(Commands.literal("debug").executes(c -> {
+                    TakaoEncounterController battle = battleNear(c);
+                    if (battle == null) {
+                        return reply(c, false, "He's in no battle with the Takao, nor about to be.");
+                    }
+                    return reply(c, true, battle.debug(c.getSource().getPlayerOrException()) ? "You'll be told all about it every second." : "No more of that.");
+                }))
+                .then(Commands.literal("phase").then(Commands.argument("phase", StringArgumentType.word()).suggests(PHASES).executes(c -> {
+                    TakaoEncounterPhase phase = TakaoEncounterPhase.byId(StringArgumentType.getString(c, "phase"));
+                    return phase == null || !phase.scripted() ? reply(c, false, "No such phase.") : battle(c, phase, null);
+                })))
+                .then(Commands.literal("testroar").then(Commands.argument("roar", IntegerArgumentType.integer(1, 3)).executes(c ->
+                        switch (IntegerArgumentType.getInteger(c, "roar")) {
+                            case 1 -> battle(c, TakaoEncounterPhase.INTERRUPTED_ROAR, TakaoEncounterPhase.TAKAO_BOMBARDMENT);
+                            case 2 -> battle(c, TakaoEncounterPhase.BOARDING_ROAR, TakaoEncounterPhase.BRIDGE_DESTRUCTION);
+                            default -> battle(c, TakaoEncounterPhase.FINAL_ROAR, TakaoEncounterPhase.RETREAT);
+                        })));
+    }
+
+    @Nullable
+    private static GodzillaEntity nearestMinusOne(CommandContext<CommandSourceStack> c) {
+        Vec3 at = c.getSource().getPosition();
+        GodzillaEntity best = null;
+        for (GodzillaEntity g : c.getSource().getLevel().getEntitiesOfClass(GodzillaEntity.class, new AABB(at, at).inflate(NEAR), TakaoEncounterController::canHave)) {
+            if (best == null || g.distanceToSqr(at) < best.distanceToSqr(at)) {
+                best = g;
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    private static TakaoEncounterController battleNear(CommandContext<CommandSourceStack> c) {
+        GodzillaEntity him = nearestMinusOne(c);
+        return him == null ? null : TakaoEncounterController.of(him);
+    }
+
+    private static int battle(CommandContext<CommandSourceStack> c, @Nullable TakaoEncounterPhase from, @Nullable TakaoEncounterPhase till) {
+        GodzillaEntity him = nearestMinusOne(c);
+        if (him == null) {
+            return reply(c, false, "No Godzilla Minus One near.");
+        }
+        if (Double.isNaN(TakaoEncounterController.surface(him.level(), him.position()))) {
+            return reply(c, false, "He has to be out in deep, open water for it.");
+        }
+        TakaoEncounterController battle = TakaoEncounterController.start(c.getSource().getLevel(), him, from, till, c.getSource());
+        return reply(c, true, battle.battle() == null ? "Looking for open water she can come through..."
+                : "From " + (from == null ? "the beginning" : from.id()) + (till == null ? "." : " till " + till.id() + "."));
+    }
+
+    private static int battleOver(CommandContext<CommandSourceStack> c, boolean again) {
+        GodzillaEntity him = nearestMinusOne(c);
+        if (him == null) {
+            return reply(c, false, "No Godzilla Minus One near.");
+        }
+        TakaoEncounterController battle = TakaoEncounterController.of(him);
+        if (battle != null) {
+            battle.stop("stopped by a command");
+        }
+        if (again) {
+            TakaoEncounterController.reset(him);
+            return reply(c, true, "He can have his battle with the Takao again.");
+        }
+        return reply(c, battle != null, battle != null ? "Stopped: she's gone, and he's himself again." : "He's in no battle with the Takao.");
     }
 
     // ------------------------------------------------------------------ Godzilla Minus Zero after an Emily

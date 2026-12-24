@@ -65,6 +65,7 @@ public class GodzillaMinusOne {
         event.enqueueWork(ModNetwork::register);
         // (his poses for the chase after an Emily read once, now and out of the way: not in the middle of a game)
         net.minecraft.Util.backgroundExecutor().execute(com.npjt25.godzillaminusone.entity.EmilyChasePose::get);
+        net.minecraft.Util.backgroundExecutor().execute(com.npjt25.godzillaminusone.entity.TakaoEncounterScript::get);     // (nor the battle with the Takao)
     }
 
     private void registerAttributes(EntityAttributeCreationEvent event) {

@@ -147,6 +147,31 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAKAO_SINKING_TIME;
     public static final ForgeConfigSpec.DoubleValue TAKAO_ATOMIC_TIME;
     public static final ForgeConfigSpec.BooleanValue TAKAO_BLOCK_DESTRUCTION;
+    /** Godzilla Minus One and the Takao (entity.TakaoEncounterController). */
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_ENABLE;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_ONCE;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_ADOPT;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_DISTANCE;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_APPROACH;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_PURSUIT;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_BREACH;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_ROLL;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_BOARDING_ROAR;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_FINAL_ROAR;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_GLOW;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_EXPLOSION;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_TERRAIN;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_HURTS;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_DAMAGE_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_KNOCKBACK;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_PROTECT_BOAT;
+    public static final ForgeConfigSpec.IntValue ENCOUNTER_DEBRIS;
+    public static final ForgeConfigSpec.BooleanValue ENCOUNTER_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_SHAKE_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_ROAR_RANGE;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_WRECK_TIME;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_COOLDOWN;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_ENABLE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_REQUIRES_RADAR;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_START_GAP;
@@ -1495,6 +1520,84 @@ public final class Config {
         EMILY_CHASE_COOLDOWN = BUILDER
                 .comment("How long the same Godzilla leaves Emilys alone after one (seconds).")
                 .defineInRange("emilyChaseCooldownSeconds", 300.0, 0.0, 7200.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has",
+                "grown back, the Takao comes to their rescue: about 98 seconds, all of it as it goes on around whoever's there. Distances",
+                "in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.").push("takao_encounter");
+        ENCOUNTER_ENABLE = BUILDER
+                .comment("Whether it happens (/godzilla takao start works all the same).")
+                .define("enableTakaoEncounter", true);
+        ENCOUNTER_ONCE = BUILDER
+                .comment("Only once for each Godzilla Minus One, till /godzilla takao reset. Off: every time.")
+                .define("triggerOncePerGodzilla", true);
+        ENCOUNTER_ADOPT = BUILDER
+                .comment("Whether it may take an undamaged Takao with nobody aboard, if one's floating where the battle has her come from, rather than",
+                        "bring its own (she's lost in it). One with a player aboard is never taken.")
+                .define("useNearbyEmptyTakao", false);
+        ENCOUNTER_DISTANCE = BUILDER
+                .comment("How far off she comes from, at least (up to 40 more, where the sea has room for her).")
+                .defineInRange("takaoSpawnDistance", 180.0, 120.0, 400.0);
+        ENCOUNTER_APPROACH = BUILDER
+                .comment("How fast she comes.")
+                .defineInRange("takaoApproachSpeed", 12.0, 2.0, 16.0);
+        ENCOUNTER_PURSUIT = BUILDER
+                .comment("How fast he swims to her, deep under the water (how long that takes him is worked out from it)...")
+                .defineInRange("godzillaUnderwaterPursuitSpeed", 20.0, 8.0, 40.0);
+        ENCOUNTER_BREACH = BUILDER
+                .comment("...and at the last, coming up at her.")
+                .defineInRange("godzillaBreachSpeed", 25.0, 8.0, 50.0);
+        ENCOUNTER_ROLL = BUILDER
+                .comment("How far his weight on her leans her over, at most (degrees).")
+                .defineInRange("takaoMaximumRoll", 25.0, 0.0, 30.0);
+        ENCOUNTER_BOARDING_ROAR = BUILDER
+                .comment("How long he roars, his hands on her, before his fist goes through her.")
+                .defineInRange("boardingRoarDuration", 4.0, 1.0, 10.0);
+        ENCOUNTER_FINAL_ROAR = BUILDER
+                .comment("How long his last roar is, burnt black, up out of the smoke.")
+                .defineInRange("finalRoarDuration", 8.0, 2.0, 15.0);
+        ENCOUNTER_GLOW = BUILDER
+                .comment("How far round him the sea glows blue as he charges his breath under her.")
+                .defineInRange("underwaterGlowRadius", 45.0, 10.0, 80.0);
+        ENCOUNTER_EXPLOSION = BUILDER
+                .comment("How far across from her middle the fireball that ends her reaches.")
+                .defineInRange("explosionVisualRadius", 60.0, 20.0, 90.0);
+        ENCOUNTER_TERRAIN = BUILDER
+                .comment("Whether that explosion breaks blocks (mobGriefing as well).")
+                .define("explosionTerrainDamage", false);
+        ENCOUNTER_HURTS = BUILDER
+                .comment("Whether it hurts players and everything else near it.")
+                .define("explosionPlayerDamage", true);
+        ENCOUNTER_DAMAGE_RADIUS = BUILDER
+                .comment("...how near.")
+                .defineInRange("explosionDamageRadius", 45.0, 0.0, 120.0);
+        ENCOUNTER_KNOCKBACK = BUILDER
+                .comment("How hard its shockwave throws whoever's near (0: not at all).")
+                .defineInRange("explosionKnockback", 1.0, 0.0, 5.0);
+        ENCOUNTER_PROTECT_BOAT = BUILDER
+                .comment("The Shinsei Maru, and whoever's aboard her, come to no harm from the battle.")
+                .define("protectEncounterShinseiMaru", true);
+        ENCOUNTER_DEBRIS = BUILDER
+                .comment("How many burning pieces of her are thrown up (each player's own copy of this setting).")
+                .defineInRange("explosionDebrisCount", 70, 0, 200);
+        ENCOUNTER_SHAKE = BUILDER
+                .comment("Whether it shakes the view of whoever's near. Nobody's camera is ever moved or held otherwise.")
+                .define("enableCameraShake", true);
+        ENCOUNTER_SHAKE_MULTIPLIER = BUILDER
+                .comment("...how much (each player's own).")
+                .defineInRange("cameraShakeMultiplier", 1.0, 0.0, 3.0);
+        ENCOUNTER_PARTICLES = BUILDER
+                .comment("How much water, smoke and fire there is (each player's own; Minecraft's Particles setting thins it out as well).")
+                .defineInRange("particleDensity", 1.0, 0.1, 2.0);
+        ENCOUNTER_ROAR_RANGE = BUILDER
+                .comment("How far off his last roar is heard.")
+                .defineInRange("finalRoarAudibleRange", 500.0, 64.0, 1000.0);
+        ENCOUNTER_WRECK_TIME = BUILDER
+                .comment("How long what's left of her burns on the water before it's gone.")
+                .defineInRange("wreckageLifetime", 120.0, 10.0, 600.0);
+        ENCOUNTER_COOLDOWN = BUILDER
+                .comment("How long he keeps away afterwards, out at sea and after nobody, his burns healing.")
+                .defineInRange("godzillaRetreatCooldown", 120.0, 0.0, 3600.0);
         BUILDER.pop();
     }
 

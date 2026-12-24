@@ -49,6 +49,7 @@ public class NavalMineEntity extends Mob implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private boolean detonated;
+    private boolean shot;
     private int hits;
     private int lastHitTick;
 
@@ -180,9 +181,15 @@ public class NavalMineEntity extends Mob implements GeoEntity {
         }
     }
 
+    /** Whether it was a player shooting it that set it off (not a Remote Detonator, nor a blast). */
+    public boolean wasShot() {
+        return this.shot;
+    }
+
     @Override
     public void die(DamageSource source) {
         if (level() instanceof ServerLevel && !this.detonated) {
+            this.shot = source.getEntity() instanceof Player && !source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
             detonate(source.getEntity());
             return;
         }

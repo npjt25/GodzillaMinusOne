@@ -88,6 +88,13 @@ final class WarshipFight {
                 && !(this.g.getTarget() != null && Rivals.foes(this.g, this.g.getTarget())) ? this.ship : null;
     }
 
+    /** Whatever he had against any of them. */
+    void forget() {
+        this.ship = null;
+        this.grudge = 0;
+        this.breathOn = null;
+    }
+
     /** Whether he pays {@code e} no heed: anyone aboard one of them (it's her he goes for), and anyone else at all while he's after her. */
     boolean ignores(LivingEntity e) {
         if (Rivals.foes(this.g, e)) {

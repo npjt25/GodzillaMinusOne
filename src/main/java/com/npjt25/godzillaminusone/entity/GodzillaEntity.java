@@ -388,6 +388,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     private static final EntityDataAccessor<Integer> DATA_STYLE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     public static final int STYLE_LEGACY_WHIP = 1;
+    /** (Minus One) his battle with the Takao ({@link TakaoBattle}); empty: none. */
+    private static final EntityDataAccessor<CompoundTag> DATA_BATTLE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** (Minus One) the game time the burns it left all over him have healed, and how long that takes (ticks). */
+    private static final EntityDataAccessor<Long> DATA_CHARRED = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Integer> DATA_CHARRED_TICKS = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     public static final int STYLE_LEGACY_CHARGE = 2;
 
     /** After the beam his mouth is left burnt raw: it smokes, blisters and heals over this many ticks. */
@@ -608,6 +613,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_WHIP_YAW, 0.0F);
         this.entityData.define(DATA_WHIP_FOOT, new org.joml.Vector3f());
         this.entityData.define(DATA_STYLE, 0);
+        this.entityData.define(DATA_BATTLE, new CompoundTag());
+        this.entityData.define(DATA_CHARRED, 0L);
+        this.entityData.define(DATA_CHARRED_TICKS, 1);
     }
 
     /** Whether {@code bit} (STYLE_...) is set: that animation is 0.1.0's. */
@@ -640,6 +648,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         } else if (DATA_SWIMMING.equals(accessor) || DATA_REARED.equals(accessor)) {
             refreshDimensions();
+        } else if (DATA_BATTLE.equals(accessor)) {
+            tookOnBattle(TakaoBattle.load(this.entityData.get(DATA_BATTLE)));
         }
     }
 
@@ -1191,6 +1201,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
+        if (this.battle != null) {
+            return this.battleUpright ? super.getDimensions(pose) : SWIM_SIZE.scale((float) bodyScale());
+        }
         return isSwimmingAtSurface() && !isReared() ? SWIM_SIZE.scale((float) bodyScale()) : super.getDimensions(pose);
     }
 
@@ -1199,6 +1212,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        if (this.battle != null) {
+            fight(this.battle);
+        }
         if (!(level() instanceof ServerLevel level)) {
             this.aimO = this.aimClient;
             this.aimClient = Mth.approach(this.aimClient, this.entityData.get(DATA_AIM), 4.0F);
@@ -1221,6 +1237,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         this.phaseTicks++;
+        TakaoEncounterController.look(level, this);
         if (!isActive() && (holdsMine() || getJawTicks() > 0)) {
             letGoOfMine(false);                 // (brought down: whatever he held drops, his jaw's whole again as he lies)
             this.entityData.set(DATA_JAW, 0);
@@ -1492,6 +1509,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (current != null && current != target && followingRetreat(current)) {
             return;
         }
+        if (target != null && !level().isClientSide && (this.battle != null || isKeepingAway() && !Rivals.foes(this, target))) {
+            return; // (his battle with the Takao, and as he makes off after it: nobody)
+        }
         if (target != null && !level().isClientSide && distractsFromBoat(target)) {
             return; // (after the Shinsei Maru in the water: nothing else will do until she's gone)
         }
@@ -1594,7 +1614,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * for the boat itself and bites (or claws) her to pieces. Returns whether he's hunting one.
      */
     private boolean huntBoats(ServerLevel level) {
-        if (!isInWater() && !isSwimmingAtSurface()) {
+        if (!isInWater() && !isSwimmingAtSurface() || isKeepingAway()) {
             this.huntedBoat = null;
             return false;
         }
@@ -1788,6 +1808,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** While swimming he glides along the surface with no gravity; otherwise he walks (on the sea floor too). */
     @Override
     public void travel(Vec3 input) {
+        if (this.battle != null) {
+            calculateEntityAnimation(false);
+            return;
+        }
         if (!isSwimmingAtSurface()) {
             super.travel(input);
             return;
@@ -2637,9 +2661,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     public void mouthMineBlast(NavalMineEntity mine, @Nullable Entity by) {
         letGoOfMine(false);
-        if (!(level() instanceof ServerLevel level) || !isActive()) {
+        if (!(level() instanceof ServerLevel level) || !isActive() || this.battle != null) {
             return;
         }
+        boolean shotDown = TakaoEncounterController.shotInTheMouth(level, this, mine, by);
         this.mouthBlastAt = mine.position();
         this.peekAge = -1;
         this.pendingHitTicks = -1;
@@ -2651,7 +2676,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         level.playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 6.0F, 0.6F);
         ModNetwork.shake(level, at, 64.0, 0.8F, 1.5F);
         this.invulnerableTime = 0;
-        hurt(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, mine, by), getMaxHealth() * MOUTH_MINE_DAMAGE);
+        // (the Takao's coming: it leaves him a little, however low it finds him)
+        float most = shotDown ? Math.max(0.0F, getHealth() - getMaxHealth() * 0.05F) : Float.MAX_VALUE;
+        this.battlePending = shotDown;
+        hurt(ModDamageTypes.source(level, ModDamageTypes.NAVAL_MINE, mine, by), Math.min(most, getMaxHealth() * MOUTH_MINE_DAMAGE));
     }
 
     /** Ticks until his upper jaw has grown back (0: whole). */
@@ -2676,6 +2704,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.entityData.set(DATA_JAW, --ticks);
         if (ticks == 0) {
+            if (this.battlePending && level() instanceof ServerLevel level && TakaoEncounterController.jawWhole(level, this)) {
+                return;         // (and she's on her way: TakaoEncounterController)
+            }
             if (!this.lastStandUsed && !isCharging() && getHealth() <= getMaxHealth() * LAST_STAND_HEALTH) {
                 lastStand(this.mouthBlastAt != null ? this.mouthBlastAt : position());
             } else {
@@ -3294,7 +3325,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * whip too), roaring, reared up, stunned, carried or held up, a mine in his jaws.
      */
     public boolean inScriptedAction() {
-        return this.chargeTicks >= 0 || this.pendingHitTicks >= 0 || this.roaringTicks > 0 || this.rearTicks >= 0
+        return this.battle != null || this.chargeTicks >= 0 || this.pendingHitTicks >= 0 || this.roaringTicks > 0 || this.rearTicks >= 0
                 || this.stunTicks > 0 || isTailWhipping() || isPassenger() || isHeldAloft() || heldMine() != null
                 || this.knocked != null || getJawTicks() > 0;
     }
@@ -3308,16 +3339,272 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Whether the chase after an Emily has him (Godzilla Minus Zero's: EmilyChaseController): lying in wait for her, or
-     * after her. Moved and posed by it alone; none of his own goals, attacks, breath, roars or swimming meanwhile.
+     * Whether something scripted has all of him: the chase after an Emily (Godzilla Minus Zero's: EmilyChaseController),
+     * lying in wait for her, or after her; or the battle with the Takao (Minus One's: TakaoEncounterController). Moved and
+     * posed by it alone; none of his own goals, attacks, breath, roars or swimming meanwhile.
      */
     public boolean inChase() {
-        return false;
+        return this.battle != null;
     }
 
-    /** (Client) whether the chase has the whole of his pose (not still easing him out of his own swimming). */
+    /** (Client) whether it has the whole of his pose (not still easing him out of his own swimming). */
     protected boolean chasePosed() {
-        return inChase();
+        return this.battle != null && battleIn(0.0F) >= 1.0;
+    }
+
+    // ------------------------------------------------------------------ his battle with the Takao
+
+    /** Taking him out of what he was at, and letting him go again, takes this long (ticks). */
+    private static final int BATTLE_BLEND = 24;
+
+    @Nullable
+    private TakaoBattle battle;
+    /** (Server) a player's shot a mine off in his mouth: it begins when his jaw's grown back. */
+    private boolean battlePending;
+    /** ...and he's had his (triggerOncePerGodzilla). */
+    private boolean battled;
+    /** As he was saved in the middle of it: how it was laid out, and how far through it he was (ticks). */
+    @Nullable
+    private CompoundTag battleSaved;
+    /** (Server) making off after it: till when (game time), and to where. */
+    private long keepsAwayTill;
+    @Nullable
+    private Vec3 keepsAwayAt;
+    /** Up out of the water, or on her; not swimming. */
+    private boolean battleUpright;
+    /** (Client) how it last had him, as it let him go, and when. */
+    @Nullable
+    private TakaoEncounterPlan.Him battleLast;
+    private double battleOverAt = Double.NaN;
+    @Nullable
+    private TakaoEncounterPlan.Him battleDrawn;
+
+    /** His battle with the Takao, if he's in it. */
+    @Nullable
+    public TakaoBattle battle() {
+        return this.battle;
+    }
+
+    private void tookOnBattle(@Nullable TakaoBattle now) {
+        if (level().isClientSide) {
+            if (now == null && this.battle != null) {
+                this.battleLast = this.battle.plan().him(this.battle.n(level()));
+                this.battleOverAt = ScriptClock.now(level());
+                this.lerpSteps = 0;
+            }
+            if (now != null && this.battle == null && actionController() != null) {
+                actionController().cut();
+            }
+        }
+        this.battle = now;
+        this.battleUpright = now != null && upright(now.n(level()));
+        this.noPhysics = now != null;
+        refreshDimensions();
+    }
+
+    private static boolean upright(double n) {
+        return n < 420.0 || n >= 752.0 && n < 1340.0 || n >= 1640.0 && n < 1910.0;
+    }
+
+    /** (Both sides) where the battle has him now. */
+    private void fight(TakaoBattle battle) {
+        double n = battle.n(level());
+        Vec3 at = battle.plan().origin(n);
+        float yaw = battle.plan().yaw(n);
+        Vec3 was = position();
+        setPos(at.x, at.y, at.z);
+        while (yaw - this.yRotO >= 180.0F) {
+            this.yRotO += 360.0F;
+        }
+        while (yaw - this.yRotO < -180.0F) {
+            this.yRotO -= 360.0F;
+        }
+        setYRot(yaw);
+        this.yBodyRotO = this.yRotO;
+        this.yHeadRotO = this.yRotO;
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+        setXRot(0.0F);
+        setDeltaMovement(at.subtract(was));
+        resetFallDistance();
+        boolean upright = upright(n);
+        if (upright != this.battleUpright) {
+            this.battleUpright = upright;
+            refreshDimensions();
+        }
+        if (!level().isClientSide) {
+            this.hasImpulse = true;
+            // (gone, as far as anyone can tell, from the blast till he comes up out of the smoke)
+            showBossBar(n < 1450.0 || n > 1640.0);
+        }
+    }
+
+    /** (Server) moved on by it all the same, where nothing's ticking. */
+    void fightOn() {
+        if (this.battle != null) {
+            fight(this.battle);
+        }
+    }
+
+    /** (Server) {@code battle} has him from here. */
+    void beginBattle(TakaoBattle battle) {
+        this.battlePending = false;
+        this.battleSaved = null;
+        this.battled = true;
+        dropEverything();
+        cancelBreath();
+        if (this.whip != null) {
+            endTailWhip();
+        }
+        if (holdsMine()) {
+            letGoOfMine(false);
+        }
+        if (this.rearTicks >= 0) {
+            endRear();
+        }
+        this.stunTicks = 0;
+        this.roaringTicks = 0;
+        this.pendingHitTicks = -1;
+        this.pendingAttack = null;
+        this.knocked = null;
+        this.peekAge = -1;
+        this.huntedBoat = null;
+        this.warship.forget();
+        this.entityData.set(DATA_JAW, 0);
+        this.entityData.set(DATA_BATTLE, battle.save());
+    }
+
+    /** (Server) the same battle, laid out a little otherwise from here on. */
+    void changeBattle(TakaoBattle battle) {
+        this.entityData.set(DATA_BATTLE, battle.save());
+    }
+
+    /** (Server) burnt black, all over: healed {@code ticks} from now. */
+    void burnBlack(int ticks) {
+        this.entityData.set(DATA_CHARRED_TICKS, Math.max(1, ticks));
+        this.entityData.set(DATA_CHARRED, ticks <= 0 ? 0L : level().getGameTime() + ticks);
+    }
+
+    /** (Server) it lets him go: his own master again, but making off to {@code to} (null: nowhere) for {@code ticks}. */
+    void endBattle(@Nullable Vec3 to, int ticks) {
+        this.battlePending = false;
+        this.battleSaved = null;
+        if (this.battle != null) {
+            this.entityData.set(DATA_BATTLE, new CompoundTag());
+            this.battle = null;
+            this.noPhysics = false;
+            setDeltaMovement(getDeltaMovement().scale(0.4));
+        }
+        this.keepsAwayAt = to;
+        this.keepsAwayTill = to == null ? 0L : level().getGameTime() + ticks;
+        if (isActive() && level() instanceof ServerLevel level) {
+            showBossBar(true);
+            swimAgain(level);
+        }
+        refreshDimensions();
+    }
+
+    /** (Server) making off after his battle with the Takao: after nobody till it's over. */
+    public boolean isKeepingAway() {
+        return this.keepsAwayAt != null && level().getGameTime() < this.keepsAwayTill;
+    }
+
+    /** Whether he's yet to have his battle, so far as triggerOncePerGodzilla goes; and (the command) that he is. */
+    boolean battled() {
+        return this.battled;
+    }
+
+    void forgetBattle() {
+        this.battled = false;
+        this.keepsAwayAt = null;
+    }
+
+    /** Whether it's to begin once his jaw's whole; and (saved in the middle of one) the one he was in. */
+    public boolean battlePending() {
+        return this.battlePending;
+    }
+
+    void battlePending(boolean pending) {
+        this.battlePending = pending;
+    }
+
+    @Nullable
+    CompoundTag takeSavedBattle() {
+        CompoundTag saved = this.battleSaved;
+        this.battleSaved = null;
+        return saved;
+    }
+
+    /** (Client) him as the battle has him this frame; null: it hasn't. */
+    @Nullable
+    public TakaoEncounterPlan.Him battleView(float partialTick) {
+        if (this.battle == null || !level().isClientSide) {
+            return null;
+        }
+        double n = this.battle.n(level(), partialTick);
+        if (this.battleDrawn == null || this.battleDrawn.n() != n) {
+            this.battleDrawn = this.battle.plan().him(n);
+        }
+        return this.battleDrawn;
+    }
+
+    /** (Client) how he was as it let him go. */
+    @Nullable
+    public TakaoEncounterPlan.Him lastBattleView() {
+        return this.battleLast;
+    }
+
+    /** (Client) how far it has him by now, out of whatever he was at before: 0 as it begins, 1 when it has all of him. */
+    public double battleIn(float partialTick) {
+        return this.battle == null ? 0.0 : TakaoBattle.ramp(ScriptClock.now(level(), partialTick) - this.battle.start(), 0.0, BATTLE_BLEND);
+    }
+
+    /** (Client) how much of it's left in him once it's let him go: 1 at first, 0 when he's all his own. */
+    public double battleLeft(float partialTick) {
+        return this.battle != null || Double.isNaN(this.battleOverAt) ? 0.0
+                : 1.0 - TakaoBattle.ramp(ScriptClock.now(level(), partialTick) - this.battleOverAt, 0.0, BATTLE_BLEND);
+    }
+
+    /** How charred he is, all over: 1 up out of the smoke, less as he heals, 0 not at all. */
+    public double charred(float partialTick) {
+        if (this.battle != null) {
+            return this.battle.n(level(), partialTick) >= 1600.0 ? 1.0 : 0.0;       // (as he's out of sight under the smoke)
+        }
+        double left = this.entityData.get(DATA_CHARRED) - level().getGameTime() - partialTick;
+        return Mth.clamp(left / this.entityData.get(DATA_CHARRED_TICKS), 0.0, 1.0);
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (this.battle == null) {
+            super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
+        }
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (this.battle == null) {
+            super.pushEntities();
+        }
+    }
+
+    @Override
+    protected void doWaterSplashEffect() {
+        if (this.battle == null) {
+            super.doWaterSplashEffect();
+        }
+    }
+
+    /** (Under her keel he's down where it's dark: drawn, still, as lit as the water over him.) */
+    @Override
+    public Vec3 getLightProbePosition(float partialTick) {
+        Vec3 at = super.getLightProbePosition(partialTick);
+        TakaoEncounterPlan.Him him = battleView(partialTick);
+        if (him == null) {
+            return at;
+        }
+        Vec3 chest = him.at("chest");
+        return new Vec3(chest.x, Math.max(chest.y, this.battle.plan().sea - 7.0), chest.z);
     }
 
     /** Lying in wait for one: not to be seen, heard, touched or struck (by a radar only). */
@@ -3769,7 +4056,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Called by {@link Blasts#navalMine}: a flat share of his max health, a 5 s stun, and a roar. */
     public void hitByNavalMine(DamageSource source) {
-        if (!isActive()) {
+        if (!isActive() || this.battle != null) {
             return;
         }
         float amount = (float) (getMaxHealth() * Config.MINE_DAMAGE_PERCENT.get() / 100.0);
@@ -3927,6 +4214,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (!isActive()) {
             return false;
+        }
+        if (this.battle != null) {
+            if (level() instanceof ServerLevel level && amount > 0.0F) {
+                TakaoEncounterController.hitInBattle(level, this, source);
+            }
+            return false;       // (it's his till it's over: what hits him is seen and heard, and no more)
         }
         if (!level().isClientSide && amount > 0.0F && !source.is(DamageTypeTags.IS_FALL)) {
             personality().hurt(amount / getMaxHealth()); // (whatever hurt him: it makes him angry)
@@ -4738,6 +5031,28 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.foe != null) {
             tag.putUUID("Foe", this.foe);
         }
+        long now = level().getGameTime();
+        tag.putBoolean("TakaoBattled", this.battled);
+        if (this.battlePending) {
+            tag.putInt("TakaoPendingJaw", Math.max(1, getJawTicks()));
+        }
+        CompoundTag fought = this.battle != null ? this.battle.save() : this.battleSaved;
+        if (fought != null) {
+            if (this.battle != null) {
+                fought.putInt("Elapsed", (int) (now - this.battle.start()));
+            }
+            tag.put("TakaoBattle", fought);
+        }
+        if (this.entityData.get(DATA_CHARRED) > now) {
+            tag.putInt("Charred", (int) (this.entityData.get(DATA_CHARRED) - now));
+            tag.putInt("CharredTicks", this.entityData.get(DATA_CHARRED_TICKS));
+        }
+        if (isKeepingAway()) {
+            tag.putInt("KeepsAway", (int) (this.keepsAwayTill - now));
+            tag.putDouble("KeepsAwayX", this.keepsAwayAt.x);
+            tag.putDouble("KeepsAwayY", this.keepsAwayAt.y);
+            tag.putDouble("KeepsAwayZ", this.keepsAwayAt.z);
+        }
     }
 
     @Override
@@ -4778,6 +5093,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.lastStandUsed = tag.getBoolean("LastStandUsed");
         this.answeredTanks = tag.getBoolean("AnsweredTanks");
         this.fullPowerCooldown = tag.getInt("FullPowerCooldown");
+        long now = level().getGameTime();
+        this.battled = tag.getBoolean("TakaoBattled");
+        this.battlePending = tag.contains("TakaoPendingJaw");
+        if (this.battlePending) {
+            this.stunTicks = tag.getInt("TakaoPendingJaw");
+            this.entityData.set(DATA_JAW, this.stunTicks);
+        }
+        this.battleSaved = tag.contains("TakaoBattle") ? tag.getCompound("TakaoBattle") : null;
+        if (tag.contains("Charred")) {
+            this.entityData.set(DATA_CHARRED_TICKS, Math.max(1, tag.getInt("CharredTicks")));
+            this.entityData.set(DATA_CHARRED, now + tag.getInt("Charred"));
+        }
+        if (tag.contains("KeepsAway")) {
+            this.keepsAwayTill = now + tag.getInt("KeepsAway");
+            this.keepsAwayAt = new Vec3(tag.getDouble("KeepsAwayX"), tag.getDouble("KeepsAwayY"), tag.getDouble("KeepsAwayZ"));
+        }
         // Godzillas saved by an older version of the mod walked faster.
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
@@ -4855,6 +5186,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** What he's to do now, for EncounterGoal: the encounter's order, else his own; null, his usual goals. */
     @Nullable
     EncounterOrder currentOrder() {
+        if (isKeepingAway() && !isNoAi()) {
+            return EncounterOrder.withdraw(this.keepsAwayAt);
+        }
         if (!steeredByPersonality()) {
             return null;
         }
