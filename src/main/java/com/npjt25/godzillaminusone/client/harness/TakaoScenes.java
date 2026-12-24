@@ -496,7 +496,12 @@ final class TakaoScenes {
         until("takao: his breath's on her", () -> ship() != null && ship().getFate() == TakaoFate.ATOMIC, 900);
         server("takao: as it strikes", level -> log("takao: " + zero(level).getChargeTicks() + " ticks into his breath, " + zero(level).whatHesAt()));
         slow(2);
-        waitTicks(9);       // (his head whips down as he fires, and his beam with it: on her within a fifth of a second)
+        // (his head whips down as he fires, and his beam with it: on her within a fifth of a second. By this client's own clock,
+        // which may be well behind the server's)
+        once("takao: his breath, here", () -> log("takao: " + beamHere()));
+        until("takao: his beam's on her here too", () -> find(GodzillaMinusZeroEntity.class) != null
+                && find(GodzillaMinusZeroEntity.class).getChargeSeconds(0.0F) >= 15.4F, 120);
+        waitTicks(1);
         check("takao: he's drawn, breathing on her", TakaoScenes::zeroDrawn);
         shot("takao_25_breath_1");
         once("takao: giants the game left out", () -> log("takao: giants drawn in " + EmilyUnbuilt.giants() + " frames the game left them out of"));
@@ -515,6 +520,11 @@ final class TakaoScenes {
             mc.options.hideGui = true;
         });
         waitTicks(5);
+    }
+
+    private static String beamHere() {
+        GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+        return zero == null ? "he's not here" : "on this client he's " + zero.getChargeSeconds(0.0F) + " s into his breath, state " + zero.getChargeState();
     }
 
     private static String zeroDrawn() {
