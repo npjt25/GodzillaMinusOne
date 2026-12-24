@@ -192,7 +192,8 @@ public class FxParticle extends TextureSheetParticle {
         }
         float off = (float) camera.getPosition().distanceTo(new Vec3(this.x, this.y, this.z)) / this.near;
         float shown = Mth.clamp((off - 0.33F) / 0.67F, 0.0F, 1.0F);
-        if (shown > 0.0F) {
+        // (the game draws nothing of a particle that's under a tenth there: a soft one, near gone, would be a few big squares of it)
+        if (shown > 0.0F && !(this.soft && this.alpha * shown < Math.min(0.24F, this.alpha * 0.75F))) {
             float alpha = this.alpha;
             this.alpha = alpha * shown;
             draw(buffer, camera, partialTick);

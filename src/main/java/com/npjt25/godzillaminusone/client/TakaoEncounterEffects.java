@@ -761,11 +761,11 @@ public final class TakaoEncounterEffects {
         }
         RandomSource random = now.random;
         double much = Math.max(0.35, now.much);         // (it's the warning: never none of it)
-        double wide = Config.ENCOUNTER_GLOW.get() * 1.5 * (0.6 + 0.4 * c);         // (it thins to nothing at its edge)
+        double wide = Config.ENCOUNTER_GLOW.get() * 1.5 * (0.75 + 0.25 * c);         // (it thins to nothing at its edge)
         Vec3 middle = now.sea(now.him.at("fin_8").add(now.him.at("chest")).scale(0.5));
         if (beat(now, 2)) {
             // (laid on the sea as paint is, not added to it: light laid over itself goes white)
-            sheet(middle, wide, 0x0A38F0, 0.44 * Math.min(1.0, 0.35 + 2.0 * c), random);
+            sheet(middle, wide, 0x0A38F0, 0.44 * Math.min(1.0, 0.5 + 2.0 * c), random);
             sheet(middle, wide * 0.7, lit(0.35 + 0.35 * c, 0.0), 0.50 * Mth.clamp((c - 0.12) / 0.88, 0.0, 1.0), random);
             sheet(middle, wide * 0.42, 0xCFF6FF, 0.56 * Mth.clamp((c - 0.5) / 0.5, 0.0, 1.0), random);
         }
@@ -933,8 +933,8 @@ public final class TakaoEncounterEffects {
             }
             int shade = 0x2E + random.nextInt(0x26);
             int grey = shade << 16 | shade << 8 | shade;
-            Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(16.0F).at(at).velocity(0.03 + 0.03 * random.nextDouble(), 0.03 + 0.05 * random.nextDouble(), 0.015).life(90 + random.nextInt(60)).friction(0.99F)
-                    .size(5.0F, 13.0F).spin((random.nextFloat() - 0.5F) * 0.014F).colors(0.0F, grey, 0.2F, 0x9C000000 | grey, 0.6F, 0x70000000 | grey, 1.0F, grey).spawn();
+            Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(26.0F).at(at).velocity(0.03 + 0.03 * random.nextDouble(), 0.03 + 0.05 * random.nextDouble(), 0.015).life(90 + random.nextInt(60)).friction(0.99F)
+                    .size(5.0F, 13.0F).spin((random.nextFloat() - 0.5F) * 0.014F).colors(0.0F, grey, 0.2F, 0x9C000000 | grey, 0.85F, 0x70000000 | grey, 1.0F, grey).spawn();
             thrown++;
         }
         for (int i = 0; i < 13; i++) {
@@ -1135,8 +1135,10 @@ public final class TakaoEncounterEffects {
         thrown++;
     }
 
+    /** Mist and steam: the smoke's billows, white. (The chase's own mist is fainter than the game will draw, but in thick banks of it.) */
     private static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
-        TakaoEffects.mist(at, v, from, to, life, alpha, sea, random);
+        Fx.of(ModParticles.HEAVY_SMOKE).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to).friction(0.96F).soft().over(sea)
+                .spin((random.nextFloat() - 0.5F) * 0.02F).colors(0.0F, 0x00F4FAFB, 0.15F, alpha << 24 | 0xF4FAFB, 0.7F, alpha * 3 / 4 << 24 | 0xF0F6F8, 1.0F, 0x00EAF2F4).spawn();
         thrown++;
     }
 
