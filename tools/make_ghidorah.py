@@ -1215,33 +1215,24 @@ def palette_skin(wp, seed):
     return col
 
 
-# each region's scales (texels): small and tight on his heads, long along his necks, wing-arms and fingers, broad and
-# diamond-set on his chest and shoulders, smaller on his belly, big on his thighs, smaller down his shins and tails
-SCALES = {'head': (4, 3, 'rows'), 'neck': (5, 3, 'rows'), 'chest': (6, 6, 'diamond'), 'belly': (5, 3, 'rows'),
-          'hips': (6, 4, 'rows'), 'wing': (5, 3, 'rows'), 'hand': (4, 3, 'rows'), 'thigh': (6, 4, 'rows'),
-          'shin': (5, 4, 'rows')}
+# each region's scales (texels across): all of him diamond scales, as on his chest (rows of them, plates and bands read as
+# wooden planks): small and tight on his heads and hands, broad on his chest, shoulders, hips and thighs, smaller down his
+# shins and out along his tails (even numbers only: every scale then comes out whole, the same as the next)
+SCALES = {'head': 4, 'neck': 6, 'chest': 6, 'belly': 6, 'hips': 6, 'wing': 6, 'hand': 4, 'thigh': 6, 'shin': 4}
 
 
-def scale_shape(region, face, rotated):
-    if region.startswith('tail'):
-        i = int(region[4:])
-        cw, ch, kind = max(4, 7 - i // 2), max(3, 4 - i // 4), 'rows'
-    else:
-        cw, ch, kind = SCALES.get(region, (4, 3, 'rows'))
-    if rotated and face in ('up', 'down') and kind == 'rows':
-        cw, ch = ch, cw                     # (a rod's length runs down these faces: the scales lie along it)
-    return cw, ch, kind
+def scale_size(region, kind):
+    s = (6 if int(region[4:]) < 7 else 4) if region.startswith('tail') else SCALES.get(region, 6)
+    return 4 if kind == 'brow' else s
 
 
-def scale_cells(I, J, cw, ch, kind):
-    """Each texel's scale (cx, cy) and where in it (lx, ly: 0 at its lit top-left, cw-1 / ch-1 at its foot)."""
-    if kind == 'diamond':
-        u, v = I + J, I - J + 4096
-        s = cw
-        return u // s, v // s, u % s, v % s, s, s
-    cy = J // ch
-    sh = (cy % 2) * (cw // 2)
-    return (I + sh) // cw, cy, (I + sh) % cw, J % ch, cw, ch
+def diamonds(col, I, J, s, seed, lo=0.82, span=0.3, lit=0.45, seam=0.45):
+    """Diamond scales s texels across over col: each its own tone, lit at its top corner, dark along its two lower edges."""
+    u, v = I + J, I - J + 4096
+    lx, ly = u % s, v % s
+    col = col * (lo + span * cell_hash(u // s, v // s, seed))[..., None]
+    col = mix(col, GOLD_HI, ((lx <= 1) & (ly >= s - 2)) * lit)
+    return mix(col, SEAM, ((lx == s - 1) | (ly == 0)) * seam)
 
 
 def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
@@ -1364,42 +1355,17 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
             col *= (0.85 + 0.2 * jit)[..., None]
     else:
         col = palette_skin(wp, seed)
-        rotated = 'rotation' in c and grad == 'z'
         if kind == 'lip':
             col = mix(col, DBRONZE, 0.35)
         if kind in ('hide', 'bone', 'face', 'lip'):
-            reg = 'head' if kind in ('face', 'lip') else region
-            cw, ch, sk = scale_shape(reg, face, rotated)
-            cx, cy, lx, ly, cw, ch = scale_cells(I, J, cw, ch, sk)
-            tone = cell_hash(cx, cy, fid)
-            col *= (0.82 + 0.3 * tone)[..., None]
-            if sk == 'rows':
-                # (0.2.0) each a rounded scale overlapping the row below: lit across its crown, its rounded foot a
-                # dark rim (a cup: lower at its middle), the next row's scales in its shadow under the rim's ends
-                su = (lx + 0.5) / cw * 2.0 - 1.0
-                sv = (ly + 0.5) / ch
-                foot = 0.55 + 0.45 * np.sqrt(np.clip(1.0 - su * su, 0, 1))
-                col = mix(col, GOLD_HI, np.clip(0.5 - np.hypot(su * 0.7, sv - 0.15) * 1.4, 0, 1) * 0.8)
-                col = mix(col, SEAM, (np.abs(sv - foot) < 1.0 / ch) * 0.5)
-                col = mix(col, RECESS, (sv > foot + 0.5 / ch) * 0.3)
-            else:
-                # diamond scales: lit at the top corner, dark along the two lower edges
-                col = mix(col, GOLD_HI, ((lx <= 1) & (ly >= ch - 2)) * 0.45)
-                col = mix(col, SEAM, ((lx == cw - 1) | (ly == 0)) * 0.45)
+            col = diamonds(col, I, J, scale_size('head' if kind in ('face', 'lip') else region, kind), fid)
             if kind == 'bone':
                 col = mix(col, DBRONZE, 0.25)
         if kind in ('armor', 'brow'):
-            # overlapping plates: a raised lighter edge along each one's top, a dark seam at its foot
-            cw, ch = (5, 3) if kind == 'brow' or region in ('head', 'hand') else (7, 4) if region == 'chest' else (6, 4)
-            cy = J // ch
-            sh = (cy % 2) * (cw // 2)
-            cx = (I + sh) // cw
-            tone = cell_hash(cx, cy, fid + 1)
-            col = mix(col, mix(WGOLD, RAISED, tone), 0.5) * (0.86 + 0.22 * tone)[..., None]
-            lx, ly = (I + sh) % cw, J % ch
-            col = mix(col, GOLD_HI, (ly == 0) * 0.5)
-            col = mix(col, SEAM, (ly == ch - 1) * 0.6 + ((lx == cw - 1) & (ly > 0)) * 0.3)
-            col = mix(col, RECESS, (jit > 0.96) * 0.4)
+            # his armour: the same scales, raised (paler, each a little brighter than his hide's)
+            col = mix(col, mix(WGOLD, RAISED, vnoise(wp, 3.0, seed + 4)), 0.4)
+            col = diamonds(col, I, J, scale_size(region, kind), fid + 1, 0.86, 0.26, 0.5, 0.5)
+            col = mix(col, RECESS, (jit > 0.97) * 0.35)
             if kind == 'brow':
                 col = mix(col, DBRONZE, 0.18)
         if kind == 'osteo':
@@ -1412,17 +1378,9 @@ def paint_face(c, face, rect, world, normal, img, alpha, glow, rng):
         if kind == 'recess':
             col = mix(col, RECESS, 0.65)
         if kind == 'plate':
-            # throat and belly plates: brighter gold bands, dark seams between, darker at their sides
-            if grad == 'belly':
-                t = rel[..., 1]
-                n_seg = max(2, int(round(c['size'][1] / 2.0)))
-            else:
-                t = rel[..., 2]
-                n_seg = max(2, int(round(c['size'][2] / 2.0)))
-            s = (t * n_seg) % 1.0
-            col = mix(col, mix(GOLD, GOLD_HI, 0.45), 0.55)
-            col *= (0.82 + 0.3 * (1 - s))[..., None]
-            col = mix(col, SEAM, (s > 0.8) * 0.65)
+            # his throat and belly, and beneath his tails: broader, brighter gold scales, darker at their sides
+            col = mix(col, mix(GOLD, GOLD_HI, 0.45), 0.5)
+            col = diamonds(col, I, J, scale_size(region, kind), fid + 2, 0.88, 0.26, 0.6, 0.72)
             col = mix(col, ABRONZE, np.clip(np.abs(rel[..., 0] - 0.5) * 2 - 0.5, 0, 1) * 0.6)
         # dark in the hollows: along each face's foot and sides; light on its top edge
         col = mix(col, SEAM, ((J == h - 1) * 0.4 + ((I == 0) | (I == w - 1)) * 0.22) * (h > 2))

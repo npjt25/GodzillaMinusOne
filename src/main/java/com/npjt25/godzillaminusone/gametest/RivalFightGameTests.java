@@ -460,6 +460,39 @@ public class RivalFightGameTests {
         });
     }
 
+    /** Not knocked down by King Ghidorah, Minus Zero's tail attacks are his ordinary tail whip, every one of them: never his tail strike. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_only_whips", timeoutTicks = 700)
+    public static void notKnockedDownMinusZeroOnlyWhipsHisTail(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 5, 5, 6);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity g = ghidorah(helper, -42.0, 0.0F);        // (behind him, where his tail reaches)
+        boolean[] ready = {false};
+        int[] whips = {0};
+        helper.onEachTick(() -> {
+            ready[0] |= ground.ready();
+            if (!ready[0]) {
+                return;
+            }
+            helper.assertFalse(zero.isTailGlowing() || zero.isStrikeWhip(), "no tail strike: King Ghidorah hasn't had him down (after " + whips[0] + " whips)");
+            if (zero.isTailWhipping()) {
+                return;
+            }
+            if (whips[0] == 4) {
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+                return;
+            }
+            Rivals.forget(g);
+            helper.assertFalse(zero.strikesFirst(g), "he owes him no tail strike");
+            zero.attackAsHeWould(g);
+            whips[0]++;
+            helper.assertTrue(zero.isTailWhipping(), "King Ghidorah behind him, it should be his tail whip, whip " + whips[0]);
+        });
+    }
+
     /** Slammed down by his lift: he lies there 2 s, gets up, and the first thing he does to him is his tail strike. */
     @GameTest(template = FLOOR, batch = "gmo_fight_lift", timeoutTicks = 1000)
     public static void droppedFromTheLiftMinusZeroIsHurledDown(GameTestHelper helper) {
@@ -540,6 +573,8 @@ public class RivalFightGameTests {
         int[] scars = {0};
         Villager[] villager = {null};
         boolean[] hunted = {false};
+        long[] done = {-1};
+        long[] clear = {-1};
         helper.onEachTick(() -> {
             if (!started[0]) {
                 if (!ground.ready()) {
@@ -564,12 +599,31 @@ public class RivalFightGameTests {
                     helper.assertTrue(zero.getHealth() >= health[0], "his bites don't take any more of his health");
                     helper.assertTrue(zero.liesBeaten(), "he lies there through it");
                 } else if (mauled[0]) {
-                    scars[0] = zero.scars();
-                    helper.assertTrue(scars[0] == 6, "6 bites, a scar each: " + scars[0]);
-                    villager[0] = put(helper, EntityType.VILLAGER, 62.0, 0.0F);
+                    // (his fill of him had: off he goes, 30 blocks clear of him, and stays that far off)
+                    if (done[0] < 0) {
+                        done[0] = helper.getTick();
+                        scars[0] = zero.scars();
+                        helper.assertTrue(scars[0] == 6, "6 bites, a scar each: " + scars[0]);
+                    }
+                    double off = g.clearOf(zero);
+                    if (clear[0] < 0) {
+                        helper.assertTrue(helper.getTick() - done[0] < 260, "he should be 30 blocks clear of Minus Zero by now, not " + off);
+                        if (off >= KingGhidorahEntity.KEEP_OFF) {
+                            clear[0] = helper.getTick();
+                            GodzillaMinusOne.LOGGER.info("fight: his fill of him had, King Ghidorah's {} blocks clear of Minus Zero, {} from his middle, {} ticks after his last bite",
+                                    off, apart(g, zero), clear[0] - done[0]);
+                        }
+                        return;
+                    }
+                    helper.assertTrue(off > KingGhidorahEntity.KEEP_OFF - 1.5, "and he stays 30 blocks clear of him, not " + off);
+                    if (helper.getTick() - clear[0] > 300) {
+                        villager[0] = put(helper, EntityType.VILLAGER, 84.0, 0.0F);
+                    }
                 }
                 return;
             }
+            helper.assertTrue(!zero.liesBeaten() || g.isNoAi() || g.clearOf(zero) > KingGhidorahEntity.KEEP_OFF - 1.5,
+                    "after somebody else, he still keeps 30 blocks clear of him, not " + g.clearOf(zero));
             if (!hunted[0]) {
                 hunted[0] = g.getTarget() == villager[0] || !villager[0].isAlive();
                 helper.assertTrue(zero.liesBeaten() && !g.isMauling(), "Minus Zero left lying there");

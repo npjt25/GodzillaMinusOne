@@ -5,12 +5,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+
 public final class ModNetwork {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             GodzillaMinusOne.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -57,6 +61,10 @@ public final class ModNetwork {
                 .encoder(EmilyPacket::encode).decoder(EmilyPacket::decode).consumerMainThread(EmilyPacket::handle).add();
         CHANNEL.messageBuilder(TakaoPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(TakaoPacket::encode).decoder(TakaoPacket::decode).consumerMainThread(TakaoPacket::handle).add();
+        // (on the network's own thread: whatever comes next is read with these)
+        CHANNEL.messageBuilder(RegistryNumbersPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RegistryNumbersPacket::encode).decoder(RegistryNumbersPacket::decode)
+                .consumerNetworkThread((BiConsumer<RegistryNumbersPacket, Supplier<NetworkEvent.Context>>) RegistryNumbersPacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {

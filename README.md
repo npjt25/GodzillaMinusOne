@@ -311,7 +311,8 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   burnt raw, charred and ridged with pale scar tissue, glowing hot in the cracks at first; **all there for 6 seconds**,
   then **slowly healing** (30 seconds), from their scarred edges in, back to his hide. Meanwhile his breath is his
   ordinary one. (Playing as him, the breath is his ordinary one.)
-- **His tail strike**: every other spin of his is his tail strike instead. The plate at the very end of his tail
+- **His tail strike**: only once after King Ghidorah has knocked him down, as his next attack on him (any other time his
+  tail attack is the ordinary tail whip). The plate at the very end of his tail
   **punches up and blazes blue-white**, with its own sound, its glow spilling out round it in a broad pulsing halo, for a
   second, then his **tail swipe** comes round (with the **crack of his tail whip**), the plate lit all through it,
   **twice as hard**:

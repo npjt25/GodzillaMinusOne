@@ -359,6 +359,21 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Fourteenth round
+
+- **King Ghidorah keeps at least 30 blocks away from Godzilla once he's had his six bites** at him lying there: he walks
+  off, looks for others to go after, and doesn't come nearer again till Godzilla's up (unless whoever last hurt him is by
+  him).
+- **Minus Zero's tail strike only comes after King Ghidorah has knocked him down**, once, as his next attack. Any other time
+  he swings his tail it's the ordinary tail whip (it used to be every other time). Only the tail strike cuts off King
+  Ghidorah's left head, so from Minus Zero that now happens after a knockdown too. Minus One's tail whip still does it.
+- **King Ghidorah's scales:** the plank and brick patterns on his skin are gone. He has the scales of his chest all over,
+  smaller on his heads, hands and shins. G-Ghidorah and both transformations are painted the same way.
+- **Replays (ReForgedPlay Mod / Replay Mod):** the mod's creatures, vehicles and effects show up in recordings of
+  single-player worlds. A world keeps its own numbers for creatures and blocks, and a single-player recording didn't
+  have them in it, so played back, Godzilla's number was someone else's. They're in it now. Recordings made before this
+  version don't have them, and can't be put right.
+
 ## Thirteenth round
 
 **Spawning monsters**

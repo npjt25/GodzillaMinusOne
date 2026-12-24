@@ -204,6 +204,10 @@ jobs:
             mods: oculus embeddium
             shaderpack: complementary-reimagined
             scene: takao
+          # (a world recorded with ReForgedPlay Mod, the Replay Mod for Forge, and played back)
+          - with: replay
+            mods: reforgedplay-mod
+            scene: replay
     steps:
       - uses: actions/checkout@v4
 
@@ -232,12 +236,19 @@ jobs:
           curl -sSfL -o mc/mods/geckolib.jar \
             "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.20.1/4.8.4/geckolib-forge-1.20.1-4.8.4.jar"
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, urllib.error, urllib.request
           q = '?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D'
           def get(path):
               return json.load(urllib.request.urlopen('https://api.modrinth.com/v2/' + path))
+          def versions(slug):
+              try:
+                  return get('project/' + slug + '/version' + q)
+              except urllib.error.HTTPError:      # (not what it's called there: looked for by name)
+                  hits = get('search?limit=10&query=' + slug.replace('-', '%20'))['hits']
+                  print('no', slug + '; found:', [h['slug'] for h in hits])
+                  return get('project/' + next(h['slug'] for h in hits if slug.split('-')[0] in h['slug']) + '/version' + q)
           for slug in os.environ['MODS'].split():
-              version = get('project/' + slug + '/version' + q)[0]
+              version = versions(slug)[0]
               file = next((f for f in version['files'] if f['primary']), version['files'][0])
               print(slug, version['version_number'], file['filename'])
               urllib.request.urlretrieve(file['url'], 'mc/mods/' + file['filename'])
@@ -279,7 +290,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|replay\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

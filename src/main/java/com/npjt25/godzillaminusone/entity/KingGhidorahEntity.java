@@ -534,6 +534,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new MaulGoal(this));
+        this.goalSelector.addGoal(1, new KeepOffGoal(this));
         this.goalSelector.addGoal(2, new HuntGoal(this));
         this.goalSelector.addGoal(3, new RazeGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 64.0F) {
@@ -1064,7 +1065,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 standardRoar();
             }
             if (this.walkTarget != null && target == null) {
-                if (position().distanceToSqr(this.walkTarget.x, getY(), this.walkTarget.z) < 16.0) {
+                if (position().distanceToSqr(this.walkTarget.x, getY(), this.walkTarget.z) < 16.0 || tooNearTheFallen(this.walkTarget)) {
                     this.walkTarget = null;
                 } else {
                     getMoveControl().setWantedPosition(this.walkTarget.x, this.walkTarget.y, this.walkTarget.z, 1.0);
@@ -1288,8 +1289,128 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private static final double BEATEN_RANGE = 200.0;
-    /** How far from where Minus Zero lies he strides, looking for others (he's to be there when he gets up). */
-    private static final double PROWL_RANGE = 70.0;
+    /** His fill of Minus Zero had, he keeps this many blocks clear between the two of them till Minus Zero's up again. */
+    public static final double KEEP_OFF = 30.0;
+    /** How much further off again he goes, once he's too near; and how far off, at most, he strides about, looking for others. */
+    private static final double KEEP_OFF_MARGIN = 6.0;
+    private static final double PROWL_RANGE = 65.0;
+    /** Minus Zero as he lies: so far behind and ahead of his middle his tail and head come, and so far out his sides. */
+    private static final double LIES_BEHIND = 50.0;
+    private static final double LIES_AHEAD = 38.0;
+    private static final double LIES_HALF_WIDTH = 8.0;
+
+    /** Minus Zero lying there, bitten and done with, to be given a wide berth; or null. */
+    @Nullable
+    private GodzillaMinusZeroEntity leftLying() {
+        GodzillaMinusZeroEntity z = this.beatenRival;
+        return z != null && !z.isRemoved() && z.liesBeaten() && maulsTheFallen() && !z.awaitsMauling() ? z : null;
+    }
+
+    /** The clear ground between Minus Zero, lying there from tail to head, and something this wide at {@code at}. */
+    private static double clearOf(GodzillaMinusZeroEntity z, Vec3 at, double halfWidth) {
+        return at.subtract(nearestOf(z, at)).horizontalDistance() - LIES_HALF_WIDTH - halfWidth;
+    }
+
+    /** The point down the middle of him, tail to head, nearest {@code at}. */
+    private static Vec3 nearestOf(GodzillaMinusZeroEntity z, Vec3 at) {
+        Vec3 along = Vec3.directionFromRotation(0.0F, z.yBodyRot);
+        Vec3 off = at.subtract(z.position());
+        return z.position().add(along.scale(Mth.clamp(off.x * along.x + off.z * along.z, -LIES_BEHIND, LIES_AHEAD)));
+    }
+
+    /** The clear ground between him and Minus Zero lying there. (The game tests ask too.) */
+    public double clearOf(GodzillaMinusZeroEntity z) {
+        return clearOf(z, position(), getBbWidth() * 0.5);
+    }
+
+    /** Whether stepping towards {@code to} would bring him too near Minus Zero, left lying: he stays where he is instead. */
+    private boolean tooNearTheFallen(Vec3 to) {
+        GodzillaMinusZeroEntity z = leftLying();
+        if (z == null) {
+            return false;
+        }
+        Vec3 step = to.subtract(position()).multiply(1.0, 0.0, 1.0);
+        Vec3 next = position().add(step.normalize().scale(Math.min(4.0, step.length())));
+        return clearOf(z, next, getBbWidth() * 0.5) < KEEP_OFF + 1.0 && clearOf(z, next, 0.0) < clearOf(z, position(), 0.0);
+    }
+
+    /**
+     * His fill of Minus Zero had, he turns his back on him and strides off till there's {@link #KEEP_OFF} blocks and more
+     * between them; and again, whatever he's after, should he ever come nearer while he lies there. (Something in his way
+     * that he can't break: he tries off to one side, and then the other.)
+     */
+    static class KeepOffGoal extends Goal {
+        private static final int STUCK = 60;
+        private static final float[] ASIDE = {0.0F, 60.0F, -60.0F, 110.0F, -110.0F};
+
+        private final KingGhidorahEntity g;
+        private int way;
+        private int stuck;
+        private double furthest;
+
+        KeepOffGoal(KingGhidorahEntity g) {
+            this.g = g;
+            setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        private boolean freeTo() {
+            return !this.g.isFlying() && !this.g.isTransformingToG() && !this.g.gDescending && !this.g.inEntrance();
+        }
+
+        @Override
+        public boolean canUse() {
+            GodzillaMinusZeroEntity z = this.g.leftLying();
+            return z != null && freeTo() && !this.g.isBusy() && this.g.clearOf(z) < KEEP_OFF;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            GodzillaMinusZeroEntity z = this.g.leftLying();
+            return z != null && freeTo() && this.g.clearOf(z) < KEEP_OFF + KEEP_OFF_MARGIN;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            this.g.walkTarget = null;
+            this.g.getNavigation().stop();
+            this.way = 0;
+            this.stuck = 0;
+            this.furthest = -Double.MAX_VALUE;
+        }
+
+        @Override
+        public void stop() {
+            this.g.getMoveControl().setWantedPosition(this.g.getX(), this.g.getY(), this.g.getZ(), 0.0);
+        }
+
+        @Override
+        public void tick() {
+            KingGhidorahEntity g = this.g;
+            GodzillaMinusZeroEntity z = g.leftLying();
+            if (z == null || g.isBusy()) {
+                return;
+            }
+            double clear = g.clearOf(z);
+            if (clear > this.furthest + 0.5) {
+                this.furthest = clear;
+                this.stuck = 0;
+            } else if (++this.stuck > STUCK) {
+                this.stuck = 0;
+                this.way = (this.way + 1) % ASIDE.length;
+            }
+            Vec3 away = g.position().subtract(nearestOf(z, g.position())).multiply(1.0, 0.0, 1.0);
+            if (away.lengthSqr() < 1.0) {
+                away = Vec3.directionFromRotation(0.0F, z.yBodyRot + 90.0F);
+            }
+            Vec3 to = g.position().add(away.normalize().yRot(ASIDE[this.way] * Mth.DEG_TO_RAD).scale(24.0));
+            g.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0);
+        }
+    }
 
     /** Minus Zero down and done with, and nobody else in his sight: he strides about, looking for them. */
     private void prowl() {
@@ -1299,9 +1420,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (this.walkTarget == null && --this.prowlIn <= 0) {
             this.prowlIn = 60 + this.random.nextInt(60);        // (a while standing, looking about him, between)
-            double angle = this.random.nextDouble() * Math.PI * 2.0;
-            double r = 30.0 + this.random.nextDouble() * (PROWL_RANGE - 30.0);
-            this.walkTarget = new Vec3(z.getX() + Math.cos(angle) * r, getY(), z.getZ() + Math.sin(angle) * r);
+            // (round on his own side of Minus Zero, never over him, and never nearer him than he's to keep)
+            Vec3 nearest = nearestOf(z, position());
+            Vec3 out = position().subtract(nearest).multiply(1.0, 0.0, 1.0);
+            double r = LIES_HALF_WIDTH + getBbWidth() * 0.5 + KEEP_OFF + KEEP_OFF_MARGIN
+                    + this.random.nextDouble() * (PROWL_RANGE - KEEP_OFF - KEEP_OFF_MARGIN);
+            Vec3 to = nearest.add(out.normalize().yRot((this.random.nextFloat() - 0.5F) * 1.4F).scale(r));
+            if (out.lengthSqr() > 1.0 && (!maulsTheFallen() || clearOf(z, to, getBbWidth() * 0.5) >= KEEP_OFF + 2.0)) {
+                this.walkTarget = new Vec3(to.x, getY(), to.z);
+            }
         }
     }
 
@@ -4304,6 +4431,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (entity instanceof GodzillaEntity godzilla && !godzilla.isActive()) {
             return false;       // (down, collapsing or lying dead: nothing more to fight)
         }
+        GodzillaMinusZeroEntity fallen = entity == getLastHurtByMob() ? null : leftLying();
+        if (fallen != null && clearOf(fallen, entity.position(), 0.0) < KEEP_OFF) {
+            return false;       // (by Minus Zero where he lies: he keeps clear of him, but for whoever strikes him)
+        }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
                 || entity instanceof Enemy || entity instanceof IronGolem || entity instanceof GodzillaEntity || entity instanceof TankEntity
                 || (this.conquering || this.beatenRival != null && this.beatenRival.liesBeaten()) && entity instanceof AbstractVillager;
@@ -4519,6 +4650,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                         return;
                     }
                 }
+            }
+            if (g.tooNearTheFallen(target.position())) {
+                // (Minus Zero lying between them, or beside it: no nearer him than he keeps)
+                g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
+                g.faceTowards(target.position());
+                return;
             }
             g.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
         }

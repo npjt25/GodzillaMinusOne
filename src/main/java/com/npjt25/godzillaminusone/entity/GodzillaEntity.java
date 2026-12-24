@@ -927,7 +927,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Ticks he still just strides at his rival, one of them just knocked back by the other: no breath meanwhile. */
     private int closingInTicks;
     /**
-     * Knocked down by King Ghidorah, his next attack on him, once he's up, is his tail strike (Minus One's: his tail whip):
+     * Knocked down by King Ghidorah, his next attack on him, once he's up, is his tail strike (Minus One's: his tail whip);
+     * the only time he uses it by himself, once each time he's been down: every other time his tail comes round it's his whip:
      * how many ticks more he holds everything else back for it (0: he owes him none).
      */
     private int strikeOwed;
@@ -2967,18 +2968,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             } else if (canTailWhip(target)) {
                 // beside him or behind him: his tail whip, round on that side (his whole body turning to bring it round)
                 this.comboStep = 0;
-                Attack strike = spinOrStrike(Attack.SPIN);
-                if (strike == Attack.SPIN) {
-                    startTailWhip(whipsLeftAt(target));
-                    return;
-                }
-                attack = strike;                // (Minus Zero: every other time, his tail strike)
+                startTailWhip(whipsLeftAt(target));
+                return;
             } else if (offset.normalize().dot(facing) < -0.3) {
                 attack = Attack.SPIN;           // behind him (the improved whip off, or not where it reaches): the spin
                 this.comboStep = 0;
-                attack = spinOrStrike(attack);
             } else {
-                attack = styled(spinOrStrike(COMBO[this.comboStep]));
+                attack = styled(COMBO[this.comboStep]);
                 if (attack == Attack.SPIN && Config.TAIL_WHIP_IMPROVED.get()) {
                     attack = Attack.BITE;       // (in front of him, the end of his combo: no spinning round like a top)
                 }
@@ -2986,6 +2982,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         }
         begin(attack);
+    }
+
+    /** For the game tests: his next attack at {@code target}, the one he'd choose himself. */
+    public void attackAsHeWould(LivingEntity target) {
+        startAttack(target);
     }
 
     private void begin(Attack attack) {
@@ -3024,7 +3025,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** At her side: his jaws, his tail, or his claws. Swimming, it's his jaws; for the others he rears up out of the water first. */
     void strikeShip(boolean bites, boolean tail) {
         Attack attack = bites ? isSwimmingAtSurface() ? Attack.SWIM_BITE : Attack.BITE
-                : tail ? spinOrStrike(Attack.SPIN) : styled(this.random.nextBoolean() ? Attack.SWIPE_RIGHT : Attack.SWIPE_LEFT);
+                : tail ? Attack.SPIN : styled(this.random.nextBoolean() ? Attack.SWIPE_RIGHT : Attack.SWIPE_LEFT);
         if (isSwimmingAtSurface() && !bites) {
             rearUp();
             this.rearedBlow = attack;
@@ -3120,16 +3121,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         return attack == Attack.SWIPE_RIGHT ? Attack.SCRATCH_2 : attack == Attack.SWIPE_LEFT ? Attack.SCRATCH_1 : attack;
     }
-
-    /** Minus Zero's spins: every other one is his tail strike instead. */
-    private Attack spinOrStrike(Attack attack) {
-        if (attack != Attack.SPIN || !tailStrikes()) {
-            return attack;
-        }
-        return (this.spins++ & 1) == 1 ? Attack.TAIL_STRIKE : Attack.SPIN;
-    }
-
-    private int spins;
 
     /** His tail strike hits this many times as hard as his spin. */
     public static final float TAIL_STRIKE_POWER = 2.0F;
