@@ -125,6 +125,22 @@ public class TakaoGameTests {
             }
         }
 
+        /** The water gone, the bottom left. (With that gone too she falls to the world underneath, and rides whatever sea she finds there.) */
+        void drain() {
+            BlockState air = Blocks.AIR.defaultBlockState();
+            for (int x = this.x0; x <= this.x1; x++) {
+                for (int z = this.z0; z <= this.z1; z++) {
+                    int bx = this.base.getX() + x;
+                    int bz = this.base.getZ() + z;
+                    LevelChunk chunk = this.level.getChunk(bx >> 4, bz >> 4);
+                    for (int by = this.base.getY() + 1; by <= this.base.getY() + DEPTH; by++) {
+                        chunk.getSection(chunk.getSectionIndex(by)).setBlockState(bx & 15, SectionPos.sectionRelative(by), bz & 15, air, false);
+                    }
+                    chunk.setUnsaved(true);
+                }
+            }
+        }
+
         boolean ready() {
             return ChunkWaits.notTicking(this.level, this.spots).isEmpty();
         }
@@ -529,11 +545,12 @@ public class TakaoGameTests {
                 need(helper, high[0] - low[0] > 1.4 && high[2] - low[2] > 0.9, "nobody'd see it: " + how);
                 need(helper, high[0] < 1.7 && low[0] > -1.7 && high[2] < 1.6 && low[2] > -1.6 && last[1] < 0.05, "too much: " + how);
                 near(helper, "her waterline", ship.getY(), sea.surface, 0.15);
-                sea.fill(sea.x0, sea.z0, sea.x1, sea.z1, DEPTH, true);
+                sea.drain();
                 java.util.Arrays.fill(low, 999.0);
                 java.util.Arrays.fill(high, -999.0);
             } else if (now == 1300) {
-                need(helper, high[0] - low[0] < 0.05 && high[1] - low[1] < 0.05, "dry, she still rolls " + (high[0] - low[0]) + " and pitches " + (high[1] - low[1]));
+                need(helper, high[0] - low[0] < 0.05 && high[1] - low[1] < 0.05, "dry, she still rolls " + (high[0] - low[0]) + " and pitches " + (high[1] - low[1])
+                        + ", lying " + (ship.getY() - sea.surface) + " blocks from where the sea was");
                 helper.succeed();
             }
         });

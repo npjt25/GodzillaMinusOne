@@ -599,7 +599,8 @@ public final class TakaoEncounterEffects {
             for (String point : TOP) {
                 Vec3 at = now.him.at(point);
                 if (at.y > now.sea + 1.0) {
-                    puff(now, at, 0.18 * burnt, 1.4, 2.4);
+                    // (less about his head: it's his face that's to be seen)
+                    puff(now, at, ("crown".equals(point) || "neck".equals(point) ? 0.07 : 0.18) * burnt, 1.4, 2.4);
                     if (random.nextDouble() < now.much * 0.3 * burnt) {
                         steam(now, at.add(TakaoEffects.spread(random, 2.5, 1.5, 2.5)), 1.2, 4.0);
                     }
@@ -760,13 +761,13 @@ public final class TakaoEncounterEffects {
         }
         RandomSource random = now.random;
         double much = Math.max(0.35, now.much);         // (it's the warning: never none of it)
-        double wide = Config.ENCOUNTER_GLOW.get() * 1.4 * (0.45 + 0.55 * c);         // (it thins to nothing at its edge)
+        double wide = Config.ENCOUNTER_GLOW.get() * 1.5 * (0.6 + 0.4 * c);         // (it thins to nothing at its edge)
         Vec3 middle = now.sea(now.him.at("fin_8").add(now.him.at("chest")).scale(0.5));
         if (beat(now, 2)) {
             // (laid on the sea as paint is, not added to it: light laid over itself goes white)
-            sheet(middle, wide, 0x0A38F0, 0.26 + 0.14 * c, random);
-            sheet(middle, wide * 0.68, lit(0.35 + 0.35 * c, 0.0), 0.40 * Mth.clamp((c - 0.12) / 0.88, 0.0, 1.0), random);
-            sheet(middle, wide * 0.38, 0xCFF6FF, 0.46 * Mth.clamp((c - 0.5) / 0.5, 0.0, 1.0), random);
+            sheet(middle, wide, 0x0A38F0, 0.44 * Math.min(1.0, 0.35 + 2.0 * c), random);
+            sheet(middle, wide * 0.7, lit(0.35 + 0.35 * c, 0.0), 0.50 * Mth.clamp((c - 0.12) / 0.88, 0.0, 1.0), random);
+            sheet(middle, wide * 0.42, 0xCFF6FF, 0.56 * Mth.clamp((c - 0.5) / 0.5, 0.0, 1.0), random);
         }
         String[] from = {"fin_3", "fin_6", "fin_9", "fin_12", "fin_16", "chest", "hips"};
         // brighter over him: the shape of his back
@@ -809,9 +810,9 @@ public final class TakaoEncounterEffects {
             return;
         }
         Vec3 mouth = now.him.at("throat").add(now.him.at("snout")).scale(0.5);
-        int blue = (int) (0x66 * k) << 24 | 0x2C98FF;
+        int blue = (int) (0xC0 * k) << 24 | 0x1468FF;
         for (int i = 0; i < 5; i++) {
-            Fx.of(ModParticles.LIGHT).at(mouth.x, now.sea + 22.0 + 52.0 * i, mouth.z).life(3).size(5.2F, 5.6F).vertical().aspect(9.0F).soft().fullBright()
+            Fx.of(ModParticles.LIGHT).at(mouth.x, now.sea + 22.0 + 52.0 * i, mouth.z).life(3).size(11.0F, 11.5F).vertical().aspect(4.4F).soft().fullBright()
                     .colors(0.0F, blue, 1.0F, blue & 0xFFFFFF).spawn();
         }
     }
@@ -997,8 +998,11 @@ public final class TakaoEncounterEffects {
             }
             if (this.trails) {
                 TakaoEffects.flames(this.at, 1.0, 0.8, random);
-                if (this.age % 2 == 0) {
-                    smoke(this.at, 0.9, random);
+                for (int i = 0; i < 2; i++) {
+                    // (all along the way it's come: not a puff here and a puff there)
+                    Vec3 on = this.at.subtract(this.going.scale(random.nextDouble())).add(TakaoEffects.spread(random, 0.5, 0.5, 0.5));
+                    Fx.of(ModParticles.HEAVY_SMOKE).soft().at(on).velocity(0.02, 0.03, random.nextGaussian() * 0.01).life(26 + random.nextInt(26)).friction(0.96F)
+                            .size(1.0F, 3.0F).spin((random.nextFloat() - 0.5F) * 0.04F).colors(0.0F, 0xB02A2523, 0.4F, 0x70403B39, 1.0F, 0x00585452).spawn();
                 }
             }
             if (this.age % 3 == 0) {
