@@ -3054,6 +3054,7 @@ public final class ModGameTests {
         // (in front of him as he faces: the test's structure may be turned in the world)
         // (under where his middle head's jaws snap shut, at his size; and well to one side of that)
         double ahead = KingGhidorahEntity.Head.MIDDLE.biteMouth.z;
+        helper.assertTrue(ahead + KingGhidorahEntity.BITE_RADIUS < 42.5, "his bite should reach 42 blocks, no further: " + (ahead + KingGhidorahEntity.BITE_RADIUS));
         Pig pig = cellPigAt(helper, ghidorah.locator(new Vec3(0.0, 0.0, ahead)), release);
         float health = pig.getHealth();
         Pig aside = cellPigAt(helper, ghidorah.locator(new Vec3(KingGhidorahEntity.BITE_RADIUS + 5.0, 0.0, ahead)), release);
@@ -4274,8 +4275,8 @@ public final class ModGameTests {
                 helper.assertTrue(ghidorah.nearestHead(ghidorah.locator(new Vec3(-30.0, 0.0, 20.0))) != KingGhidorahEntity.Head.LEFT,
                         "a head that's gone doesn't bite: another bites instead");
                 ghidorah.startBeam(ghidorah.locator(new Vec3(0.0, 20.0, 80.0)));
-                // (it grows back: shown here on the right one, cut off for 20 ticks)
-                ghidorah.severHead(KingGhidorahEntity.Head.RIGHT, 20);
+                // (it grows back: shown here on the right one, starting to straight away)
+                ghidorah.severHead(KingGhidorahEntity.Head.RIGHT, KingGhidorahEntity.HEAD_GROWS_TICKS);
                 return;
             }
             long t = helper.getTick() - from[0];
@@ -4283,7 +4284,13 @@ public final class ModGameTests {
                 helper.assertTrue(ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE), "his middle head should fire");
                 helper.assertFalse(ghidorah.isFiring(KingGhidorahEntity.Head.LEFT), "a head that's gone doesn't fire");
             }
-            if (t == 40) {
+            float grown = ghidorah.headGrowth(KingGhidorahEntity.Head.RIGHT, 1.0F);
+            if (t > 2 && t < 78) {
+                helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT) && Math.abs(grown - t / 80.0F) < 0.04F,
+                        "a head growing back should take 4 s over it: " + grown + " of it there " + t + " ticks on");
+                helper.assertTrue(ghidorah.headGrowth(KingGhidorahEntity.Head.LEFT, 1.0F) == 0.0F, "his left head isn't growing yet");
+            }
+            if (t == 84) {
                 helper.assertFalse(ghidorah.isSevered(KingGhidorahEntity.Head.RIGHT), "a head cut off should grow back when its time's up");
                 helper.assertTrue(ghidorah.isSevered(KingGhidorahEntity.Head.LEFT), "his left head isn't back yet");
                 remove(ghidorah, godzilla);

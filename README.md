@@ -402,7 +402,7 @@ the blue one a player.*
   climbs 30 blocks and **hangs there in the air**, wings beating, facing him, **in place as the beam fires** and strikes
   him (its blast going off on him up there); 3 seconds after the breath is done he comes down again.
 - **His attacks**:
-  - **Bite**, with whichever of his three heads is nearest, lunging down from 50 blocks up while the other two rear
+  - **Bite**, with whichever of his three heads is nearest, striking down from 50 blocks up at what's within 42 blocks of him while the other two rear
     back and snarl; it bites through what's built where its jaws close. **It lands only close in**: within 8 blocks
     (across the ground) of the point below where its jaws close.
   - **His roar shakes the ground**: whenever he roars (his roar, his entrance roar, a head grown back, and playing as
@@ -412,7 +412,7 @@ the blue one a player.*
     Zero's stomp's (from Y 60 up, as his walk).
   - **Tail whip**: his body twists and both tails swing round behind him, striking and flinging whatever is in their
     sweep and sweeping away what's built.
-  - **Gravity beams** (golden: they destroy), at a target from 40 to 240 blocks off (they reach 320): he braces, his wings half open, and his three heads
+  - **Gravity beams** (golden: they destroy; at Godzilla only **twice a fight**, `kingGhidorahGravityBeamsPerFight`), at a target from 40 to 240 blocks off (they reach 320): he braces, his wings half open, and his three heads
     fire in turn. Each is **Godzilla's own beam in gold with lightning crackling round it**, bright yellow at its heart. They
     bore straight through whatever is in their way, **leave a trail of explosions where they strike as they sweep**, and
     **vaporize every block 12 blocks round there**, and whatever is caught in it (all but liquids and bedrock;
@@ -445,7 +445,11 @@ the blue one a player.*
 - **Godzilla's tail cuts off his left head**: Godzilla Minus One's tail attack (his tail whip; he has no tail strike)
   or Godzilla Minus Zero's **Tail Strike** (mob or played, either) coming round onto him **cuts off his left head**:
   blood sprays and keeps dripping from the stump, that head neither bites nor fires its beam, and **after a minute it
-  grows back** (a glow, a roar).
+  grows back**, over the last 4 seconds of it: the end of his neck pushes out of the stump, writhing, a small head swells out of
+  the end of it, and as it's whole again it throws its jaws open and roars.
+- **Knocked down by King Ghidorah, Godzilla gets up and hits him with his tail**: slammed out of the anti-gravity beams or his
+  talons, knocked out by a building, or brought down, his next attack on King Ghidorah is his **Tail Strike** (Minus One's: his
+  tail whip). He goes straight for him with it, and tries for 30 seconds.
 - **Minus Zero finishes him**: once King Ghidorah is down to **a sixth of his health or less**, Godzilla Minus Zero
   fires his breath at him **one last time** (whatever its recharge, even having fired at him before), and when the beam
   strikes him **it rips his middle head off and he collapses**.

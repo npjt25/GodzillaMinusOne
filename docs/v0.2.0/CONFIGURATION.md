@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (323 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (324 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -125,6 +125,7 @@ Sections:
 | ghidorah | `kingGhidorahDestroysNearestVillage` | `true` |  |  | Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with /godzilla settlement register) and destroys it, its villagers and its buildings, his anti-gravity beams first, before anything else; then the next, and the next. Whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |
 | ghidorah | `kingGhidorahVillageSearchDistance` | `2000` | 64 to 10000 |  | ...the nearest within this many blocks. |
 | ghidorah | `kingGhidorahDestroysStructures` | `true` |  |  | Whatever's built that he can see (within 220 blocks: a village, your house, another mod's structures) King Ghidorah tears up with his anti-gravity beams, with nobody to hunt, or now and then as he hunts them. (Not with antiGravityBeamLiftsBlocks, mobGriefing or godzillaBreaksBlocks off.) |
+| ghidorah | `kingGhidorahGravityBeamsPerFight` | `2` | 0 to 100 |  | How many times in a fight King Ghidorah fires his gravity beams (the golden ones, with lightning) at Godzilla. The fight's over once he's had no Godzilla to fight for a minute. 0: never. |
 | ghidorah | `ghidorahTransformationCameraShake` | `true` |  |  | The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars. |
 | ghidorah | `ghidorahTransformationCameraShakeIntensity` | `1.0` | 0.0 to 5.0 |  | How hard it shakes (1: as set; 0: not at all). |
 | radar | `radarRedDistance` | `150` | 8 to 4096 |  | The monster radar's light turns red with Godzilla (Minus One or Minus Zero) or Ghidorah (the wyvern or King Ghidorah) this close (blocks) to whoever holds it. |

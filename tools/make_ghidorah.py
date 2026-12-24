@@ -41,6 +41,7 @@ ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'godzillaminus
 GEO = os.path.join(ASSETS, 'geo', 'entity', 'king_ghidorah.geo.json')
 TEXTURE = os.path.join(ASSETS, 'textures', 'entity', 'king_ghidorah.png')
 ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'king_ghidorah.animation.json')
+G_ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'g_ghidorah.animation.json')
 
 TEX = 1024         # the texture, square (0.2.0: was 512, for his finer detail)
 DENSITY = 3.0      # texels per model unit
@@ -2039,11 +2040,13 @@ def bite_of(head):
         lunge = window(t, 0.35, BITE_SNAP, BITE_SNAP + 0.12, 1.25)   # strikes, and comes back
         jaw = window(t, 0.2, 0.5, 0.5, BITE_SNAP) * 38               # gapes, and snaps shut
         side = SIDE[head]
-        neck_curl(p, head, [-7 * draw + 16 * lunge, -6 * draw + 12 * lunge, -4 * draw + 8 * lunge,
-                            -2 * draw + 4 * lunge, 2 * draw - 4 * lunge, 5 * draw - 6 * lunge,
-                            6 * draw - 2 * lunge, 4 * draw + 4 * lunge],
+        # (struck down in an S: his jaws shut 12.4 units, 8 blocks, nearer him than with his neck stretched out at it,
+        # as he once bit: Godzilla couldn't get at him. As high up as then, his snout as far down)
+        neck_curl(p, head, [-15 * draw + 41 * lunge, -12 * draw + 13 * lunge, -8 * draw - 10 * lunge,
+                            -3 * draw - 21 * lunge, 4 * draw - 28 * lunge, 9 * draw - 15 * lunge,
+                            10 * draw + 16 * lunge, 7 * draw + 33 * lunge],
                   yaw=-side * 10 * lunge)
-        head_look(p, head, 16 * draw - 6 * lunge, 0, 0, jaw)
+        head_look(p, head, 20 * draw - 3 * lunge, 0, 0, jaw)
         p.rot('chest', 4 * lunge, -side * 4 * lunge)
         p.rot('torso', 3 * lunge)
         for other in HEADS:
@@ -2853,18 +2856,23 @@ def bake(fn, length, loop, bones, post=None, fps=FPS, plant=True):
     return clip
 
 
+def in_the_air(clips, name):
+    """A move of his as he plays it in the air (AIR_MOVES)."""
+    clip = clips['animation.king_ghidorah.' + name]
+    air = {'animation_length': clip['animation_length'],
+           'bones': {b: v for b, v in clip['bones'].items() if b.startswith(AIR_MOVES[name])}}
+    if clip.get('loop'):
+        air['loop'] = True
+    return air
+
+
 def animations(bones):
     clips = {}
     for name, (fn, length, loop) in CLIPS.items():
         clips['animation.king_ghidorah.' + name] = bake(fn, length, loop, bones, POST.get(name), SLOW.get(name, FPS),
                                                         name not in NOT_PLANTED)
-    for name, keep in AIR_MOVES.items():
-        clip = clips['animation.king_ghidorah.' + name]
-        air = {'animation_length': clip['animation_length'],
-               'bones': {b: v for b, v in clip['bones'].items() if b.startswith(keep)}}
-        if clip.get('loop'):
-            air['loop'] = True
-        clips['animation.king_ghidorah.%s_air' % name] = air
+    for name in AIR_MOVES:
+        clips['animation.king_ghidorah.%s_air' % name] = in_the_air(clips, name)
     return {'format_version': '1.8.0', 'animations': clips}
 
 
@@ -2906,8 +2914,20 @@ def bake_only(names):
         fn, length, loop = CLIPS[name]
         data['animations']['animation.king_ghidorah.' + name] = bake(fn, length, loop, bones, POST.get(name), SLOW.get(name, FPS),
                                                                      name not in NOT_PLANTED)
+        if name in AIR_MOVES:
+            data['animations']['animation.king_ghidorah.%s_air' % name] = in_the_air(data['animations'], name)
     with open(ANIMS, 'w') as f:
         json.dump(data, f, separators=(',', ':'))
+        f.write('\n')
+    # (G-Ghidorah's file has all of King Ghidorah's clips in it: the same ones there)
+    with open(G_ANIMS) as f:
+        g = json.load(f)
+    for name in names:
+        for clip in ('animation.king_ghidorah.' + name, 'animation.king_ghidorah.%s_air' % name):
+            if clip in data['animations'] and clip in g['animations']:
+                g['animations'][clip] = data['animations'][clip]
+    with open(G_ANIMS, 'w') as f:
+        json.dump(g, f, separators=(',', ':'))
         f.write('\n')
     print('baked', ', '.join(names))
 

@@ -16,7 +16,7 @@ import software.bernie.geckolib.model.data.EntityModelData;
  * head has a mind of its own: it looks about at its own pace (its own rhythms, out of step with the others), turns
  * towards what he's looking at (the middle head most, the outer two less, and not quite where it looks), and settles
  * down while he bites, roars or fires. A head cut off (KingGhidorahEntity.isSevered) isn't drawn, nor the top of its
- * neck (neck_*_8): its neck ends in a stump. His wing membranes are stretched over his wings as he's drawn (WingWebs).
+ * neck (neck_*_8): its neck ends in a stump; growing back, they come out of it (regrow). His wing membranes are stretched over his wings as he's drawn (WingWebs).
  */
 public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntity> {
     /** Per head (middle, right, left): yaw and pitch rhythms (radians a second), phases, how far it wanders, how much it follows his gaze. */
@@ -48,8 +48,9 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float lookYaw = data != null ? Mth.clamp(data.netHeadYaw(), -60.0F, 60.0F) * follow : 0.0F;
         float lookPitch = data != null ? Mth.clamp(data.headPitch(), -30.0F, 30.0F) * follow : 0.0F;
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
-            boolean severed = entity.isSevered(head);
-            getBone("neck_" + head.bone + "_8").ifPresent(b -> b.setHidden(severed));
+            float grown = entity.isSevered(head) ? entity.headGrowth(head, state.getPartialTick()) : 1.0F;
+            getBone("neck_" + head.bone + "_8").ifPresent(b -> b.setHidden(grown <= 0.0F));
+            regrow(head.bone, grown, t);
         }
         // curious about a player: his left head bent down to him, looking him over (KingGhidorahEntity.curiousOf), its
         // look coming on and going off smoothly
@@ -107,6 +108,44 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         aimAlongBeams(entity, state.getPartialTick());
         // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);
+    }
+
+    /**
+     * A head cut off growing back, {@code k} of the way there (0 to 1; 1: whole, as he's any other time): the end of his neck
+     * pushes out of the stump, thin at first, his head swelling out of the end of it, in surges, his neck writhing under it;
+     * nearly whole, it throws its jaws open and roars, shaking, and settles.
+     */
+    private void regrow(String h, float k, float t) {
+        // (surging: fast, then nearly still, five times over, and never back)
+        float x = k < 1.0F ? k - 0.03F * Mth.sin(k * Mth.TWO_PI * 5.0F) : 1.0F;
+        float neck = k < 1.0F ? 0.06F + 0.94F * smooth(x / 0.5F) : 1.0F;
+        float skull = k < 1.0F ? (0.1F + 0.9F * smooth((x - 0.18F) / 0.6F)) * (1.0F + 0.07F * Mth.sin(Mth.PI * Mth.clamp((k - 0.7F) / 0.3F, 0.0F, 1.0F))) : 1.0F;
+        getBone("neck_" + h + "_8").ifPresent(b -> scale(b, neck, k < 1.0F ? Mth.lerp(k, Math.min(1.0F, neck * 1.25F), 1.0F) : 1.0F));
+        getBone("head_" + h).ifPresent(b -> scale(b, skull, skull));
+        if (k <= 0.0F || k >= 1.0F) {
+            return;
+        }
+        float writhe = Mth.sin(Mth.PI * k) * Mth.DEG_TO_RAD;
+        for (int seg = 3; seg <= 8; seg++) {
+            float bend = 5.0F * Mth.sin(t * 9.0F - seg * 0.8F) * writhe;
+            float sway = 4.0F * Mth.sin(t * 6.1F - seg * 0.6F) * writhe;
+            getBone("neck_" + h + "_" + seg).ifPresent(b -> {
+                b.setRotX(b.getRotX() + bend);
+                b.setRotZ(b.getRotZ() + sway);
+            });
+        }
+        float roar = smooth((k - 0.72F) / 0.08F) * (1.0F - smooth((k - 0.93F) / 0.07F));
+        getBone("jaw_" + h).ifPresent(b -> b.setRotX(b.getRotX() - 34.0F * Mth.DEG_TO_RAD * roar));
+        getBone("head_" + h).ifPresent(b -> {
+            b.setRotX(b.getRotX() + (16.0F * roar + 2.5F * roar * Mth.sin(t * 40.0F)) * Mth.DEG_TO_RAD);
+            b.setRotZ(b.getRotZ() + 9.0F * Mth.sin(t * 13.0F) * writhe);
+        });
+    }
+
+    private static void scale(GeoBone b, float wide, float high) {
+        b.setScaleX(wide);
+        b.setScaleY(high);
+        b.setScaleZ(wide);
     }
 
     /** Firing (his gravity beams or his anti-gravity ones), each head faces the way its own beam goes, turned to it as it fires. */

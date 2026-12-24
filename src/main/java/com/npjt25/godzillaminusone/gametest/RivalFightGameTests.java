@@ -281,6 +281,102 @@ public class RivalFightGameTests {
         });
     }
 
+    /** What's set of {@code g}'s for a test, as if he'd been loaded with it. */
+    private static void set(KingGhidorahEntity g, Object... tags) {
+        CompoundTag tag = new CompoundTag();
+        g.addAdditionalSaveData(tag);
+        for (int i = 0; i < tags.length; i += 2) {
+            tag.putInt((String) tags[i], (Integer) tags[i + 1]);
+        }
+        g.readAdditionalSaveData(tag);
+    }
+
+    /** Driven back 40 blocks by his third blow, Minus Zero gets to him again and hits him: his bites don't keep him off. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_gets_back", timeoutTicks = 900)
+    public static void knockedBackMinusZeroGetsAtKingGhidorahAgain(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 2, 4, 9);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaMinusZeroEntity zero = zero(helper, 40.0, 180.0F);
+        long[] from = {-1};
+        float[] health = {0.0F};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = helper.getTick();
+                    zero.hasMet(g);
+                    for (int blow = 1; blow <= 3; blow++) {
+                        switch (blow) {
+                            case 1 -> g.startBite(KingGhidorahEntity.Head.MIDDLE);
+                            case 2 -> g.startStomp();
+                            default -> g.startWhip();
+                        }
+                        zero.hurt(g.damageSources().mobAttack(g), 5.0F);
+                    }
+                    helper.assertTrue(zero.isKnockedBack(), "the third should drive him back");
+                    // (tooth and claw: no beams, no lift, no talons, for as long as this takes)
+                    set(g, "BeamCooldown", 5000, "LiftCooldown", 5000, "GrabCooldown", 5000);
+                    zero.setNoAi(false);
+                    g.setNoAi(false);
+                    health[0] = g.getHealth();
+                }
+                return;
+            }
+            long t = helper.getTick() - from[0];
+            if (g.getHealth() < health[0]) {
+                GodzillaMinusOne.LOGGER.info("fight: driven back, he's hit King Ghidorah again {} ticks later, {} blocks off", t, apart(zero, g));
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+                return;
+            }
+            helper.assertTrue(t < 500, "he should have got back at him by now: " + apart(zero, g) + " blocks off, King Ghidorah at " + g.getAction());
+        });
+    }
+
+    /** His gravity beams at Godzilla: twice a fight, and no more. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_beams", timeoutTicks = 1200)
+    public static void kingGhidorahFiresHisGravityBeamsAtHimTwiceAFight(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 2, 2, 10);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaMinusZeroEntity zero = zero(helper, 130.0, 180.0F);
+        long[] from = {-1};
+        long[] over = {-1};
+        helper.assertTrue(com.npjt25.godzillaminusone.Config.KING_GHIDORAH_BEAMS_PER_FIGHT.get() == 2, "twice, by default");
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = now;
+                    zero.hasMet(g);
+                    // (he's fired them at him once already)
+                    set(g, "BeamsAtGodzilla", 1, "BeamCooldown", 0, "LiftCooldown", 5000, "GrabCooldown", 5000);
+                    g.setNoAi(false);
+                }
+                return;
+            }
+            boolean beams = g.getAction() == KingGhidorahEntity.ACTION_BEAM;
+            if (over[0] < 0) {
+                if (g.beamsAtGodzilla() == 2 && !beams) {
+                    over[0] = now;
+                    helper.assertFalse(g.hasBeamsFor(zero), "that was the second time: no more of them in this fight");
+                    set(g, "BeamCooldown", 0);
+                }
+                helper.assertTrue(now - from[0] < 800, "he should have fired them a second time by now: " + apart(zero, g) + " blocks off, at " + g.getAction());
+                return;
+            }
+            helper.assertFalse(beams, "he's had his two, " + (now - over[0]) + " ticks ago");
+            if (now - over[0] == 120) {
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
     private static boolean knocked(net.minecraft.world.entity.LivingEntity e) {
         return e instanceof GodzillaEntity godzilla ? godzilla.isKnockedBack() : e instanceof KingGhidorahEntity g && g.isKnockedBack();
     }
@@ -346,7 +442,8 @@ public class RivalFightGameTests {
         });
     }
 
-    @GameTest(template = FLOOR, batch = "gmo_fight_lift", timeoutTicks = 500)
+    /** Slammed down by his lift: he lies there 2 s, gets up, and the first thing he does to him is his tail strike. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_lift", timeoutTicks = 1000)
     public static void droppedFromTheLiftMinusZeroIsHurledDown(GameTestHelper helper) {
         clear(helper);
         Ground ground = new Ground(helper, 1, 1, 6);
@@ -356,11 +453,13 @@ public class RivalFightGameTests {
         double[] floor = {0.0};
         double[] top = {0.0};
         long[] down = {-1};
+        boolean[] struck = {false};
         helper.onEachTick(() -> {
             if (from[0] < 0) {
                 if (ground.ready()) {
                     from[0] = helper.getTick();
                     floor[0] = zero.getY();
+                    zero.hasMet(g);
                     zero.setNoAi(false);
                     g.startLift(zero);
                 }
@@ -381,6 +480,17 @@ public class RivalFightGameTests {
                     return;
                 }
                 helper.assertTrue(!zero.isKnockedBack(), "and on his feet again by " + lying);
+                if (!struck[0]) {
+                    boolean strike = zero.isTailGlowing() || zero.isStrikeWhip();
+                    helper.assertTrue(strike || !zero.isCharging() && !zero.inScriptedAction(), "up again, his next attack should be his tail strike");
+                    helper.assertTrue(strike || zero.strikesFirst(g), "he should be after him for it, " + apart(zero, g) + " blocks off");
+                    struck[0] = strike;
+                    return;
+                }
+                if (!g.isSevered(KingGhidorahEntity.Head.LEFT)) {
+                    helper.assertTrue(zero.isTailGlowing() || zero.isStrikeWhip(), "his tail strike should have hit him from " + apart(zero, g) + " blocks");
+                    return;
+                }
                 g.discard();
                 zero.discard();
                 ground.close();

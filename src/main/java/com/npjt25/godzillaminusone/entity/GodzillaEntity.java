@@ -926,6 +926,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private KnockedBack knocked;
     /** Ticks he still just strides at his rival, one of them just knocked back by the other: no breath meanwhile. */
     private int closingInTicks;
+    /**
+     * Knocked down by King Ghidorah, his next attack on him, once he's up, is his tail strike (Minus One's: his tail whip):
+     * how many ticks more he holds everything else back for it (0: he owes him none).
+     */
+    private int strikeOwed;
+    /** How long he goes for him with it before he gives it up, and how far off King Ghidorah can be and he still will. */
+    private static final int STRIKE_OWED_TICKS = 30 * 20;
+    private static final double STRIKE_OWED_RANGE = 120.0;
     /** Hurled down out of his lift's beams, not on the ground yet. */
     private boolean hurledDown;
     /** How fast he comes down, hurled (blocks a tick, and faster as he falls). */
@@ -972,12 +980,32 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.delayedRoarTicks = 0;
         getNavigation().stop();
         this.knocked = new KnockedBack(this, by, kind);
+        if (kind.fells()) {
+            this.strikeOwed = STRIKE_OWED_TICKS;
+        }
         if (kind.distance > 0.0) {
             this.knocked.begin(level);
         }
         this.attackCooldown = Math.max(this.attackCooldown, kind.ticks);
         closeIn(kind.ticks + KnockedBack.CLOSING_IN);
         triggerAnim("action", kind.clip);
+    }
+
+    /**
+     * Whether his next attack at {@code target} is the tail strike he owes him: King Ghidorah, who's just had him on the
+     * ground, on the ground himself and not too far off. (Not G-Ghidorah, nor one turning into him: that's his breath's.)
+     */
+    public boolean strikesFirst(@Nullable LivingEntity target) {
+        return this.strikeOwed > 0 && target instanceof KingGhidorahEntity ghidorah && !(target instanceof GGhidorahEntity)
+                && ghidorah.isAlive() && !ghidorah.isFlying() && !ghidorah.isTransformingToG()
+                && distanceToSqr(target) < STRIKE_OWED_RANGE * STRIKE_OWED_RANGE;
+    }
+
+    /** Whether {@code target}'s near enough for it: his tail comes right round him, further out than his claws reach. */
+    private boolean inTailReach(LivingEntity target) {
+        double d = target.position().subtract(position()).horizontalDistance();
+        double dy = target.getY() - getY();
+        return onGround() && !isSwimmingAtSurface() && d <= tailWhipReach() && Math.abs(dy) < 12.0 * bodyScale();
     }
 
     /** For this long he does nothing but walk at his rival (his own blow drove him back, or he's been driven back himself). */
@@ -1010,6 +1038,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void tickThrown(ServerLevel level) {
         if (this.closingInTicks > 0) {
             this.closingInTicks--;
+        }
+        if (this.strikeOwed > 0 && this.knocked == null && getTarget() instanceof KingGhidorahEntity) {
+            this.strikeOwed--;
         }
         if (this.knocked != null) {
             if (this.knocked.by().isAlive() && !this.knocked.kind().fells()) {
@@ -1250,6 +1281,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     if (this.defeat == Defeat.EVOLVE) {
                         evolve(level);
                     } else {
+                        if (this.defeat == Defeat.RECOVER) {
+                            this.strikeOwed = STRIKE_OWED_TICKS;        // (King Ghidorah's doing: he'll have his tail for it)
+                        }
                         this.defeat = Defeat.NONE;
                         setPhase(Phase.EMERGING);
                     }
@@ -1347,6 +1381,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
                     && this.entityData.get(DATA_MOUTH_MINE) < 0 && this.knocked == null && !this.hurledDown
                     && this.closingInTicks <= 0 && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating() && !displayDue()
+                    && !strikesFirst(target)
                     && (atRival || this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0
                     && farEnoughToBreathe(target))) {
                 this.breathAfterRoar = false;
@@ -1792,7 +1827,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Whether he's about to breathe on {@code target}, from where he stands: no climbing towards it first. */
     private boolean breathComing(@Nullable LivingEntity target) {
         return target != null && this.breathCooldown <= 0 && this.firstBreathDelay <= 40 && this.closingInTicks <= 0
-                && !holdsBreathAt(target) && farEnoughToBreathe(target);
+                && !holdsBreathAt(target) && !strikesFirst(target) && farEnoughToBreathe(target);
     }
 
     private void tickCharge(ServerLevel level, @Nullable LivingEntity target) {
@@ -2898,6 +2933,19 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (displayDue()) {
             return; // (Minus Zero: his underwater display at the diver first)
+        }
+        if (strikesFirst(target) && inTailReach(target)) {
+            // (up again after King Ghidorah knocked him down: his tail first, wherever round him he is)
+            this.strikeOwed = 0;
+            this.comboStep = 0;
+            if (tailStrikes()) {
+                begin(Attack.TAIL_STRIKE);
+            } else if (Config.TAIL_WHIP_IMPROVED.get()) {
+                startTailWhip(whipsLeftAt(target));
+            } else {
+                begin(Attack.SPIN);
+            }
+            return;
         }
         if (finishingBreathAt(target) && onGround() && !isSwimmingAtSurface()) {
             return; // (King Ghidorah down to his last: Minus Zero's one last beam finishes him, not his claws or tail)
@@ -4678,6 +4726,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tag.putInt("Burns", getBurnTicks());
         tag.putString("Defeat", this.defeat.name());
         tag.putInt("GhidorahDowns", this.ghidorahDowns);
+        tag.putInt("StrikeOwed", this.strikeOwed);
         ListTag breathed = new ListTag();
         this.breathedAt.forEach(id -> breathed.add(NbtUtils.createUUID(id)));
         tag.put("BreathedAt", breathed);
@@ -4719,6 +4768,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.foe = tag.hasUUID("Foe") ? tag.getUUID("Foe") : null;
         this.ghidorahDowns = tag.getInt("GhidorahDowns");
+        this.strikeOwed = tag.getInt("StrikeOwed");
         this.breathedAt.clear();
         for (Tag id : tag.getList("BreathedAt", Tag.TAG_INT_ARRAY)) {
             this.breathedAt.add(NbtUtils.loadUUID(id));
@@ -5489,6 +5539,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // (he can't be hurt till it's done: he stands and waits for him, watching)
                 this.godzilla.getNavigation().stop();
                 this.godzilla.faceTowards(target, 3.0F, 0.0F);
+                return;
+            }
+            if (this.godzilla.strikesFirst(target)) {
+                // (his tail strike before anything else: up to him till his tail reaches him, and round with it)
+                if (!this.godzilla.inTailReach(target)) {
+                    this.godzilla.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
+                } else if (this.godzilla.attackCooldown <= 0 && this.godzilla.roaringTicks <= 0 && this.godzilla.pendingHitTicks < 0) {
+                    this.godzilla.startAttack(target);
+                } else {
+                    this.godzilla.faceTowards(target, 3.0F, 0.0F);
+                }
                 return;
             }
             if (this.godzilla.canTailWhip(target) && !this.godzilla.canReach(target, 0.0)) {

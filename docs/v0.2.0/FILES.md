@@ -348,3 +348,14 @@ the sea under her middle isn't, and so is every giant), `sounds.json`, `en_us.js
   `GGhidorahEntity.java`, `KnockedBack.java`.
 - **Checks:** `gametest/EmilyChaseGameTests.java`, `EmilyGameTests.java`, `RivalFightGameTests.java`,
   `client/harness/ChaseScenes.java`.
+
+## Thirteenth round (spawning, the Takao's waves, King Ghidorah's fight)
+
+- **New:** `entity/TakaoEggs.java` (spawn eggs used aboard the Takao), `entity/Peace.java` (the mod's monsters on Peaceful),
+  `gametest/SpawnEggGameTests.java` and `client/harness/SpawnScenes.java` (their checks).
+- **Changed:** `KingGhidorahEntity.java` (his beams counted, his head growing back, his bite's reach), `GodzillaEntity.java` (his tail
+  strike once he's up again), `TakaoEntity.java`, `TakaoDecks.java`, `client/TakaoControls.java`, `network/TakaoPacket.java`,
+  `client/render/KingGhidorahModel.java`, `GTransformModel.java`, `client/GhidorahEffects.java`, `KaijuEncounterManager.java`,
+  `GhidorahEntity.java`, `OdoIslandMonsterEntity.java`, `GodzillaMinusZeroEntity.java`, `WarshipFight.java`, `Config.java`.
+- **Animations:** `king_ghidorah.animation.json` and `g_ghidorah.animation.json` (his three bites only;
+  `tools/make_ghidorah.py --only bite_c,bite_r,bite_l`).

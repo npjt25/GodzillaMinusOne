@@ -56,7 +56,8 @@ public class GTransformModel extends GeoModel<KingGhidorahEntity> {
         }
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             if (animatable.isSevered(head)) {
-                regrow(clip, head.bone, KingGhidorahEntity.regrown(t));
+                regrow(clip, head.bone, Math.max(KingGhidorahEntity.regrown(t),
+                        animatable.headGrowth(head, 1.0F)));        // (growing back already as he began: on from there)
             }
         }
         WingWebs.solve(this);

@@ -372,6 +372,16 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 ten seconds or so. Everyone and everything on her goes with her. `takaoWaveMotion` sets how much; run aground, she's still.
 Things that come aboard while she's at rest no longer drop through her deck now and then.
 
+**King Ghidorah and Godzilla**
+- **His gravity beams (the golden ones, with lightning) at Godzilla: twice a fight**, no more
+  (`kingGhidorahGravityBeamsPerFight`). The fight's over once he's had no Godzilla to fight for a minute; one he's knocked down,
+  who'll get up again, is still in it. His beams at anything else are as they were.
+- **His left head, cut off, is seen to grow back**, over 4 s, at the end of the minute it takes: his neck pushes out of the stump, a
+  small head swells out of the end of it, throws its jaws open and roars. It used to be back all at once.
+- **His bite reaches 8 blocks less far**, 42 blocks, in all three heads (`bite_c`, `bite_r`, `bite_l`, made again: he coils back and
+  strikes down nearer him). At 50 he bit Godzilla from where Godzilla couldn't reach him.
+- **Godzilla, up again after King Ghidorah's knocked him down, hits him with his tail strike first** (Minus One: his tail whip).
+
 ## Twelfth round
 
 **King Ghidorah**

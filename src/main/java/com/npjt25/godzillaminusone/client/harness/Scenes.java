@@ -1613,6 +1613,28 @@ final class Scenes {
                     : "left " + g.isSevered(KingGhidorahEntity.Head.LEFT) + ", middle " + g.isSevered(KingGhidorahEntity.Head.MIDDLE);
         });
         shot("king_ghidorah_left_head_cut_off");
+        // ...and it grows back, over 4 s
+        slow(4);
+        server("ghidorah ground: his left head grows back", level -> {
+            KingGhidorahEntity g = digGhidorah(level);
+            if (g != null) {
+                g.growBackNow(KingGhidorahEntity.Head.LEFT);
+            }
+        });
+        for (float part : new float[] {0.25F, 0.5F, 0.7F, 0.87F}) {
+            until("ghidorah ground: " + Math.round(part * 100.0F) + "% of it back", () -> {
+                KingGhidorahEntity g = find(KingGhidorahEntity.class);
+                return g != null && g.headGrowth(KingGhidorahEntity.Head.LEFT, 1.0F) >= part;
+            }, 600);
+            shot("king_ghidorah_left_head_grows_back_" + Math.round(part * 100.0F));
+        }
+        until("ghidorah ground: his left head's whole again", () -> {
+            KingGhidorahEntity g = find(KingGhidorahEntity.class);
+            return g != null && !g.isSevered(KingGhidorahEntity.Head.LEFT);
+        }, 600);
+        slow(1);
+        waitTicks(5);
+        shot("king_ghidorah_left_head_grown_back");
         server("ghidorah ground: Minus Zero's last beam", level -> {
             KingGhidorahEntity g = digGhidorah(level);
             if (g != null) {

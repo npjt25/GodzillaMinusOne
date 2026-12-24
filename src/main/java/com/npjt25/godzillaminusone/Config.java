@@ -195,6 +195,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
     public static final ForgeConfigSpec.IntValue KING_GHIDORAH_VILLAGE_SEARCH;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_DESTROYS_STRUCTURES;
+    public static final ForgeConfigSpec.IntValue KING_GHIDORAH_BEAMS_PER_FIGHT;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY;
 
     // the monster radar
@@ -765,6 +766,10 @@ public final class Config {
                         "Ghidorah tears up with his anti-gravity beams, with nobody to hunt, or now and then as he hunts them. (Not",
                         "with antiGravityBeamLiftsBlocks, mobGriefing or godzillaBreaksBlocks off.)")
                 .define("kingGhidorahDestroysStructures", true);
+        KING_GHIDORAH_BEAMS_PER_FIGHT = BUILDER
+                .comment("How many times in a fight King Ghidorah fires his gravity beams (the golden ones, with lightning) at Godzilla.",
+                        "The fight's over once he's had no Godzilla to fight for a minute. 0: never.")
+                .defineInRange("kingGhidorahGravityBeamsPerFight", 2, 0, 100);
         GHIDORAH_TRANSFORMATION_SHAKE = BUILDER
                 .comment("The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into",
                         "King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars.")

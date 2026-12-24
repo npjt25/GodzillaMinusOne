@@ -122,6 +122,9 @@ public final class GhidorahEffects {
                 continue;
             }
             Vec3 stump = g.stump(head);
+            if (g.headGrowth(head, 1.0F) > 0.3F) {
+                continue;               // (closed over: it's growing back)
+            }
             for (int i = 0; i < 3; i++) {
                 level.addParticle(KingGhidorahEntity.BLOOD, stump.x + (r.nextDouble() - 0.5) * 2.0, stump.y + (r.nextDouble() - 0.5) * 1.5,
                         stump.z + (r.nextDouble() - 0.5) * 2.0, 0.0, -0.05, 0.0);

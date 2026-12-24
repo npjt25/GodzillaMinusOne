@@ -568,7 +568,7 @@ public class RampageGameTests {
             if (from[0] < 0) {
                 if (ground.ready()) {
                     from[0] = helper.getTick();
-                    g.severHead(KingGhidorahEntity.Head.LEFT, 60);      // (due back in 3 s: not before he's G-Ghidorah, all the same)
+                    g.severHead(KingGhidorahEntity.Head.LEFT, 60);      // (due back in 4 s: not before he's G-Ghidorah, all the same)
                     g.startGTransform();
                 }
                 return;
