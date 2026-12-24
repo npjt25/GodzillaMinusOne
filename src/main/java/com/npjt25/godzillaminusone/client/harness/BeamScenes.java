@@ -286,17 +286,22 @@ final class BeamScenes {
 
     /** TEMPORARY: his golden beams at several brightnesses under a shader pack. */
     private static void tryGold(String where) {
-        float[][][] tries = {
-                {{1.0F, 1.0F, 1.0F}, {1.0F, 1.0F, 1.0F}},
-                {{0.80F, 0.60F, 0.10F}, {0.90F, 0.76F, 0.25F}},
-                {{0.50F, 0.40F, 0.05F}, {0.70F, 0.58F, 0.12F}},
-                {{0.38F, 0.30F, 0.03F}, {0.58F, 0.48F, 0.08F}},
-                {{0.28F, 0.21F, 0.02F}, {0.46F, 0.37F, 0.05F}}};
+        float[][] full = {{1.0F, 1.0F, 1.0F}, {1.0F, 1.0F, 1.0F}};
+        float[][] less = {{0.80F, 0.66F, 0.40F}, {0.90F, 0.80F, 0.60F}};
+        float[][] least = {{0.60F, 0.48F, 0.20F}, {0.75F, 0.64F, 0.35F}};
+        float[][][] tries = {full, less, least, full, less, least};
         for (int i = 0; i < tries.length; i++) {
             float[][] by = tries[i];
-            once("gold " + i, () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = by);
-            shot("try_gold_" + where + "_" + i);
+            int how = i / 3;
+            once("gold " + i, () -> {
+                com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = by;
+                com.npjt25.godzillaminusone.client.render.EnergyBeams.tryHow = how;
+            });
+            shot("beams_try_" + where + "_" + i);
         }
-        once("gold as it is", () -> com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = null);
+        once("gold as it is", () -> {
+            com.npjt25.godzillaminusone.client.render.EnergyBeams.tryGold = null;
+            com.npjt25.godzillaminusone.client.render.EnergyBeams.tryHow = 0;
+        });
     }
 }
