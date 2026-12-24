@@ -85,6 +85,8 @@ public class FxParticle extends TextureSheetParticle {
     private final int[] colors;
     private final boolean additive;
     private final boolean soft;
+    /** How near the camera it starts to fade (blocks; gone at a third of that), or 0. */
+    private final float near;
     private final boolean fullBright;
     private final Facing facing;
     private final float aspect;
@@ -109,6 +111,7 @@ public class FxParticle extends TextureSheetParticle {
         this.colors = b.colors;
         this.additive = b.additive;
         this.soft = b.soft;
+        this.near = b.near;
         this.fullBright = b.fullBright || b.additive;
         this.facing = b.facing;
         this.aspect = b.aspect;
@@ -183,6 +186,21 @@ public class FxParticle extends TextureSheetParticle {
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        if (this.near <= 0.0F) {
+            draw(buffer, camera, partialTick);
+            return;
+        }
+        float off = (float) camera.getPosition().distanceTo(new Vec3(this.x, this.y, this.z)) / this.near;
+        float shown = Mth.clamp((off - 0.33F) / 0.67F, 0.0F, 1.0F);
+        if (shown > 0.0F) {
+            float alpha = this.alpha;
+            this.alpha = alpha * shown;
+            draw(buffer, camera, partialTick);
+            this.alpha = alpha;
+        }
+    }
+
+    private void draw(VertexConsumer buffer, Camera camera, float partialTick) {
         if (this.facing == Facing.CAMERA && this.aspect == 1.0F && Double.isNaN(this.floor)) {
             super.render(buffer, camera, partialTick);
             return;

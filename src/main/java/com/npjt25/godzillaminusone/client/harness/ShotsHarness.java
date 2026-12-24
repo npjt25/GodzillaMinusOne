@@ -300,6 +300,9 @@ public final class ShotsHarness {
             return;
         }
         MinecraftServer server = event.getServer();
+        for (Runnable asked = atTickEnd.poll(); asked != null; asked = atTickEnd.poll()) {
+            asked.run();
+        }
         try {
             if (nextTick == null) {
                 nextTick = new ArrayList<>();
@@ -485,12 +488,27 @@ public final class ShotsHarness {
 
     /** A check made on the server's thread. */
     static void checkServer(String name, Function<ServerLevel, String> problem) {
+        checkServer(name, problem, false);
+    }
+
+    /**
+     * ...at the end of the server's tick, as everyone else is told where things are: between ticks a player's where their
+     * own word last put them, not yet where the ship they're on has carried them to.
+     */
+    static void checkServerAtTickEnd(String name, Function<ServerLevel, String> problem) {
+        checkServer(name, problem, true);
+    }
+
+    private static final java.util.Queue<Runnable> atTickEnd = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    private static void checkServer(String name, Function<ServerLevel, String> problem, boolean tickEnd) {
         @SuppressWarnings("unchecked")
         CompletableFuture<String>[] future = new CompletableFuture[1];
         add(name, () -> {
             IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
             if (future[0] == null) {
-                future[0] = server.submit(() -> problem.apply(server.overworld()));
+                future[0] = tickEnd ? CompletableFuture.supplyAsync(() -> problem.apply(server.overworld()), atTickEnd::add)
+                        : server.submit(() -> problem.apply(server.overworld()));
                 return false;
             }
             if (!future[0].isDone()) {

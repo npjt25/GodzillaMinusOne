@@ -1073,9 +1073,11 @@ public final class Destruction {
                         land++;
                     }
                 }
-                // (at his feet and up; under them only what's hollow, a house he's standing on, not a road or a paved square)
+                // (at his feet and up; under them what's hollow, a house he's standing on, and what's left of its walls or a
+                // lamp post, but not a road or a paved square)
                 int low = ground == Integer.MIN_VALUE ? feet - UNDERFOOT : ground + 1;
-                int bottom = low < feet && (!standing || !isHollow(level, x, z, low, feet - 1)) ? feet : low;
+                int bottom = low < feet && (!standing || !isHollow(level, x, z, low, feet - 1)
+                        && (low == feet - 1 || isPaved(level, x, z, feet - 1))) ? feet : low;
                 bottoms[i] = Math.max(bottom, level.getMinBuildHeight());
                 lands[i] = land;
                 lowest = Math.min(lowest, bottoms[i]);
@@ -1141,6 +1143,19 @@ public final class Destruction {
             }
         }
         return false;
+    }
+
+    /** Whether something solid goes on level at {@code y}, on three sides at least: a paved square, not a wall or a post. */
+    private static boolean isPaved(ServerLevel level, int x, int z, int y) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int sides = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            p.set(x + d.getStepX() * 2, y, z + d.getStepZ() * 2);
+            if (!level.hasChunk(p.getX() >> 4, p.getZ() >> 4) || !level.getBlockState(p).isAir()) {
+                sides++;
+            }
+        }
+        return sides >= 3;
     }
 
     /** Whether the ground goes on up here as a hillside does: earth or rock, with more of it on three sides at least. */

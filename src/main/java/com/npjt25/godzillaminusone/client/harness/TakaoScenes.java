@@ -35,7 +35,7 @@ import java.util.List;
 
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
-import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServerAtTickEnd;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.during;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.find;
@@ -320,7 +320,7 @@ final class TakaoScenes {
         });
         Vec3[] here = {null};
         once("takao: where, on this client", () -> here[0] = ship().pose().on(mc.player.position()));
-        checkServer("takao: the server has the player where this client does", level -> {
+        checkServerAtTickEnd("takao: the server has the player where this client does", level -> {
             Vec3 on = ship(level).pose().on(serverPlayer(level).position());
             return on.distanceTo(here[0]) < 0.8 ? null : "here at " + here[0] + ", there at " + on;
         });
@@ -470,7 +470,7 @@ final class TakaoScenes {
 
         // ------------------------------------------------------------ and torn apart by his breath
         // (near enough to both: he's only sent to a client within 12 chunks of him)
-        camera("takao: another, and Minus Zero", AT.add(-45.0, 48.0, 85.0), AT.add(40.0, 16.0, 0.0), 75);
+        camera("takao: another, and Minus Zero", AT.add(18.0, 42.0, 92.0), AT.add(50.0, 16.0, 0.0), 75);
         waitTicks(60);
         placed(", another");
         server("takao: Minus Zero abeam of her", level -> {
@@ -494,10 +494,10 @@ final class TakaoScenes {
         until("takao: his breath's on her", () -> ship() != null && ship().getFate() == TakaoFate.ATOMIC, 900);
         server("takao: as it strikes", level -> log("takao: " + zero(level).getChargeTicks() + " ticks into his breath, " + zero(level).whatHesAt()));
         slow(2);
-        waitTicks(4);
+        waitTicks(9);       // (his head whips down as he fires, and his beam with it: on her within a fifth of a second)
         shot("takao_25_breath_1");
         camera("takao: from further off", AT.add(-130.0, 46.0, 120.0), AT.add(30.0, 18.0, 0.0), 75);
-        int[] then = {16, 34, 50, 60};
+        int[] then = {11, 34, 50, 60};
         for (int i = 0; i < then.length; i++) {
             waitTicks(then[i]);
             shot("takao_25_breath_" + (i + 2));

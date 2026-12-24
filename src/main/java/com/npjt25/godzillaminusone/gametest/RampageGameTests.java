@@ -209,6 +209,48 @@ public class RampageGameTests {
         });
     }
 
+    /** Put down on lamp posts and a bare wall, a house's with its roof gone: they don't bear him, he's on the ground at once. */
+    @GameTest(template = FLOOR, batch = "gmo_rampage_posts", timeoutTicks = 1200)
+    public static void godzillaDoesntStandOnPostsOrBareWalls(GameTestHelper helper) {
+        clear(helper);
+        ServerLevel level = helper.getLevel();
+        Ground ground = new Ground(helper, 3, 3, 3);
+        List<BlockPos> built = new ArrayList<>();
+        for (int y = 0; y < 3; y++) {
+            for (int[] post : new int[][] {{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) {
+                built.add(at(helper, post[0], y, post[1]));
+                level.setBlock(at(helper, post[0], y, post[1]), Blocks.COBBLESTONE_WALL.defaultBlockState(), 3);
+            }
+            for (int x = -5; x <= 5; x++) {
+                built.add(at(helper, x, y, 0));
+                level.setBlock(at(helper, x, y, 0), Blocks.BRICKS.defaultBlockState(), 2);
+            }
+        }
+        GodzillaEntity[] godzilla = {null};
+        int[] since = {0};
+        helper.onEachTick(() -> {
+            if (godzilla[0] == null && ground.ready()) {
+                BlockPos on = at(helper, 0, 3, 0);
+                GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+                g.moveTo(on.getX() + 0.5, on.getY() + 0.5, on.getZ() + 0.5, 0.0F, 0.0F);
+                g.skipIntro();
+                g.setBreathCooldown(1000000);
+                level.addFreshEntity(g);
+                godzilla[0] = g;
+            } else if (godzilla[0] != null) {
+                since[0]++;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(godzilla[0] != null, "the ground isn't all ticking yet");
+            long left = built.stream().filter(p -> !level.getBlockState(p).isAir()).count();
+            double up = godzilla[0].getY() - SKY;
+            helper.assertTrue(left == 0 && up < 0.5, left + " blocks still under him, he's " + up + " up, " + since[0] + " ticks on");
+            helper.assertTrue(since[0] <= 100, "it took him " + since[0] + " ticks to come down off them");
+            ground.close(godzilla[0]);
+        });
+    }
+
     /** A hill of rock between him and a house: he climbs over it, and the hill's still there. */
     @GameTest(template = FLOOR, batch = "gmo_rampage_hill", timeoutTicks = 2400)
     public static void godzillaClimbsAHillAndDoesntDigThroughIt(GameTestHelper helper) {

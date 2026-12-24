@@ -161,7 +161,7 @@ public final class TakaoEffects {
             for (int n = count(random, 26.0 * much); n > 0; n--) {
                 double along = random.nextDouble();
                 Vec3 v = dir.scale(0.12 + along * 0.72).add(around(random).scale(0.09)).add(WIND);
-                Fx.of(ModParticles.SMOKE).soft().at(at.add(dir.scale(along * 3.5)).add(around(random).scale(0.5))).velocity(v.x, v.y + 0.012, v.z)
+                Fx.of(ModParticles.SMOKE).soft().clearOfCamera(30.0F).at(at.add(dir.scale(along * 3.5)).add(around(random).scale(0.5))).velocity(v.x, v.y + 0.012, v.z)
                         .life(80 + random.nextInt(60)).size(1.5F + 0.9F * random.nextFloat(), 6.0F + 3.2F * random.nextFloat()).friction(0.93F)
                         .spin((random.nextFloat() - 0.5F) * 0.04F)
                         .colors(0.0F, 0xF6302C2A, 0.12F, 0xF04C4845, 0.4F, 0xC49A9692, 0.7F, 0x78B8B5B1, 1.0F, 0x00D4D1CE).spawn();
@@ -287,7 +287,7 @@ public final class TakaoEffects {
                 Vec3 v = carried.scale(0.3).add(WIND).add((random.nextDouble() - 0.5) * 0.03, 0.11 + 0.09 * working + random.nextDouble() * 0.04, (random.nextDouble() - 0.5) * 0.03);
                 int shade = (int) Mth.lerp(black, 0x8A, 0x26);
                 int late = (int) Mth.lerp(black, 0xA8, 0x58);
-                Fx.of(ModParticles.SMOKE).soft().at(at).velocity(v.x, v.y, v.z).life(80 + random.nextInt(60)).friction(0.985F)
+                Fx.of(ModParticles.SMOKE).soft().clearOfCamera(40.0F).at(at).velocity(v.x, v.y, v.z).life(80 + random.nextInt(60)).friction(0.985F)
                         .size((float) (1.5 * size), (float) (5.0 * size + 2.2 * random.nextDouble())).spin((random.nextFloat() - 0.5F) * 0.03F)
                         .colors(0.0F, grey(0xEC, shade), 0.35F, grey((int) (0x90 + 0x38 * black), shade), 0.7F, grey((int) (0x40 + 0x24 * black), late), 1.0F, grey(0, late)).spawn();
                 thrown++;
