@@ -206,7 +206,7 @@ jobs:
             scene: takao
           # (a world recorded with ReForgedPlay Mod, the Replay Mod for Forge, and played back)
           - with: replay
-            mods: reforgedplay-mod
+            mods: curse:reforgedplay-mod/reforgedplaymod-1.20.1-0.3.1.jar#00a1f31b05db4abee5e8523ccc00aff4ec8b96b02c982386d90014276fd4604b
             scene: replay
     steps:
       - uses: actions/checkout@v4
@@ -236,7 +236,7 @@ jobs:
           curl -sSfL -o mc/mods/geckolib.jar \
             "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/software/bernie/geckolib/geckolib-forge-1.20.1/4.8.4/geckolib-forge-1.20.1-4.8.4.jar"
           python3 - <<'PY'
-          import json, os, urllib.error, urllib.request
+          import hashlib, json, os, time, urllib.error, urllib.request
           q = '?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D'
           def get(path):
               return json.load(urllib.request.urlopen('https://api.modrinth.com/v2/' + path))
@@ -247,7 +247,33 @@ jobs:
                   hits = get('search?limit=10&query=' + slug.replace('-', '%20'))['hits']
                   print('no', slug + '; found:', [h['slug'] for h in hits])
                   return get('project/' + next(h['slug'] for h in hits if slug.split('-')[0] in h['slug']) + '/version' + q)
+          def curse(what):        # (one that's only on CurseForge: that very file, by its name and its sum)
+              path, digest = what.split('#')
+              slug, name = path.split('/')
+              for n in range(12):
+                  ask = urllib.request.Request('https://api.cfwidget.com/minecraft/mc-mods/' + slug, headers={'User-Agent': 'mod-ci'})
+                  try:
+                      with urllib.request.urlopen(ask) as answer:
+                          files = json.load(answer).get('files') if answer.status == 200 else None
+                  except urllib.error.HTTPError as e:
+                      print(slug, e.code, e.read()[:200])
+                      files = None
+                  if files:
+                      break
+                  time.sleep(10)
+              else:
+                  raise SystemExit('nothing of ' + slug + "'s to be had")
+              print(slug, [(f['id'], f['name']) for f in files][:12])
+              n = next(f['id'] for f in files if f['name'] == name)
+              with urllib.request.urlopen('https://mediafilez.forgecdn.net/files/%d/%d/%s' % (n // 1000, n % 1000, name)) as answer:
+                  jar = answer.read()
+              assert hashlib.sha256(jar).hexdigest() == digest, 'not the same file'
+              with open('mc/mods/' + name, 'wb') as f:
+                  f.write(jar)
           for slug in os.environ['MODS'].split():
+              if slug.startswith('curse:'):
+                  curse(slug[6:])
+                  continue
               version = versions(slug)[0]
               file = next((f for f in version['files'] if f['primary']), version['files'][0])
               print(slug, version['version_number'], file['filename'])
