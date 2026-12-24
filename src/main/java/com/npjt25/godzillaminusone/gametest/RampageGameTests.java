@@ -45,9 +45,11 @@ public class RampageGameTests {
     private static final class Ground {
         private final ServerLevel level;
         private final List<BlockPos> spots = new ArrayList<>();
+        private boolean closed;
 
         Ground(GameTestHelper helper, int across, int behind, int ahead) {
             this.level = helper.getLevel();
+            MobGriefing.whenOver(helper, this::close);      // (failed or not: what's left of it would be in the way of the tests after it)
             BlockPos base = at(helper, 0, 0, 0);
             for (int x = -across; x <= across; x++) {
                 for (int z = -behind; z <= ahead; z++) {
@@ -80,6 +82,10 @@ public class RampageGameTests {
                     e.discard();
                 }
             }
+            if (this.closed) {
+                return;
+            }
+            this.closed = true;
             for (BlockPos p : this.spots) {
                 for (Entity e : this.level.getEntitiesOfClass(Entity.class, new AABB(p).inflate(9.0, 90.0, 9.0), e -> e instanceof LiftedBlocksEntity
                         || e instanceof net.minecraft.world.entity.item.FallingBlockEntity || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
@@ -313,6 +319,21 @@ public class RampageGameTests {
     /** A hill of rock between him and a house: he climbs over it, and the hill's still there. */
     @GameTest(template = FLOOR, batch = "gmo_rampage_hill", timeoutTicks = 2400)
     public static void godzillaClimbsAHillAndDoesntDigThroughIt(GameTestHelper helper) {
+        hill(helper);
+    }
+
+    // TEMPORARY: the same again and again
+    @net.minecraft.gametest.framework.GameTestGenerator
+    public static List<net.minecraft.gametest.framework.TestFunction> hills() {
+        List<net.minecraft.gametest.framework.TestFunction> all = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_hill_" + i, "zz_hill_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
+                    net.minecraft.world.level.block.Rotation.NONE, 2400, 0L, true, RampageGameTests::hill));
+        }
+        return all;
+    }
+
+    private static void hill(GameTestHelper helper) {
         clear(helper);
         ServerLevel level = helper.getLevel();
         Ground ground = new Ground(helper, 3, 2, 7);
@@ -336,6 +357,14 @@ public class RampageGameTests {
             }
             if (godzilla[0] != null) {
                 top[0] = Math.max(top[0], godzilla[0].getY() - SKY);
+                if (helper.getTick() % 60 == 0) {
+                    int stands = 0;
+                    for (BlockPos p : BlockPos.betweenClosed(from, from.offset(88, 11, 15))) {
+                        stands += level.getBlockState(p).isAir() ? 0 : 1;
+                    }
+                    GodzillaMinusOne.LOGGER.info("hill: tick {} at {} hill {} {}", helper.getTick(),
+                            godzilla[0].position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))), stands, godzilla[0].whatHesAt());
+                }
             }
         });
         helper.succeedWhen(() -> {

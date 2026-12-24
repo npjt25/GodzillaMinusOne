@@ -474,6 +474,7 @@ public class RivalFightGameTests {
             if (!ready[0]) {
                 return;
             }
+            zero.setOnGround(true);     // (with no AI he doesn't move, so nobody tells him he's standing on it)
             helper.assertFalse(zero.isTailGlowing() || zero.isStrikeWhip(), "no tail strike: King Ghidorah hasn't had him down (after " + whips[0] + " whips)");
             if (zero.isTailWhipping()) {
                 return;
