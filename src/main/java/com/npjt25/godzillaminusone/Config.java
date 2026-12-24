@@ -419,8 +419,8 @@ public final class Config {
                 .define("footprints", true);
         WALK_BREAKS_FROM_Y = BUILDER
                 .comment("Walking (Godzilla, Minus Zero, and a player playing as either), he destroys whatever's built in his path,",
-                        "wherever it stands, and at this Y level or above the trees and all else in his way too, and stamps footprints",
-                        "there; below it only what's built (his blows and his breath are another matter). Hills and mountains he climbs.",
+                        "wherever it stands, and trees; and at this Y level or above all else in his way too, and stamps footprints",
+                        "there (his blows and his breath are another matter). Hills and mountains he climbs.",
                         "Also needs breaksBlocks and mobGriefing.")
                 .defineInRange("walkBreaksFromY", 60, -2048, 2048);
         GODZILLA_DESTROYS_VILLAGES = BUILDER

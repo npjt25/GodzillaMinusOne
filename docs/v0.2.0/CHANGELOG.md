@@ -376,7 +376,8 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 
 **Both Godzillas**
 - **Whatever's built in their way comes down**, at any height, another mod's structures too. They no longer float over
-  a village on its roofs. Hills and mountains they climb.
+  a village on its roofs. Hills and mountains they climb. (Terracotta, sandstone, stone and logs used to pass for the land:
+  they climbed up onto houses built of them.)
 - **They go for villages** within 128 blocks when there's nothing to hunt (`destroysVillages`). What's built more than 64
   blocks above or below them they leave alone.
 - **Their breath is as bright over the sea as against the sky.** The sea used to be drawn over it.

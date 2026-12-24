@@ -136,15 +136,19 @@ public class RampageGameTests {
 
     /** A house of planks, its walls of bricks, 9 by 9 and 8 high, its near left corner there. */
     private static BlockPos house(ServerLevel level, BlockPos corner) {
+        return house(level, corner, Blocks.BRICKS, Blocks.OAK_PLANKS);
+    }
+
+    private static BlockPos house(ServerLevel level, BlockPos corner, Block walls, Block roof) {
         for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(8, 7, 8))) {
             int x = p.getX() - corner.getX();
             int y = p.getY() - corner.getY();
             int z = p.getZ() - corner.getZ();
             boolean wall = x == 0 || z == 0 || x == 8 || z == 8;
             if (y == 7 || y == 0) {
-                level.setBlock(p, Blocks.OAK_PLANKS.defaultBlockState(), 2);
+                level.setBlock(p, (y == 7 ? roof : Blocks.OAK_PLANKS).defaultBlockState(), 2);
             } else if (wall) {
-                level.setBlock(p, Blocks.BRICKS.defaultBlockState(), 2);
+                level.setBlock(p, walls.defaultBlockState(), 2);
             }
         }
         return corner.offset(4, 7, 4);
@@ -248,6 +252,60 @@ public class RampageGameTests {
             helper.assertTrue(left == 0 && up < 0.5, left + " blocks still under him, he's " + up + " up, " + since[0] + " ticks on");
             helper.assertTrue(since[0] <= 100, "it took him " + since[0] + " ticks to come down off them");
             ground.close(godzilla[0]);
+        });
+    }
+
+    /**
+     * Houses of what the world makes too (terracotta, sandstone, stone, logs), and lower than walkBreaksFromY, as all of a flat
+     * world is: he goes through them as through any other, and never climbs up onto one.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_rampage_terracotta", timeoutTicks = 4200)
+    public static void godzillaGoesThroughHousesOfTerracottaAndSandstone(GameTestHelper helper) {
+        clear(helper);
+        ServerLevel level = helper.getLevel();
+        Ground ground = new Ground(helper, 4, 3, 8);
+        BlockPos[] corners = {at(helper, -4, 0, 40), at(helper, -4, 0, 58), at(helper, -4, 0, 76), at(helper, 9, 0, 58)};
+        Block[] walls = {Blocks.WHITE_TERRACOTTA, Blocks.SANDSTONE, Blocks.STONE, Blocks.STRIPPED_OAK_LOG};
+        for (int i = 0; i < corners.length; i++) {
+            house(level, corners[i], walls[i], Blocks.SPRUCE_PLANKS);
+        }
+        BlockPos under = at(helper, -4, 0, -4);
+        house(level, under, Blocks.TERRACOTTA, Blocks.SANDSTONE);
+        GodzillaEntity[] godzilla = {null};
+        double[] top = {-1.0};
+        int[] since = {0};
+        helper.onEachTick(() -> {
+            if (godzilla[0] == null && ground.ready()) {
+                GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
+                BlockPos on = at(helper, 0, 8, 0);
+                g.moveTo(on.getX() + 0.5, on.getY(), on.getZ() + 0.5, 0.0F, 0.0F);
+                g.skipIntro();
+                g.setBreathCooldown(1000000);
+                g.setWalkFloorY(level.getMaxBuildHeight());
+                level.addFreshEntity(g);
+                godzilla[0] = g;
+            } else if (godzilla[0] != null) {
+                double up = godzilla[0].getY() - SKY;
+                since[0]++;
+                if (top[0] >= 0.0 || up < 0.5) {
+                    top[0] = Math.max(top[0], up);      // (once he's come down off the first)
+                } else if (since[0] > 200) {
+                    helper.fail("he's still " + up + " up on a sandstone roof, " + since[0] + " ticks on");
+                }
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(godzilla[0] != null, "the ground isn't all ticking yet");
+            GodzillaEntity g = godzilla[0];
+            String state = " (he's at " + g.position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))) + ", after " + g.getRuining()
+                    + ", been " + top[0] + " up)";
+            helper.assertTrue(top[0] >= 0.0 && standing(level, under) < 120, "the house under his feet's to go, " + standing(level, under) + " left" + state);
+            for (int i = 0; i < corners.length; i++) {
+                helper.assertTrue(!Structures.standing(level, corners[i].offset(4, 7, 4)) && standing(level, corners[i]) < 120,
+                        "the house of " + walls[i] + " is to be flattened, " + standing(level, corners[i]) + " blocks left" + state);
+            }
+            helper.assertTrue(top[0] < 3.0, "and he's never to climb up onto one" + state);
+            ground.close(g);
         });
     }
 

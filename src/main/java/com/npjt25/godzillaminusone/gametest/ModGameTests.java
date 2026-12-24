@@ -1814,8 +1814,8 @@ public final class ModGameTests {
 
     /**
      * Walking, he destroys everything in his path at walkBreaksFromY (60) and above, a wall of earth and rock too (here,
-     * with that level set on him a few blocks above his feet: the tests are at y -60), and nothing of that below it; but
-     * what's built he destroys wherever it is.
+     * with that level set on him a few blocks above his feet: the tests are at y -60), and no earth below it; but what's
+     * built he destroys wherever it is, and rock, terracotta and logs that stand as a wall does.
      */
     @GameTest(template = FLOOR, batch = "gmo_walk_floor", timeoutTicks = 40)
     public static void walkingHeDestroysOnlyFromY60Up(GameTestHelper helper) {
@@ -1839,10 +1839,13 @@ public final class ModGameTests {
         godzilla.smashPathNow();
         int below = 0;
         int above = 0;
+        int earth = 0;
         for (int dx = -2; dx <= 2; dx++) {
             for (int dy = 1; dy <= 6; dy++) {
                 boolean standing = !helper.getLevel().getBlockState(wall.offset(dx, dy, 0)).isAir();
-                if (dy < 4 && standing) {
+                if (dy < 4 && (dx + 2 + dy) % kinds.length == 0) {
+                    earth += standing ? 1 : 0;
+                } else if (dy < 4 && standing) {
                     below++;
                 } else if (dy >= 4 && standing) {
                     above++;
@@ -1850,7 +1853,8 @@ public final class ModGameTests {
             }
         }
         helper.assertTrue(above == 0, "walking, he should destroy everything in his path from that level up, " + above + " of 15 left");
-        helper.assertTrue(below == 15, "and nothing below it, " + (15 - below) + " of 15 gone");
+        helper.assertTrue(earth == 2, "and no earth below it, " + (2 - earth) + " of 2 gone");
+        helper.assertTrue(below == 0, "but a wall of rock, terracotta and logs, however low: " + below + " of 13 left");
         for (int dx = -2; dx <= 2; dx++) {
             for (int dy = 1; dy <= 3; dy++) {
                 helper.getLevel().setBlockAndUpdate(wall.offset(dx, dy, 0), (dy == 2 ? Blocks.BRICKS : Blocks.OAK_PLANKS).defaultBlockState());

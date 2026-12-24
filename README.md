@@ -106,9 +106,9 @@ the blue one a player.*
   more. A whole **hazmat suit** keeps it off (see **Hazmat suit** below). An atomic blast's fallout gives Radiation too.
 - Every footfall shakes the camera, hurts everything near him and **crushes a footprint** of rubble into the
   ground. **Walking, he destroys whatever's built in his path, at any height** (houses, villages, another mod's
-  structures), from the ground his feet are on to over his head, so he never ends up standing on a roof; trees and the
-  like too at Y 60 or above (`walkBreaksFromY`; his footprints too; needs `mobGriefing`). **Hills and mountains he
-  climbs.** **Buildings fall over** as he wades through them
+  structures), whatever it's made of (terracotta, sandstone, stone and logs too), from the ground his feet are on to over
+  his head, so he never ends up standing on a roof; trees too, and at Y 60 or above anything else in his way
+  (`walkBreaksFromY`; his footprints too; needs `mobGriefing`). **Hills and mountains he climbs.** **Buildings fall over** as he wades through them
   or swipes at them: the walls high up beside him topple as falling blocks, thrown the way he's going (or away
   from his swipe), and come crashing down; what's below them breaks apart.
 - **He knocks down tall buildings**: when there's nothing in sight for him to kill and he sees anything built
@@ -1241,7 +1241,7 @@ With [Walkers](https://www.curseforge.com/minecraft/mc-mods/woodwalkers) install
   `/walkers change2ndShape <player> godzillaminusone:godzilla_minus_zero`). As him you're one and a half times Minus
   One's size, every move reaches one and a half times as far, his breath is **his breath with its second blast** (both blasts twice as big), and
   you have his **tail strike** (below).
-- Walking as him, you **destroy everything in your way at Y 60 or above** and **nothing below it** (as he does:
+- Walking as him, you **destroy what's built in your way, and trees, at any height**, and anything else at Y 60 or above (as he does:
   `walkBreaksFromY`), and **crush a footprint** where each foot comes down (`playerGodzillaBreaksBlocks`,
   `playerGodzillaFootprints`; also needs `breaksBlocks`, the `mobGriefing` gamerule and being allowed to build there). Charging the breath, his head follows
   where you look.
@@ -1427,7 +1427,7 @@ mod's part:
   | Setting | Section | Default | What it does |
   | --- | --- | --- | --- |
   | `evolvesIntoMinusZero` | `godzilla` | true | Minus One brought down rises as Godzilla Minus Zero (once); off: he regenerates (or dies) as before. |
-  | `walkBreaksFromY` | `godzilla` | 60 | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys everything in his path at this Y level or above, and nothing below it (his footprints too). |
+  | `walkBreaksFromY` | `godzilla` | 60 | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys what's built in his path, and trees, at any height; anything else in his way, and the ground under his footprints, only at this Y level or above. |
   | `downedSeconds` | `godzilla` | 15 | Resting time: seconds (0 to 3600) he lies defeated, counted from the end of his 5 s collapse, before he regenerates and gets up. Kept by the server. |
   | `demolishFromHeight` | `godzilla` | -1 (23) | How tall a building must be for him to demolish it; -1 = half his real height. |
   | `demolishDownToHeight` | `godzilla` | -1 (11) | How tall he leaves it; -1 = a quarter of his real height. |

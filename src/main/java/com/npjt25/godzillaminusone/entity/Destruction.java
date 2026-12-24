@@ -1037,10 +1037,11 @@ public final class Destruction {
 
     /**
      * A giant walking: whatever stands in {@code box} is trodden flat, down to the ground. What's built (houses, walls,
-     * roofs, another mod's towers: GodzillaEntity.isBuilt) wherever it is, even under his feet: he doesn't walk about on
-     * rooftops; trees and whatever else is in his way from {@link #walkFloorY} up. The lie of the land he climbs
-     * ({@code climbs}): natural ground with more of it behind and beside it is a hill, and is left; a mere wall of earth or
-     * rock is no hill. Not climbing (King Ghidorah; or he can't get up it), he goes through that too.
+     * roofs, another mod's towers: GodzillaEntity.isBuilt; and what's natural but put up as a house is, {@link #isHousing})
+     * wherever it is, even under his feet: he doesn't walk about on rooftops; and trees. Whatever else is in his way goes from
+     * {@link #walkFloorY} up. The lie of the land he climbs ({@code climbs}): natural ground with more of it behind and beside
+     * it is a hill, and is left; a mere wall of earth or rock is no hill. Not climbing (King Ghidorah; or he can't get up it),
+     * he goes through that too.
      *
      * @param maxY   as high as he stands
      * @param cap    how many blocks at most, each time
@@ -1093,9 +1094,9 @@ public final class Destruction {
                 if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
                     continue;
                 }
-                boolean built = GodzillaEntity.isBuilt(state);
-                if (!built && (y < from || y <= feet && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES))) {
-                    continue;       // (the grass he treads on; anything at all, below walkBreaksFromY)
+                if (!GodzillaEntity.isBuilt(state) && (y < from || y <= feet) && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES)
+                        && !isHousing(level, pos.getX(), y, pos.getZ(), state)) {
+                    continue;       // (the grass he treads on; the land, below walkBreaksFromY)
                 }
                 if (!canBreak(level, pos, state, breaker) || special != null && special.handled(pos, state)) {
                     continue;
@@ -1115,17 +1116,72 @@ public final class Destruction {
 
     /** The top of the ground a column stands on, from just over {@code feet} down (two of ground, one on the other), or MIN_VALUE. */
     private static int landUnder(ServerLevel level, int x, int z, int feet) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, feet + 1, z);
-        boolean above = isGround(level.getBlockState(p));
+        boolean above = isLand(level, x, feet + 1, z);
         for (int y = feet; y >= Math.max(feet - UNDERFOOT, level.getMinBuildHeight()); y--) {
-            boolean here = isGround(level.getBlockState(p.setY(y)));
-            if (here && (above || y == level.getMinBuildHeight() || isGround(level.getBlockState(p.setY(y - 1))))) {
+            boolean here = isLand(level, x, y, z);
+            if (here && (above || y == level.getMinBuildHeight() || isLand(level, x, y - 1, z))) {
                 // (a block of it just over his feet: the row he steps up onto without noticing)
                 return above ? y + 1 : y;
             }
             above = here;
         }
         return Integer.MIN_VALUE;
+    }
+
+    /** Natural ground that's lying there, not made into a house. */
+    private static boolean isLand(ServerLevel level, int x, int y, int z) {
+        BlockState state = level.getBlockState(new BlockPos(x, y, z));
+        return isGround(state) && !isHousing(level, x, y, z, state);
+    }
+
+    /** As thick as a house's wall may be, and as many blocks as there may be of one on a level within two of any of them. */
+    private static final int WALL = 2;
+    private static final int WALL_ROUND = 8;
+
+    /**
+     * Whether rock, terracotta, sandstone, snow or ice, all of which lie about in the world too, stands here as a wall, a
+     * post or a roof does: a desert village's houses are sandstone, a savanna's terracotta, an igloo's snow. He'd take them
+     * for a hillside, and climb up onto them. (One block thick over the air; or a wall's thickness across; or the corner of
+     * one: a hill has more of itself behind it, whichever way it faces.)
+     */
+    private static boolean isHousing(ServerLevel level, int x, int y, int z, BlockState state) {
+        if (!isBuildingBlock(state) && !state.is(Blocks.SNOW_BLOCK) && !state.is(BlockTags.ICE)) {
+            return false;
+        }
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState under = level.getBlockState(p.set(x, y - 1, z));
+        if (!isGround(under) && under.getFluidState().isEmpty() && !isGround(level.getBlockState(p.set(x, y + 1, z)))) {
+            return true;
+        }
+        if (across(level, x, y, z, 1, 0) <= WALL || across(level, x, y, z, 0, 1) <= WALL) {
+            return true;
+        }
+        int round = 0;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (groundAt(level, p.set(x + dx, y, z + dz)) && ++round > WALL_ROUND) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** How many blocks of ground there are in a row through here, one way and the other (no more than {@link #WALL} and one counted). */
+    private static int across(ServerLevel level, int x, int y, int z, int dx, int dz) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int n = 1;
+        for (int way = -1; way <= 1; way += 2) {
+            for (int i = 1; i <= WALL && n <= WALL && groundAt(level, p.set(x + dx * way * i, y, z + dz * way * i)); i++) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** (what isn't loaded is taken for ground: nobody's loading it to look) */
+    private static boolean groundAt(ServerLevel level, BlockPos p) {
+        return !level.hasChunk(p.getX() >> 4, p.getZ() >> 4) || isGround(level.getBlockState(p));
     }
 
     /** Whether there's something with nothing under it in a column: a roof, a floor over a room, a bridge, the crown of a tree. */
@@ -1160,8 +1216,8 @@ public final class Destruction {
 
     /** Whether the ground goes on up here as a hillside does: earth or rock, with more of it on three sides at least. */
     private static boolean isHill(ServerLevel level, int x, int y, int z, boolean wide) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
-        if (!isGround(level.getBlockState(p))) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (!isLand(level, x, y, z)) {
             return false;
         }
         if (!wide) {
