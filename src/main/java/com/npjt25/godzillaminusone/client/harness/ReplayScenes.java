@@ -137,12 +137,11 @@ final class ReplayScenes {
             zero.skipIntro();
             level.addFreshEntity(zero);
             KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
-            king.moveTo(45.0, -60.0, 0.0, 90.0F, 0.0F);
             king.setPersistenceRequired();
-            king.setDigs(false);
-            level.addFreshEntity(king);
+            // (as he comes in the game: out of his storm, which is in the recording with him)
+            com.npjt25.godzillaminusone.entity.KingGhidorahStormScript.summon(level, king, new Vec3(0.0, -60.0, 0.0), 45.0);
         });
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 16; i++) {
             waitTicks(200);
             once("how it goes", ReplayScenes::howItGoes);
             if (i % 4 == 1) {
@@ -164,7 +163,9 @@ final class ReplayScenes {
             once("how it goes", ReplayScenes::howItGoes);
         }
         shot("replay_5_fight_four_times_as_fast");
-        for (int to : new int[]{20000, 70000, 45000, 5000, 100000}) {
+        // (not on past the end of it: nothing's ticked there, this neither)
+        once("as fast as it was", () -> sender("setReplaySpeed", double.class, 1.0));
+        for (int to : new int[]{20000, 70000, 45000, 5000, 100000, 30000}) {
             once("to " + to / 1000 + " s", () -> jump(to));
             waitTicks(60);
             once("how it goes", ReplayScenes::howItGoes);
