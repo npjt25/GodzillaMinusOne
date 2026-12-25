@@ -238,15 +238,14 @@ public final class TakaoEncounterController {
         him.burnBlack(0);
     }
 
-    /** The same laid out here and now, whatever's in the way, she coming from {@code bearing} degrees to his right (less than 0, his left), {@code elapsed} ticks into it. */
-    public static TakaoEncounterController start(ServerLevel level, GodzillaEntity him, double sea, float face, double surge, double bearing, int elapsed) {
+    /** The same laid out here and now, whatever's in the way, she coming from his right ({@code side} 1) or his left (-1), {@code elapsed} ticks into it. */
+    public static TakaoEncounterController start(ServerLevel level, GodzillaEntity him, double sea, float face, double surge, int side, int elapsed) {
         TakaoEncounterController one = of(him);
         if (one != null) {
             one.stop("begun again");
         }
         one = make(level, him);
-        int side = bearing < 0.0 ? -1 : 1;
-        TakaoWaters.Course course = new TakaoWaters.Course(side, Mth.wrapDegrees(face + (float) bearing), Config.ENCOUNTER_DISTANCE.get() + 20.0, 110.0, 0.0);
+        TakaoWaters.Course course = new TakaoWaters.Course(side, face, 60.0, 125.0, 0.0, 0.0);
         one.begin(TakaoWaters.plan(him.position(), him.getYRot(), sea, face, surge, course), elapsed);
         return one;
     }
@@ -345,7 +344,7 @@ public final class TakaoEncounterController {
 
     /** How far charged his breath is at {@code n}, 0 to 1. */
     public static double charge(double n) {
-        return n >= 1450.0 ? 0.0 : TakaoBattle.ramp(n, 1372.0, 1436.0);
+        return n >= 1350.0 ? 0.0 : TakaoBattle.ramp(n, 1272.0, 1336.0);
     }
 
     // ------------------------------------------------------------------ beginning
@@ -390,6 +389,15 @@ public final class TakaoEncounterController {
         return to.horizontalDistanceSqr() < 25.0 ? this.him.getYRot() : TakaoEncounterPlan.yawOf(to);
     }
 
+    /** Courses for her looked for round where he is now, as he'll face. */
+    private void chart(double sea, float face) {
+        if (this.waters == null) {
+            this.waters = new TakaoWaters(this.level, this.him.position(), sea, face);
+        } else {
+            this.waters.aim(this.him.position(), face);
+        }
+    }
+
     /** Begins if there's a course for her, looking for one for {@code nanos} if it has to. */
     private boolean begin(long nanos) {
         double sea = surface(this.level, this.him.position());
@@ -397,9 +405,7 @@ public final class TakaoEncounterController {
             return false;
         }
         float face = face();
-        if (this.waters == null) {
-            this.waters = new TakaoWaters(this.level, this.him.position(), sea, face);
-        }
+        chart(sea, face);
         TakaoWaters.Course course = this.waters.best(face);
         if (course == null) {
             this.waters.look(nanos);
@@ -567,8 +573,8 @@ public final class TakaoEncounterController {
     private void waiting() {
         this.waited++;
         double sea = surface(this.level, this.him.position());
-        if (this.waters == null && !Double.isNaN(sea)) {
-            this.waters = new TakaoWaters(this.level, this.him.position(), sea, face());
+        if (!Double.isNaN(sea) && (this.waters == null || this.told || this.waited % 10 == 0)) {
+            chart(sea, face());
         }
         boolean looked = this.waters == null || this.waters.look(LOOKING);
         if (this.told) {
@@ -582,8 +588,7 @@ public final class TakaoEncounterController {
         if (this.battle == null && this.waters != null && this.waited % 20 == 0) {
             TakaoWaters.Course best = this.waters.best(face());
             if (best != null) {
-                Vec3 from = this.him.position().add(Vec3.directionFromRotation(0.0F, best.from()).scale(best.distance()));
-                ticket(from, 4);        // (so it's there when she is)
+                ticket(TakaoWaters.plan(this.him.position(), this.him.getYRot(), this.him.getY(), face(), 0.0, best).shipBase(0.0), 4);        // (so it's there when she is)
             }
         }
     }
@@ -720,7 +725,7 @@ public final class TakaoEncounterController {
 
     /** Out of sight under the smoke: he'll come up facing whoever's there to see it; and which way he'll make off is found. */
     private void comeUp() {
-        Vec3 at = this.battle.plan().origin(1700.0);
+        Vec3 at = this.battle.plan().origin(1600.0);
         Entity boat = this.level.getEntity(this.battle.boat());
         Vec3 who = boat != null && boat.isAlive() ? boat.position() : null;
         if (who == null) {

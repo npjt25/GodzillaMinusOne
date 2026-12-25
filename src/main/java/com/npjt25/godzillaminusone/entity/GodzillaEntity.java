@@ -3403,7 +3403,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private static boolean upright(double n) {
-        return n < 420.0 || n >= 752.0 && n < 1340.0 || n >= 1640.0 && n < 1910.0;
+        return n < 420.0 || n >= 752.0 && n < 1240.0 || n >= 1540.0 && n < 1810.0;
     }
 
     /** (Both sides) where the battle has him now. */
@@ -3435,7 +3435,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (!level().isClientSide) {
             this.hasImpulse = true;
             // (gone, as far as anyone can tell, from the blast till he comes up out of the smoke)
-            showBossBar(n < 1450.0 || n > 1640.0);
+            showBossBar(n < 1350.0 || n > 1540.0);
         }
     }
 
@@ -3568,7 +3568,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** How charred he is, all over: 1 up out of the smoke, less as he heals, 0 not at all. */
     public double charred(float partialTick) {
         if (this.battle != null) {
-            return this.battle.n(level(), partialTick) >= 1600.0 ? 1.0 : 0.0;       // (as he's out of sight under the smoke)
+            return this.battle.n(level(), partialTick) >= 1500.0 ? 1.0 : 0.0;       // (as he's out of sight under the smoke)
         }
         double left = this.entityData.get(DATA_CHARRED) - level().getGameTime() - partialTick;
         return Mth.clamp(left / this.entityData.get(DATA_CHARRED_TICKS), 0.0, 1.0);

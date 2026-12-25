@@ -216,8 +216,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
 
     /** His breath from the bottom of the sea, straight up through the Takao: how far up it goes above the water, and how long it's there (script ticks). */
     private static final double UP_THROUGH_HER = 420.0;
-    private static final double BREATH_FROM = 1440.0;
-    private static final double BREATH_TILL = 1462.0;
+    private static final double BREATH_FROM = 1340.0;
+    private static final double BREATH_TILL = 1362.0;
 
     private void renderBreathUnderHer(TakaoEncounterPlan.Him battle, PoseStack poseStack, MultiBufferSource buffers, float time) {
         double n = battle.n();
@@ -561,7 +561,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
      * first, brighter and paler till they're nearly white; then his mouth; and all of it dying out once he's fired.
      */
     private void renderBattleGlow(double n, PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
-        float charge = (float) TakaoEncounterController.charge(Math.min(n, 1449.0));
+        float charge = (float) TakaoEncounterController.charge(Math.min(n, 1349.0));
         float out = 1.0F - Mth.clamp((float) (n - BREATH_TILL) / 40.0F, 0.0F, 1.0F);
         if (charge <= 0.0F || out <= 0.0F) {
             return;
@@ -569,8 +569,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         this.legacyCharge = false;
         this.fullPower = false;
         this.coolingFade = -1.0F;
-        this.chargeSeconds = n >= BREATH_FROM ? FIRE : 0.1F + 9.4F * Mth.clamp((float) (n - 1376.0) / 46.0F, 0.0F, 1.0F)
-                + (FIRE - 9.5F) * Mth.clamp((float) (n - 1418.0) / 22.0F, 0.0F, 1.0F);
+        this.chargeSeconds = n >= BREATH_FROM ? FIRE : 0.1F + 9.4F * Mth.clamp((float) (n - 1276.0) / 46.0F, 0.0F, 1.0F)
+                + (FIRE - 9.5F) * Mth.clamp((float) (n - 1318.0) / 22.0F, 0.0F, 1.0F);
         float k = out * (0.35F + 0.65F * charge);
         renderPass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(plateGlow()), partialTick,
                 k * Mth.lerp(charge, 0.12F, 1.0F), k * Mth.lerp(charge, 0.38F, 1.0F), k);

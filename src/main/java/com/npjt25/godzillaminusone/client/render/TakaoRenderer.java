@@ -46,7 +46,7 @@ public class TakaoRenderer extends GeoEntityRenderer<TakaoEntity> {
 
     /** Her tower's top smashed off as he comes down on her, and the rest of it driven down into her by his fist: from when (script ticks), from how high up (blocks), and how long that takes. */
     static final double TOP_GOES = 790.0;
-    static final double BRIDGE_GOES = 1031.0;
+    static final double BRIDGE_GOES = 931.0;
     private static final float TOP_CUT = 26.5F;
     private static final float BRIDGE_CUT = 13.0F;
     private static final double TOP_TICKS = 26.0;
@@ -55,7 +55,7 @@ public class TakaoRenderer extends GeoEntityRenderer<TakaoEntity> {
     private static final float BRIDGE_FORWARD = 13.0F;
     private static final Set<String> TOWER = Set.of("tower", "bridge_outfit", "foremast_foundation");
     /** Broken up by his breath: from when; and where along her she breaks (blocks forward of her middle, from her stern). */
-    static final double BLOWN_UP = 1450.0;
+    static final double BLOWN_UP = 1350.0;
     private static final float[] BREAKS = {-103.0F, -72.0F, -44.0F, -20.0F, 2.0F, 24.0F, 50.0F, 76.0F, 103.0F};
     /** How deep a piece of her has gone when there's no more of it to see. */
     private static final double SUNK = -46.0;

@@ -603,7 +603,7 @@ public final class Fx {
         int lifetime = 20;
         float startSize = 1.0F, endSize = 1.0F, gravity = 0.0F, friction = 0.98F, spin = 0.0F, roll = 0.0F, aspect = 1.0F;
         boolean additive, soft, fullBright, collide;
-        float near;
+        float near, tumble;
         double floor = Double.NaN;
         FxParticle.Facing facing = FxParticle.Facing.CAMERA;
         float[] stops = {0.0F};
@@ -660,6 +660,12 @@ public final class Fx {
 
         public Builder aspect(float aspect) {
             this.aspect = aspect;
+            return this;
+        }
+
+        /** Turning over and over as it goes, so fast (radians a tick): seen now flat on, now nearly edge on. */
+        public Builder tumble(float rate) {
+            this.tumble = rate;
             return this;
         }
 

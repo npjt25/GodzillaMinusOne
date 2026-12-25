@@ -91,6 +91,7 @@ public class FxParticle extends TextureSheetParticle {
     private final Facing facing;
     private final float aspect;
     private final float spin;
+    private final float tumble;
     private final boolean dieOnGround;
     /** The water it hangs over, if it does: low down, it spreads out on it (NaN: none). */
     private final double floor;
@@ -116,6 +117,7 @@ public class FxParticle extends TextureSheetParticle {
         this.facing = b.facing;
         this.aspect = b.aspect;
         this.spin = b.spin;
+        this.tumble = b.tumble;
         this.floor = b.floor;
         this.roll = b.roll;
         this.oRoll = b.roll;
@@ -202,7 +204,7 @@ public class FxParticle extends TextureSheetParticle {
     }
 
     private void draw(VertexConsumer buffer, Camera camera, float partialTick) {
-        if (this.facing == Facing.CAMERA && this.aspect == 1.0F && Double.isNaN(this.floor)) {
+        if (this.facing == Facing.CAMERA && this.aspect == 1.0F && this.tumble == 0.0F && Double.isNaN(this.floor)) {
             super.render(buffer, camera, partialTick);
             return;
         }
@@ -222,9 +224,14 @@ public class FxParticle extends TextureSheetParticle {
                 rotation.rotateZ(roll);
             }
         }
+        float high = this.aspect;
+        if (this.tumble != 0.0F) {
+            float over = Mth.cos((this.age + partialTick) * this.tumble);
+            high *= Math.copySign(Math.max(0.14F, Math.abs(over)), over);
+        }
         Vector3f[] corners = {
-                new Vector3f(-1.0F, -this.aspect, 0.0F), new Vector3f(-1.0F, this.aspect, 0.0F),
-                new Vector3f(1.0F, this.aspect, 0.0F), new Vector3f(1.0F, -this.aspect, 0.0F)};
+                new Vector3f(-1.0F, -high, 0.0F), new Vector3f(-1.0F, high, 0.0F),
+                new Vector3f(1.0F, high, 0.0F), new Vector3f(1.0F, -high, 0.0F)};
         for (Vector3f corner : corners) {
             corner.rotate(rotation);
             corner.mul(size);
@@ -243,7 +250,7 @@ public class FxParticle extends TextureSheetParticle {
         vertex(buffer, corners[1], u1, v0, light);
         vertex(buffer, corners[2], u0, v0, light);
         vertex(buffer, corners[3], u0, v1, light);
-        if (this.facing != Facing.CAMERA) {
+        if (this.facing != Facing.CAMERA || this.tumble != 0.0F) {
             // double sided
             vertex(buffer, corners[3], u0, v1, light);
             vertex(buffer, corners[2], u0, v0, light);

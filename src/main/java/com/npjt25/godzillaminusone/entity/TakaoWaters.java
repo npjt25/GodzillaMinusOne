@@ -22,8 +22,15 @@ import java.util.List;
  * goes, with nobody in her way. What isn't loaded isn't: how deep it'll be is asked of the world's generator.
  */
 final class TakaoWaters {
-    /** One that'll do: which side of him she's on, which way from him she comes from (a yaw), from how far, how near him she passes; and how good it is. */
-    record Course(int side, float from, double distance, double closest, double good) {
+    /**
+     * One that'll do: which side of him she's on; which way he's taken to face (a yaw: she ends up going the other way from
+     * that); how far she comes round, how far off him she's then, how far ahead of him (TakaoEncounterPlan); how good it is.
+     */
+    record Course(int side, float front, double swing, double closest, double ahead, double good) {
+        /** How far round towards behind him it is, with him facing {@code face} (degrees). */
+        double turned(float face) {
+            return Mth.wrapDegrees(this.front - face) * this.side;
+        }
     }
 
     /** How deep it has to be under all of her; and it's best to be, where he goes for her. */
@@ -32,17 +39,32 @@ final class TakaoWaters {
     private static final int CELL = 8;
     /** Courses enough. */
     private static final int ENOUGH = 6;
-    /** Off to one side of the way he faces, as he comes up: from, to, and if there's no other way (degrees). */
-    static final double[] BEARINGS = {60.0, 90.0};
-    static final double[] ANY_BEARINGS = {35.0, 130.0};
+    /**
+     * She's to come from his side, and stay there: how far round towards ahead of him all of it may be turned if the sea has
+     * no room for her else, and how far towards behind him (degrees), which is next to nothing.
+     */
+    static final double AHEAD = 45.0;
+    static final double BEHIND = 9.0;
+    /** Coming into sight nearer than this to straight ahead of him she'd not be coming from his side at all (degrees). */
+    private static final double STRAIGHT_AHEAD = 14.0;
+    /** He's turned (to whoever he's after) so far from where he faced as the courses were laid out: they're laid out again (degrees). */
+    private static final double TURNED = 10.0;
+    /** ...or he's gone so far from where he was (blocks). */
+    private static final double MOVED = 16.0;
+    /** How far she comes round, and how far off him she's then: the best of each first. */
+    private static final double[] SWINGS = {60.0, 45.0, 75.0, 30.0};
+    private static final double[] CLOSEST = {125.0, 112.0, 140.0};
 
     private final ServerLevel level;
-    private final Vec3 at;
+    private Vec3 at;
     private final double sea;
     private final Long2FloatOpenHashMap depths = new Long2FloatOpenHashMap();
     private final List<Course> tries = new ArrayList<>();
     private final List<Course> found = new ArrayList<>();
     private int next;
+    private float face = Float.NaN;
+    private final double[][] sooner = new double[SWINGS.length][CLOSEST.length];
+    private final double[][] bearings = new double[SWINGS.length][CLOSEST.length];
 
     TakaoWaters(ServerLevel level, Vec3 at, double sea, float face) {
         this.level = level;
@@ -50,17 +72,47 @@ final class TakaoWaters {
         this.sea = sea;
         this.depths.defaultReturnValue(Float.NaN);
         double far = Config.ENCOUNTER_DISTANCE.get();
+        for (int i = 0; i < SWINGS.length; i++) {
+            for (int k = 0; k < CLOSEST.length; k++) {
+                TakaoEncounterPlan plan = plan(at, face, sea, face, 0.0, new Course(1, face, SWINGS[i], CLOSEST[k], 0.0, 0.0));
+                double lacking = far - plan.appearsAt();
+                this.bearings[i][k] = plan.bearing(0.0);
+                // (told to have her come from further off than she'd be: that much sooner. It's the same whichever side, and however it's turned)
+                this.sooner[i][k] = lacking <= 0.0 ? 0.0 : Math.min(150.0, lacking * 1.3);
+            }
+        }
+        aim(at, face);
+    }
+
+    /** He's at {@code at}, to face {@code face}: courses to be looked for from his side as he does, if either's much changed. */
+    void aim(Vec3 at, float face) {
+        if (Math.abs(Mth.wrapDegrees(face - this.face)) <= TURNED && at.subtract(this.at).horizontalDistance() < MOVED) {
+            return;
+        }
+        this.at = at;
+        this.face = face;
+        this.next = 0;
+        this.tries.clear();
+        this.found.clear();
         for (int side = -1; side <= 1; side += 2) {
-            for (double bearing = ANY_BEARINGS[0]; bearing <= ANY_BEARINGS[1]; bearing += 9.5) {
-                for (double more = 0.0; more <= 40.0; more += 20.0) {
-                    for (double closest : new double[] {110.0, 98.0, 124.0}) {
-                        double off = Math.abs(bearing - 75.0) + more * 0.3 + Math.abs(closest - 110.0) * 0.5 + this.tries.size() * 1.0E-3;
-                        this.tries.add(new Course(side, Mth.wrapDegrees(face + (float) (bearing * side)), far + more, closest, -off));
+            for (double turned = 8.0; turned >= -40.0; turned -= 8.0) {
+                for (int i = 0; i < SWINGS.length; i++) {
+                    for (int k = 0; k < CLOSEST.length; k++) {
+                        if (this.bearings[i][k] + turned < STRAIGHT_AHEAD) {
+                            continue;
+                        }
+                        double off = Math.abs(turned) * 0.6 + Math.abs(SWINGS[i] - SWINGS[0]) * 0.25 + Math.abs(CLOSEST[k] - CLOSEST[0]) * 0.4 + this.tries.size() * 1.0E-3;
+                        this.tries.add(new Course(side, Mth.wrapDegrees(face + (float) (turned * side)), SWINGS[i], CLOSEST[k], this.sooner[i][k], -off));
                     }
                 }
             }
         }
         this.tries.sort(Comparator.comparingDouble(c -> -c.good()));
+    }
+
+    private static boolean suits(Course c, float face) {
+        double turned = c.turned(face);
+        return turned >= -AHEAD && turned <= BEHIND;
     }
 
     /** Looks for {@code nanos} more: true once there's no more to look for. */
@@ -82,19 +134,15 @@ final class TakaoWaters {
         return this.found.size();
     }
 
-    /** The best of them with him facing {@code face}: from 60 to 90 degrees off that if there's one; null: there's none at all. */
+    /** The best of them with him facing {@code face}, nearest square to his side; null: there's none at all. */
     @Nullable
     Course best(float face) {
         Course best = null;
         double most = -Double.MAX_VALUE;
         for (Course c : this.found) {
-            double bearing = Mth.wrapDegrees(c.from() - face) * c.side();
-            if (bearing < ANY_BEARINGS[0] - 15.0 || bearing > ANY_BEARINGS[1] + 15.0) {
-                continue;
-            }
-            double out = Math.max(0.0, Math.max(BEARINGS[0] - bearing, bearing - BEARINGS[1]));
-            if (c.good() - out * 2.0 > most) {
-                most = c.good() - out * 2.0;
+            double good = c.good() - Math.abs(c.turned(face)) * 0.6;
+            if (suits(c, face) && good > most) {
+                most = good;
                 best = c;
             }
         }
@@ -102,25 +150,31 @@ final class TakaoWaters {
     }
 
     static TakaoEncounterPlan plan(Vec3 at, float yaw, double sea, float face, double surge, Course course) {
-        double bearing = Mth.wrapDegrees(course.from() - face) * course.side();
-        return TakaoEncounterPlan.lay(at, yaw, sea, face, surge, course.side(), bearing, course.distance(), course.closest(), Config.ENCOUNTER_APPROACH.get(),
-                Config.ENCOUNTER_ROLL.get(), Config.ENCOUNTER_PURSUIT.get(), Config.ENCOUNTER_BREACH.get(), Config.ENCOUNTER_BOARDING_ROAR.get(),
-                Config.ENCOUNTER_FINAL_ROAR.get());
+        return TakaoEncounterPlan.lay(at, yaw, sea, face, surge, course.side(), course.turned(face), course.closest(), course.swing(), course.ahead(),
+                Config.ENCOUNTER_APPROACH.get(), Config.ENCOUNTER_ROLL.get(), Config.ENCOUNTER_PURSUIT.get(), Config.ENCOUNTER_BREACH.get(),
+                Config.ENCOUNTER_BOARDING_ROAR.get(), Config.ENCOUNTER_WAIT.get(), Config.ENCOUNTER_FINAL_ROAR.get());
     }
 
     /** {@code c} with how good it is; null: it won't do. */
     @Nullable
     private Course judge(Course c) {
-        TakaoEncounterPlan plan = plan(this.at, c.from() - 75.0F * c.side(), this.sea, c.from() - 75.0F * c.side(), 0.0, c);
-        Vec3 on = Vec3.directionFromRotation(0.0F, plan.course);
-        Vec3 aside = new Vec3(-on.z, 0.0, on.x);
-        Vec3 a = plan.shipBase(0.0).add(on.scale(-112.0));
-        Vec3 b = plan.shipBase(1500.0).add(on.scale(112.0));
-        double far = b.subtract(a).horizontalDistance();
-        for (double d = 0.0; d <= far; d += CELL) {
-            for (double w = -14.0; w <= 14.0; w += 14.0) {
-                if (depth(a.x + on.x * d + aside.x * w, a.z + on.z * d + aside.z * w) < DEEP_ENOUGH) {
-                    return null;
+        TakaoEncounterPlan plan = plan(this.at, c.front(), this.sea, c.front(), 0.0, c);
+        // all of her, from stem to stern and a good way past both, everywhere she goes
+        List<Vec3[]> lies = new ArrayList<>();
+        Vec3 last = null;
+        for (double n = 0.0; n <= 1100.0; n += 10.0) {
+            Vec3 is = plan.shipBase(n);
+            if (last != null && n < 1100.0 && is.distanceTo(last) < 20.0) {
+                continue;
+            }
+            last = is;
+            Vec3 on = Vec3.directionFromRotation(0.0F, plan.heading(n));
+            lies.add(new Vec3[] {is, on});
+            for (double d = -112.0; d <= 112.0; d += CELL) {
+                for (double w = -14.0; w <= 14.0; w += 14.0) {
+                    if (depth(is.x + on.x * d - on.z * w, is.z + on.z * d + on.x * w) < DEEP_ENOUGH) {
+                        return null;
+                    }
                 }
             }
         }
@@ -139,8 +193,11 @@ final class TakaoWaters {
                 continue;
             }
             Vec3 p = player.position();
-            double along = Mth.clamp(p.subtract(a).dot(on), 0.0, far);
-            double off = p.subtract(a.add(on.scale(along))).horizontalDistance();
+            double off = Double.MAX_VALUE;
+            for (Vec3[] her : lies) {
+                double along = Mth.clamp(p.subtract(her[0]).multiply(1.0, 0.0, 1.0).dot(her[1]), -112.0, 112.0);
+                off = Math.min(off, p.subtract(her[0].add(her[1].scale(along))).horizontalDistance());
+            }
             if (off < 28.0) {
                 return null;            // (she'd be on top of them)
             }
@@ -150,7 +207,7 @@ final class TakaoWaters {
             double seen = to.normalize().dot(player.getViewVector(1.0F));
             good -= Math.max(0.0, seen - 0.2) * 14.0;
         }
-        return new Course(c.side(), c.from(), c.distance(), c.closest(), good);
+        return new Course(c.side(), c.front(), c.swing(), c.closest(), c.ahead(), good);
     }
 
     /** How deep the water is at (x, z) from the surface down (blocks); 0: it's land, or there's something in it, or none. */

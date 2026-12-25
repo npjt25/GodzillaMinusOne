@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
  * #nominal}, {@link #actual}.
  */
 public final class TakaoEncounterPlan {
-    /** What of the script is stretched: his swim to her under the water, his roar aboard her, his last roar. */
-    private static final double[][] STRETCHED = {{642.0, 742.0}, {900.0, 980.0}, {1720.0, 1880.0}};
+    /** What of the script is stretched: his swim to her under the water, his roar aboard her, his wait under water before he charges, his last roar. */
+    private static final double[][] STRETCHED = {{642.0, 742.0}, {800.0, 880.0}, {1220.0, 1260.0}, {1620.0, 1780.0}};
     /** He turns to her guns; is off to her; has come to her; and, out of sight under the smoke, turns the way he'll come up. */
     private static final double TURNS = 232.0;
     private static final double TURNED = 340.0;
@@ -26,6 +26,9 @@ public final class TakaoEncounterPlan {
     private static final double OFF_TO_THE_SIDE = 50.0;
     /** The tick her guns have him, for which way he turns. */
     private static final double UNDER_FIRE = 360.0;
+    /** She comes round from the way she came in to the way she fires from: from, till. */
+    private static final double ROUND_FROM = 40.0;
+    private static final int ROUND_TILL = 440;
     private static final int STEPS = 96;
 
     private final TakaoEncounterScript script = TakaoEncounterScript.get();
@@ -42,10 +45,11 @@ public final class TakaoEncounterPlan {
     public final int side;
     /** The water's surface. */
     public final double sea;
-    /** Where she comes from, which way she's heading, and how fast (blocks a tick). */
+    /** Where she comes from, which way she's heading once she's come round, by how much (degrees), and how fast she goes (blocks a tick). */
     private final double shipX;
     private final double shipZ;
     public final float course;
+    private final double swing;
     private final double speed;
     /** How far she leans, of what the script says. */
     private final double leans;
@@ -62,9 +66,11 @@ public final class TakaoEncounterPlan {
     private final Vec3[] way = new Vec3[4];
     private final double[] along = new double[STEPS + 1];
     private final double[] swum = new double[(int) (AT_HER - SETS_OFF) + 1];
+    /** How far she's come from where she began, at each tick till she's come round. */
+    private final Vec3[] round = new Vec3[ROUND_TILL + 1];
 
     private TakaoEncounterPlan(double x, double z, float yaw, double lift, float face, double surge, int side, double sea, double shipX, double shipZ,
-                               float course, double speed, double leans, double pursuit, double breach, double[] lengths, float last) {
+                               float course, double swing, double speed, double leans, double pursuit, double breach, double[] lengths, float last) {
         this.x = x;
         this.z = z;
         this.yaw = yaw;
@@ -76,6 +82,7 @@ public final class TakaoEncounterPlan {
         this.shipX = shipX;
         this.shipZ = shipZ;
         this.course = course;
+        this.swing = swing;
         this.speed = speed;
         this.leans = leans;
         this.pursuit = pursuit;
@@ -83,6 +90,10 @@ public final class TakaoEncounterPlan {
         this.lengths = lengths.clone();
         this.last = last;
 
+        this.round[0] = Vec3.ZERO;
+        for (int i = 1; i < this.round.length; i++) {
+            this.round[i] = this.round[i - 1].add(Vec3.directionFromRotation(0.0F, heading(i - 0.5)).scale(speed * (this.script.gone(i) - this.script.gone(i - 1))));
+        }
         Vec3 from = stands(SETS_OFF);
         Vec3 her = shipBase(UNDER_FIRE).subtract(from);
         this.guns = yawOf(her) - (float) (OFF_TO_THE_SIDE * this.side);
@@ -100,7 +111,7 @@ public final class TakaoEncounterPlan {
             last1 = p;
         }
         if (this.lengths[0] <= 0.0) {
-            // (as long as it takes him at the speeds he's to go at, within reason)
+            // (as long as it takes him at the speeds he's to go at, within reason: hurried any more, coming round at the end of it, he'd whip his tail about)
             double apart = 0.0;
             double there = 0.0;
             for (int i = 0; i < this.swum.length - 1; i++) {
@@ -111,7 +122,7 @@ public final class TakaoEncounterPlan {
                     apart += pace(n, ends.length());
                 }
             }
-            this.lengths[0] = (STRETCHED[0][1] - STRETCHED[0][0]) * Mth.clamp((this.along[STEPS] - apart) / there, 0.5, 2.2);
+            this.lengths[0] = (STRETCHED[0][1] - STRETCHED[0][0]) * Mth.clamp((this.along[STEPS] - apart) / there, 0.7, 2.2);
         }
         double f = this.lengths[0] / (STRETCHED[0][1] - STRETCHED[0][0]);
         for (int i = 1; i < this.swum.length; i++) {
@@ -126,27 +137,47 @@ public final class TakaoEncounterPlan {
 
     /**
      * One laid out: he's at {@code at}, facing {@code yaw}, in water whose surface is at {@code sea}; turns to {@code face},
-     * coming on {@code surge} blocks; she comes from {@code bearing} degrees off that way, on his right ({@code side} 1) or
-     * his left (-1), {@code distance} blocks off, on a course that takes her past him at {@code closest} blocks, from ahead
-     * of him to behind. The speeds in blocks a second, the lengths in seconds.
+     * coming on {@code surge} blocks. She comes in from his side (his right, {@code side} 1; his left, -1), turning {@code
+     * swing} degrees as she comes, till she's going the other way from how he faces, {@code closest} blocks off to that side
+     * of him; there she's slowed, abreast of him as he goes down under her fire, all her guns on him, and never behind him. {@code turned}: all of that
+     * further round towards behind him by so many degrees (less than 0: towards ahead of him); {@code ahead}: that many
+     * blocks further on. The speeds in blocks a second, the lengths in seconds.
      */
-    public static TakaoEncounterPlan lay(Vec3 at, float yaw, double sea, float face, double surge, int side, double bearing, double distance, double closest,
-                                  double speed, double roll, double pursuit, double breach, double boardingRoar, double finalRoar) {
+    public static TakaoEncounterPlan lay(Vec3 at, float yaw, double sea, float face, double surge, int side, double turned, double closest, double swing, double ahead,
+                                  double speed, double roll, double pursuit, double breach, double boardingRoar, double underWater, double finalRoar) {
         double lift = at.y - sea - TakaoEncounterScript.get().rise(0.0);
+        int hand = side < 0 ? -1 : 1;
+        float front = face + (float) (turned * hand);
         Vec3 middle = at.add(Vec3.directionFromRotation(0.0F, face).scale(surge));
-        float to = face + (float) (bearing * side);
-        Vec3 her = middle.add(Vec3.directionFromRotation(0.0F, to).scale(distance));
-        // (straight at him, and off to the side that leaves him on her starboard side, or her port one)
-        float course = Mth.wrapDegrees(to + 180.0F + (float) (Math.toDegrees(Math.asin(Math.min(0.95, closest / distance))) * -side));
-        return new TakaoEncounterPlan(at.x, at.z, yaw, lift, face, surge, side, sea, her.x, her.z, course, speed / 20.0, roll / 25.0, pursuit / 20.0,
-                breach / 20.0, new double[] {0.0, boardingRoar * 20.0, finalRoar * 20.0}, Float.NaN);
+        Vec3 abreast = middle.add(Vec3.directionFromRotation(0.0F, front + 90.0F * hand).scale(closest)).add(Vec3.directionFromRotation(0.0F, front).scale(ahead));
+        float course = Mth.wrapDegrees(front + 180.0F);
+        double[] lengths = {0.0, boardingRoar * 20.0, underWater * 20.0, finalRoar * 20.0};
+        // (from where she's to be then, back to where that has her begin)
+        TakaoEncounterPlan from = new TakaoEncounterPlan(at.x, at.z, yaw, lift, face, surge, hand, sea, 0.0, 0.0, course, swing, speed / 20.0, roll / 25.0, pursuit / 20.0,
+                breach / 20.0, lengths, Float.NaN);
+        Vec3 begins = abreast.subtract(from.shipBase(SETS_OFF));
+        return new TakaoEncounterPlan(at.x, at.z, yaw, lift, face, surge, hand, sea, begins.x, begins.z, course, swing, speed / 20.0, roll / 25.0, pursuit / 20.0,
+                breach / 20.0, lengths, Float.NaN);
+    }
+
+    /** How far off him she is as it begins (blocks), and how far round from the way he'll face (degrees, 0 ahead of him to 180 behind). */
+    public double appearsAt() {
+        return shipBase(0.0).subtract(stands(SETS_OFF)).horizontalDistance();
+    }
+
+    public double bearing(double n) {
+        Vec3 to = shipBase(n).subtract(stands(SETS_OFF));
+        return Math.abs(Mth.wrapDegrees(yawOf(to) - this.face));
     }
 
     /** The same, but that he comes up facing {@code last}. */
     TakaoEncounterPlan comingUp(float last) {
         return new TakaoEncounterPlan(this.x, this.z, this.yaw, this.lift, this.face, this.surge, this.side, this.sea, this.shipX, this.shipZ, this.course,
-                this.speed, this.leans, this.pursuit, this.breach, this.lengths, last);
+                this.swing, this.speed, this.leans, this.pursuit, this.breach, this.lengths, last);
     }
+
+    /** What each of {@link #STRETCHED} is saved as. */
+    private static final String[] LENGTHS = {"Swims", "Roars", "Waits", "RoarsLast"};
 
     CompoundTag save() {
         CompoundTag tag = new CompoundTag();
@@ -161,12 +192,13 @@ public final class TakaoEncounterPlan {
         tag.putDouble("ShipX", this.shipX);
         tag.putDouble("ShipZ", this.shipZ);
         tag.putFloat("Course", this.course);
+        tag.putDouble("Swing", this.swing);
         tag.putDouble("Speed", this.speed);
         tag.putDouble("Leans", this.leans);
         tag.putDouble("Pursuit", this.pursuit);
         tag.putDouble("Breach", this.breach);
         for (int i = 0; i < this.lengths.length; i++) {
-            tag.putDouble("Length" + i, this.lengths[i]);
+            tag.putDouble(LENGTHS[i], this.lengths[i]);
         }
         tag.putBoolean("Turns", !Float.isNaN(this.last));
         tag.putFloat("Last", Float.isNaN(this.last) ? 0.0F : this.last);
@@ -176,11 +208,11 @@ public final class TakaoEncounterPlan {
     static TakaoEncounterPlan load(CompoundTag tag) {
         double[] lengths = new double[STRETCHED.length];
         for (int i = 0; i < lengths.length; i++) {
-            lengths[i] = Math.max(1.0, tag.getDouble("Length" + i));
+            lengths[i] = tag.contains(LENGTHS[i]) ? Math.max(0.0, tag.getDouble(LENGTHS[i])) : STRETCHED[i][1] - STRETCHED[i][0];
         }
         return new TakaoEncounterPlan(tag.getDouble("X"), tag.getDouble("Z"), tag.getFloat("Yaw"), tag.getDouble("Lift"), tag.getFloat("Face"),
                 tag.getDouble("Surge"), tag.getInt("Side"), tag.getDouble("Sea"), tag.getDouble("ShipX"), tag.getDouble("ShipZ"), tag.getFloat("Course"),
-                tag.getDouble("Speed"), tag.getDouble("Leans"), tag.getDouble("Pursuit"), tag.getDouble("Breach"), lengths,
+                tag.getDouble("Swing"), tag.getDouble("Speed"), tag.getDouble("Leans"), tag.getDouble("Pursuit"), tag.getDouble("Breach"), lengths,
                 tag.getBoolean("Turns") ? tag.getFloat("Last") : Float.NaN);
     }
 
@@ -226,7 +258,7 @@ public final class TakaoEncounterPlan {
         return x * x * (3.0 - 2.0 * x);
     }
 
-    static float yawOf(Vec3 dir) {
+    public static float yawOf(Vec3 dir) {
         return (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
     }
 
@@ -239,19 +271,30 @@ public final class TakaoEncounterPlan {
         return Vec3.directionFromRotation(0.0F, this.course + 90.0F * this.side);
     }
 
+    /** Which way she's heading at {@code n}: coming round, then {@link #course}. */
+    public float heading(double n) {
+        return this.course + (float) (this.swing * this.side * (1.0 - smooth((n - ROUND_FROM) / (ROUND_TILL - ROUND_FROM))));
+    }
+
     /** Her middle, on the water, at {@code n}. */
     public Vec3 shipBase(double n) {
-        return new Vec3(this.shipX, this.sea, this.shipZ).add(forward().scale(this.speed * this.script.gone(n))).add(aside().scale(-this.script.shove(n)));
+        Vec3 from = new Vec3(this.shipX, this.sea, this.shipZ);
+        if (n < ROUND_TILL) {
+            double x = Math.max(0.0, n);
+            int i = (int) x;
+            return from.add(this.round[i].lerp(this.round[i + 1], x - i));
+        }
+        return from.add(this.round[ROUND_TILL]).add(forward().scale(this.speed * (this.script.gone(n) - this.script.gone(ROUND_TILL)))).add(aside().scale(-this.script.shove(n)));
     }
 
     /** How she lies at {@code n} (the sea's own movement in her not in it: {@link #still}). */
     public TakaoPose ship(double n) {
-        return new TakaoPose(shipBase(n).add(0.0, -this.script.dip(n), 0.0), this.course, this.script.bow(n), this.script.roll(n) * this.side * this.leans);
+        return new TakaoPose(shipBase(n).add(0.0, -this.script.dip(n), 0.0), heading(n), this.script.bow(n), this.script.roll(n) * this.side * this.leans);
     }
 
     /** How much of the sea's own movement he keeps out of her by holding on to her: 0, none of it. */
     public double still(double n) {
-        return smooth((n - 735.0) / 45.0) * (1.0 - smooth((n - 1260.0) / 60.0));
+        return smooth((n - 735.0) / 45.0) * (1.0 - smooth((n - 1160.0) / 60.0));
     }
 
     /** How fast she's going (blocks a second). */
@@ -349,9 +392,9 @@ public final class TakaoEncounterPlan {
             double u = part(n);
             Vec3 on = curve(Math.min(1.0, u + 0.01)).subtract(curve(Math.max(0.0, u - 0.01)));
             float yaw = Mth.rotLerp((float) smooth((n - SETS_OFF) / 70.0), this.guns, yawOf(on));
-            return Mth.wrapDegrees(Mth.rotLerp((float) smooth((n - 712.0) / 48.0), yaw, boards()));
+            return Mth.wrapDegrees(Mth.rotLerp((float) smooth((n - 672.0) / 88.0), yaw, boards()));
         }
-        return Mth.wrapDegrees(Float.isNaN(this.last) ? boards() : Mth.rotLerp((float) smooth((n - 1475.0) / 125.0), boards(), this.last));
+        return Mth.wrapDegrees(Float.isNaN(this.last) ? boards() : Mth.rotLerp((float) smooth((n - 1375.0) / 125.0), boards(), this.last));
     }
 
     /** Which way he'll have come up if nobody says otherwise. */

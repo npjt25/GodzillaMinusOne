@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (348 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (349 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -20,7 +20,7 @@ Sections:
 - `emily`: The Kawanishi H8K2 "Emily", the flying boat. Speeds are in blocks a second. Settings that contradict each other (a top speed under her takeoff speed, say) are brought into line as she flies.
 - `takao`: The IJN Takao, the heavy cruiser. Speeds are in blocks a second.
 - `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
-- `takao_encounter`: The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has grown back, the Takao comes to their rescue: about 98 seconds, all of it as it goes on around whoever's there. Distances in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.
+- `takao_encounter`: The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has grown back, the Takao comes to their rescue: about a minute and a half, all of it as it goes on around whoever's there. Distances in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
@@ -351,12 +351,13 @@ Sections:
 | takao_encounter | `enableTakaoEncounter` | `true` |  |  | Whether it happens (/godzilla takao start works all the same). |
 | takao_encounter | `triggerOncePerGodzilla` | `true` |  |  | Only once for each Godzilla Minus One, till /godzilla takao reset. Off: every time. |
 | takao_encounter | `useNearbyEmptyTakao` | `false` |  |  | Whether it may take an undamaged Takao with nobody aboard, if one's floating where the battle has her come from, rather than bring its own (she's lost in it). One with a player aboard is never taken. |
-| takao_encounter | `takaoSpawnDistance` | `180.0` | 120.0 to 400.0 |  | How far off she comes from, at least (up to 40 more, where the sea has room for her). |
+| takao_encounter | `takaoSpawnDistance` | `180.0` | 120.0 to 400.0 |  | How far off she comes from, at least: from his side, as he faces whoever he's after, never from behind him. (At the speed below she has some 300 blocks to come.) |
 | takao_encounter | `takaoApproachSpeed` | `12.0` | 2.0 to 16.0 |  | How fast she comes. |
 | takao_encounter | `godzillaUnderwaterPursuitSpeed` | `20.0` | 8.0 to 40.0 |  | How fast he swims to her, deep under the water (how long that takes him is worked out from it)... |
 | takao_encounter | `godzillaBreachSpeed` | `25.0` | 8.0 to 50.0 |  | ...and at the last, coming up at her. |
 | takao_encounter | `takaoMaximumRoll` | `25.0` | 0.0 to 30.0 |  | How far his weight on her leans her over, at most (degrees). |
 | takao_encounter | `boardingRoarDuration` | `4.0` | 1.0 to 10.0 |  | How long he roars, his hands on her, before his fist goes through her. |
+| takao_encounter | `underwaterWaitDuration` | `6.0` | 0.0 to 30.0 |  | Shot off her at point-blank range, how long he's out of sight under the water, nothing to be seen of him, before he charges his breath. |
 | takao_encounter | `finalRoarDuration` | `8.0` | 2.0 to 15.0 |  | How long his last roar is, burnt black, up out of the smoke. |
 | takao_encounter | `underwaterGlowRadius` | `45.0` | 10.0 to 80.0 |  | How far round him the sea glows blue as he charges his breath under her. |
 | takao_encounter | `explosionVisualRadius` | `60.0` | 20.0 to 90.0 |  | How far across from her middle the fireball that ends her reaches. |
@@ -365,7 +366,7 @@ Sections:
 | takao_encounter | `explosionDamageRadius` | `45.0` | 0.0 to 120.0 |  | ...how near. |
 | takao_encounter | `explosionKnockback` | `1.0` | 0.0 to 5.0 |  | How hard its shockwave throws whoever's near (0: not at all). |
 | takao_encounter | `protectEncounterShinseiMaru` | `true` |  |  | The Shinsei Maru, and whoever's aboard her, come to no harm from the battle. |
-| takao_encounter | `explosionDebrisCount` | `70` | 0 to 200 |  | How many burning pieces of her are thrown up (each player's own copy of this setting). |
+| takao_encounter | `explosionDebrisPieces` | `280` | 0 to 800 |  | How many pieces of her are thrown up as she explodes, burning or not (each player's own copy of this setting). |
 | takao_encounter | `enableCameraShake` | `true` |  |  | Whether it shakes the view of whoever's near. Nobody's camera is ever moved or held otherwise. |
 | takao_encounter | `cameraShakeMultiplier` | `1.0` | 0.0 to 3.0 |  | ...how much (each player's own). |
 | takao_encounter | `particleDensity` | `1.0` | 0.1 to 2.0 |  | How much water, smoke and fire there is (each player's own; Minecraft's Particles setting thins it out as well). |

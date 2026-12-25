@@ -80,7 +80,7 @@ final class TakaoBattleScenes {
     /** From her: {out to the side he's on, up from the water, forward}. */
     private static Vec3 byHer(double n, Vec3 off) {
         TakaoEncounterPlan plan = battle.plan();
-        return new TakaoPose(plan.shipBase(n), plan.course, 0.0, 0.0).at(new Vec3(off.x * plan.side, off.y, off.z));
+        return new TakaoPose(plan.shipBase(n), plan.heading(n), 0.0, 0.0).at(new Vec3(off.x * plan.side, off.y, off.z));
     }
 
     /** Whoever's looking put midway between him and her as they'll be at {@code n} (what's too far from them isn't sent to them, the sea neither). */
@@ -116,6 +116,25 @@ final class TakaoBattleScenes {
         seen(name, at, true, eye, target);
     }
 
+    /** Both of them, from {@code eye} by him as he faces the boat ({to his right, up, ahead}), looking {@code part} of the way from him to her. */
+    private static void abreast(String name, double at, Vec3 eye, double part) {
+        until("battle: " + name + " (" + Math.round(at) + ")", () -> {
+            double n = n();
+            if (n < 0.0) {
+                return false;
+            }
+            TakaoEncounterPlan plan = battle.plan();
+            Vec3 him = plan.origin(n);
+            // (he began facing the boat, which lay due south of him)
+            Vec3 from = new Vec3(him.x + eye.x, plan.sea + eye.y, him.z + eye.z);
+            Vec3 a = new Vec3(him.x, plan.sea + 16.0, him.z).subtract(from).normalize();
+            Vec3 b = plan.shipBase(n).add(0.0, 14.0, 0.0).subtract(from).normalize();
+            view(from, from.add(a.lerp(b, part).normalize().scale(60.0)));
+            return n >= at;
+        }, 1200);
+        shot("battle_" + String.format(Locale.ROOT, "%04d", Math.round(at)) + "_" + name);
+    }
+
     static void script() {
         Minecraft mc = Minecraft.getInstance();
         commands("gamerule doMobSpawning false", "time set 5000", "weather clear", "gamemode spectator @a");
@@ -144,7 +163,7 @@ final class TakaoBattleScenes {
         server("battle: begun", level -> {
             GodzillaEntity him = him(level);
             whole[0] = him.getHealth();
-            TakaoEncounterController it = TakaoEncounterController.start(level, him, TakaoEncounterController.surface(level, him.position()), 0.0F, 24.0, -75.0, 0);
+            TakaoEncounterController it = TakaoEncounterController.start(level, him, TakaoEncounterController.surface(level, him.position()), 0.0F, 24.0, -1, 0);
             log("battle: " + it.status());
             log("battle: the server sees " + level.getServer().getPlayerList().getViewDistance() + " chunks, the client " + mc.options.getEffectiveRenderDistance());
         });
@@ -160,7 +179,9 @@ final class TakaoBattleScenes {
         him("shell_on_his_neck", 218.0, new Vec3(-26.0, 14.0, 52.0), new Vec3(0.0, 34.0, 0.0));
         check("battle: the shell's cut his roar off", () -> TakaoEncounterEffects.roaring() ? "he's roaring yet, at " + n() : null);
         him("smoke_round_his_neck", 234.0, new Vec3(-26.0, 14.0, 52.0), new Vec3(0.0, 34.0, 0.0));
-        seen("she_comes", 262.0, false, true, new Vec3(-26.0, 30.0, 40.0), new Vec3(0.0, 8.0, 0.0));
+        // as whoever he's after sees them, and from high up: she's off to his side, not behind him
+        abreast("from_the_boat_she_comes_from_his_side", 262.0, new Vec3(0.0, 7.0, 74.0), 0.5);
+        seen("the_two_of_them_from_above", 276.0, false, new Vec3(0.0, 150.0, 60.0), new Vec3(-60.0, 0.0, 10.0));
         goTo(420.0);
         until("battle: her guns go off", () -> {
             view(byHer(n(), new Vec3(48.0, 22.0, 74.0)), byHer(n(), new Vec3(0.0, 10.0, 6.0)));
@@ -171,51 +192,67 @@ final class TakaoBattleScenes {
         him("on_his_chest", 366.0, new Vec3(-30.0, 16.0, 56.0), new Vec3(0.0, 28.0, 0.0));
         him("columns_of_water", 410.0, new Vec3(-52.0, 20.0, 74.0), new Vec3(0.0, 24.0, 0.0));
         him("going_under", 444.0, new Vec3(-40.0, 18.0, 58.0), new Vec3(0.0, 10.0, 0.0));
-        goTo(840.0);
+        goTo(790.0);
         him("where_he_was", 500.0, new Vec3(-40.0, 22.0, 58.0), new Vec3(0.0, 0.0, 0.0));
         him("his_fins", 612.0, new Vec3(-34.0, 12.0, 34.0), new Vec3(0.0, 1.0, -6.0));
         him("under_water", 690.0, new Vec3(-34.0, -10.0, 34.0), new Vec3(0.0, -10.0, 0.0));
         her("breaching", 764.0, new Vec3(-10.0, 34.0, 92.0), new Vec3(18.0, 14.0, 10.0));
         her("the_sea_over_her", 776.0, new Vec3(-10.0, 34.0, 92.0), new Vec3(14.0, 20.0, 10.0));
-        her("taking_hold", 806.0, new Vec3(-58.0, 26.0, 64.0), new Vec3(8.0, 22.0, 10.0));
-        her("boarding_roar", 890.0, new Vec3(-34.0, 24.0, 58.0), new Vec3(10.0, 32.0, 12.0));
-        check("battle: his second roar's another one", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar2").size() == 1 ? null
+        her("taking_hold", 786.0, new Vec3(-58.0, 26.0, 64.0), new Vec3(8.0, 22.0, 10.0));
+        her("roaring_as_he_hauls_himself_up", 796.0, new Vec3(-34.0, 24.0, 58.0), new Vec3(10.0, 32.0, 12.0));
+        check("battle: his second roar's another one, and it's begun with his hands hardly on her", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar2").size() == 1 ? null
                 : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar2").size() + " heard");
-        her("boarding_roar_from_her_deck", 912.0, new Vec3(-4.0, 17.0, 62.0), new Vec3(5.0, 32.0, 12.0));
-        her("boarding_roar_from_the_boat", 930.0, new Vec3(62.0, 9.0, 88.0), new Vec3(6.0, 26.0, 10.0));
-        her("his_hands_on_her", 950.0, new Vec3(-12.0, 34.0, 48.0), new Vec3(8.0, 16.0, 12.0));
-        her("fist_drawn_back", 1016.0, new Vec3(-40.0, 30.0, 56.0), new Vec3(8.0, 26.0, 14.0));
-        her("fist_through_her", 1036.0, new Vec3(-40.0, 30.0, 56.0), new Vec3(6.0, 20.0, 14.0));
-        her("fist_in_her", 1048.0, new Vec3(-14.0, 40.0, 46.0), new Vec3(4.0, 14.0, 12.0));
-        her("her_bridge_gone", 1078.0, new Vec3(-40.0, 26.0, 60.0), new Vec3(4.0, 18.0, 10.0));
-        her("guns_on_his_face", 1168.0, new Vec3(-30.0, 28.0, 66.0), new Vec3(6.0, 20.0, 24.0));
-        her("point_blank", 1183.0, new Vec3(-44.0, 30.0, 76.0), new Vec3(8.0, 22.0, 20.0));
-        her("thrown_off", 1212.0, new Vec3(-44.0, 30.0, 76.0), new Vec3(12.0, 20.0, 16.0));
-        her("falling_back", 1262.0, new Vec3(-30.0, 34.0, 90.0), new Vec3(26.0, 14.0, 10.0));
-        her("the_wave_over_her", 1300.0, new Vec3(-30.0, 38.0, 90.0), new Vec3(16.0, 8.0, 6.0));
-        goTo(1450.0);
-        her("glow_starting", 1388.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
+        her("boarding_roar", 816.0, new Vec3(-34.0, 24.0, 58.0), new Vec3(10.0, 32.0, 12.0));
+        her("boarding_roar_from_her_deck", 834.0, new Vec3(-4.0, 17.0, 62.0), new Vec3(5.0, 32.0, 12.0));
+        her("boarding_roar_from_the_boat", 850.0, new Vec3(62.0, 9.0, 88.0), new Vec3(6.0, 26.0, 10.0));
+        her("his_hands_on_her", 872.0, new Vec3(-12.0, 34.0, 48.0), new Vec3(8.0, 16.0, 12.0));
+        her("fist_drawn_back", 916.0, new Vec3(-40.0, 30.0, 56.0), new Vec3(8.0, 26.0, 14.0));
+        her("fist_through_her", 936.0, new Vec3(-40.0, 30.0, 56.0), new Vec3(6.0, 20.0, 14.0));
+        her("fist_in_her", 948.0, new Vec3(-14.0, 40.0, 46.0), new Vec3(4.0, 14.0, 12.0));
+        her("her_bridge_gone", 978.0, new Vec3(-40.0, 26.0, 60.0), new Vec3(4.0, 18.0, 10.0));
+        her("guns_on_his_face", 1068.0, new Vec3(-30.0, 28.0, 66.0), new Vec3(6.0, 20.0, 24.0));
+        her("point_blank", 1083.0, new Vec3(-44.0, 30.0, 76.0), new Vec3(8.0, 22.0, 20.0));
+        her("thrown_off", 1112.0, new Vec3(-44.0, 30.0, 76.0), new Vec3(12.0, 20.0, 16.0));
+        her("falling_back", 1162.0, new Vec3(-30.0, 34.0, 90.0), new Vec3(26.0, 14.0, 10.0));
+        her("the_wave_over_her", 1200.0, new Vec3(-30.0, 38.0, 90.0), new Vec3(16.0, 8.0, 6.0));
+        goTo(1350.0);
+        int[] down = {0};
+        until("battle: under", () -> n() >= 1220.0, 1200);
+        once("battle: from here he waits", () -> down[0] = now());
+        her("nothing_to_be_seen_of_him", 1245.0, new Vec3(-40.0, 34.0, 78.0), new Vec3(10.0, 0.0, 6.0));
+        until("battle: he begins to charge", () -> n() >= 1260.0, 1200);
+        check("battle: six seconds he's waited", () -> {
+            double waited = battle.plan().actual(1260.0) - battle.plan().actual(1220.0);
+            log(String.format(Locale.ROOT, "battle: he waited %.1f seconds under the water; %d ticks went by here", waited / 20.0, now() - down[0]));
+            return Math.abs(waited - 120.0) < 1.0 ? null : waited / 20.0 + " seconds";
+        });
+        her("glow_starting", 1288.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
         check("battle: she's whole yet, over the glow", () -> {
             TakaoEntity ship = find(TakaoEntity.class);
             return ship != null && !ship.isBlownApart() ? null : "she's gone";
         });
-        her("glow_going_cyan", 1410.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
-        her("glow_from_above", 1432.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
-        her("glow_alongside", 1438.0, new Vec3(-46.0, 14.0, 70.0), new Vec3(0.0, 4.0, 0.0));
-        her("breath_through_her", 1446.0, new Vec3(-88.0, 24.0, 112.0), new Vec3(0.0, 34.0, 0.0));
-        her("flash", 1452.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 34.0, 0.0));
-        her("fireball", 1464.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 34.0, 0.0));
-        her("she_breaks_apart", 1484.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 40.0, 0.0));
-        her("smoke_going_up", 1536.0, new Vec3(-130.0, 40.0, 150.0), new Vec3(0.0, 50.0, 0.0));
-        her("wreckage", 1610.0, new Vec3(-60.0, 24.0, 80.0), new Vec3(0.0, 6.0, 0.0));
-        him("charred_head", 1690.0, new Vec3(-20.0, 10.0, 46.0), new Vec3(0.0, 16.0, 0.0));
-        him("last_roar", 1766.0, new Vec3(-28.0, 12.0, 52.0), new Vec3(0.0, 32.0, 0.0));
+        her("glow_going_cyan", 1310.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
+        her("glow_from_above", 1332.0, new Vec3(-70.0, 62.0, 78.0), new Vec3(0.0, 0.0, 6.0));
+        her("glow_alongside", 1338.0, new Vec3(-46.0, 14.0, 70.0), new Vec3(0.0, 4.0, 0.0));
+        her("breath_through_her", 1346.0, new Vec3(-88.0, 24.0, 112.0), new Vec3(0.0, 34.0, 0.0));
+        her("flash", 1352.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 34.0, 0.0));
+        her("fireball", 1362.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 34.0, 0.0));
+        her("she_breaks_apart", 1374.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 40.0, 0.0));
+        check("battle: pieces of her everywhere", () -> TakaoEncounterEffects.piecesFlying() >= 100 ? null : TakaoEncounterEffects.piecesFlying() + " in the air");
+        her("debris_close", 1384.0, new Vec3(-60.0, 12.0, 84.0), new Vec3(0.0, 36.0, 0.0));
+        her("smoke_rolling_out", 1400.0, new Vec3(-120.0, 34.0, 140.0), new Vec3(0.0, 44.0, 0.0));
+        her("debris_coming_down", 1416.0, new Vec3(-70.0, 8.0, 88.0), new Vec3(0.0, 18.0, 0.0));
+        her("smoke_going_up", 1446.0, new Vec3(-140.0, 40.0, 164.0), new Vec3(0.0, 66.0, 0.0));
+        her("wreckage", 1510.0, new Vec3(-60.0, 24.0, 80.0), new Vec3(0.0, 6.0, 0.0));
+        him("charred_head", 1590.0, new Vec3(-20.0, 10.0, 46.0), new Vec3(0.0, 16.0, 0.0));
+        him("last_roar", 1666.0, new Vec3(-28.0, 12.0, 52.0), new Vec3(0.0, 32.0, 0.0));
         check("battle: his last roar", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar").size() == 2 ? null
                 : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar").size() + " heard");
-        him("last_roar_close", 1800.0, new Vec3(-20.0, 30.0, 32.0), new Vec3(0.0, 29.0, 4.0));
-        him("last_roar_still", 1866.0, new Vec3(28.0, 10.0, 56.0), new Vec3(0.0, 32.0, 0.0));
-        him("going_under_again", 1916.0, new Vec3(-34.0, 16.0, 52.0), new Vec3(0.0, 12.0, 0.0));
-        him("his_tail", 1938.0, new Vec3(-34.0, 16.0, 52.0), new Vec3(0.0, 6.0, -10.0));
+        him("last_roar_close", 1700.0, new Vec3(-20.0, 30.0, 32.0), new Vec3(0.0, 29.0, 4.0));
+        him("smoke_off_his_back", 1736.0, new Vec3(56.0, 22.0, -18.0), new Vec3(0.0, 24.0, -6.0));
+        him("last_roar_still", 1766.0, new Vec3(28.0, 10.0, 56.0), new Vec3(0.0, 32.0, 0.0));
+        him("going_under_again", 1816.0, new Vec3(-34.0, 16.0, 52.0), new Vec3(0.0, 12.0, 0.0));
+        him("his_tail", 1838.0, new Vec3(-34.0, 16.0, 52.0), new Vec3(0.0, 6.0, -10.0));
         until("battle: it's over", () -> him() != null && him().battle() == null, 400);
         slow(1);
         check("battle: everything in it's been heard and seen once", () -> TakaoEncounterEffects.cued() == TakaoEncounterEffects.cues() ? null

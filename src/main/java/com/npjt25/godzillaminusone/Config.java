@@ -157,6 +157,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_BREACH;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_ROLL;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_BOARDING_ROAR;
+    public static final ForgeConfigSpec.DoubleValue ENCOUNTER_WAIT;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_FINAL_ROAR;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_GLOW;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_EXPLOSION;
@@ -1523,7 +1524,7 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has",
-                "grown back, the Takao comes to their rescue: about 98 seconds, all of it as it goes on around whoever's there. Distances",
+                "grown back, the Takao comes to their rescue: about a minute and a half, all of it as it goes on around whoever's there. Distances",
                 "in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.").push("takao_encounter");
         ENCOUNTER_ENABLE = BUILDER
                 .comment("Whether it happens (/godzilla takao start works all the same).")
@@ -1536,7 +1537,8 @@ public final class Config {
                         "bring its own (she's lost in it). One with a player aboard is never taken.")
                 .define("useNearbyEmptyTakao", false);
         ENCOUNTER_DISTANCE = BUILDER
-                .comment("How far off she comes from, at least (up to 40 more, where the sea has room for her).")
+                .comment("How far off she comes from, at least: from his side, as he faces whoever he's after, never from behind him. (At the speed",
+                        "below she has some 300 blocks to come.)")
                 .defineInRange("takaoSpawnDistance", 180.0, 120.0, 400.0);
         ENCOUNTER_APPROACH = BUILDER
                 .comment("How fast she comes.")
@@ -1553,6 +1555,10 @@ public final class Config {
         ENCOUNTER_BOARDING_ROAR = BUILDER
                 .comment("How long he roars, his hands on her, before his fist goes through her.")
                 .defineInRange("boardingRoarDuration", 4.0, 1.0, 10.0);
+        ENCOUNTER_WAIT = BUILDER
+                .comment("Shot off her at point-blank range, how long he's out of sight under the water, nothing to be seen of him, before he",
+                        "charges his breath.")
+                .defineInRange("underwaterWaitDuration", 6.0, 0.0, 30.0);
         ENCOUNTER_FINAL_ROAR = BUILDER
                 .comment("How long his last roar is, burnt black, up out of the smoke.")
                 .defineInRange("finalRoarDuration", 8.0, 2.0, 15.0);
@@ -1578,8 +1584,8 @@ public final class Config {
                 .comment("The Shinsei Maru, and whoever's aboard her, come to no harm from the battle.")
                 .define("protectEncounterShinseiMaru", true);
         ENCOUNTER_DEBRIS = BUILDER
-                .comment("How many burning pieces of her are thrown up (each player's own copy of this setting).")
-                .defineInRange("explosionDebrisCount", 70, 0, 200);
+                .comment("How many pieces of her are thrown up as she explodes, burning or not (each player's own copy of this setting).")
+                .defineInRange("explosionDebrisPieces", 280, 0, 800);
         ENCOUNTER_SHAKE = BUILDER
                 .comment("Whether it shakes the view of whoever's near. Nobody's camera is ever moved or held otherwise.")
                 .define("enableCameraShake", true);

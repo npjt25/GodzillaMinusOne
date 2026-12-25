@@ -261,7 +261,7 @@ public class TakaoEntity extends Entity implements GeoEntity {
         double n = battle.n(level());
         Vec3 at = battle.plan().shipBase(n);
         setPos(at.x, at.y, at.z);
-        setYRot(battle.plan().course);
+        setYRot(battle.plan().heading(n));
         this.yRotO = getYRot();
         setDeltaMovement(at.subtract(this.xo, this.yo, this.zo));
         this.helm.stopped();
@@ -282,8 +282,8 @@ public class TakaoEntity extends Entity implements GeoEntity {
         this.entityData.set(DATA_THROTTLE, (holed ? TakaoHelm.Throttle.STOP : TakaoHelm.Throttle.FULL).ordinal());
         sync(DATA_SPEED, battle.plan().shipSpeed(n), 0.01);
         sync(DATA_STEAM, holed ? Math.max(0.0, 1.0 - (n - script.start(TakaoEncounterPhase.BRIDGE_DESTRUCTION) - 44) / 200.0) : 1.0, 0.01);
-        this.entityData.set(DATA_HEALTH, n < 768.0 ? 1.0F : n < 1031.0 ? 0.7F : n < 1192.0 ? 0.45F : 0.22F);
-        if (n >= 1196.0) {
+        this.entityData.set(DATA_HEALTH, n < 768.0 ? 1.0F : n < 931.0 ? 0.7F : n < 1092.0 ? 0.45F : 0.22F);
+        if (n >= 1096.0) {
             // (what they fired at him so close has done for the two nearest him)
             this.guns.turret(1).health = 0.0F;
             this.guns.turret(2).health = 0.0F;

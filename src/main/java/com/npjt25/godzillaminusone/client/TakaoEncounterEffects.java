@@ -93,6 +93,11 @@ public final class TakaoEncounterEffects {
         return cued;
     }
 
+    /** How many pieces of her are in the air. */
+    public static int piecesFlying() {
+        return PIECES.size();
+    }
+
     public static int thrown() {
         return thrown;
     }
@@ -182,7 +187,7 @@ public final class TakaoEncounterEffects {
                 under(now);
                 smoking(now);
             }
-            if (n < 1450.0) {
+            if (n < 1350.0) {
                 overHer(now);
             }
             glow(now);
@@ -267,20 +272,20 @@ public final class TakaoEncounterEffects {
             shake(where, 200.0, 1.6F, 1.6F);
             wrecked(now, where, 2.0F);
         });
-        at(802.0, now -> gripped(now, "palm_right"));
-        at(808.0, now -> gripped(now, "palm_left"));
-        for (int n : new int[] {826, 902, 966, 1010, 1100, 1160}) {
+        at(786.0, now -> gripped(now, "palm_right"));
+        at(788.0, now -> gripped(now, "palm_left"));
+        for (int n : new int[] {820, 852, 884, 910, 1000, 1060}) {
             at(n, now -> sound(ModSounds.TAKAO_SINKING.get(), SoundSource.NEUTRAL, now.pose.at(0.0, 8.0, 13.0), 9.0F, 0.8F));      // (her hull groaning)
         }
-        // over her, before he does anything to her: a different one
-        at(862.0, now -> {
-            roar(now, ModSounds.GODZILLA_ROAR2.get(), pitch(4.67, Config.ENCOUNTER_BOARDING_ROAR.get()), 380.0, 1010.0);
+        // his hands hardly on her, hauling himself up, and he roars over her: a different one
+        at(791.0, now -> {
+            roar(now, ModSounds.GODZILLA_ROAR2.get(), pitch(4.67, Config.ENCOUNTER_BOARDING_ROAR.get()), 380.0, 910.0);
         });
-        for (int n = 866; n < 950; n += 9) {
+        for (int n = 796; n < 880; n += 9) {
             at(n, now -> ring(now, 0x70, 26.0F));
         }
         // his fist down through her bridge and her deck
-        at(1031.0, now -> {
+        at(931.0, now -> {
             Vec3 where = now.pose.at(now.plan().anchor("bridge").multiply(1.0, 0.8, 1.0));
             sound(ModSounds.TAKAO_METAL_DAMAGE.get(), SoundSource.NEUTRAL, where, 14.0F, 0.5F);
             sound(ModSounds.TAKAO_AMMO_EXPLOSION.get(), SoundSource.NEUTRAL, where, 13.0F, 0.75F);
@@ -293,8 +298,8 @@ public final class TakaoEncounterEffects {
                 burst(now, now.sea(now.pose.at(side * 13.0, 0.0, 13.0)), 12.0, 1.0);
             }
         });
-        double[][] more = {{1041.0, 3.0, 14.0, 6.0, 1.3}, {1052.0, -4.0, 15.0, 19.0, 1.7}, {1067.0, 2.0, 13.0, -2.0, 1.5}, {1084.0, -2.0, 13.0, 12.0, 1.2},
-                {1126.0, 4.0, 12.0, -8.0, 1.4}, {1218.0, -3.0, 13.0, 16.0, 1.6}, {1330.0, 2.0, 12.0, 4.0, 1.5}, {1404.0, -3.0, 12.0, -14.0, 1.3}};
+        double[][] more = {{941.0, 3.0, 14.0, 6.0, 1.3}, {952.0, -4.0, 15.0, 19.0, 1.7}, {967.0, 2.0, 13.0, -2.0, 1.5}, {984.0, -2.0, 13.0, 12.0, 1.2},
+                {1026.0, 4.0, 12.0, -8.0, 1.4}, {1118.0, -3.0, 13.0, 16.0, 1.6}, {1230.0, 2.0, 12.0, 4.0, 1.5}, {1304.0, -3.0, 12.0, -14.0, 1.3}};
         for (double[] m : more) {
             at(m[0], now -> {
                 Vec3 where = now.pose.at(m[1], m[2], m[3]);
@@ -304,7 +309,7 @@ public final class TakaoEncounterEffects {
             });
         }
         // what's left of her guns, into his face
-        at(1180.0, now -> {
+        at(1080.0, now -> {
             Vec3 face = now.him.at("snout").add(now.him.at("throat")).scale(0.5);
             for (int i = 0; i < 3; i++) {
                 Fx.of(ModParticles.LIGHT).at(face).life(7 + 4 * i).size(12.0F + 5.0F * i, 24.0F + 8.0F * i).additive()
@@ -316,57 +321,59 @@ public final class TakaoEncounterEffects {
             sound(ModSounds.TAKAO_ATOMIC_DESTRUCTION.get(), SoundSource.HOSTILE, face, 14.0F, 1.0F);
             shake(face, 240.0, 2.4F, 1.8F);
         });
-        at(1194.0, now -> heard(now, "throat", ModSounds.GODZILLA_HURT.get(), 13.0F, 0.5F));
+        at(1094.0, now -> heard(now, "throat", ModSounds.GODZILLA_HURT.get(), 13.0F, 0.5F));
         // and over backwards into the sea
-        at(1252.0, now -> {
+        at(1152.0, now -> {
             Vec3 where = now.sea(now.him.at("hips"));
             sound(ModSounds.EMILY_CHASE_CHEST.get(), SoundSource.HOSTILE, where, 15.0F, 0.6F);
             sound(ModSounds.EMILY_CHASE_BREACH.get(), SoundSource.HOSTILE, where, 13.0F, 0.6F);
             burst(now, where, 22.0, 2.6);
             shake(where, 200.0, 1.3F, 1.8F);
         });
-        at(1276.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 12.0F, 0.6F));
+        at(1176.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 12.0F, 0.6F));
         // under her: charging; and straight up through her
-        at(1364.0, now -> charging(now));
-        at(1440.0, now -> {
+        at(1264.0, now -> charging(now));
+        at(1340.0, now -> {
             Vec3 mouth = now.him.at("throat");
             sound(ModSounds.GODZILLA_CHARGE.get(), SoundSource.HOSTILE, new Vec3(mouth.x, now.sea, mouth.z), 18.0F, 0.75F);
             shake(mouth, 260.0, 1.8F, 1.0F);
             boiling(now, now.sea(mouth), 2.0);
         });
-        at(1442.0, now -> TakaoEffects.struck(new Vec3(now.him.at("throat").x, now.pose.at(0.0, 13.0, 13.0).y, now.him.at("throat").z), now.random));
-        at(1450.0, TakaoEncounterEffects::blownUp);
-        for (double[] m : new double[][] {{1468.0, -44.0, 2.6}, {1477.0, 58.0, 2.8}, {1490.0, -20.0, 2.0}, {1512.0, 84.0, 2.2}, {1534.0, -78.0, 2.0}}) {
+        at(1342.0, now -> TakaoEffects.struck(new Vec3(now.him.at("throat").x, now.pose.at(0.0, 13.0, 13.0).y, now.him.at("throat").z), now.random));
+        at(1350.0, TakaoEncounterEffects::blownUp);
+        for (double[] m : new double[][] {{1368.0, -44.0, 2.6}, {1377.0, 58.0, 2.8}, {1390.0, -20.0, 2.0}, {1412.0, 84.0, 2.2}, {1434.0, -78.0, 2.0}}) {
             at(m[0], now -> {
                 Vec3 where = now.sea(now.pose.at(0.0, 0.0, m[1])).add(0.0, 3.0, 0.0);
                 TakaoEffects.explode(now.level, where, (float) m[2], now.sea, Math.min(1.0, now.much));
+                fireAndSmoke(now, where, (float) (2.2 * m[2]), 26);
+                pieces(now, where, 26, 1.0, 4.0, 3);
                 sound(ModSounds.TAKAO_AMMO_EXPLOSION.get(), SoundSource.NEUTRAL, where, 13.0F, 0.8F);
                 shake(where, 140.0, 0.8F, 0.8F);
             });
         }
         // out of the smoke
-        at(1640.0, now -> heard(now, "neck", ModSounds.EMILY_CHASE_SURFACE.get(), 9.0F, 0.6F));
-        at(1684.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 9.0F, 0.6F));
+        at(1540.0, now -> heard(now, "neck", ModSounds.EMILY_CHASE_SURFACE.get(), 9.0F, 0.6F));
+        at(1584.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 9.0F, 0.6F));
         // the last roar, the longest
-        at(1721.0, now -> {
+        at(1621.0, now -> {
             double seconds = Config.ENCOUNTER_FINAL_ROAR.get();
             double range = Config.ENCOUNTER_ROAR_RANGE.get();
-            roar(now, ModSounds.GODZILLA_ROAR.get(), pitch(5.67, seconds), range, 1885.0);
-            roar(now, ModSounds.GODZILLA_ROAR_FAR2.get(), pitch(8.4, seconds), range, 1890.0);        // (rolling back off the sea)
+            roar(now, ModSounds.GODZILLA_ROAR.get(), pitch(5.67, seconds), range, 1785.0);
+            roar(now, ModSounds.GODZILLA_ROAR_FAR2.get(), pitch(8.4, seconds), range, 1790.0);        // (rolling back off the sea)
         });
-        for (int n = 1734; n < 1860; n += 18) {
+        for (int n = 1634; n < 1760; n += 18) {
             at(n, now -> {
                 ring(now, 0x34, 44.0F);           // (faint: it's his face that's to be seen)
                 Fx.groundRing(now.sea(now.him.at("chest")), 34.0F, 34, 0x60FFFFFF);
             });
         }
         // spent; and away
-        at(1886.0, now -> heard(now, "snout", ModSounds.EMILY_CHASE_RECOVERY.get(), 9.0F, 0.6F));
-        at(1918.0, now -> {
+        at(1786.0, now -> heard(now, "snout", ModSounds.EMILY_CHASE_RECOVERY.get(), 9.0F, 0.6F));
+        at(1818.0, now -> {
             heard(now, "chest", ModSounds.EMILY_CHASE_CHEST.get(), 11.0F, 0.65F);
             burst(now, now.sea(now.him.at("chest")), 14.0, 1.2);
         });
-        at(1946.0, now -> {
+        at(1846.0, now -> {
             heard(now, "hips", ModSounds.EMILY_CHASE_SWIM.get(), 9.0F, 0.5F);
             burst(now, now.sea(now.him.at("tail_tip")), 12.0, 1.0);       // (his tail, last)
         });
@@ -394,7 +401,7 @@ public final class TakaoEncounterEffects {
             shake(at, 90.0, 0.35F, 0.6F);
             return;
         }
-        boolean close = shot.at() >= 1080;
+        boolean close = shot.at() >= 980;
         TakaoEffects.shellHit(at, close ? 2.6F : 1.9F, true);
         sound(ModSounds.TAKAO_SHELL_IMPACT.get(), SoundSource.NEUTRAL, at, 13.0F, 0.85F + 0.15F * now.random.nextFloat());
         shake(at, 130.0, close ? 1.2F : 0.8F, 0.6F);
@@ -440,8 +447,9 @@ public final class TakaoEncounterEffects {
         for (int i = count(random, 10.0 * size * now.much); i > 0; i--) {
             smoke(at.add(TakaoEffects.around(random).scale(3.0 * size * random.nextDouble())), 1.2 * size, random);
         }
-        for (int i = count(random, 3.0 * size * now.much); i > 0; i--) {
-            PIECES.add(new Piece(at, TakaoEffects.around(random).multiply(1.0, 0.5, 1.0).add(0.0, 0.8, 0.0).scale(0.4 + 0.5 * random.nextDouble()), now.sea, true));
+        for (int i = count(random, 9.0 * size * now.much); i > 0; i--) {
+            PIECES.add(new Piece(at, TakaoEffects.around(random).multiply(1.0, 0.5, 1.0).add(0.0, 0.8, 0.0).scale(0.4 + 0.5 * random.nextDouble()), now.sea,
+                    0.5 + 0.9 * random.nextDouble(), i % 3 == 0, random));
         }
         thrown += 60;
     }
@@ -486,6 +494,7 @@ public final class TakaoEncounterEffects {
     // ------------------------------------------------------------------ him in the water
 
     private static final String[] BODY = {"crown", "neck", "chest", "shoulder_left", "shoulder_right", "hips", "fin_3", "fin_6", "fin_9", "fin_12", "fin_16", "fin_20", "tail_tip"};
+    private static final String[] BACK = {"fin_2", "fin_4", "fin_6", "fin_8", "fin_10", "fin_12", "fin_15", "fin_18"};
     private static final String[] TOP = {"crown", "neck", "chest", "shoulder_left", "shoulder_right", "hand_left", "hand_right", "fin_4", "fin_7", "fin_10"};
 
     /** Foam and water thrown aside wherever he goes through the surface, and the sea running off whatever of him has just come up out of it. */
@@ -513,7 +522,7 @@ public final class TakaoEncounterEffects {
                         .add(moved.x * 0.4, 0.15 + 0.45 * random.nextDouble() * Math.min(1.4, speed + 0.3), moved.z * 0.4), 1.6F, 20, random);
             }
         }
-        double wet = Math.max(during(now.n, 18.0, 40.0, 90.0, 240.0), Math.max(during(now.n, 756.0, 768.0, 800.0, 960.0), 0.7 * during(now.n, 1660.0, 1680.0, 1700.0, 1748.0)));
+        double wet = Math.max(during(now.n, 18.0, 40.0, 90.0, 240.0), Math.max(during(now.n, 756.0, 768.0, 800.0, 860.0), 0.7 * during(now.n, 1560.0, 1580.0, 1600.0, 1648.0)));
         if (wet > 0.0) {
             for (String point : TOP) {
                 Vec3 at = now.him.at(point);
@@ -530,7 +539,7 @@ public final class TakaoEncounterEffects {
             }
         }
         // rings going out from him as he stands in it
-        boolean standing = now.him.at("chest").y > now.sea && now.n < 700.0 || now.n > 1680.0 && now.n < 1900.0;
+        boolean standing = now.him.at("chest").y > now.sea && now.n < 700.0 || now.n > 1580.0 && now.n < 1800.0;
         if (standing && beat(now, 14)) {
             Fx.groundRing(now.sea(now.him.at("hips")), 30.0F, 44, 0x40FFFFFF);
         }
@@ -544,12 +553,13 @@ public final class TakaoEncounterEffects {
     /** Out of sight below: the sea churned white over him, air coming up; and round him, for whoever's down there. */
     private static void under(Now now) {
         double deep = now.sea - now.him.at("crown").y;
-        double down = Math.max(during(now.n, 436.0, 462.0, 740.0, 760.0), during(now.n, 1296.0, 1320.0, 1420.0, 1450.0));
+        double down = Math.max(during(now.n, 436.0, 462.0, 740.0, 760.0), during(now.n, 1196.0, 1220.0, 1320.0, 1350.0));
         if (down <= 0.0 || deep <= 0.0) {
             return;
         }
         RandomSource random = now.random;
-        double shows = down * Mth.clamp(1.25 - deep / 26.0, 0.25, 1.0);
+        // (as he waits down there there's next to nothing to be seen of him, till he begins to charge)
+        double shows = down * Mth.clamp(1.25 - deep / 26.0, 0.25, 1.0) * (1.0 - 0.88 * during(now.n, 1222.0, 1229.0, 1260.0, 1284.0));
         String[] along = {"neck", "hips", "fin_6", "fin_12", "fin_18"};
         for (int i = count(random, now.much * 4.0 * shows); i > 0; i--) {
             Vec3 at = now.sea(now.him.at(along[random.nextInt(along.length)])).add(TakaoEffects.spread(random, 6.0, 0.0, 6.0));
@@ -585,35 +595,45 @@ public final class TakaoEncounterEffects {
             puff(now, now.him.at("hit_shoulder"), 0.9 * chest, 1.6, 2.6);
         }
         // his face, out of what they fired into it, all the way down
-        double face = during(now.n, 1180.0, 1181.0, 1260.0, 1316.0);
+        double face = during(now.n, 1080.0, 1081.0, 1160.0, 1216.0);
         if (face > 0.0) {
             puff(now, now.him.at("throat"), 3.2 * face, 2.6, 3.4);
-            if (now.n < 1246.0) {
+            if (now.n < 1146.0) {
                 TakaoEffects.flames(now.him.at("snout"), now.much * 4.0, 2.4, random);
                 TakaoEffects.flames(now.him.at("throat"), now.much * 3.0, 2.2, random);
             }
         }
-        // burnt black: smoke and steam off all of him, and out of his mouth
-        double burnt = during(now.n, 1660.0, 1690.0, 1930.0, 1955.0);
+        // burnt black: smoke pouring off all of him, off his back and his tail in a great trail, embers in it, steam, and out of his mouth
+        double burnt = during(now.n, 1556.0, 1586.0, 1836.0, 1857.0);
         if (burnt > 0.0) {
             for (String point : TOP) {
                 Vec3 at = now.him.at(point);
                 if (at.y > now.sea + 1.0) {
-                    // (less about his head: it's his face that's to be seen)
-                    puff(now, at, ("crown".equals(point) || "neck".equals(point) ? 0.07 : 0.18) * burnt, 1.4, 2.4);
-                    if (random.nextDouble() < now.much * 0.3 * burnt) {
+                    // (from behind his head, not before it: it's his face that's to be seen)
+                    boolean head = "crown".equals(point) || "neck".equals(point);
+                    puff(now, head ? at.add(now.him.off(0.0, 0.5, -3.2)) : at, (head ? 0.4 : 0.75) * burnt, head ? 1.7 : 2.1, head ? 1.6 : 2.8);
+                    if (random.nextDouble() < now.much * 0.45 * burnt) {
                         steam(now, at.add(TakaoEffects.spread(random, 2.5, 1.5, 2.5)), 1.2, 4.0);
+                    }
+                }
+            }
+            for (String point : BACK) {
+                Vec3 at = now.him.at(point);
+                if (at.y > now.sea + 0.5) {
+                    puff(now, at.add(now.him.off(0.0, 0.0, -1.5)), 0.95 * burnt, 3.1, 2.6);
+                    if (random.nextDouble() < now.much * 0.5 * burnt) {
+                        ember(at.add(TakaoEffects.spread(random, 2.2, 1.6, 2.2)), random);
                     }
                 }
             }
             for (int i = count(random, now.much * 1.6 * burnt); i > 0; i--) {
                 steam(now, now.sea(now.him.at("hips")).add(TakaoEffects.spread(random, 11.0, 0.0, 11.0)).add(0.0, 0.8, 0.0), 2.4, 7.0);
             }
-            double breath = Math.max(during(now.n, 1718.0, 1730.0, 1870.0, 1884.0), 0.45 * during(now.n, 1884.0, 1888.0, 1902.0, 1912.0));
+            double breath = Math.max(during(now.n, 1618.0, 1630.0, 1770.0, 1784.0), 0.45 * during(now.n, 1784.0, 1788.0, 1802.0, 1812.0));
             if (breath > 0.0) {
                 Vec3 mouth = now.him.at("snout");
                 Vec3 way = mouth.subtract(now.him.at("hinge")).normalize();
-                for (int i = count(random, now.much * 1.2 * breath); i > 0; i--) {
+                for (int i = count(random, now.much * 2.4 * breath); i > 0; i--) {
                     Vec3 v = way.scale(0.28 + 0.2 * random.nextDouble()).add(TakaoEffects.spread(random, 0.05, 0.05, 0.05));
                     Fx.of(ModParticles.HEAVY_SMOKE).soft().at(mouth.add(TakaoEffects.spread(random, 0.7, 0.5, 0.7))).velocity(v.x, v.y, v.z).life(46 + random.nextInt(34)).friction(0.95F)
                             .size(0.9F, 4.6F).spin((random.nextFloat() - 0.5F) * 0.05F).colors(0.0F, 0x00383230, 0.1F, 0x90383230, 0.5F, 0x5C504A47, 1.0F, 0x00605A57).spawn();
@@ -626,14 +646,24 @@ public final class TakaoEncounterEffects {
     private static void smoulder(ClientLevel level, GodzillaEntity him) {
         AABB box = him.getBoundingBox();
         double much = TakaoEffects.setting() * Config.ENCOUNTER_PARTICLES.get();
-        if (level.random.nextDouble() > 0.35 * much * him.charred(0.0F) || eye().distanceToSqr(him.position()) > 200.0 * 200.0) {
+        if (eye().distanceToSqr(him.position()) > 200.0 * 200.0) {
             return;
         }
         RandomSource random = level.random;
-        Vec3 at = new Vec3(Mth.lerp(random.nextDouble(), box.minX, box.maxX), Mth.lerp(0.5 + 0.5 * random.nextDouble(), box.minY, box.maxY), Mth.lerp(random.nextDouble(), box.minZ, box.maxZ));
-        if (level.getFluidState(net.minecraft.core.BlockPos.containing(at)).isEmpty()) {
-            smoke(at, 1.3, random);
+        for (int i = count(random, 1.8 * much * him.charred(0.0F)); i > 0; i--) {
+            Vec3 at = new Vec3(Mth.lerp(random.nextDouble(), box.minX, box.maxX), Mth.lerp(0.45 + 0.55 * random.nextDouble(), box.minY, box.maxY),
+                    Mth.lerp(random.nextDouble(), box.minZ, box.maxZ));
+            if (level.getFluidState(net.minecraft.core.BlockPos.containing(at)).isEmpty()) {
+                smoke(at, 1.7, random);
+            }
         }
+    }
+
+    /** A spark off his hide, carried up on the smoke. */
+    private static void ember(Vec3 at, RandomSource random) {
+        Fx.of(ModParticles.GLOW).at(at).velocity(0.03 + random.nextGaussian() * 0.03, 0.12 + 0.12 * random.nextDouble(), random.nextGaussian() * 0.03).life(26 + random.nextInt(30))
+                .size(0.24F, 0.08F).additive().friction(0.985F).colors(0.0F, 0xFFFFC860, 0.5F, 0xFFFF6A1C, 1.0F, 0x00A02000).spawn();
+        thrown++;
     }
 
     private static void puff(Now now, Vec3 at, double n, double size, double wide) {
@@ -676,7 +706,7 @@ public final class TakaoEncounterEffects {
                 mist(at.add(0.0, 3.0 + 24.0 * random.nextDouble(), 0.0), new Vec3(in.x, 0.12, in.z), 5.0, 13.0, 52, 0x90, now.sea, random);
             }
         }
-        double awash = Math.max(during(now.n, 772.0, 786.0, 820.0, 900.0), during(now.n, 1268.0, 1284.0, 1306.0, 1380.0));
+        double awash = Math.max(during(now.n, 772.0, 786.0, 820.0, 890.0), during(now.n, 1168.0, 1184.0, 1206.0, 1280.0));
         if (awash > 0.0 && water) {
             // running across her deck and off her other side
             for (int i = count(random, now.much * 20.0 * awash); i > 0; i--) {
@@ -693,7 +723,7 @@ public final class TakaoEncounterEffects {
                 spray(edge, new Vec3(off.x, -0.05, off.z), 1.5F, 24, random);
             }
         }
-        double wave = (now.n - 1256.0) / 34.0;
+        double wave = (now.n - 1156.0) / 34.0;
         if (wave > 0.0 && wave < 1.0 && water) {
             // the wave he goes under in, all the way over her
             Vec3 from = now.sea(pose.at(side * 40.0, 0.0, 13.0));
@@ -717,7 +747,7 @@ public final class TakaoEncounterEffects {
             }
         }
         // where her bridge was
-        double burning = during(now.n, 1033.0, 1050.0, 1449.0, 1450.0);
+        double burning = during(now.n, 933.0, 950.0, 1349.0, 1350.0);
         if (burning > 0.0) {
             for (int i = 0; i < 5; i++) {
                 Vec3 at = pose.at((i * 5 % 7 - 3) * 1.3, 12.6, 5.0 + i * 4.0);
@@ -805,7 +835,7 @@ public final class TakaoEncounterEffects {
 
     /** Round his breath as it goes up through her: its blue, seen by day too. */
     private static void rising(Now now) {
-        double k = during(now.n, 1440.0, 1444.0, 1456.0, 1462.0);
+        double k = during(now.n, 1340.0, 1344.0, 1356.0, 1362.0);
         if (k <= 0.0) {
             return;
         }
@@ -897,50 +927,101 @@ public final class TakaoEncounterEffects {
         });
         // the sea under her thrown up with her
         burst(now, sea, 30.0, 3.4);
-        // the smoke: a tower of it, black, a hundred blocks up and more
-        ClientFx.addEmitter(230, age -> {
-            double left = 1.0 - age / 230.0;
-            for (int i = count(random, much * (0.8 + 2.4 * left)); i > 0; i--) {
-                double up = 0.9 + 1.35 * random.nextDouble() * (0.5 + 0.5 * left);
-                double across = r * 0.24 * (0.5 + 0.5 * left);
-                Vec3 on = sea.add(random.nextGaussian() * across, 5.0 + 14.0 * random.nextDouble(), random.nextGaussian() * across);
-                Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(36.0F).at(on).velocity(0.03 + random.nextGaussian() * 0.05, up, 0.02 + random.nextGaussian() * 0.05).friction(0.984F)
-                        .life(170 + random.nextInt(110)).size(7.0F + 3.0F * random.nextFloat(), 19.0F + 9.0F * random.nextFloat()).spin((random.nextFloat() - 0.5F) * 0.016F)
-                        .colors(0.0F, age < 60 ? 0xE0903A18 : 0x00241F1D, 0.05F, 0xE8302420, 0.4F, 0xD0262220, 0.75F, 0x80423C39, 1.0F, 0x00585350).spawn();
+        // the ball gone to smoke: black clouds of it bursting out of the fire and up, till there's nothing of her to be seen
+        ClientFx.addEmitter(34, age -> {
+            for (int i = count(random, much * (age < 4 ? 3.0 : 9.0)); i > 0; i--) {
+                Vec3 dir = TakaoEffects.around(random);
+                dir = new Vec3(dir.x, Math.abs(dir.y) * 1.2, dir.z);
+                double fast = r * 0.036 * (0.4 + 0.6 * random.nextDouble());
+                Vec3 on = at.add(dir.scale(r * (0.2 + 0.4 * random.nextDouble())));
+                float size = r * (0.17F + 0.09F * random.nextFloat());
+                Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(30.0F).at(on).velocity(dir.x * fast, 0.25 + dir.y * fast * 1.3, dir.z * fast).friction(0.955F).life(170 + random.nextInt(120))
+                        .size(size, size * 2.3F).spin((random.nextFloat() - 0.5F) * 0.03F)
+                        .colors(0.0F, age < 14 ? 0xD0A8481C : 0x00241F1D, 0.07F, age < 14 ? 0xF05A2A18 : 0xF0282220, 0.16F, 0xF4211C1B, 0.5F, 0xD8262221, 0.8F, 0x80403B39, 1.0F, 0x00585350)
+                        .spawn();
                 thrown++;
             }
         });
-        for (int i = (int) (Config.ENCOUNTER_DEBRIS.get() * Math.min(1.0, much)); i > 0; i--) {
-            Vec3 v = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize().scale(0.25 + 1.1 * random.nextDouble()).add(0.0, 1.0 + 1.7 * random.nextDouble(), 0.0);
-            PIECES.add(new Piece(now.pose.at(0.0, 9.0, 13.0 + 26.0 * random.nextGaussian()), v, now.sea, i < 34));
+        // rolling out over the sea from under it, low and thick
+        ClientFx.addEmitter(70, age -> {
+            double left = 1.0 - age / 70.0;
+            for (int i = count(random, much * (4.0 + 9.0 * left)); i > 0; i--) {
+                double angle = random.nextDouble() * Math.PI * 2.0;
+                Vec3 dir = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
+                Vec3 on = sea.add(dir.scale(r * (0.25 + 0.3 * random.nextDouble()))).add(0.0, 3.0 + 6.0 * random.nextDouble(), 0.0);
+                double fast = 0.5 + 0.8 * left * random.nextDouble();
+                Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(26.0F).over(now.sea).at(on).velocity(dir.x * fast, 0.02 + 0.05 * random.nextDouble(), dir.z * fast).friction(0.965F)
+                        .life(130 + random.nextInt(90)).size(6.0F + 3.0F * random.nextFloat(), 17.0F + 8.0F * random.nextFloat()).spin((random.nextFloat() - 0.5F) * 0.02F)
+                        .colors(0.0F, 0x00302A28, 0.06F, 0xE0302A28, 0.45F, 0xC83A3533, 0.8F, 0x70504A47, 1.0F, 0x00605A57).spawn();
+                thrown++;
+            }
+        });
+        // and up: a tower of it, black, a hundred and fifty blocks and more, spreading at its head
+        ClientFx.addEmitter(320, age -> {
+            double left = 1.0 - age / 320.0;
+            for (int i = count(random, much * (2.0 + 6.5 * left)); i > 0; i--) {
+                double up = 0.9 + 1.7 * random.nextDouble() * (0.45 + 0.55 * left);
+                double across = r * 0.31 * (0.55 + 0.45 * left);
+                Vec3 on = sea.add(random.nextGaussian() * across, 5.0 + 16.0 * random.nextDouble(), random.nextGaussian() * across);
+                Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(36.0F).at(on).velocity(0.04 + random.nextGaussian() * 0.075, up, 0.02 + random.nextGaussian() * 0.075).friction(0.984F)
+                        .life(180 + random.nextInt(130)).size(8.5F + 4.0F * random.nextFloat(), 26.0F + 13.0F * random.nextFloat()).spin((random.nextFloat() - 0.5F) * 0.016F)
+                        .colors(0.0F, age < 80 ? 0xF0A0401A : 0x00201C1A, 0.05F, age < 80 ? 0xF4502416 : 0xF0241F1D, 0.12F, 0xF6211C1B, 0.45F, 0xE0221E1C, 0.78F, 0x90383330, 1.0F, 0x00504B48).spawn();
+                thrown++;
+            }
+        });
+        // her: plates of her hull, girders, railing, planks, from end to end of her, in all directions, for a good while
+        int all = (int) (Config.ENCOUNTER_DEBRIS.get() * Math.min(1.0, much));
+        for (int i = 0; i < all; i++) {
+            boolean big = i % 6 == 0;
+            Vec3 v = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize().scale((big ? 0.2 : 0.3) + (big ? 0.7 : 1.35) * random.nextDouble())
+                    .add(0.0, (big ? 0.9 : 0.8) + (big ? 1.3 : 2.1) * random.nextDouble(), 0.0);
+            PIECES.add(new Piece(now.pose.at(0.0, 6.0 + 8.0 * random.nextDouble(), 13.0 + 34.0 * random.nextGaussian()), v, now.sea,
+                    big ? 2.6 + 2.2 * random.nextDouble() : 0.6 + 1.3 * random.nextDouble(), big || i % 6 == 3, random));
         }
+    }
+
+    /** {@code n} pieces of her thrown out of {@code at}, every {@code burning}th on fire. */
+    private static void pieces(Now now, Vec3 at, int n, double hard, double wide, int burning) {
+        RandomSource random = now.random;
+        for (int i = (int) (n * Math.min(1.0, now.much)); i > 0; i--) {
+            Vec3 v = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize().scale((0.15 + 0.7 * random.nextDouble()) * hard).add(0.0, (0.6 + 1.0 * random.nextDouble()) * hard, 0.0);
+            PIECES.add(new Piece(at.add(TakaoEffects.spread(random, wide, 1.0, wide)), v, now.sea, 0.6 + 1.2 * random.nextDouble(), i % burning == 0, random));
+        }
+    }
+
+    /** Whether {@code at} is between {@code him} and the camera, near enough the line from the one to the other to hide him. */
+    private static boolean before(Vec3 at, Vec3 him) {
+        Vec3 to = eye().subtract(him).multiply(1.0, 0.0, 1.0);
+        double far = to.length();
+        double along = at.subtract(him).multiply(1.0, 0.0, 1.0).dot(to) / Math.max(1.0, far);
+        return along > 0.0 && along < far && at.subtract(him).multiply(1.0, 0.0, 1.0).subtract(to.scale(along / Math.max(1.0, far))).length() < 20.0;
     }
 
     /** What's left on the water: smoke over all of it, thick enough to hide him in at first; a few small fires; steam. */
     private static void aftermath(Now now) {
-        double left = during(now.n, 1462.0, 1500.0, 2300.0, 3000.0);
+        double left = during(now.n, 1362.0, 1400.0, 2200.0, 2900.0);
         if (left <= 0.0) {
             return;
         }
         RandomSource random = now.random;
         Vec3 middle = now.sea(now.pose.at(0.0, 0.0, 13.0));
-        double thick = during(now.n, 1462.0, 1500.0, 1640.0, 1900.0);
-        for (int i = count(random, now.much * (0.3 * left + 3.4 * thick)); i > 0; i--) {
-            Vec3 at = on(middle, random, 48.0).add(0.0, 1.5 + 9.0 * random.nextDouble() * random.nextDouble(), 0.0);
-            // (it's opened round him by the time he's up)
-            if (now.him != null && now.n > 1684.0 && at.subtract(now.him.at("hips")).horizontalDistance() < 26.0) {
+        double thick = during(now.n, 1362.0, 1400.0, 1540.0, 1800.0);
+        for (int i = count(random, now.much * (1.1 * left + 7.5 * thick)); i > 0; i--) {
+            Vec3 at = on(middle, random, 58.0).add(0.0, 1.5 + 17.0 * random.nextDouble() * random.nextDouble(), 0.0);
+            // (it's opened round him by the time he's up, and between him and whoever's looking)
+            if (now.him != null && now.n > 1540.0 && (at.subtract(now.him.at("hips")).horizontalDistance() < 26.0 || before(at, now.him.at("neck")))) {
                 continue;
             }
-            int shade = 0x2E + random.nextInt(0x26);
+            int shade = 0x22 + random.nextInt(0x20);
             int grey = shade << 16 | shade << 8 | shade;
             Fx.of(ModParticles.HEAVY_SMOKE).soft().clearOfCamera(26.0F).at(at).velocity(0.03 + 0.03 * random.nextDouble(), 0.03 + 0.05 * random.nextDouble(), 0.015).life(90 + random.nextInt(60)).friction(0.99F)
-                    .size(5.0F, 13.0F).spin((random.nextFloat() - 0.5F) * 0.014F).colors(0.0F, grey, 0.2F, 0x9C000000 | grey, 0.85F, 0x70000000 | grey, 1.0F, grey).spawn();
+                    .size(6.0F, 17.0F).spin((random.nextFloat() - 0.5F) * 0.014F).colors(0.0F, grey, 0.2F, 0xB8000000 | grey, 0.85F, 0x80000000 | grey, 1.0F, grey).spawn();
             thrown++;
         }
         for (int i = 0; i < 13; i++) {
             // (each in its own place, and out in its own time)
-            double out = 1750.0 + i * 131 % 13 * 90.0;
-            double burns = during(now.n, 1490.0 + 6.0 * i, 1510.0 + 6.0 * i, out, out + 120.0);
+            double out = 1650.0 + i * 131 % 13 * 90.0;
+            double burns = during(now.n, 1390.0 + 6.0 * i, 1410.0 + 6.0 * i, out, out + 120.0);
             if (burns <= 0.0) {
                 continue;
             }
@@ -957,19 +1038,34 @@ public final class TakaoEncounterEffects {
         }
     }
 
-    /** A burning piece of her, falling. */
+    /** A piece of her, falling: what it is to be seen, turning over as it goes; and, burning, its flames and its smoke all along the way it's come. */
     private static final class Piece {
+        private static final double DROPS = 0.055;
+        private static final double SLOWS = 0.988;
         private Vec3 at;
         private Vec3 going;
         private final double sea;
+        private final double size;
         private final boolean trails;
         private int age;
 
-        Piece(Vec3 at, Vec3 going, double sea, boolean trails) {
+        Piece(Vec3 at, Vec3 going, double sea, double size, boolean trails, RandomSource random) {
             this.at = at;
             this.going = going;
             this.sea = sea;
+            this.size = size;
             this.trails = trails;
+            // (it goes by the same reckoning as this does, but that a particle drops before it moves, till it's at the water)
+            int life = 0;
+            double y = at.y;
+            for (double v = going.y; y > sea && life < 400; life++) {
+                y += v;
+                v = v * SLOWS - DROPS;
+            }
+            float hot = 14.0F / Math.max(15, life);
+            Fx.of(ModParticles.WRECKAGE).at(at).velocity(going.x, going.y + DROPS, going.z).life(Math.max(2, life)).gravity((float) (DROPS / 0.04)).friction((float) SLOWS)
+                    .size((float) size, (float) size).spin((random.nextFloat() - 0.5F) * 0.3F).tumble((0.1F + 0.24F * random.nextFloat()) / (float) Math.sqrt(Math.max(0.6, size)))
+                    .colors(0.0F, 0xFFFFB878, hot, 0xFFD8B09C, Math.min(0.95F, 3.0F * hot), 0xFFC8C8C8, 1.0F, 0xFFC0C0C0).spawn();
         }
 
         /** Done with? */
@@ -980,14 +1076,20 @@ public final class TakaoEncounterEffects {
             }
             RandomSource random = level.random;
             this.at = this.at.add(this.going);
-            this.going = this.going.scale(0.988).add(0.0, -0.055, 0.0);
+            this.going = this.going.scale(SLOWS).add(0.0, -DROPS, 0.0);
             if (this.at.y <= this.sea) {
                 Vec3 on = new Vec3(this.at.x, this.sea + 0.1, this.at.z);
-                for (int i = 0; i < 7; i++) {
-                    spray(on, TakaoEffects.spread(random, 0.12, 0.0, 0.12).add(0.0, 0.25 + 0.4 * random.nextDouble(), 0.0), 1.2F, 18, random);
+                for (int i = 3 + (int) (4.0 * this.size); i > 0; i--) {
+                    spray(on, TakaoEffects.spread(random, 0.12, 0.0, 0.12).add(0.0, (0.25 + 0.4 * random.nextDouble()) * Math.sqrt(0.6 + 0.5 * this.size), 0.0), 1.2F, 18, random);
                 }
-                Fx.groundRing(on, 4.0F, 14, 0x90FFFFFF);
-                if (this.trails && random.nextInt(4) == 0) {
+                Fx.groundRing(on, (float) (2.5 + 2.0 * this.size), 14, 0x90FFFFFF);
+                if (random.nextInt(3) == 0) {
+                    // (afloat a while, among the rest of what's left of her)
+                    Fx.of(ModParticles.WRECKAGE).at(on.add(0.0, 0.05, 0.0)).velocity(random.nextGaussian() * 0.012, 0.0, random.nextGaussian() * 0.012).friction(0.995F).flat()
+                            .life(500 + random.nextInt(900)).size((float) (0.8 * this.size), (float) (0.8 * this.size)).spin((random.nextFloat() - 0.5F) * 0.006F)
+                            .colors(0.0F, 0xFFB0B0B0, 0.95F, 0xFFA0A0A0, 1.0F, 0x00A0A0A0).spawn();
+                }
+                if (this.trails && random.nextInt(9) == 0) {
                     Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(ModSounds.TAKAO_WATER_IMPACT.get(), SoundSource.NEUTRAL, 5.0F, 1.1F,
                             SoundInstance.createUnseededRandom(), on.x, on.y, on.z));
                 }
@@ -997,18 +1099,15 @@ public final class TakaoEncounterEffects {
                 return true;
             }
             if (this.trails) {
-                TakaoEffects.flames(this.at, 1.0, 0.8, random);
-                for (int i = 0; i < 2; i++) {
+                double much = Math.sqrt(this.size);
+                TakaoEffects.flames(this.at, 1.0, 0.7 * much, random);
+                for (int i = this.size > 1.4 ? 2 : 1; i > 0; i--) {
                     // (all along the way it's come: not a puff here and a puff there)
                     Vec3 on = this.at.subtract(this.going.scale(random.nextDouble())).add(TakaoEffects.spread(random, 0.5, 0.5, 0.5));
                     Fx.of(ModParticles.HEAVY_SMOKE).soft().at(on).velocity(0.02, 0.03, random.nextGaussian() * 0.01).life(26 + random.nextInt(26)).friction(0.96F)
-                            .size(1.0F, 3.0F).spin((random.nextFloat() - 0.5F) * 0.04F).colors(0.0F, 0xB02A2523, 0.4F, 0x70403B39, 1.0F, 0x00585452).spawn();
+                            .size((float) (0.9 * much), (float) (3.4 * much)).spin((random.nextFloat() - 0.5F) * 0.04F).colors(0.0F, 0xC82A2523, 0.4F, 0x70403B39, 1.0F, 0x00585452).spawn();
                 }
             }
-            if (this.age % 3 == 0) {
-                TakaoEffects.put(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ANVIL.defaultBlockState()), this.at, this.going.scale(0.3));
-            }
-            Fx.of(ModParticles.GLOW).at(this.at).life(3).size(0.55F, 0.4F).additive().colors(0.0F, 0xFFFFB050, 1.0F, 0x00FF6010).spawn();
             return false;
         }
     }
@@ -1022,12 +1121,12 @@ public final class TakaoEncounterEffects {
         double n = now.n;
         if (n > 178.0 && n < 214.0) {
             shake(now.him.at("snout"), 140.0, 0.25F, 0.5F);
-        } else if (n > 866.0 && n < 962.0) {
+        } else if (n > 794.0 && n < 876.0) {
             shake(now.him.at("snout"), 170.0, 0.4F, 0.5F);
-        } else if (n > 1728.0 && n < 1864.0) {
+        } else if (n > 1628.0 && n < 1764.0) {
             shake(now.him.at("snout"), 240.0, 0.55F, 0.5F);
             Fx.groundRing(now.sea(now.him.at("hips")), 46.0F, 36, 0x58FFFFFF);
-        } else if (n > 1392.0 && n < 1440.0) {
+        } else if (n > 1292.0 && n < 1340.0) {
             shake(now.him.at("chest"), 170.0, 0.5F * (float) TakaoEncounterController.charge(n), 0.5F);
         }
     }
@@ -1063,7 +1162,7 @@ public final class TakaoEncounterEffects {
     private static void charging(Now now) {
         Seen seen = now.seen;
         play(new Following(ModSounds.GODZILLA_FULL_CHARGE.get(), 0.8F, 260.0, () -> part(seen, "chest"),
-                () -> seen.now == null || seen.now.n >= 1450.0 ? -1.0 : 0.25 + 0.75 * TakaoEncounterController.charge(Math.min(1440.0, seen.now.n))));
+                () -> seen.now == null || seen.now.n >= 1350.0 ? -1.0 : 0.25 + 0.75 * TakaoEncounterController.charge(Math.min(1340.0, seen.now.n))));
     }
 
     @Nullable
