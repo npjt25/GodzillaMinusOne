@@ -211,7 +211,7 @@ public final class PlayerGodzillaControls {
         boolean through = ClientConfig.PLAYER_GODZILLA_WALK_THROUGH.get();
         GodzillaStride.setWalkThrough(mc.player, through);
         ModNetwork.CHANNEL.sendToServer(new GodzillaStridePacket(through));
-        if (announce) {
+        if (announce && ClientConfig.SHOW_MESSAGES.get()) {
             mc.player.displayClientMessage(Component.translatable(HUD + (through ? "stride_through" : "stride_climb"))
                     .withStyle(ChatFormatting.AQUA), true);
         }

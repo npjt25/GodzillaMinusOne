@@ -18,7 +18,7 @@ public record FxPacket(Type type, Vec3 pos, float a, float b) {
          * wave and mushroom cloud (client.render.NuclearCloud, one per packet) and sparks. a = yaw, b = 1 on the ground.
          */
         ATOMIC_BLAST,
-        /** gojira:black_rain around pos. a = radius, b = seconds. */
+        /** gojira:black_rain around pos. a = radius (less than nothing, after a Godzilla's breath), b = seconds. */
         BLACK_RAIN,
         /** Stomp / tail impact ring and dust. a = size. */
         STOMP,

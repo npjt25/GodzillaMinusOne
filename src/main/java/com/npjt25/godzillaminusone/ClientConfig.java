@@ -141,6 +141,45 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.IntValue STORM_RENDER_DISTANCE;
     public static final ForgeConfigSpec.EnumValue<StormQuality> STORM_QUALITY;
 
+    public static final ForgeConfigSpec.BooleanValue STORM_BILLOWS;
+    public static final ForgeConfigSpec.EnumValue<BillowQuality> STORM_BILLOW_QUALITY;
+    public static final ForgeConfigSpec.DoubleValue STORM_BILLOW_DENSITY;
+    public static final ForgeConfigSpec.DoubleValue STORM_BILLOW_SPEED;
+    public static final ForgeConfigSpec.DoubleValue STORM_BILLOW_DARKNESS;
+    // Its light over the land, with a shader pack that knows of it (client.StormAtmosphere, client.ShaderStorm)
+    public static final ForgeConfigSpec.BooleanValue SHADER_INTEGRATION;
+    public static final ForgeConfigSpec.BooleanValue ATMOSPHERE;
+    public static final ForgeConfigSpec.IntValue ATMOSPHERE_RADIUS;
+    public static final ForgeConfigSpec.IntValue ATMOSPHERE_FULL_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_SKY;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_SUNLIGHT;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_SUN;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_FOG;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_SATURATION;
+    public static final ForgeConfigSpec.DoubleValue ATMOSPHERE_CLOUDS;
+    public static final ForgeConfigSpec.BooleanValue GOLDEN_LIGHTNING;
+    public static final ForgeConfigSpec.BooleanValue REDUCED_FLASHES;
+    // What the mod says, and the black rain (client.Notices, client.render.BlackRain)
+    public static final ForgeConfigSpec.BooleanValue SHOW_MESSAGES;
+    public static final ForgeConfigSpec.BooleanValue SHOW_BLACK_RAIN_MESSAGE;
+    public static final ForgeConfigSpec.BooleanValue BLACK_RAIN;
+    public static final ForgeConfigSpec.BooleanValue BLACK_RAIN_AFTER_BREATH;
+
+    /** How many billows its clouds are made of: how far apart the large ones are, and how many middling and small ones to each. */
+    public enum BillowQuality {
+        LOW(1.5, 0.0, 0.0), MEDIUM(1.2, 0.6, 0.0), HIGH(1.0, 1.0, 1.0), ULTRA(1.0, 1.8, 2.0);
+
+        public final double coarse;
+        public final double middling;
+        public final double small;
+
+        BillowQuality(double coarse, double middling, double small) {
+            this.coarse = coarse;
+            this.middling = middling;
+            this.small = small;
+        }
+    }
+
     /** How finely its clouds are drawn: how far apart their boxes are, as many times as at the finest. */
     public enum StormQuality {
         LOW(1.8), MEDIUM(1.35), HIGH(1.0);
@@ -171,7 +210,7 @@ public final class ClientConfig {
                 .define("enableStormThunder", true);
         STORM_INNER_LIGHTNING = BUILDER
                 .comment("Golden flashes inside the clouds (disableFlashingEffects turns them off too).")
-                .define("enableInternalCloudLightning", true);
+                .define("enableInternalCloudIllumination", true);
         STORM_SHAKE = BUILDER
                 .comment("Your view shakes as he lands. (cameraShake and the rest of the environment settings go for it too.)")
                 .define("enableCameraShake", true);
@@ -194,6 +233,78 @@ public final class ClientConfig {
         STORM_QUALITY = BUILDER
                 .comment("How finely it's drawn: LOW, MEDIUM or HIGH.")
                 .defineEnum("stormQuality", StormQuality.HIGH);
+        STORM_BILLOWS = BUILDER
+                .comment("Its clouds are soft, rounded billows of smoke. Off: the plain boxes they're laid out by.")
+                .define("enableVolumetricStormBillows", true);
+        STORM_BILLOW_QUALITY = BUILDER
+                .comment("How many billows there are: LOW, MEDIUM, HIGH or ULTRA. (Fewer from far off, and with a shader pack on.)")
+                .defineEnum("stormBillowQuality", BillowQuality.HIGH);
+        STORM_BILLOW_DENSITY = BUILDER
+                .comment("How close together they are, as many times as usual.")
+                .defineInRange("stormBillowDensity", 1.0, 0.25, 2.0);
+        STORM_BILLOW_SPEED = BUILDER
+                .comment("How fast they roll and drift, as many times as usual (0: not at all; the storm still turns).")
+                .defineInRange("stormBillowMovementSpeed", 1.0, 0.0, 4.0);
+        STORM_BILLOW_DARKNESS = BUILDER
+                .comment("How dark they are: more is darker.")
+                .defineInRange("stormBillowDarkness", 1.0, 0.5, 2.0);
+        BUILDER.pop();
+
+        BUILDER.comment("What King Ghidorah's storm does to the sky, the light and the air around it, on this computer only. With Oculus (or Iris) and a",
+                "shader pack that knows of the storm (Solas_G1_Ghidorah_Storm.zip) the pack does it, from these; without, the game's own sky and fog do.")
+                .push("king_ghidorah_storm_atmosphere");
+        SHADER_INTEGRATION = BUILDER
+                .comment("Tells the shader pack about the storm. Off, or with a pack that doesn't know of it: the pack looks as it always does.")
+                .define("enableGhidorahShaderIntegration", true);
+        ATMOSPHERE = BUILDER
+                .comment("The storm darkens the sky and the land around it.")
+                .define("enableGhidorahAtmosphere", true);
+        ATMOSPHERE_RADIUS = BUILDER
+                .comment("How far from its middle nothing's left of that (blocks).")
+                .defineInRange("stormAtmosphereRadius", 600, 200, 2000);
+        ATMOSPHERE_FULL_RADIUS = BUILDER
+                .comment("How far from its middle it's at its fullest (blocks).")
+                .defineInRange("stormFullIntensityRadius", 200, 0, 1000);
+        ATMOSPHERE_SKY = BUILDER
+                .comment("How dark and grey the sky gets (0 to 1).")
+                .defineInRange("stormSkyDarkness", 0.75, 0.0, 1.0);
+        ATMOSPHERE_SUNLIGHT = BUILDER
+                .comment("How much of the direct sunlight (and moonlight) it takes away (0 to 1).")
+                .defineInRange("stormSunlightReduction", 0.70, 0.0, 1.0);
+        ATMOSPHERE_SUN = BUILDER
+                .comment("How much of the sun itself, and the moon, it hides (0 to 1).")
+                .defineInRange("stormSunVisibilityReduction", 0.90, 0.0, 1.0);
+        ATMOSPHERE_FOG = BUILDER
+                .comment("How thick the air gets, as many times as usual.")
+                .defineInRange("stormFogMultiplier", 1.50, 1.0, 3.0);
+        ATMOSPHERE_SATURATION = BUILDER
+                .comment("How much of the colour goes out of everything (0 to 1).")
+                .defineInRange("stormSaturationReduction", 0.25, 0.0, 1.0);
+        ATMOSPHERE_CLOUDS = BUILDER
+                .comment("How much of the sky the shader pack's own clouds cover (0 to 1).")
+                .defineInRange("stormCloudCoverage", 0.95, 0.0, 1.0);
+        GOLDEN_LIGHTNING = BUILDER
+                .comment("The storm's lightning lights up the clouds, the land and the air gold for a moment.")
+                .define("enableGoldenLightningIllumination", true);
+        REDUCED_FLASHES = BUILDER
+                .comment("Those flashes are far fainter and slower. (disableFlashingEffects, and Minecraft's own Hide Lightning Flashes, turn them off.)")
+                .define("enableReducedLightningFlashes", false);
+        BUILDER.pop();
+
+        BUILDER.comment("What the mod says, and black rain, on this computer only.").push("messages_and_black_rain");
+        SHOW_MESSAGES = BUILDER
+                .comment("The messages the mod puts over the hotbar and in the chat when something happens (black rain, a bomb on its way, a ship sinking,",
+                        "a breath recharging, what a seat's keys do...). Answers to commands and the radar's readings are always shown.")
+                .define("showModMessages", true);
+        SHOW_BLACK_RAIN_MESSAGE = BUILDER
+                .comment("\"Black Rain?\", as it begins (showModMessages off hides it too).")
+                .define("showBlackRainMessage", true);
+        BLACK_RAIN = BUILDER
+                .comment("Black rain falls at all: after an atomic breath's blast, and after a nuclear bomb.")
+                .define("enableBlackRain", true);
+        BLACK_RAIN_AFTER_BREATH = BUILDER
+                .comment("Black rain falls after Godzilla's atomic breath. Off: only after a nuclear bomb.")
+                .define("enableAtomicBreathBlackRain", true);
         BUILDER.pop();
     }
 

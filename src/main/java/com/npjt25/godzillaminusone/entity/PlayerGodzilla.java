@@ -833,7 +833,7 @@ public final class PlayerGodzilla {
             roarShatters(player, shape.bodyScale());
         }
         if (t == beamEnd + 80 && state.blastAt != null) {
-            ModNetwork.sendNear(level, state.blastAt, 640.0, new FxPacket(FxPacket.Type.BLACK_RAIN, state.blastAt, 150.0F, 20.0F));
+            ModNetwork.sendNear(level, state.blastAt, 640.0, new FxPacket(FxPacket.Type.BLACK_RAIN, state.blastAt, -150.0F, 20.0F));
         }
         if (t >= shape.chargeLength()) {
             state.charge = -1;

@@ -13,6 +13,7 @@ import com.npjt25.godzillaminusone.client.StormClient;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.ScriptClock;
 import com.npjt25.godzillaminusone.storm.Storm;
+import com.npjt25.godzillaminusone.storm.StormBillows;
 import com.npjt25.godzillaminusone.storm.StormPlan;
 import com.npjt25.godzillaminusone.storm.StormShape;
 import net.minecraft.client.Minecraft;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -46,15 +48,19 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The clouds of King Ghidorah's storms (client.StormClient), after the owner's Stormfront IV page: three slowly turning layers of
- * overlapping boxes (storm.StormShape), dark and flecked, lit gold from inside. The boxes are worked out once and stay in the
- * graphics card's memory; its program (shaders/core/storm_cloud) turns, heaves, parts and lights them. All of a storm's one see-through
- * thing as it comes and goes: how far off its nearest face is goes in first, then its colour, once.
+ * The clouds of King Ghidorah's storms (client.StormClient), after the owner's Ashfront page with its Billows on: thousands of overlapping
+ * puffs of the mushroom cloud's grey smoke, each turned to whoever's looking (storm.StormBillows, shaders/core/storm_billow), over three
+ * slowly turning layers of boxes (storm.StormShape, shaders/core/storm_cloud) that lay it out and stay hidden well inside, all as dark as the
+ * creases between the puffs. Both are worked out once and stay in the graphics card's memory; its programs turn, roll, part and light them. All
+ * of a storm's one see-through thing as it comes and goes: how far off the nearest of it is goes in first, then its colour, once; and last the
+ * puffs' soft edges, over that.
+ *
+ * <p>With enableVolumetricStormBillows off it's the boxes themselves, as on the owner's Stormfront IV page.
  *
  * <p>It goes in before the world's creatures, so what's drawn as light (his beams) shows in front of it; but after them while he's in it
  * himself, or it's half gone: what's of him then shows through where it's lit.
  *
- * <p>With a shader pack on, or enableOptimizedCloudRendering off, it's drawn as the game's own things are, its boxes worked out here each frame.
+ * <p>With a shader pack on, or enableOptimizedCloudRendering off, it's drawn as the game's own things are, its puffs worked out here each frame.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class StormClouds {
@@ -66,11 +72,21 @@ public final class StormClouds {
     /** How wide it opens round him on his way through (blocks either side), and how far up him that's about. */
     private static final float OPENS = 46.0F;
     private static final double MIDDLE = 34.0;
+    /** The darkest and the lightest of the sky over whoever's under it, with its billows on. */
+    private static final Vec3 SKY_DARK = new Vec3(0.085, 0.102, 0.130);
+    private static final Vec3 SKY_PALE = new Vec3(0.235, 0.262, 0.300);
+    /** What's hidden in its billows: the colour of their creases. */
+    private static final Vec3 CREASE = new Vec3(0.040, 0.052, 0.074);
+    /** The mushroom cloud's four grey puffs, a little softer (tools/make_storm_billows.py); and with a hard edge. */
+    private static final ResourceLocation PUFFS = GodzillaMinusOne.id("textures/effect/storm_billows.png");
+    private static final ResourceLocation PUFFS_SOLID = GodzillaMinusOne.id("textures/effect/storm_billows_solid.png");
     /** Grey flecks, for when it's drawn without its own program. */
     private static final ResourceLocation FLECKS = GodzillaMinusOne.id("textures/entity/storm_cloud.png");
 
     @Nullable
     private static ShaderInstance cloud;
+    @Nullable
+    private static ShaderInstance billow;
     @Nullable
     private static ShaderInstance sky;
     @Nullable
@@ -87,10 +103,25 @@ public final class StormClouds {
         final double radius;
         @Nullable
         VertexBuffer buffer;
+        /** Its billows (null: none, it's all boxes). */
+        @Nullable
+        final StormBillows billows;
+        final String made;
+        @Nullable
+        VertexBuffer puffs;
 
-        Mesh(StormShape shape, double radius) {
+        Mesh(StormShape shape, double radius, @Nullable StormBillows billows, String made) {
             this.shape = shape;
             this.radius = radius;
+            this.billows = billows;
+            this.made = made;
+        }
+
+        VertexBuffer puffs() {
+            if (this.puffs == null) {
+                this.puffs = build(this.billows);
+            }
+            return this.puffs;
         }
 
         VertexBuffer buffer() {
@@ -105,6 +136,10 @@ public final class StormClouds {
                 this.buffer.close();
                 this.buffer = null;
             }
+            if (this.puffs != null) {
+                this.puffs.close();
+                this.puffs = null;
+            }
         }
     }
 
@@ -114,6 +149,8 @@ public final class StormClouds {
         public static void register(RegisterShadersEvent event) throws IOException {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), GodzillaMinusOne.id("storm_cloud"),
                     DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), s -> cloud = s);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), GodzillaMinusOne.id("storm_billow"),
+                    DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL), s -> billow = s);
             event.registerShader(new ShaderInstance(event.getResourceProvider(), GodzillaMinusOne.id("storm_sky"),
                     DefaultVertexFormat.POSITION), s -> sky = s);
         }
@@ -122,7 +159,7 @@ public final class StormClouds {
         }
     }
 
-    /** How many of its boxes were in the last frame drawn. */
+    /** How many of its boxes and billows were in the last frame drawn. */
     public static int boxesDrawn() {
         return boxes;
     }
@@ -147,7 +184,7 @@ public final class StormClouds {
             }
             return;
         }
-        boolean mine = ClientConfig.STORM_OPTIMIZED.get() && !SearchlightRenderer.ShaderPacks.inUse() && cloud != null;
+        boolean mine = ClientConfig.STORM_OPTIMIZED.get() && !SearchlightRenderer.ShaderPacks.inUse() && cloud != null && billow != null;
         if (stage == RenderLevelStageEvent.Stage.AFTER_SKY) {
             if (mine && sky != null && StormClient.cover(event.getPartialTick()) > 0.0F && !ShadowPass.is(event)) {
                 sky(level, event);
@@ -221,7 +258,7 @@ public final class StormClouds {
             return;
         }
         Mesh mesh = mesh(storm, off, mine);
-        boxes += mesh.shape.count();
+        boxes += mesh.billows != null ? mesh.billows.count() : mesh.shape.count();
         own = mine;
         double turned = storm.turning(now);
         double[] turns = {turned * storm.spin[0], turned * storm.spin[1], turned * storm.spin[2]};
@@ -232,21 +269,29 @@ public final class StormClouds {
         pose.pushPose();
         pose.translate(dx, dy, dz);
         if (mine) {
-            ShaderInstance shader = cloud;
             float light = StormClient.bright(level, pt) * (1.0F + 0.5F * StormClient.flash(pt)) * (float) (1.0 - 0.10 * storm.stir(now));
-            shader.safeGetUniform("Turned").set((float) turns[0], (float) turns[1], (float) turns[2], (float) (turned * HEAVES));
-            shader.safeGetUniform("Spacing").set((float) (StormShape.STEP[0] * mesh.shape.coarse), (float) (StormShape.STEP[1] * mesh.shape.coarse),
-                    (float) (StormShape.STEP[2] * mesh.shape.coarse), high);
-            shader.safeGetUniform("Fading").set((float) storm.apart(now), (float) churn, (float) StormPlan.smooth((off + 30.0) / 90.0), 0.0F);
-            opening(seen, pt, shader);
-            colour(shader, "Dark", DARK, light, 1.0F);
-            colour(shader, "Pale", PALE, light, 1.0F);
-            colour(shader, "Haze", StormClient.HAZE, light, 620.0F + 880.0F * (float) StormPlan.smooth(off / 200.0));
-            for (int i = 0; i < 4; i++) {
-                shader.safeGetUniform("Lamp" + i).set(lamps[i][0], lamps[i][1], lamps[i][2], lamps[i][3]);
+            boolean hidden = mesh.billows != null;
+            for (ShaderInstance shader : hidden ? new ShaderInstance[] {cloud, billow} : new ShaderInstance[] {cloud}) {
+                shader.safeGetUniform("Turned").set((float) turns[0], (float) turns[1], (float) turns[2], (float) (turned * HEAVES));
+                shader.safeGetUniform("Spacing").set((float) (StormShape.STEP[0] * mesh.shape.coarse), (float) (StormShape.STEP[1] * mesh.shape.coarse),
+                        (float) (StormShape.STEP[2] * mesh.shape.coarse), high);
+                shader.safeGetUniform("Fading").set((float) storm.apart(now), (float) churn, (float) StormPlan.smooth((off + 30.0) / 90.0),
+                        hidden ? 1.0F : 0.0F);
+                opening(seen, pt, shader);
+                colour(shader, "Dark", hidden ? CREASE : DARK, light, 1.0F);
+                colour(shader, "Pale", PALE, light, 1.0F);
+                colour(shader, "Haze", StormClient.HAZE, light, 620.0F + 880.0F * (float) StormPlan.smooth(off / 200.0));
+                for (int i = 0; i < 4; i++) {
+                    shader.safeGetUniform("Lamp" + i).set(lamps[i][0], lamps[i][1], lamps[i][2], lamps[i][3]);
+                }
             }
             boolean amidst = off < 20.0 && dy < 10.0 && dy > -storm.thickness - 30.0;
-            boxes(mesh.buffer(), pose.last().pose(), event.getProjectionMatrix(), shader, opacity, amidst);
+            float[] clock = {(float) seconds(storm, now), ClientConfig.STORM_BILLOW_DARKNESS.get().floatValue(), light};
+            clouds(mesh, pose.last().pose(), event.getProjectionMatrix(), opacity, amidst, clock);
+        } else if (mesh.billows != null) {
+            org.joml.Vector3f look = event.getCamera().getLookVector();
+            puffs(seen, mesh.billows, pose.last(), new Vec3(-dx, -dy, -dz), new Vec3(look), turns, turned * HEAVES, churn, high, opacity, lamps,
+                    (float) storm.apart(now), seconds(storm, now), pt);
         } else {
             plain(seen, mesh.shape, pose.last(), new Vec3(-dx, -dy, -dz), turns, turned * HEAVES, churn, high, opacity, lamps, (float) storm.apart(now), pt);
         }
@@ -266,18 +311,33 @@ public final class StormClouds {
     private static Mesh mesh(Storm storm, double off, boolean mine) {
         int level = !ClientConfig.STORM_LOD.get() || off < 220.0 ? 0 : off < 480.0 ? 1 : 2;
         double coarse = ClientConfig.STORM_QUALITY.get().coarse * (level == 0 ? 1.0 : level == 1 ? 1.4 : 1.9);
+        ClientConfig.BillowQuality how = ClientConfig.STORM_BILLOWS.get() ? ClientConfig.STORM_BILLOW_QUALITY.get() : null;
+        double density = ClientConfig.STORM_BILLOW_DENSITY.get();
+        if (how != null) {
+            coarse *= how.coarse;
+        }
         if (!mine) {
             coarse = Math.max(coarse, 1.25);        // (each of them costs more)
         }
         Mesh[] all = MESHES.computeIfAbsent(storm.id, id -> new Mesh[3]);
         Mesh m = all[level];
-        if (m == null || m.shape.coarse != coarse || m.radius != storm.radius || m.shape.layers != Mth.clamp(storm.layers, 1, 3)) {
+        String made = how == null ? "" : how + " " + density + " " + mine;
+        if (m == null || !m.made.equals(made) || m.shape.coarse != coarse || m.radius != storm.radius || m.shape.layers != Mth.clamp(storm.layers, 1, 3)) {
             if (m != null) {
                 m.close();
             }
-            all[level] = m = new Mesh(new StormShape(storm.seed, storm.radius, storm.layers, coarse), storm.radius);
+            StormShape shape = new StormShape(storm.seed, storm.radius, storm.layers, coarse);
+            // (fewer of the small ones from further off, or when each is worked out here)
+            StormBillows billows = how == null ? null : new StormBillows(shape, storm.seed, how.middling * (mine && level < 2 ? 1.0 : 0.5),
+                    mine && level == 0 ? how.small : 0.0, density);
+            all[level] = m = new Mesh(shape, storm.radius, billows, made);
         }
         return m;
+    }
+
+    /** How long its billows have been rolling, at the pace they're set to (seconds). */
+    private static double seconds(Storm storm, double now) {
+        return (now - storm.born) / 20.0 * ClientConfig.STORM_BILLOW_SPEED.get();
     }
 
     private static void colour(ShaderInstance shader, String name, Vec3 c, float light, float fourth) {
@@ -298,13 +358,25 @@ public final class StormClouds {
 
     // ------------------------------------------------------------------ by its own program
 
-    private static void boxes(VertexBuffer buffer, Matrix4f view, Matrix4f projection, ShaderInstance shader, float opacity, boolean amidst) {
+    /** All that's solid of it: its boxes, and over them its billows. */
+    private static void solid(Mesh mesh, Matrix4f view, Matrix4f projection, float[] clock) {
+        mesh.buffer().bind();
+        mesh.buffer().drawWithShader(view, projection, cloud);
+        if (mesh.billows != null) {
+            RenderSystem.setShaderTexture(0, PUFFS);
+            billow.safeGetUniform("Clock").set(clock[0], clock[1], clock[2], 0.0F);
+            mesh.puffs().bind();
+            mesh.puffs().drawWithShader(view, projection, billow);
+        }
+    }
+
+    private static void clouds(Mesh mesh, Matrix4f view, Matrix4f projection, float opacity, boolean amidst, float[] clock) {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.depthMask(true);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        if (amidst) {
+        if (amidst || mesh.billows != null) {
             RenderSystem.disableCull();
         } else {
             RenderSystem.enableCull();
@@ -312,14 +384,13 @@ public final class StormClouds {
         // (its far side may be further off than the game draws anything: that's all put at the furthest there is)
         GL11.glEnable(GL32.GL_DEPTH_CLAMP);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, opacity);
-        buffer.bind();
         // how far off its nearest face is, a hair further back; then the colour of what's nearer than that, which puts its own
         // depth in as it goes: so only the first of two faces at one depth, and each place just once (or it'd come out twice as thick
         // there while it's see-through)
         RenderSystem.colorMask(false, false, false, false);
         RenderSystem.polygonOffset(0.0F, 1.0F);
         RenderSystem.enablePolygonOffset();
-        buffer.drawWithShader(view, projection, shader);
+        solid(mesh, view, projection, clock);
         RenderSystem.disablePolygonOffset();
         RenderSystem.polygonOffset(0.0F, 0.0F);
         RenderSystem.colorMask(true, true, true, true);
@@ -327,7 +398,15 @@ public final class StormClouds {
         // furthest there is is a hair nearer now, or nothing beyond it would be drawn at all)
         GL11.glDepthRange(0.0, 0.9999998);
         RenderSystem.depthFunc(GL11.GL_LESS);
-        buffer.drawWithShader(view, projection, shader);
+        solid(mesh, view, projection, clock);
+        if (mesh.billows != null) {
+            // (their soft edges, over whatever's behind them: a little of each, so in whatever order)
+            RenderSystem.depthMask(false);
+            billow.safeGetUniform("Clock").set(clock[0], clock[1], clock[2], 1.0F);
+            mesh.puffs().bind();
+            mesh.puffs().drawWithShader(view, projection, billow);
+            RenderSystem.depthMask(true);
+        }
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -358,6 +437,24 @@ public final class StormClouds {
                 }
             }
         }
+        return upload(b);
+    }
+
+    private static VertexBuffer build(StormBillows billows) {
+        BufferBuilder b = new BufferBuilder(billows.count() * 4 * 24 + 1024);
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        float[] a = billows.all();
+        for (int i = 0; i < billows.count(); i++) {
+            int o = i * StormBillows.FIELDS;
+            for (int[] k : CORNERS) {
+                b.vertex(a[o], a[o + 1], a[o + 2]).uv(k[0], k[1]).color(a[o + 3], a[o + 4], a[o + 5] * 0.5F, a[o + 6])
+                        .normal(a[o + 7], a[o + 8], a[o + 9]).endVertex();
+            }
+        }
+        return upload(b);
+    }
+
+    private static VertexBuffer upload(BufferBuilder b) {
         VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
         buffer.bind();
         buffer.upload(b.end());
@@ -392,8 +489,8 @@ public final class StormClouds {
         }
         float light = StormClient.bright(level, pt);
         ShaderInstance shader = sky;
-        colour(shader, "Dark", DARK, light, 1.0F);
-        colour(shader, "Pale", PALE, light, 1.0F);
+        colour(shader, "Dark", SKY_DARK, light, 1.0F);
+        colour(shader, "Pale", SKY_PALE, light, 1.0F);
         colour(shader, "Haze", StormClient.HAZE, light, 1.0F);
         double drift = ScriptClock.now(level, pt) * 0.05 % 8192.0;
         shader.safeGetUniform("Drift").set((float) (Mth.positiveModulo(eye.x, 8192.0) + drift), (float) (Mth.positiveModulo(eye.z, 8192.0) + drift * 0.6),
@@ -494,8 +591,105 @@ public final class StormClouds {
         GL11.glDisable(GL32.GL_DEPTH_CLAMP);
     }
 
+    /** From its deepest creases to the edges the light catches (as storm_billow.fsh's smoke). */
+    private static final float[][] SMOKE = {{0.031F, 0.043F, 0.063F}, {0.063F, 0.078F, 0.106F}, {0.094F, 0.114F, 0.145F}, {0.145F, 0.169F, 0.204F},
+            {0.204F, 0.231F, 0.275F}, {0.282F, 0.310F, 0.349F}, {0.376F, 0.408F, 0.455F}};
+
+    /** Its billows, as the game draws its own: each turned to whoever's looking here, lit at its corners. */
+    private static void puffs(StormClient.Seen seen, StormBillows billows, PoseStack.Pose pose, Vec3 eye, Vec3 look, double[] turns, double drift, double churn,
+                              float high, float opacity, float[][] lamps, float apart, double clock, float pt) {
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        boolean whole = opacity > 0.985F && !seen.holdsHim();
+        RenderType type = whole ? RenderType.entityCutoutNoCull(PUFFS_SOLID) : RenderType.entityTranslucent(PUFFS_SOLID);
+        VertexConsumer vc = buffers.getBuffer(type);
+        Matrix4f at = pose.pose();
+        Matrix3f normal = pose.normal();
+        KingGhidorahEntity king = seen.king;
+        float open = OPENS * (float) StormPlan.smooth(seen.open(pt));
+        Vec3 k = king == null || open <= 0.0F ? null : king.getPosition(pt).subtract(seen.x(pt), seen.base(pt) - MIDDLE, seen.z(pt));
+        double darkness = ClientConfig.STORM_BILLOW_DARKNESS.get();
+        float[] all = billows.all();
+        for (int i = 0; i < billows.count(); i++) {
+            double[] b = billows.at(i, turns, drift, churn, high, clock);
+            int l = (int) all[i * StormBillows.FIELDS + 5];
+            double x = b[0] + apart * (l - 1) * 56.0;
+            double y = b[1] + apart * l * 7.0;
+            double z = b[2] + apart * (all[i * StormBillows.FIELDS + 3] - 0.5) * 15.0;
+            double radius = b[3];
+            if (k != null) {
+                double wide = open * StormPlan.smooth(Mth.clamp(1.0 - Math.abs(y - k.y) / 60.0, 0.0, 1.0) / 0.6);
+                double fx = x - k.x;
+                double fz = z - k.z;
+                double away = Math.hypot(fx, fz);
+                if (away < wide && away > 0.01) {
+                    double to = Mth.lerp(0.86, away, wide);
+                    radius *= Mth.lerp(1.0 - away / wide, 1.0, 0.5);
+                    x = k.x + fx / away * to;
+                    z = k.z + fz / away * to;
+                }
+            }
+            double tx = x - eye.x;
+            double ty = y - eye.y;
+            double tz = z - eye.z;
+            if (tx * look.x + ty * look.y + tz * look.z < -radius) {
+                continue;       // (behind whoever's looking)
+            }
+            double far = Math.max(0.01, Math.sqrt(tx * tx + ty * ty + tz * tz));
+            tx /= far;
+            ty /= far;
+            tz /= far;
+            double round = Math.max(1.0 + ty, 0.002);
+            double c = Math.cos(b[4]);
+            double s = Math.sin(b[4]);
+            double ax = 1.0 - tx * tx / round;
+            double az = -tx * tz / round;
+            double bz = 1.0 - tz * tz / round;
+            double rx = ax * c + az * s;
+            double ry = -tx * c - tz * s;
+            double rz = az * c + bz * s;
+            double ux = az * c - ax * s;
+            double uy = -tz * c + tx * s;
+            double uz = bz * c - az * s;
+            double nearer = Math.min(radius * 0.39, far * 0.4);
+            double lit = 0.0;
+            for (float[] lamp : lamps) {
+                if (lamp[3] > 0.0F) {
+                    lit += lamp[3] * Math.exp(-0.030 * Math.sqrt((x - lamp[0]) * (x - lamp[0]) + (y - lamp[1]) * (y - lamp[1]) + (z - lamp[2]) * (z - lamp[2])));
+                }
+            }
+            double gold = Mth.clamp(lit, 0.0, 1.0);
+            float alpha = whole ? 1.0F : opacity * (float) (1.0 - 0.34 * Mth.clamp(lit * 1.4 - 0.12, 0.0, 1.0));
+            int glow = LightTexture.pack((int) Math.min(15.0, lit * 12.0), 15);
+            int which = (int) b[6];
+            double height = Mth.clamp(y / (62.0 * high), 0.0, 1.0);
+            for (int[] q : CORNERS) {
+                double ox = rx * q[0] + ux * q[1];
+                double oy = ry * q[0] + uy * q[1];
+                double oz = rz * q[0] + uz * q[1];
+                // (its texture's about two thirds light on the whole: made up for here)
+                double t = Math.pow(Mth.clamp(0.31 + 0.29 * height + 0.10 * oy + 0.42 * (b[5] - 0.42), 0.0, 1.0), darkness) * 6.0;
+                int step = (int) Math.min(5.0, t);
+                float f = (float) (t - step);
+                float red = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][0], SMOKE[step + 1][0]) + lit * Mth.lerp(gold, 0.85, 1.0));
+                float green = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][1], SMOKE[step + 1][1]) + lit * Mth.lerp(gold, 0.36, 0.74));
+                float blue = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][2], SMOKE[step + 1][2]) + lit * Mth.lerp(gold, 0.05, 0.30));
+                double nx = ox * 0.6 - tx * 0.5;
+                double ny = oy * 0.6 - ty * 0.5;
+                double nz = oz * 0.6 - tz * 0.5;
+                double size = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                vc.vertex(at, (float) (x + ox * radius - tx * nearer), (float) (y + oy * radius - ty * nearer), (float) (z + oz * radius - tz * nearer))
+                        .color(red, green, blue, alpha).uv((which % 2 + 0.5F + q[0] * 0.49F) * 0.5F, (which / 2 + 0.5F + q[1] * 0.49F) * 0.5F)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(glow).normal(normal, (float) (nx / size), (float) (ny / size), (float) (nz / size)).endVertex();
+            }
+        }
+        GL11.glEnable(GL32.GL_DEPTH_CLAMP);
+        buffers.endBatch(type);
+        GL11.glDisable(GL32.GL_DEPTH_CLAMP);
+    }
+
     // ------------------------------------------------------------------ its lightning
 
+    /** Its bolts, as the game draws its own lightning (LightningBoltRenderer), but gold: from as high up as the cloud is. */
     private static void bolts(StormClient.Seen seen, PoseStack pose, Vec3 eye, float pt) {
         if (seen.flashes.isEmpty()) {
             return;
@@ -510,17 +704,78 @@ public final class StormClouds {
             any = true;
             pose.pushPose();
             pose.translate(f.at().x - eye.x, f.at().y - eye.y, f.at().z - eye.z);
-            // (it flickers once as it goes, unless flashes are off: then it only dies away)
+            // (it flickers as it goes, and strikes again another way, as the game's does; unless flashes are off: then it only dies away)
             float k = 1.0F - Math.max(0.0F, age - 3.0F) / (StormClient.BOLT_TICKS - 3.0F);
-            if (!ClientConfig.NO_FLASHING.get() && age > 1.6F && age < 2.6F) {
-                k *= 0.35F;
+            long seed = f.seed();
+            if (!ClientConfig.NO_FLASHING.get() && !ClientConfig.REDUCED_FLASHES.get()) {
+                if (age > 1.6F && age < 2.4F) {
+                    k *= 0.25F;
+                }
+                seed += age < 2.0F ? 0 : 1;
             }
-            new EnergyBeams(pose, buffers, f.at()).strike(f.top() - f.at().y, f.seed(), Math.max(0.05F, k));
+            bolt(pose.last().pose(), buffers.getBuffer(RenderType.lightning()), (float) (f.top() - f.at().y), seed, Math.max(0.05F, k));
             pose.popPose();
         }
         if (any) {
-            buffers.endBatch();
+            buffers.endBatch(RenderType.lightning());
         }
+    }
+
+    /** How high each straight piece of a bolt is, and how thick it is, as many times as the game's own: it's seen from further off. */
+    private static final float PIECE = 16.0F;
+    private static final float THICK = 1.5F;
+
+    private static void bolt(Matrix4f at, VertexConsumer vc, float high, long seed, float k) {
+        int pieces = Mth.clamp(Math.round(high / PIECE), 3, 16);
+        float piece = high / pieces;
+        float[] xs = new float[pieces];
+        float[] zs = new float[pieces];
+        float x = 0.0F;
+        float z = 0.0F;
+        RandomSource random = RandomSource.create(seed);
+        for (int i = pieces - 1; i >= 0; i--) {
+            xs[i] = x;
+            zs[i] = z;
+            x += random.nextInt(11) - 5;
+            z += random.nextInt(11) - 5;
+        }
+        for (int layer = 0; layer < 4; layer++) {
+            RandomSource own = RandomSource.create(seed);
+            for (int fork = 0; fork < 3; fork++) {
+                int from = fork > 0 ? pieces - 1 - fork : pieces - 1;
+                int to = fork > 0 ? Math.max(0, from - 2) : 0;
+                float px = xs[from] - x;
+                float pz = zs[from] - z;
+                for (int i = from; i >= to; i--) {
+                    float qx = px;
+                    float qz = pz;
+                    if (fork == 0) {
+                        px += own.nextInt(11) - 5;
+                        pz += own.nextInt(11) - 5;
+                    } else {
+                        px += own.nextInt(31) - 15;
+                        pz += own.nextInt(31) - 15;
+                    }
+                    float low = (0.1F + layer * 0.2F) * THICK * (fork == 0 ? i * 0.1F + 1.0F : 1.0F);
+                    float top = (0.1F + layer * 0.2F) * THICK * (fork == 0 ? (i - 1.0F) * 0.1F + 1.0F : 1.0F);
+                    float y0 = i * piece;
+                    float y1 = y0 + piece;
+                    side(at, vc, px, pz, y0, qx, qz, y1, low, top, false, false, true, false, k);
+                    side(at, vc, px, pz, y0, qx, qz, y1, low, top, true, false, true, true, k);
+                    side(at, vc, px, pz, y0, qx, qz, y1, low, top, true, true, false, true, k);
+                    side(at, vc, px, pz, y0, qx, qz, y1, low, top, false, true, false, false, k);
+                }
+            }
+        }
+    }
+
+    private static void side(Matrix4f at, VertexConsumer vc, float px, float pz, float y0, float qx, float qz, float y1, float low, float top,
+                             boolean ax, boolean az, boolean bx, boolean bz, float k) {
+        float a = 0.3F * k;
+        vc.vertex(at, px + (ax ? low : -low), y0, pz + (az ? low : -low)).color(0.62F, 0.44F, 0.06F, a).endVertex();
+        vc.vertex(at, qx + (ax ? top : -top), y1, qz + (az ? top : -top)).color(0.62F, 0.44F, 0.06F, a).endVertex();
+        vc.vertex(at, qx + (bx ? top : -top), y1, qz + (bz ? top : -top)).color(0.62F, 0.44F, 0.06F, a).endVertex();
+        vc.vertex(at, px + (bx ? low : -low), y0, pz + (bz ? low : -low)).color(0.62F, 0.44F, 0.06F, a).endVertex();
     }
 
     private StormClouds() {

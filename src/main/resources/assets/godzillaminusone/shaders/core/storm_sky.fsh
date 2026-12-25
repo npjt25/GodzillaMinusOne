@@ -25,12 +25,13 @@ float soft(vec2 p) {
 void main() {
     vec3 to = normalize(way);
     float up = max(to.y, 0.0);
-    // a ceiling of cloud, in the same small square flecks (bigger the further off, or they'd shimmer)
+    // a ceiling of cloud, billow against billow, soft (and only the broad of it far off, or it'd shimmer)
     vec2 at = to.xz / (up + 0.09) * Drift.z + Drift.xy;
-    float size = 2.6 * exp2(floor(max(0.0, log2(0.32 / (up + 0.03)))));
-    vec2 fleck = floor(at / size) * size;
-    float tone = 0.62 * soft(fleck * 0.0125) + 0.30 * soft(fleck * 0.041 + 19.0) + 0.16 * (speck(fleck) - 0.5) + 0.02;
-    tone = mix(tone, floor(tone * 7.0 + 0.5) / 7.0, 0.6);
+    float near = smoothstep(0.04, 0.3, up);
+    vec2 bent = at + 26.0 * vec2(soft(at * 0.021 + 5.0), soft(at * 0.021 + 47.0));
+    float rolls = 0.55 * abs(2.0 * soft(bent * 0.019) - 1.0) + 0.30 * near * abs(2.0 * soft(bent * 0.047 + 9.0) - 1.0)
+            + 0.15 * near * soft(bent * 0.15);
+    float tone = 1.25 * rolls + 0.22 * soft(at * 0.006 + 31.0);
     vec3 colour = mix(Dark.rgb, Pale.rgb, clamp(tone, 0.0, 1.0));
     colour = mix(Haze.rgb, colour, smoothstep(0.02, 0.42, up));
     // a strip of paler sky along the horizon, under the far edge of it

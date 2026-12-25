@@ -420,7 +420,20 @@ public final class KingGhidorahStormScript {
         }
     }
 
+    /** A new one of him, {@code king}, coming in out of a storm over {@code about}, to land {@code off} blocks from it. */
+    public static void summon(ServerLevel level, KingGhidorahEntity king, Vec3 about, double off) {
+        king.moveTo(about.x, about.y, about.z, 0.0F, 0.0F);
+        king.enterNow();
+        king.setHealth(king.getMaxHealth());
+        level.addFreshEntity(king);
+        king.stormScript().startEntrance(level, about, off, off);
+    }
+
     public void startEntrance(ServerLevel level, Vec3 about) {
+        startEntrance(level, about, Config.STORM_LANDS_FROM.get(), Config.STORM_LANDS_TO.get());
+    }
+
+    private void startEntrance(ServerLevel level, Vec3 about, double least, double most) {
         KingGhidorahStormController storms = KingGhidorahStormController.get(level);
         Storm storm = storms.gather(level, this.k, about.x, about.z);
         long now = level.getGameTime();
@@ -430,7 +443,7 @@ public final class KingGhidorahStormScript {
         this.down = ticks(Config.STORM_DESCENT.get());
         this.rise = ticks(Config.STORM_RECOVERY.get());
         this.roar = ticks(Config.STORM_ROAR.get());
-        comeDownOn(level, storm, StormLanding.find(level, about, Config.STORM_LANDS_FROM.get(), Config.STORM_LANDS_TO.get(), this.k), about);
+        comeDownOn(level, storm, StormLanding.find(level, about, least, most, this.k), about);
         this.k.bossBar().setVisible(false);
         begin(KingGhidorahEntity.ACTION_STORM_ENTRANCE);
     }

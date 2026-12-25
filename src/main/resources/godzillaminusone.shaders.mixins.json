@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.npjt25.godzillaminusone.mixin.shaders",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "WorldTimeUniformsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

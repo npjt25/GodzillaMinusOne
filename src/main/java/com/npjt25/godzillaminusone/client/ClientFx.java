@@ -57,6 +57,8 @@ public final class ClientFx {
 
     private static final List<Emitter> EMITTERS = new ArrayList<>();
 
+    private static float rain;
+    private static float rainO;
     private static float shakeIntensity;
     private static int shakeTicks;
     private static int shakeTotal;
@@ -104,8 +106,12 @@ public final class ClientFx {
                 }
             }
             case BLACK_RAIN -> {
+                // (a radius below nothing: after a Godzilla's breath)
+                if (!ClientConfig.BLACK_RAIN.get() || msg.a() < 0.0F && !ClientConfig.BLACK_RAIN_AFTER_BREATH.get()) {
+                    return;
+                }
                 rainCenter = msg.pos();
-                rainRadius = msg.a();
+                rainRadius = Math.abs(msg.a());
                 rainTicks = Math.round(msg.b() * 20.0F);
             }
         }
@@ -179,7 +185,9 @@ public final class ClientFx {
         if (blurAge >= 0 && ++blurAge > blurIn + blurHold + blurOut) {
             blurAge = -1;
         }
-        if (rainRadius > 0.0F) {
+        rainO = rain;
+        float falls = 0.0F;
+        if (rainRadius > 0.0F && ClientConfig.BLACK_RAIN.get()) {
             // While the blast's cloud hangs over the rain's area, the rain falls from it: it starts once the fireball
             // has turned to smoke, lasts as long as the cloud towers overhead and eases off as the cloud breaks up.
             // Otherwise (no cloud there, or it's gone) the server's timing holds.
@@ -190,12 +198,21 @@ public final class ClientFx {
             }
             Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
             if (density > 0.01F && cam.distanceToSqr(rainCenter.x, cam.y, rainCenter.z) < rainRadius * rainRadius) {
-                Fx.blackRainTick(cam, density);
+                // (it thins out towards the edge of it)
+                double out = Math.hypot(cam.x - rainCenter.x, cam.z - rainCenter.z);
+                falls = density * Mth.clamp((float) (rainRadius - out) / 40.0F, 0.0F, 1.0F);
+                Fx.blackRainTick(cam, rain);
             }
             if (Float.isNaN(cloud) && rainTicks <= 0) {
                 rainRadius = 0.0F;
             }
         }
+        rain += Mth.clamp(falls - rain, -1.0F / 60.0F, 1.0F / 50.0F);
+    }
+
+    /** How hard black rain's falling round whoever's looking, this frame (0 to 1): client.render.BlackRain. */
+    public static float blackRain(float partialTick) {
+        return Mth.lerp(partialTick, rainO, rain);
     }
 
     @SubscribeEvent
@@ -207,6 +224,7 @@ public final class ClientFx {
         NuclearCloud.clear();
         rainTicks = 0;
         rainRadius = 0.0F;
+        rain = rainO = 0.0F;
     }
 
     /** Ticks of camera shake still to come on this client (0: the view's steady). */

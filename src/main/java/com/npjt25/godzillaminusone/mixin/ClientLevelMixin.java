@@ -18,7 +18,7 @@ public abstract class ClientLevelMixin {
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.35));
         }
-        float storm = StormClient.cover(partialTick);
+        float storm = StormClient.air(partialTick);
         if (storm > 0.0F) {
             cir.setReturnValue(StormClient.slate(cir.getReturnValue(), storm, 0.9F, (ClientLevel) (Object) this, partialTick));
         }
@@ -30,7 +30,7 @@ public abstract class ClientLevelMixin {
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.45));
         }
-        float storm = StormClient.cover(partialTick);
+        float storm = StormClient.air(partialTick);
         if (storm > 0.0F) {
             cir.setReturnValue(StormClient.slate(cir.getReturnValue(), storm, 0.95F, (ClientLevel) (Object) this, partialTick));
         }

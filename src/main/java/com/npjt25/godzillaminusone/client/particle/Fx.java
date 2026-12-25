@@ -582,16 +582,20 @@ public final class Fx {
         });
     }
 
-    /** gojira:black_rain around the camera while it's inside the fallout area; {@code density} 0 to 1. */
+    /** Where black rain (client.render.BlackRain) comes down round the camera: small dark splashes on the ground; {@code density} 0 to 1. */
     public static void blackRainTick(Vec3 camera, float density) {
-        int drops = Math.round(30.0F * density);
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        int drops = level == null ? 0 : Math.round(16.0F * density);
         for (int i = 0; i < drops; i++) {
-            double x = camera.x + rand(-24, 24);
-            double z = camera.z + rand(-24, 24);
-            double y = camera.y + rand(8, 22);
-            of(ModParticles.BLACK_RAIN).at(x, y, z).velocity(0.1 + rand(-0.03, 0.03), -rand(0.8, 1.2), rand(-0.03, 0.03))
-                    .life(40).size(0.08F, 0.08F).aspect(5.0F).vertical().gravity(0.2F).friction(1.0F).collide()
-                    .colors(0.0F, 0xE0303845, 1.0F, 0xE0303845).spawn();
+            double x = camera.x + rand(-14, 14);
+            double z = camera.z + rand(-14, 14);
+            double y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+            if (Math.abs(y - camera.y) > 12.0) {
+                continue;
+            }
+            of(ModParticles.SMOKE).at(x, y + 0.08, z).velocity(rand(-0.02, 0.02), rand(0.02, 0.06), rand(-0.02, 0.02))
+                    .life(5).size(0.06F, 0.34F).gravity(0.1F).soft()
+                    .colors(0.0F, 0x90202228, 1.0F, 0x00202228).spawn();
         }
     }
 

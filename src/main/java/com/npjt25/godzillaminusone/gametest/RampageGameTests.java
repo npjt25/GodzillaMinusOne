@@ -455,6 +455,49 @@ public class RampageGameTests {
         });
     }
 
+    /** Destroying something, he sees a player: they're what he's after, then, not the building; and Minus Zero comes before them. */
+    @GameTest(template = FLOOR, batch = "gmo_rampage_notices", timeoutTicks = 2400)
+    public static void destroyingSomethingHeTurnsOnAPlayerHeSeesAndOnMinusZeroFirst(GameTestHelper helper) {
+        clear(helper);
+        ServerLevel level = helper.getLevel();
+        Ground ground = new Ground(helper, 3, 2, 8);
+        for (int i = 0; i < 3; i++) {
+            house(level, at(helper, -18 + 14 * i, 0, 78));
+        }
+        KingGhidorahEntity[] king = {null};
+        net.minecraft.world.entity.player.Player player = GhidorahGameTests.survivalPlayer(helper);
+        GodzillaMinusZeroEntity[] zero = {null};
+        long[] came = {-1L};
+        helper.onEachTick(() -> {
+            if (king[0] == null) {
+                if (ground.ready()) {
+                    king[0] = ghidorah(helper, 0, 0.0F, true);
+                    king[0].seekVillage(at(helper, 0, 0, 82));
+                }
+            } else if (came[0] < 0L && king[0].atVillage() && king[0].antiGravity() != null) {
+                // (his beams at it already: now there's somebody there)
+                came[0] = helper.getTick();
+                Vec3 at = king[0].position().add(24.0, 0.0, 10.0);
+                player.moveTo(at.x, at.y, at.z);
+                player.setInvulnerable(true);
+                level.addFreshEntity(player);
+            } else if (came[0] >= 0L && zero[0] == null && king[0].getTarget() == player) {
+                zero[0] = put(helper, ModEntities.GODZILLA_MINUS_ZERO.get(), 110, 180.0F);
+                zero[0].skipIntro();
+                zero[0].setNoAi(true);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(king[0] != null, "the ground isn't all ticking yet");
+            String state = " (" + king[0].conquestState() + ", action " + king[0].getAction() + ", target " + king[0].getTarget() + ")";
+            helper.assertTrue(came[0] >= 0L, "he should be at it" + state);
+            helper.assertTrue(zero[0] != null, "he's to go for the player" + state);
+            helper.assertTrue(king[0].getTarget() == zero[0], "and for Minus Zero before them" + state);
+            player.discard();
+            ground.close(king[0], zero[0]);
+        });
+    }
+
     // ------------------------------------------------------------------ a building in the face
 
     @GameTest(template = FLOOR, batch = "gmo_rampage_throw", timeoutTicks = 700)

@@ -393,6 +393,10 @@ public final class Config {
     // ---- King Ghidorah's storm (storm.KingGhidorahStormController, entity.KingGhidorahStormScript)
     public static final ForgeConfigSpec.BooleanValue STORM_ENTRANCE;
     public static final ForgeConfigSpec.BooleanValue STORM_PERSISTENT;
+    // a copper pyramid with a lightning rod on it calls him down (storm.CopperPyramid)
+    public static final ForgeConfigSpec.BooleanValue COPPER_PYRAMID;
+    public static final ForgeConfigSpec.IntValue COPPER_PYRAMID_DELAY;
+    public static final ForgeConfigSpec.IntValue COPPER_PYRAMID_DISTANCE;
     public static final ForgeConfigSpec.BooleanValue STORM_VILLAGE_TRAVEL;
     public static final ForgeConfigSpec.BooleanValue STORM_VILLAGE_DESTRUCTION;
     public static final ForgeConfigSpec.BooleanValue STORM_AFTER_RISING;
@@ -1667,6 +1671,16 @@ public final class Config {
         BUILDER.comment("King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these",
                 "are the server's (or the world's, playing alone); how it looks and sounds to you is in the client settings.")
                 .push("king_ghidorah_storm");
+        COPPER_PYRAMID = BUILDER
+                .comment("A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top,",
+                        "calls King Ghidorah down out of his storm.")
+                .define("enableCopperPyramidSummoning", true);
+        COPPER_PYRAMID_DELAY = BUILDER
+                .comment("How long after it's finished his storm begins to gather over it (seconds).")
+                .defineInRange("copperPyramidDelay", 20, 0, 600);
+        COPPER_PYRAMID_DISTANCE = BUILDER
+                .comment("How far from it he lands (blocks).")
+                .defineInRange("copperPyramidDistance", 70, 24, 200);
         STORM_ENTRANCE = BUILDER
                 .comment("Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him:",
                         "15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out",

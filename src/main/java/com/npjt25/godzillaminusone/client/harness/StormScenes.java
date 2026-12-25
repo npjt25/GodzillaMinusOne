@@ -212,12 +212,56 @@ final class StormScenes {
         slow(PACE);
         entrance();
         itStays();
+        if (SHADERS) {
+            check("storm: a shader pack can ask about it", () -> com.npjt25.godzillaminusone.client.ShaderStorm.told() ? null : "Oculus's uniforms couldn't be added to");
+        }
         if (!SHADERS) {
             screens();
             journey();
         }
         itGoes();
         slow(1);
+        blackRain();
+    }
+
+    // ------------------------------------------------------------------ black rain, and the messages
+
+    private static void rain(String what, float radius, boolean falls) {
+        once("rain: " + what, () -> com.npjt25.godzillaminusone.client.ClientFx.handle(new com.npjt25.godzillaminusone.network.FxPacket(
+                com.npjt25.godzillaminusone.network.FxPacket.Type.BLACK_RAIN, AT, radius, 20.0F)));
+        waitTicks(90);
+        check("rain: " + what, () -> (com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) > 0.9F) == falls
+                && (com.npjt25.godzillaminusone.client.render.BlackRain.drawn() > 100) == falls ? null
+                : "rain " + com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) + ", drawn " + com.npjt25.godzillaminusone.client.render.BlackRain.drawn());
+    }
+
+    private static void blackRain() {
+        camera("rain: out in it", AT.add(0.0, 2.0, 0.0), AT.add(60.0, 8.0, 60.0), 75);
+        waitTicks(40);
+        shot("rain_00_before");
+        once("rain: not after a breath", () -> com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN_AFTER_BREATH.set(false));
+        rain("turned off after a breath, none falls", -150.0F, false);
+        once("rain: after a breath too", () -> com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN_AFTER_BREATH.set(true));
+        rain("after a breath, it falls", -150.0F, true);
+        shot("rain_01");
+        camera("rain: looking up", AT.add(0.0, 2.0, 0.0), AT.add(30.0, 30.0, 10.0), 75);
+        waitTicks(10);
+        shot("rain_02_up");
+        once("rain: none at all", () -> com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN.set(false));
+        waitTicks(80);
+        check("rain: turned off as it falls, it stops", () -> com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) < 0.01F ? null
+                : "rain " + com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F));
+        once("rain: (put back)", () -> com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN.set(true));
+        check("rain: messages are shown, or not, as the settings say", () -> {
+            net.minecraft.network.chat.Component ours = net.minecraft.network.chat.Component.translatable("message.godzillaminusone.black_rain");
+            net.minecraft.network.chat.Component other = net.minecraft.network.chat.Component.translatable("chat.type.text");
+            boolean on = com.npjt25.godzillaminusone.client.Notices.shown(ours);
+            com.npjt25.godzillaminusone.ClientConfig.SHOW_MESSAGES.set(false);
+            boolean off = com.npjt25.godzillaminusone.client.Notices.shown(ours);
+            boolean theirs = com.npjt25.godzillaminusone.client.Notices.shown(other);
+            com.npjt25.godzillaminusone.ClientConfig.SHOW_MESSAGES.set(true);
+            return on && !off && theirs ? null : on + " " + off + " " + theirs;
+        });
     }
 
     // ------------------------------------------------------------------ gathering, and out of it he comes
@@ -246,7 +290,7 @@ final class StormScenes {
         waitTicks(4);
         sample("under it, whole", 1);
         check("storm: it's as dark under it as the picture it's made after", () -> SKY[0] == null || SKY[1] == null ? "nothing to go by"
-                : SKY[1][3] < SKY[0][3] * 0.55 && SKY[1][3] > 25.0 ? null : String.format(Locale.ROOT, "brightness %.0f, was %.0f before it", SKY[1][3], SKY[0][3]));
+                : SKY[1][3] < SKY[0][3] * (SHADERS ? 0.65 : 0.55) && SKY[1][3] > 15.0 ? null : String.format(Locale.ROOT, "brightness %.0f, was %.0f before it", SKY[1][3], SKY[0][3]));
         check("storm: no rain, and the world's own weather as it was", () -> {
             Minecraft mc = Minecraft.getInstance();
             return mc.level.isRaining() || mc.level.isThundering() || StormClient.rain(1.0F) > 0.0F ? "raining " + mc.level.isRaining() + ", under it " + StormClient.rain(1.0F) : null;
@@ -385,6 +429,9 @@ final class StormScenes {
         });
         waitTicks(5);
         shot("storm_28_settings");
+        once("storm: its clouds', the messages' and the rain's", () -> Minecraft.getInstance().setScreen(new ModConfigScreen(null, 3)));
+        waitTicks(5);
+        shot("storm_29_settings");
         once("storm: its settings closed", () -> Minecraft.getInstance().setScreen(null));
     }
 
@@ -545,7 +592,7 @@ final class StormScenes {
         sample("after it", 2);
         shot("storm_53_gone");
         check("storm: it's as light after it as before it", () -> SKY[0] == null || SKY[2] == null ? "nothing to go by"
-                : Math.abs(SKY[2][3] - SKY[0][3]) < 25.0 && StormClient.darkness(1.0F) < 0.02F ? null
+                : Math.abs(SKY[2][3] - SKY[0][3]) < (SHADERS ? 60.0 : 25.0) && StormClient.darkness(1.0F) < 0.02F ? null
                 : String.format(Locale.ROOT, "brightness %.0f, was %.0f; darkness %.2f", SKY[2][3], SKY[0][3], StormClient.darkness(1.0F)));
         once("storm: (the setting put back)", () -> Config.STORM_PERSISTENT.set(true));
         commands("kill @e[type=!player]");

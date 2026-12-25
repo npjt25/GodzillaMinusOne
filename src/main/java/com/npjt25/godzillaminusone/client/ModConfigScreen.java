@@ -31,7 +31,7 @@ public class ModConfigScreen extends Screen {
 
     @Nullable
     private final Screen parent;
-    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm. */
+    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm; 3: its clouds and light, messages and black rain. */
     private final int page;
 
     public ModConfigScreen(@Nullable Screen parent) {
@@ -39,7 +39,7 @@ public class ModConfigScreen extends Screen {
     }
 
     public ModConfigScreen(@Nullable Screen parent, int page) {
-        super(Component.translatable(page == 1 ? KEY + ".encounters.title" : page == 2 ? KEY + ".storm.title" : KEY + ".title"));
+        super(Component.translatable(page == 1 ? KEY + ".encounters.title" : page == 2 ? KEY + ".storm.title" : page == 3 ? KEY + ".sky.title" : KEY + ".title"));
         this.parent = parent;
         this.page = page;
     }
@@ -52,6 +52,10 @@ public class ModConfigScreen extends Screen {
         }
         if (this.page == 2) {
             storm();
+            return;
+        }
+        if (this.page == 3) {
+            sky();
             return;
         }
         // two columns of eight rows, clear of the Done button even on a small window
@@ -232,11 +236,57 @@ public class ModConfigScreen extends Screen {
                 }));
         plain(right, y + 7 * row, ClientConfig.SPEC, ClientConfig.STORM_SHAKE, "storm_shake");
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(1))
+                .bounds(this.width / 2 - 155, this.height - 40, 70, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable(KEY + ".sky.open"), button -> open(3))
+                .tooltip(Tooltip.create(Component.translatable(KEY + ".sky.open.tooltip")))
+                .bounds(this.width / 2 - 80, this.height - 40, 160, 20)
+                .build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 85, this.height - 40, 70, 20)
+                .build());
+    }
+
+    /** What the mod says and its black rain; the storm's billows, and its light over the land: all this player's own. */
+    private void sky() {
+        int left = this.width / 2 - 155;
+        int right = this.width / 2 + 5;
+        int row = 22;
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        plain(left, y, ClientConfig.SPEC, ClientConfig.SHOW_MESSAGES, "show_messages");
+        plain(right, y, ClientConfig.SPEC, ClientConfig.SHOW_BLACK_RAIN_MESSAGE, "show_black_rain_message");
+        plain(left, y + row, ClientConfig.SPEC, ClientConfig.BLACK_RAIN, "black_rain");
+        plain(right, y + row, ClientConfig.SPEC, ClientConfig.BLACK_RAIN_AFTER_BREATH, "black_rain_after_breath");
+        plain(left, y + 2 * row, ClientConfig.SPEC, ClientConfig.STORM_BILLOWS, "storm_billows");
+        addRenderableWidget(CycleButton.builder((ClientConfig.BillowQuality q) -> Component.translatable(KEY + ".billow_quality." + q.name().toLowerCase(java.util.Locale.ROOT)))
+                .withValues(ClientConfig.BillowQuality.values())
+                .withInitialValue(ClientConfig.STORM_BILLOW_QUALITY.get())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".billow_quality.tooltip")))
+                .create(right, y + 2 * row, WIDTH, 20, Component.translatable(KEY + ".billow_quality"), (button, value) -> {
+                    ClientConfig.STORM_BILLOW_QUALITY.set(value);
+                    ClientConfig.SPEC.save();
+                }));
+        percent(left, y + 3 * row, ClientConfig.STORM_BILLOW_DENSITY, 25, 200, "billow_density");
+        percent(right, y + 3 * row, ClientConfig.STORM_BILLOW_SPEED, 0, 400, "billow_speed");
+        percent(left, y + 4 * row, ClientConfig.STORM_BILLOW_DARKNESS, 50, 200, "billow_darkness");
+        plain(right, y + 4 * row, ClientConfig.SPEC, ClientConfig.GOLDEN_LIGHTNING, "golden_lightning");
+        plain(left, y + 5 * row, ClientConfig.SPEC, ClientConfig.ATMOSPHERE, "storm_atmosphere");
+        plain(right, y + 5 * row, ClientConfig.SPEC, ClientConfig.SHADER_INTEGRATION, "shader_integration");
+        percent(left, y + 6 * row, ClientConfig.ATMOSPHERE_SKY, 0, 100, "storm_sky_darkness");
+        percent(right, y + 6 * row, ClientConfig.ATMOSPHERE_FOG, 100, 300, "storm_fog_multiplier");
+        percent(left, y + 7 * row, ClientConfig.ATMOSPHERE_SUNLIGHT, 0, 100, "storm_sunlight");
+        plain(right, y + 7 * row, ClientConfig.SPEC, ClientConfig.REDUCED_FLASHES, "reduced_flashes");
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(2))
                 .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 + 5, this.height - 40, WIDTH, 20)
                 .build());
+    }
+
+    private void percent(int x, int y, ForgeConfigSpec.DoubleValue setting, int min, int max, String name) {
+        addSlider(new NumberSlider(x, y, ClientConfig.SPEC, (int) Math.round(setting.get() * 100.0), n -> setting.set(n / 100.0), min, max, 5, name,
+                n -> Component.literal(n + "%")));
     }
 
     /** An on/off setting, saved as it's clicked. */

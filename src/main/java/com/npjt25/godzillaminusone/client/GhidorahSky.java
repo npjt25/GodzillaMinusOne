@@ -65,7 +65,7 @@ public final class GhidorahSky {
         float pt = (float) event.getPartialTick();
         float f = factor(pt);
         float storm = event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
-                ? Math.max(StormClient.cover(pt), StormClient.inside(pt)) : 0.0F;
+                ? Math.max(StormClient.air(pt), StormClient.inside(pt)) : 0.0F;
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
         if (f <= 0.0F && storm <= 0.0F || level == null) {
             return;

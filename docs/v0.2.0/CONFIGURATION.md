@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (408 gameplay settings, 45 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (411 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -373,6 +373,9 @@ Sections:
 | takao_encounter | `finalRoarAudibleRange` | `500.0` | 64.0 to 1000.0 |  | How far off his last roar is heard. |
 | takao_encounter | `wreckageLifetime` | `120.0` | 10.0 to 600.0 |  | How long what's left of her burns on the water before it's gone. |
 | takao_encounter | `godzillaRetreatCooldown` | `120.0` | 0.0 to 3600.0 |  | How long he keeps away afterwards, out at sea and after nobody, his burns healing. |
+| king_ghidorah_storm | `enableCopperPyramidSummoning` | `true` |  |  | A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top, calls King Ghidorah down out of his storm. |
+| king_ghidorah_storm | `copperPyramidDelay` | `20` | 0 to 600 |  | How long after it's finished his storm begins to gather over it (seconds). |
+| king_ghidorah_storm | `copperPyramidDistance` | `70` | 24 to 200 |  | How far from it he lands (blocks). |
 | king_ghidorah_storm | `enableKingGhidorahStormEntrance` | `true` |  |  | Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him: 15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.) |
 | king_ghidorah_storm | `enablePersistentKingGhidorahStorm` | `true` |  |  | The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is the same, then the storm fades away over stormDissipationSeconds and doesn't come back, and he flies in plain sight from village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.) |
 | king_ghidorah_storm | `enableVillageStormTravel` | `true` |  |  | With his storm staying, he goes from village to village hidden inside it. Off: he flies there in plain sight under it. |
@@ -442,6 +445,8 @@ Sections:
 - `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
 - `takao`: The IJN Takao as you see and hear her.
 - `king_ghidorah_storm`: King Ghidorah's storm as you see and hear it, on this computer only.
+- `king_ghidorah_storm_atmosphere`: What King Ghidorah's storm does to the sky, the light and the air around it, on this computer only. With Oculus (or Iris) and a shader pack that knows of the storm (Solas_G1_Ghidorah_Storm.zip) the pack does it, from these; without, the game's own sky and fog do.
+- `messages_and_black_rain`: What the mod says, and black rain, on this computer only.
 - `atomicBlast`: What the atomic blast looks like (Godzilla's atomic breath landing, or a nuclear bomb). Only the look: the damage, crater and flattening happen at the moment of impact whatever these say. Times are counted from the impact.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -474,7 +479,7 @@ Sections:
 | king_ghidorah_storm | `enableStormFog` | `true` |  |  | The horizon goes the storm's grey under it, and it's thick inside its clouds. |
 | king_ghidorah_storm | `enableStormWind` | `true` |  |  | The wind and the rumble of it. |
 | king_ghidorah_storm | `enableStormThunder` | `true` |  |  | Thunder, near and far. |
-| king_ghidorah_storm | `enableInternalCloudLightning` | `true` |  |  | Golden flashes inside the clouds (disableFlashingEffects turns them off too). |
+| king_ghidorah_storm | `enableInternalCloudIllumination` | `true` |  |  | Golden flashes inside the clouds (disableFlashingEffects turns them off too). |
 | king_ghidorah_storm | `enableCameraShake` | `true` |  |  | Your view shakes as he lands. (cameraShake and the rest of the environment settings go for it too.) |
 | king_ghidorah_storm | `cameraShakeMultiplier` | `1.0` | 0.0 to 3.0 |  | ...how hard. |
 | king_ghidorah_storm | `stormParticleDensity` | `1.0` | 0.0 to 2.0 |  | How much vapour, wind, dust and debris there is (Minecraft's own Particles setting lowers it further). |
@@ -482,6 +487,27 @@ Sections:
 | king_ghidorah_storm | `enableOptimizedCloudRendering` | `true` |  |  | The cloud stays in the graphics card's memory, and is only moved and turned. Off: worked out again as it goes, which is slower, if another mod's rendering doesn't get on with it. (With a shader pack on it's always done that way.) |
 | king_ghidorah_storm | `stormRenderDistance` | `768` | 256 to 2048 |  | How far off its nearest edge can be and still be seen (blocks). |
 | king_ghidorah_storm | `stormQuality` | `StormQuality.HIGH` |  |  | How finely it's drawn: LOW, MEDIUM or HIGH. |
+| king_ghidorah_storm | `enableVolumetricStormBillows` | `true` |  |  | Its clouds are soft, rounded billows of smoke. Off: the plain boxes they're laid out by. |
+| king_ghidorah_storm | `stormBillowQuality` | `BillowQuality.HIGH` |  |  | How many billows there are: LOW, MEDIUM, HIGH or ULTRA. (Fewer from far off, and with a shader pack on.) |
+| king_ghidorah_storm | `stormBillowDensity` | `1.0` | 0.25 to 2.0 |  | How close together they are, as many times as usual. |
+| king_ghidorah_storm | `stormBillowMovementSpeed` | `1.0` | 0.0 to 4.0 |  | How fast they roll and drift, as many times as usual (0: not at all; the storm still turns). |
+| king_ghidorah_storm | `stormBillowDarkness` | `1.0` | 0.5 to 2.0 |  | How dark they are: more is darker. |
+| king_ghidorah_storm_atmosphere | `enableGhidorahShaderIntegration` | `true` |  |  | Tells the shader pack about the storm. Off, or with a pack that doesn't know of it: the pack looks as it always does. |
+| king_ghidorah_storm_atmosphere | `enableGhidorahAtmosphere` | `true` |  |  | The storm darkens the sky and the land around it. |
+| king_ghidorah_storm_atmosphere | `stormAtmosphereRadius` | `600` | 200 to 2000 |  | How far from its middle nothing's left of that (blocks). |
+| king_ghidorah_storm_atmosphere | `stormFullIntensityRadius` | `200` | 0 to 1000 |  | How far from its middle it's at its fullest (blocks). |
+| king_ghidorah_storm_atmosphere | `stormSkyDarkness` | `0.75` | 0.0 to 1.0 |  | How dark and grey the sky gets (0 to 1). |
+| king_ghidorah_storm_atmosphere | `stormSunlightReduction` | `0.70` | 0.0 to 1.0 |  | How much of the direct sunlight (and moonlight) it takes away (0 to 1). |
+| king_ghidorah_storm_atmosphere | `stormSunVisibilityReduction` | `0.90` | 0.0 to 1.0 |  | How much of the sun itself, and the moon, it hides (0 to 1). |
+| king_ghidorah_storm_atmosphere | `stormFogMultiplier` | `1.50` | 1.0 to 3.0 |  | How thick the air gets, as many times as usual. |
+| king_ghidorah_storm_atmosphere | `stormSaturationReduction` | `0.25` | 0.0 to 1.0 |  | How much of the colour goes out of everything (0 to 1). |
+| king_ghidorah_storm_atmosphere | `stormCloudCoverage` | `0.95` | 0.0 to 1.0 |  | How much of the sky the shader pack's own clouds cover (0 to 1). |
+| king_ghidorah_storm_atmosphere | `enableGoldenLightningIllumination` | `true` |  |  | The storm's lightning lights up the clouds, the land and the air gold for a moment. |
+| king_ghidorah_storm_atmosphere | `enableReducedLightningFlashes` | `false` |  |  | Those flashes are far fainter and slower. (disableFlashingEffects, and Minecraft's own Hide Lightning Flashes, turn them off.) |
+| messages_and_black_rain | `showModMessages` | `true` |  |  | The messages the mod puts over the hotbar and in the chat when something happens (black rain, a bomb on its way, a ship sinking, a breath recharging, what a seat's keys do...). Answers to commands and the radar's readings are always shown. |
+| messages_and_black_rain | `showBlackRainMessage` | `true` |  |  | "Black Rain?", as it begins (showModMessages off hides it too). |
+| messages_and_black_rain | `enableBlackRain` | `true` |  |  | Black rain falls at all: after an atomic breath's blast, and after a nuclear bomb. |
+| messages_and_black_rain | `enableAtomicBreathBlackRain` | `true` |  |  | Black rain falls after Godzilla's atomic breath. Off: only after a nuclear bomb. |
 | atomicBlast | `cloudHeight` | `240` | 20 to 1000 |  | How tall the mushroom cloud grows, in blocks above ground zero (the top of its cap). Everything else is in proportion: at 240 its cap is about 290 blocks across and 80 deep, its stem about 70 thick, the fireball about 70 across, and the dust wave rolls out about 230 blocks. |
 | atomicBlast | `flashStrength` | `100` | 0 to 100 |  | How strongly the flash whites out your view, in percent (0 = not at all). The flash in the world stays, dimmed at 0. Minecraft's "Hide Lightning Flashes" accessibility option also turns the white-out off. |
 | atomicBlast | `flashSeconds` | `1.5` | 0.2 to 5.0 |  | How long the blinding flash lasts: white-hot at once, then dying away. |

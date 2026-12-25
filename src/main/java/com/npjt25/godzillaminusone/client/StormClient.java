@@ -49,7 +49,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class StormClient {
     /** The colour of the air under it by day (as storm_cloud.fsh's Haze). */
-    public static final Vec3 HAZE = new Vec3(0.315, 0.350, 0.380);
+    public static final Vec3 HAZE = new Vec3(0.262, 0.292, 0.322);
     /** How much of it's come over whoever's looking, at the most, in a tick: crossing its edge is gradual however fast. */
     private static final float COMES_OVER = 0.02F;
     /** One of the slow flashes inside it, from one to the next (seconds). */
@@ -253,6 +253,7 @@ public final class StormClient {
             if (in != null) {
                 STORMS.clear();
                 cover = coverO = inside = insideO = 0.0F;
+                StormAtmosphere.clear();
             }
             in = level;
         }
@@ -301,7 +302,7 @@ public final class StormClient {
         bolts++;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         double far = Math.hypot(msg.at().x - eye.x, msg.at().z - eye.z);
-        if (!ClientConfig.NO_FLASHING.get() && far < seen.storm.radius + 100.0) {
+        if (!ClientConfig.NO_FLASHING.get() && !ClientConfig.REDUCED_FLASHES.get() && far < seen.storm.radius + 100.0) {
             mc.level.setSkyFlashTime(2);        // (Minecraft's own Hide Lightning Flashes setting goes for it)
         }
         if (ClientConfig.STORM_THUNDER.get()) {
@@ -382,16 +383,30 @@ public final class StormClient {
 
     /** The light of its last bolts, over everything (0 to 1). */
     public static float flash(float partialTick) {
-        if (ClientConfig.NO_FLASHING.get() || Minecraft.getInstance().options.hideLightningFlash().get()) {
+        return flashed(partialTick) * cover(partialTick);
+    }
+
+    /** ...as bright as it was where it struck. */
+    static float flashed(float partialTick) {
+        if (ClientConfig.NO_FLASHING.get() || Minecraft.getInstance().options.hideLightningFlash().get() || !ClientConfig.GOLDEN_LIGHTNING.get()) {
             return 0.0F;
         }
+        boolean less = ClientConfig.REDUCED_FLASHES.get();
         float most = 0.0F;
         for (Seen s : STORMS.values()) {
             for (Flash f : s.flashes) {
-                most = Math.max(most, (float) Math.exp(-0.25F * f.age(partialTick)));
+                float age = f.age(partialTick);
+                // (reduced: up slowly to a quarter of it, and slowly gone)
+                most = Math.max(most, less ? 0.25F * Math.min(1.0F, age / 6.0F) * (float) Math.exp(-0.12F * age) : (float) Math.exp(-0.25F * age));
             }
         }
-        return most * cover(partialTick);
+        return most;
+    }
+
+    /** How much of its colour the sky and the air have taken on where whoever's looking is (0 to 1): all of it under it, less and less out from there. */
+    public static float air(float partialTick) {
+        float out = ClientConfig.ATMOSPHERE.get() ? StormAtmosphere.intensity(partialTick) * ClientConfig.ATMOSPHERE_SKY.get().floatValue() : 0.0F;
+        return Math.max(cover(partialTick), out);
     }
 
     /** How deep a thing is in the cloud of a storm (0 to 1): how little of the day's light gets to it. */
@@ -471,6 +486,7 @@ public final class StormClient {
             coverO = cover = (float) over;      // (teleported, or just come: no coming out from under a storm that isn't there)
             insideO = inside = (float) within;
         }
+        StormAtmosphere.tick(eye, now, eye.distanceToSqr(lastEye) > GOES_THERE * GOES_THERE);
         lastEye = eye;
         if (nearest != null) {
             sounds(mc, level, nearest, eye, stir);
@@ -582,6 +598,7 @@ public final class StormClient {
                 || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) {
             return;
         }
+        // (receiveCanceled: black rain's, if there's any of that, is nearer still)
         // (hardly nearer than the game's own begins: he's to be seen all the way across a village, not as a ghost in the haze)
         float far = Mth.lerp(c, event.getFarPlaneDistance(), Math.min(event.getFarPlaneDistance(), 400.0F));
         float near = Mth.lerp(c, event.getNearPlaneDistance(), Math.min(event.getNearPlaneDistance(), far * 0.88F));
@@ -595,6 +612,7 @@ public final class StormClient {
         STORMS.clear();
         debug = List.of();
         cover = coverO = inside = insideO = 0.0F;
+        StormAtmosphere.clear();
         wind = rumble = null;
     }
 

@@ -10,6 +10,7 @@ import com.npjt25.godzillaminusone.entity.KingGhidorahStormScript;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
+import com.npjt25.godzillaminusone.storm.CopperPyramid;
 import com.npjt25.godzillaminusone.storm.KingGhidorahStormController;
 import com.npjt25.godzillaminusone.storm.Storm;
 import com.npjt25.godzillaminusone.storm.StormDebug;
@@ -173,6 +174,70 @@ public class StormGameTests {
 
     private static String state(KingGhidorahEntity k) {
         return " (" + k.stormScript().phase() + ", action " + k.getAction() + " at " + k.getActionTicks() + ", at " + k.position() + ", target " + k.getTarget() + ")";
+    }
+
+    // ------------------------------------------------------------------ called by a pyramid of copper
+
+    /** Squares of these widths from the bottom up, then {@code posts} single blocks, and a rod: the rod. */
+    private static BlockPos pyramid(ServerLevel level, BlockPos foot, Block of, int posts, int... wide) {
+        int y = 0;
+        for (int w : wide) {
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < w; z++) {
+                    level.setBlock(foot.offset(x - (w - 1) / 2, y, z - (w - 1) / 2), of.defaultBlockState(), 2);
+                }
+            }
+            y++;
+        }
+        for (int i = 0; i < posts; i++) {
+            level.setBlock(foot.above(y++), of.defaultBlockState(), 2);
+        }
+        level.setBlock(foot.above(y), Blocks.LIGHTNING_ROD.defaultBlockState(), 2);
+        return foot.above(y);
+    }
+
+    /**
+     * A copper pyramid with a rod on it, six wide or as in the owner's picture, is known for one; a floor, one of iron, or one with a gap in it, isn't.
+     * Twenty seconds after it's finished a storm gathers over it, and he's to land 70 blocks from it.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid", timeoutTicks = 1200)
+    public static void aCopperPyramidWithARodOnItCallsHim(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        Ground ground = new Ground(helper, middle(helper), 96);
+        BlockPos[] rod = {null};
+        long[] when = {0L};
+        helper.onEachTick(() -> {
+            if (rod[0] != null || !ground.ready()) {
+                return;
+            }
+            BlockPos m = ground.middle;
+            helper.assertTrue(CopperPyramid.under(level, pyramid(level, m.offset(40, 0, 0), Blocks.CUT_COPPER, 0, 6, 4, 2)), "6, 4 and 2 wide");
+            helper.assertTrue(CopperPyramid.under(level, pyramid(level, m.offset(40, 0, 20), Blocks.WAXED_OXIDIZED_COPPER, 0, 6, 5, 4, 3, 2, 1)), "6 down to 1");
+            helper.assertTrue(CopperPyramid.under(level, pyramid(level, m.offset(-40, 0, 0), Blocks.COPPER_BLOCK, 2, 7, 5, 3)), "the picture's");
+            helper.assertTrue(!CopperPyramid.under(level, pyramid(level, m.offset(-40, 0, 20), Blocks.IRON_BLOCK, 0, 7, 5, 3)), "not of iron");
+            helper.assertTrue(!CopperPyramid.under(level, pyramid(level, m.offset(-40, 0, -20), Blocks.COPPER_BLOCK, 1, 7)), "not a floor");
+            BlockPos gap = pyramid(level, m.offset(40, 0, -20), Blocks.COPPER_BLOCK, 0, 6, 3);
+            level.setBlock(gap.offset(3, -2, 3), Blocks.AIR.defaultBlockState(), 2);
+            helper.assertTrue(!CopperPyramid.under(level, gap), "not with its corner gone");
+            rod[0] = pyramid(level, m, Blocks.CUT_COPPER, 0, 6, 4, 2);
+            when[0] = level.getGameTime();
+            helper.assertTrue(CopperPyramid.finished(level, rod[0]), "and he's on his way");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(rod[0] != null, "the ground isn't all ticking yet");
+            List<? extends KingGhidorahEntity> kings = kings(level);
+            long t = level.getGameTime() - when[0];
+            helper.assertTrue(kings.isEmpty() || t >= 400L, "not before twenty seconds: " + t);
+            helper.assertTrue(kings.size() == 1, "he's to have been called: " + kings.size() + " at " + t);
+            KingGhidorahEntity k = kings.get(0);
+            Vec3 land = k.stormScript().landsAt();
+            double off = Math.hypot(land.x - rod[0].getX() - 0.5, land.z - rod[0].getZ() - 0.5);
+            Storm s = KingGhidorahStormController.get(level).of(k.getUUID());
+            helper.assertTrue(k.inEntrance() && s != null && near(s.x, rod[0].getX(), 3.0) && near(s.z, rod[0].getZ(), 3.0), "in his storm, over it" + state(k));
+            helper.assertTrue(near(off, 70.0, 1.5), "to land 70 blocks from it, not " + off);
+            helper.assertTrue(t < 440L, "at twenty seconds, not " + t);
+        });
     }
 
     // ------------------------------------------------------------------ the plan itself: no world to it

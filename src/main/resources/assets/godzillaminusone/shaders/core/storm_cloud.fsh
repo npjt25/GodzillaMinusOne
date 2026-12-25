@@ -8,7 +8,7 @@ uniform vec4 Lamp0;             // lightning inside it: where (x, height, z), ho
 uniform vec4 Lamp1;
 uniform vec4 Lamp2;
 uniform vec4 Lamp3;
-uniform vec4 Fading;            // (z) how far whoever's looking is from being under it: 0 there, 1 well outside it
+uniform vec4 Fading;            // (z) how far whoever's looking is from being under it: 0 there, 1 well outside it; (w) 1: only what's inside its billows, all as dark as their creases
 
 in vec3 local;
 in vec3 across;
@@ -37,6 +37,10 @@ float lamp(vec4 at) {
 }
 
 void main() {
+    if (Fading.w > 0.5) {
+        fragColor = vec4(mix(Dark.rgb, Haze.rgb, smoothstep(0.25, 1.0, deep / Haze.a) * 0.72), ColorModulator.a);
+        return;
+    }
     vec3 n = normalize(facing);
     float shade = clamp(dot(n, vec3(-0.43, 0.82, 0.31)) * 0.38 + 0.79, 0.37, 1.18);
     // its tone goes by small square flecks, each all of one tone, in broad soft patches: a patch's edge is ragged, a few

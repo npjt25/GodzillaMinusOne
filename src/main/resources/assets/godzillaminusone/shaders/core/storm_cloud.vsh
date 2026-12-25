@@ -12,7 +12,7 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform vec4 Turned;        // how far each layer's turned; how far its heaving's got
 uniform vec4 Spacing;       // how far apart each layer's boxes are; how high the whole of it is, as many times 50 blocks
-uniform vec4 Fading;        // how far its layers have come apart (0: together); how much it churns; (storm_cloud.fsh: z)
+uniform vec4 Fading;        // how far its layers have come apart (0: together); how much it churns; (storm_cloud.fsh: z); 1: only what's inside its billows, drawn in
 uniform vec4 Opening;       // where it's open round him (x, z), how wide, how high up in it
 
 out vec3 local;
@@ -40,6 +40,11 @@ void main() {
     float low = (float(layer) * 12.0 + (1.0 - bill) * 11.0 + v * 2.0) * (1.0 - hang);
     float high = low + 10.0 + 10.0 * bill + 5.0 * v + 8.0 * hang;
     float half_wide = spacing * (1.11 + 0.42 * k) * 0.5;
+
+    // (hidden in its billows: well inside them)
+    half_wide *= 1.0 - 0.40 * Fading.w;
+    low += 7.0 * Fading.w;
+    high = mix(high, max(low + 2.0, high - 9.0), Fading.w);
 
     float c = cos(turn);
     float s = sin(turn);

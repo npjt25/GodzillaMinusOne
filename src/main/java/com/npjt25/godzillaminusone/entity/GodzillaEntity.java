@@ -2947,7 +2947,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private void startBlackRain(ServerLevel level) {
-        ModNetwork.sendNear(level, this.blackRainPos, 640.0, new FxPacket(FxPacket.Type.BLACK_RAIN, this.blackRainPos, 150.0F, 20.0F));
+        ModNetwork.sendNear(level, this.blackRainPos, 640.0, new FxPacket(FxPacket.Type.BLACK_RAIN, this.blackRainPos, -150.0F, 20.0F));
         Component rain = Component.translatable("message." + GodzillaMinusOne.MODID + ".black_rain").withStyle(ChatFormatting.BOLD);
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(this.blackRainPos) < 640.0 * 640.0) {

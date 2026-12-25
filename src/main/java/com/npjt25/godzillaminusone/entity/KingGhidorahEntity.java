@@ -3077,7 +3077,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 boolean on = level.isPositionEntityTicking(BlockPos.containing(position().add(this.gFlyBackAlong.scale(16.0))));
                 v = on ? this.gFlyBackAlong.scale(Math.min(left, flySpeed() * FLY_BACK_PACE)).add(0.0, climb, 0.0) : new Vec3(0.0, climb, 0.0);
             }
-            case CIRCLE -> v = circle(level, ground);
+            case CIRCLE -> {
+                if (this.flightTicks % 5 == 0 && !isNoAi() && Rivals.nearest(level, this) != null) {
+                    next(Flight.LAND);      // (Godzilla Minus Zero: down to him, whatever's left of the village)
+                    break;
+                }
+                v = circle(level, ground);
+            }
             case PASS -> v = pass(level, action, ground);
             case CROSS -> v = cross(level, ground);
             case LAND -> {
@@ -3549,6 +3555,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             return;
         }
+        lookOutForPlayers(level);
         LivingEntity target = getTarget();
         if (!this.atVillage) {
             if (target == null || Config.STORM_TRAVEL_IN_COMBAT.get() && !this.sideTrip) {
@@ -3567,10 +3574,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (this.toRaze == null) {
             surveyVillage(level);
         }
-        if (this.razeCooldown <= 0 && liftsBuildings() && breaksBlocks(level)) {
+        boolean busyWithSomebody = target instanceof Player || this.sawPlayer && target != null;
+        if (this.razeCooldown <= 0 && (!busyWithSomebody || !this.liftedHere) && liftsBuildings() && breaksBlocks(level)) {
             // the moment he's there, and again as soon as he can: his anti-gravity beams, where there's most of it to lift
             BlockPos at = mostOfIt(level);
             if (at != null) {
+                this.liftedHere = true;
                 startLiftAt(at);
                 return;
             }
@@ -3579,7 +3588,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.alarmed = false;
             alarmVillage(level);
         }
-        if (!this.sideTrip && this.conquestTicks >= this.raidAt && startRaid(level)) {
+        if (!busyWithSomebody && !this.sideTrip && this.conquestTicks >= this.raidAt && startRaid(level)) {
             return;
         }
         if (target == null && this.conquestTicks % 10 == 0) {
@@ -3608,6 +3617,51 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (this.conquestTicks > Config.VILLAGE_MAX_SECONDS.get() * 20) {
             villageDestroyed();
+        }
+    }
+
+    /** How far off he notices a player as he destroys something (blocks), and how long out of his sight till he goes back to it (ticks). */
+    private static final double NOTICES_PLAYERS = 96.0;
+    private static final int FORGETS_PLAYERS = 160;
+    /** He's seen a player here: then they and the villagers come before what's built, till there are none of them left. */
+    private boolean sawPlayer;
+    /** His anti-gravity beams have been at it here: they come first, whoever's there. */
+    private boolean liftedHere;
+    private int sawPlayerAt;
+
+    /**
+     * In the middle of destroying a village, or anything else built: a player he can see is what he's after from then on, not the buildings; then
+     * the villagers; then the rest of it. (Godzilla Minus Zero comes before any of them: aiStep, Rivals.)
+     */
+    private void lookOutForPlayers(ServerLevel level) {
+        if (!this.atVillage) {
+            this.sawPlayer = false;
+            this.liftedHere = false;
+            return;
+        }
+        if (this.tickCount % 5 != 0) {
+            return;
+        }
+        if (getTarget() instanceof Player after) {
+            if (hasLineOfSight(after)) {
+                this.sawPlayerAt = this.tickCount;
+            } else if (this.tickCount - this.sawPlayerAt > FORGETS_PLAYERS) {
+                setTarget(null);
+            }
+            return;
+        }
+        Player nearest = null;
+        for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(NOTICES_PLAYERS))) {
+            double d = p.distanceToSqr(this);
+            if (d < NOTICES_PLAYERS * NOTICES_PLAYERS && p.isAlive() && isValidTarget(p) && (nearest == null || d < nearest.distanceToSqr(this)) && hasLineOfSight(p)) {
+                nearest = p;
+            }
+        }
+        if (nearest != null) {
+            this.sawPlayer = true;
+            this.sawPlayerAt = this.tickCount;
+            this.inspected.add(nearest.getUUID());      // (no looking him over first: he's at war here)
+            setTarget(nearest);
         }
     }
 
@@ -3720,6 +3774,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         alarmVillage(level);
         this.razeCooldown = 0;          // (his anti-gravity beams at once)
         this.streetLifted = false;
+        this.liftedHere = false;
+        this.sawPlayer = false;
         this.atVillage = true;
         this.conquestTicks = 1;
         this.raidAt = RAID_AFTER;
