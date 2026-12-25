@@ -48,6 +48,32 @@ public final class BlackRain {
 
     private static int drawn;
 
+    @javax.annotation.Nullable
+    private static net.minecraft.client.renderer.ShaderInstance soft;
+
+    /** Its own, that leaves its faintest edges in; the game's if that couldn't be had, or a shader pack puts its own in the place of the game's. */
+    @javax.annotation.Nullable
+    private static net.minecraft.client.renderer.ShaderInstance shader() {
+        return soft == null || SearchlightRenderer.ShaderPacks.inUse() ? GameRenderer.getPositionTexColorShader() : soft;
+    }
+
+    @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    public static final class Shader {
+        @SubscribeEvent
+        public static void onRegister(net.minecraftforge.client.event.RegisterShadersEvent event) {
+            soft = null;
+            try {
+                event.registerShader(new net.minecraft.client.renderer.ShaderInstance(event.getResourceProvider(), GodzillaMinusOne.id("black_rain"),
+                        DefaultVertexFormat.POSITION_TEX_COLOR), it -> soft = it);
+            } catch (java.io.IOException e) {
+                GodzillaMinusOne.LOGGER.error("No soft black rain", e);
+            }
+        }
+
+        private Shader() {
+        }
+    }
+
     /** How many streaks and veils were in the last frame (the in-game checks). */
     public static int drawn() {
         return drawn;
@@ -196,7 +222,7 @@ public final class BlackRain {
         private static RenderType of(String name, ResourceLocation texture) {
             return create(GodzillaMinusOne.MODID + ":" + name, DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false,
                     CompositeState.builder()
-                            .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                            .setShaderState(new ShaderStateShard(BlackRain::shader))
                             .setTextureState(new TextureStateShard(texture, true, false))
                             .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                             .setCullState(NO_CULL)
