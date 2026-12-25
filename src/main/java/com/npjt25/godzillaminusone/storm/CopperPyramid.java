@@ -193,13 +193,16 @@ public final class CopperPyramid extends SavedData {
     }
 
     private static void call(ServerLevel level, BlockPos rod) {
-        if (!level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(rod).inflate(ONE_WITHIN), KingGhidorahEntity::isAlive).isEmpty()) {
+        java.util.List<KingGhidorahEntity> here = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(rod).inflate(ONE_WITHIN), KingGhidorahEntity::isAlive);
+        if (!here.isEmpty()) {
+            GodzillaMinusOne.LOGGER.info("The copper pyramid at {} calls nobody: King Ghidorah's here already, at {}", rod.toShortString(), here.get(0).blockPosition().toShortString());
             return;
         }
         KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
         if (king != null) {
             double off = Config.COPPER_PYRAMID_DISTANCE.get();
             KingGhidorahStormScript.summon(level, king, Vec3.atBottomCenterOf(rod), off);
+            GodzillaMinusOne.LOGGER.info("The copper pyramid at {} has called King Ghidorah", rod.toShortString());
         }
     }
 

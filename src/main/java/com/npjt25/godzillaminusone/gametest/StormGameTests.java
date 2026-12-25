@@ -208,10 +208,6 @@ public class StormGameTests {
         BlockPos[] rod = {null};
         long[] when = {0L};
         helper.onEachTick(() -> {
-            // (one an earlier test left somewhere that's only now running again would keep this one's from being called: none is, that near)
-            if (rod[0] == null || level.getGameTime() - when[0] < 390L) {
-                kings(level).forEach(KingGhidorahEntity::discard);
-            }
             if (rod[0] != null || !ground.ready()) {
                 return;
             }
@@ -228,20 +224,56 @@ public class StormGameTests {
             when[0] = level.getGameTime();
             helper.assertTrue(CopperPyramid.finished(level, rod[0]), "and he's on his way");
         });
+        String[] first = {null};
         helper.succeedWhen(() -> {
-            helper.assertTrue(rod[0] != null, "the ground isn't all ticking yet");
-            List<? extends KingGhidorahEntity> kings = kings(level);
-            long t = level.getGameTime() - when[0];
-            helper.assertTrue(kings.isEmpty() || t >= 400L, "not before twenty seconds: " + t);
-            helper.assertTrue(kings.size() == 1, "he's to have been called: " + kings.size() + " at " + t);
-            KingGhidorahEntity k = kings.get(0);
-            Vec3 land = k.stormScript().landsAt();
-            double off = Math.hypot(land.x - rod[0].getX() - 0.5, land.z - rod[0].getZ() - 0.5);
-            Storm s = KingGhidorahStormController.get(level).of(k.getUUID());
-            helper.assertTrue(k.inEntrance() && s != null && near(s.x, rod[0].getX(), 3.0) && near(s.z, rod[0].getZ(), 3.0), "in his storm, over it" + state(k));
-            helper.assertTrue(near(off, 70.0, 1.5), "to land 70 blocks from it, not " + off);
-            helper.assertTrue(t < 440L, "at twenty seconds, not " + t);
+            long since = rod[0] == null ? -1L : level.getGameTime() - when[0];
+            helper.assertTrue(first[0] == null, "" + first[0]);
+            try {
+                called(helper, level, rod[0], since);
+            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                if (since >= 402L || !kings(level).isEmpty() && rod[0] != null) {
+                    first[0] = e.getMessage() + " [" + since + " ticks on, the rod at " + rod[0] + ": "
+                            + kings(level).stream().map(k -> k.getId() + state(k)).toList() + "]";
+                    GodzillaMinusOne.LOGGER.info("pyramid: first wrong: {}", first[0]);
+                }
+                throw e;
+            }
         });
+    }
+
+    private static void called(GameTestHelper helper, ServerLevel level, BlockPos rod, long t) {
+        helper.assertTrue(rod != null, "the ground isn't all ticking yet");
+        List<? extends KingGhidorahEntity> kings = kings(level);
+        helper.assertTrue(kings.isEmpty() || t >= 400L, "not before twenty seconds: " + t);
+        helper.assertTrue(kings.size() == 1, "he's to have been called: " + kings.size() + " at " + t);
+        KingGhidorahEntity k = kings.get(0);
+        Vec3 land = k.stormScript().landsAt();
+        double off = Math.hypot(land.x - rod.getX() - 0.5, land.z - rod.getZ() - 0.5);
+        Storm s = KingGhidorahStormController.get(level).of(k.getUUID());
+        helper.assertTrue(k.inEntrance() && s != null && near(s.x, rod.getX(), 3.0) && near(s.z, rod.getZ(), 3.0), "in his storm, over it" + state(k));
+        helper.assertTrue(near(off, 70.0, 1.5), "to land 70 blocks from it, not " + off);
+        helper.assertTrue(t < 440L, "at twenty seconds, not " + t);
+    }
+
+    // (for now: over again, to see what it is that goes wrong now and then)
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_b", timeoutTicks = 1200)
+    public static void pyramidAgainB(GameTestHelper helper) {
+        aCopperPyramidWithARodOnItCallsHim(helper);
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_c", timeoutTicks = 1200)
+    public static void pyramidAgainC(GameTestHelper helper) {
+        aCopperPyramidWithARodOnItCallsHim(helper);
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_d", timeoutTicks = 1200)
+    public static void pyramidAgainD(GameTestHelper helper) {
+        aCopperPyramidWithARodOnItCallsHim(helper);
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_e", timeoutTicks = 1200)
+    public static void pyramidAgainE(GameTestHelper helper) {
+        aCopperPyramidWithARodOnItCallsHim(helper);
     }
 
     // ------------------------------------------------------------------ the plan itself: no world to it
