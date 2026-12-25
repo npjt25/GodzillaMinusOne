@@ -24,15 +24,19 @@ for i in range(4):
     alpha[:, i * 16:i * 16 + 16] = np.exp(-(x / wide) ** 2) * along
 save('black_rain_streaks.png', alpha, 255)
 
-# the veil: a great many fine strands of uneven weight, gone at every edge
+# the veil: a sheet of rain a long way off. Hardly any strands to be told apart in it, thicker here and thinner there, and it fades out so
+# gradually towards every edge that where one ends and the next begins isn't to be seen
 W, H = 128, 128
-strands = rng.random((H * 4, W)) ** 3
-strands = np.asarray(Image.fromarray((strands * 255).astype('uint8')).resize((W, H * 4)).filter(ImageFilter.GaussianBlur(.8))).astype(float)
-k = 61
-strands = np.apply_along_axis(lambda c: np.convolve(np.concatenate([c, c[:k - 1]]), np.hanning(k) / np.hanning(k).sum(), 'valid'), 0, strands)[::4]
-strands = (strands - strands.min()) / (strands.max() - strands.min())
-broad = np.asarray(Image.fromarray((rng.random((6, 7)) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float) / 255
+
+
+def smooth(across, down):
+    small = Image.fromarray((rng.random((down, across)) * 255).astype('uint8'))
+    return np.asarray(small.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2))).astype(float) / 255
+
+
+strands = .6 * smooth(34, 3) + .4 * smooth(70, 4)
+broad = smooth(5, 3)
 x = np.linspace(-1, 1, W)[None, :]
 y = np.linspace(-1, 1, H)[:, None]
-edge = np.clip(1 - x ** 2, 0, 1) ** 1.5 * np.clip(1 - y ** 2, 0, 1) ** 1.2
-save('black_rain_veil.png', edge * (.25 + .75 * strands) * (.45 + .75 * broad), 255)
+edge = np.cos(x * np.pi / 2) ** 2 * np.cos(y * np.pi / 2) ** 1.6
+save('black_rain_veil.png', edge * (.55 + .45 * strands) * (.55 + .6 * broad), 255)

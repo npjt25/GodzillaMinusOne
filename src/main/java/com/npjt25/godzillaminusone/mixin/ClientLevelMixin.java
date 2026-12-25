@@ -1,5 +1,6 @@
 package com.npjt25.godzillaminusone.mixin;
 
+import com.npjt25.godzillaminusone.client.ClientFx;
 import com.npjt25.godzillaminusone.client.GhidorahSky;
 import com.npjt25.godzillaminusone.client.StormClient;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -18,6 +19,10 @@ public abstract class ClientLevelMixin {
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.35));
         }
+        float black = ClientFx.blackRain(partialTick);
+        if (black > 0.0F) {
+            cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), 0.8F * black, 0.5));
+        }
         float storm = StormClient.air(partialTick);
         if (storm > 0.0F) {
             cir.setReturnValue(StormClient.slate(cir.getReturnValue(), storm, 0.9F, (ClientLevel) (Object) this, partialTick));
@@ -29,6 +34,10 @@ public abstract class ClientLevelMixin {
         float f = GhidorahSky.factor(partialTick);
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.45));
+        }
+        float black = ClientFx.blackRain(partialTick);
+        if (black > 0.0F) {
+            cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), 0.8F * black, 0.5));
         }
         float storm = StormClient.air(partialTick);
         if (storm > 0.0F) {

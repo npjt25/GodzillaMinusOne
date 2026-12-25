@@ -36,12 +36,12 @@ public final class BlackRain {
     private static final ResourceLocation STREAKS = GodzillaMinusOne.id("textures/effect/black_rain_streaks.png");
     private static final ResourceLocation VEIL = GodzillaMinusOne.id("textures/effect/black_rain_veil.png");
     /** The drops nearby: how many, in a box how wide and how high, over and over. */
-    private static final int DROPS = 1100;
+    private static final int DROPS = 5200;
     private static final double WIDE = 36.0;
     private static final double HIGH = 26.0;
-    private static final int VEILS = 90;
-    private static final double VEILS_WIDE = 120.0;
-    private static final double VEILS_HIGH = 44.0;
+    private static final int VEILS = 130;
+    private static final double VEILS_WIDE = 170.0;
+    private static final double VEILS_HIGH = 64.0;
     /** How it leans as it falls: blocks along for each block down. */
     private static final double LEAN_X = 0.11;
     private static final double LEAN_Z = 0.04;
@@ -85,11 +85,11 @@ public final class BlackRain {
             double dy = y - eye.y;
             double dz = z - eye.z;
             double far = Math.hypot(dx, dz);
-            if (far < 6.0 || dx * look.x() + dy * look.y() + dz * look.z() < -8.0 || y < roof(level, x, z) - 2.0) {
+            if (far < 12.0 || dx * look.x() + dy * look.y() + dz * look.z() < -24.0 || y < roof(level, x, z) - 14.0) {
                 continue;
             }
-            float a = how * 0.36F * fade(far, 6.0, 16.0, 44.0, 60.0) * (float) ends(y - eye.y - 6.0, VEILS_HIGH, 10.0);
-            streak(veils, at, dx, dy, dz, 5.0 + 5.0 * n(i, 5), 9.0 + 5.0 * n(i, 6), 0.0F, 1.0F, shade(0.105F + 0.04F * (float) n(i, 7), day), a);
+            float a = how * 0.17F * fade(far, 12.0, 30.0, 62.0, 84.0) * (float) ends(y - eye.y - 6.0, VEILS_HIGH, 16.0);
+            streak(veils, at, dx, dy, dz, 26.0 + 18.0 * n(i, 5), 30.0 + 14.0 * n(i, 6), 0.0F, 1.0F, shade(0.105F + 0.04F * (float) n(i, 7), day), a);
         }
         buffers.endBatch(Types.VEILS);
 
@@ -106,9 +106,9 @@ public final class BlackRain {
             if (far < 0.7 || dx * look.x() + dy * look.y() + dz * look.z() < -1.5 || y < roof(level, x, z) + 0.3) {
                 continue;
             }
-            float a = how * 0.78F * fade(far, 0.7, 2.5, 11.0, 18.0) * (float) ends(y - eye.y - 4.0, HIGH, 4.0);
+            float a = how * 0.46F * fade(far, 0.7, 2.5, 10.0, 18.0) * (float) ends(y - eye.y - 4.0, HIGH, 4.0);
             float u = (int) (n(i, 15) * 4.0) * 0.25F;
-            streak(drops, at, dx, dy, dz, 0.05 + 0.05 * n(i, 16) + 0.004 * far, 0.75 + 0.75 * n(i, 17), u, u + 0.25F, shade(0.05F + 0.05F * (float) n(i, 18), day), a);
+            streak(drops, at, dx, dy, dz, 0.04 + 0.04 * n(i, 16) + 0.004 * far, 0.9 + 0.9 * n(i, 17), u, u + 0.25F, shade(0.05F + 0.05F * (float) n(i, 18), day), a);
         }
         buffers.endBatch(Types.STREAKS);
     }
