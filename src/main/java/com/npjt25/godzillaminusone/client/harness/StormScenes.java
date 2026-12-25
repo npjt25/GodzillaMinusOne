@@ -494,7 +494,15 @@ final class StormScenes {
     private static void journey() {
         int departs = KingGhidorahEntity.ACTION_STORM_DEPART;
         int arrives = KingGhidorahEntity.ACTION_STORM_ARRIVE;
+        once("storm: near him", () -> keepPlayerAt(AT.add(0.0, 4.0, 0.0)));
+        until("storm: he's here, before he goes", () -> king() != null, 400);
         server("storm: a village", level -> {
+            // (wherever he's come down, he's not to be left out of what's ticked as the camera's moved off from him)
+            for (int x = -9; x <= 9; x++) {
+                for (int z = -9; z <= 9; z++) {
+                    level.setChunkForced((BlockPos.containing(AT).getX() >> 4) + x, (BlockPos.containing(AT).getZ() >> 4) + z, true);
+                }
+            }
             for (int x = -6; x <= 6; x++) {
                 for (int z = -6; z <= 6; z++) {
                     level.setChunkForced((BlockPos.containing(VILLAGE).getX() >> 4) + x, (BlockPos.containing(VILLAGE).getZ() >> 4) + z, true);

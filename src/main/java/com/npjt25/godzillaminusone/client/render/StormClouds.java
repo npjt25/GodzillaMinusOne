@@ -359,9 +359,11 @@ public final class StormClouds {
     // ------------------------------------------------------------------ by its own program
 
     /** All that's solid of it: its boxes, and over them its billows. */
-    private static void solid(Mesh mesh, Matrix4f view, Matrix4f projection, float[] clock) {
-        mesh.buffer().bind();
-        mesh.buffer().drawWithShader(view, projection, cloud);
+    private static void solid(Mesh mesh, Matrix4f view, Matrix4f projection, boolean amidst, float[] clock) {
+        if (!amidst || mesh.billows == null) {      // (in among its billows, the boxes that fill it would be seen for what they are)
+            mesh.buffer().bind();
+            mesh.buffer().drawWithShader(view, projection, cloud);
+        }
         if (mesh.billows != null) {
             RenderSystem.setShaderTexture(0, PUFFS);
             billow.safeGetUniform("Clock").set(clock[0], clock[1], clock[2], 0.0F);
@@ -390,7 +392,7 @@ public final class StormClouds {
         RenderSystem.colorMask(false, false, false, false);
         RenderSystem.polygonOffset(0.0F, 1.0F);
         RenderSystem.enablePolygonOffset();
-        solid(mesh, view, projection, clock);
+        solid(mesh, view, projection, amidst, clock);
         RenderSystem.disablePolygonOffset();
         RenderSystem.polygonOffset(0.0F, 0.0F);
         RenderSystem.colorMask(true, true, true, true);
@@ -398,7 +400,7 @@ public final class StormClouds {
         // furthest there is is a hair nearer now, or nothing beyond it would be drawn at all)
         GL11.glDepthRange(0.0, 0.9999998);
         RenderSystem.depthFunc(GL11.GL_LESS);
-        solid(mesh, view, projection, clock);
+        solid(mesh, view, projection, amidst, clock);
         if (mesh.billows != null) {
             // (their soft edges, over whatever's behind them: a little of each, so in whatever order)
             RenderSystem.depthMask(false);
@@ -717,7 +719,14 @@ public final class StormClouds {
             pose.popPose();
         }
         if (any) {
+            // (seen from as far off as the storm is: the fog of the ground would hide all of them that's further off than the ground's drawn)
+            float fog = RenderSystem.getShaderFogStart();
+            float fogEnd = RenderSystem.getShaderFogEnd();
+            RenderSystem.setShaderFogStart(1.0E6F);
+            RenderSystem.setShaderFogEnd(2.0E6F);
             buffers.endBatch(RenderType.lightning());
+            RenderSystem.setShaderFogStart(fog);
+            RenderSystem.setShaderFogEnd(fogEnd);
         }
     }
 
@@ -772,10 +781,10 @@ public final class StormClouds {
     private static void side(Matrix4f at, VertexConsumer vc, float px, float pz, float y0, float qx, float qz, float y1, float low, float top,
                              boolean ax, boolean az, boolean bx, boolean bz, float k) {
         float a = 0.3F * k;
-        vc.vertex(at, px + (ax ? low : -low), y0, pz + (az ? low : -low)).color(0.62F, 0.44F, 0.06F, a).endVertex();
-        vc.vertex(at, qx + (ax ? top : -top), y1, qz + (az ? top : -top)).color(0.62F, 0.44F, 0.06F, a).endVertex();
-        vc.vertex(at, qx + (bx ? top : -top), y1, qz + (bz ? top : -top)).color(0.62F, 0.44F, 0.06F, a).endVertex();
-        vc.vertex(at, px + (bx ? low : -low), y0, pz + (bz ? low : -low)).color(0.62F, 0.44F, 0.06F, a).endVertex();
+        vc.vertex(at, px + (ax ? low : -low), y0, pz + (az ? low : -low)).color(0.78F, 0.56F, 0.10F, a).endVertex();
+        vc.vertex(at, qx + (ax ? top : -top), y1, qz + (az ? top : -top)).color(0.78F, 0.56F, 0.10F, a).endVertex();
+        vc.vertex(at, qx + (bx ? top : -top), y1, qz + (bz ? top : -top)).color(0.78F, 0.56F, 0.10F, a).endVertex();
+        vc.vertex(at, px + (bx ? low : -low), y0, pz + (bz ? low : -low)).color(0.78F, 0.56F, 0.10F, a).endVertex();
     }
 
     private StormClouds() {

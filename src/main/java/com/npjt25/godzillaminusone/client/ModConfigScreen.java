@@ -313,7 +313,13 @@ public class ModConfigScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
+        int top = 34;       // (over the first row of them, wherever that is)
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget) {
+                top = Math.min(top, widget.getY());
+            }
+        }
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, Math.max(2, top - 14), 0xFFFFFF);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
