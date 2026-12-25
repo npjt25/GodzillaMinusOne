@@ -191,10 +191,21 @@ public final class Blasts {
         }
         float cloud = (float) Math.max(1.0, scale);   // (its size: negative, in the air)
         ModNetwork.sendNear(level, zero, 1024.0 * cloud, new FxPacket(FxPacket.Type.ATOMIC_BLAST, zero, yaw, grounded ? cloud : -cloud));
-        level.playSound(null, impact.x, impact.y, impact.z, ModSounds.GODZILLA_ATOMIC_BLAST.get(), SoundSource.HOSTILE, 24.0F, 1.0F);
+        level.playSound(null, impact.x, impact.y, impact.z, blastSound(source), SoundSource.HOSTILE, 24.0F, 1.0F);
         ModNetwork.shake(level, impact, 640.0, 4.0F, 6.0F);
         ModNetwork.blur(level, impact, 320.0, 1.0F, 0.15F, 2.5F, 4.0F);
         return zero;
+    }
+
+    private static boolean secondBlast;
+
+    /** A nuclear bomb's has a sound of its own; Godzilla's breath has two, by turns. */
+    private static net.minecraft.sounds.SoundEvent blastSound(DamageSource source) {
+        if (source.is(ModDamageTypes.NUCLEAR_BOMB)) {
+            return ModSounds.NUKE_EXPLODE.get();
+        }
+        secondBlast = !secondBlast;
+        return (secondBlast ? ModSounds.GODZILLA_ATOMIC_BLAST_2 : ModSounds.GODZILLA_ATOMIC_BLAST).get();
     }
 
     /** Caught in a nuclear blast (or Godzilla's beam). */

@@ -231,7 +231,7 @@ public final class TakaoEncounterEffects {
         at(76.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 8.0F, 0.8F));
         // the first roar: cut off as the shell goes off
         at(178.0, now -> {
-            roar(now, ModSounds.GODZILLA_ROAR.get(), 1.0F, 320.0, 214.0);
+            roar(now, ModSounds.GODZILLA_ROAR_BEFORE_TAKAO.get(), 1.0F, 320.0, 214.0);
         });
         for (int n = 180; n < 214; n += 6) {
             at(n, now -> ring(now, 0x80, 24.0F));         // (none once it's cut off)
@@ -358,8 +358,7 @@ public final class TakaoEncounterEffects {
         at(1621.0, now -> {
             double seconds = Config.ENCOUNTER_FINAL_ROAR.get();
             double range = Config.ENCOUNTER_ROAR_RANGE.get();
-            roar(now, ModSounds.GODZILLA_ROAR.get(), pitch(5.67, seconds), range, 1785.0);
-            roar(now, ModSounds.GODZILLA_ROAR_FAR2.get(), pitch(8.4, seconds), range, 1790.0);        // (rolling back off the sea)
+            roar(now, ModSounds.GODZILLA_ROAR_AFTER_TAKAO.get(), pitch(6.03, seconds), range, 1785.0);
         });
         for (int n = 1634; n < 1760; n += 18) {
             at(n, now -> {

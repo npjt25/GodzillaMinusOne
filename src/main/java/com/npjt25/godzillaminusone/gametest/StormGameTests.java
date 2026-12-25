@@ -983,6 +983,90 @@ public class StormGameTests {
         });
     }
 
+    /** Risen out of Ghidorah: he stands, he roars, and only when he's done do the clouds begin, from nothing. */
+    @GameTest(template = FLOOR, batch = "gmo_storm_risen", timeoutTicks = 700)
+    public static void risenHeRoarsAndThenHisStormGathers(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        Ground ground = new Ground(helper, middle(helper), 48);
+        KingGhidorahStormController storms = KingGhidorahStormController.get(level);
+        KingGhidorahEntity[] king = new KingGhidorahEntity[1];
+        boolean[] roaring = {false};
+        long[] since = {0L};
+        helper.onEachTick(() -> {
+            if (king[0] == null) {
+                if (ground.ready()) {
+                    king[0] = king(level, ground.feet(), true);
+                    king[0].stormScript().rise();
+                    since[0] = level.getGameTime();
+                }
+                return;
+            }
+            KingGhidorahEntity k = king[0];
+            int action = k.getAction();
+            Storm s = storms.of(k.getUUID());
+            boolean roars = action == KingGhidorahEntity.ACTION_ROAR || action == KingGhidorahEntity.ACTION_ROAR_2;
+            if (roars && !roaring[0]) {
+                roaring[0] = true;
+                helper.assertTrue(level.getGameTime() - since[0] >= 10, "not the moment he's up");
+            }
+            if (s != null) {
+                helper.assertTrue(roaring[0] && !roars, "his storm should wait for his roar's end" + state(k));
+                helper.assertTrue(s.opacity(level.getGameTime()) < 0.05, "from nothing");
+                helper.succeed();
+            } else {
+                helper.assertTrue(level.getGameTime() - since[0] < 500, "roared " + roaring[0] + ", and no storm" + state(k));
+            }
+        });
+    }
+
+    /** Down out of his storm: a crater where he lands, and he's standing in it. With landingCrater off, the ground's as it was. */
+    @GameTest(template = FLOOR, batch = "gmo_storm_crater", timeoutTicks = 1400)
+    public static void hisLandingLeavesACrater(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        with(helper, Config.LANDING_BREAKS, true);
+        Ground ground = new Ground(helper, middle(helper), 48);
+        BlockPos under = ground.middle.offset(-24, -9, -24);
+        BlockPos to = ground.middle.offset(24, -3, 24);
+        MobGriefing.whenOver(helper, () -> BlockPos.betweenClosed(under, to).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2)));
+        KingGhidorahEntity[] king = new KingGhidorahEntity[1];
+        long[] landed = {0L};
+        helper.onEachTick(() -> {
+            if (king[0] == null) {
+                if (ground.ready()) {
+                    BlockPos.betweenClosed(under, to).forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
+                    king[0] = king(level, ground.feet(), false);
+                    king[0].setDigs(true);
+                    king[0].setWalkFloorY(UP - 9);
+                    king[0].stormScript().startEntrance(level, ground.feet());
+                }
+                return;
+            }
+            KingGhidorahEntity k = king[0];
+            if (k.stormScript().landings() == 0) {
+                helper.assertTrue(level.getBlockState(ground.middle.below()).is(Blocks.STONE), "nothing's dug before he's down");
+                return;
+            }
+            if (landed[0] == 0L) {
+                landed[0] = level.getGameTime();
+            }
+            if (level.getGameTime() - landed[0] < 20) {
+                return;
+            }
+            int dug = 0;
+            for (int x = -13; x <= 13; x++) {
+                if (level.getBlockState(ground.middle.offset(x, -1, 0)).isAir()) {
+                    dug++;
+                }
+            }
+            helper.assertTrue(dug >= 18, "a crater across: only " + dug + " blocks of it");
+            helper.assertTrue(k.getY() < UP - 1.5 && k.getY() > UP - 7.0 && !level.noCollision(new net.minecraft.world.phys.AABB(
+                    k.getX() - 1.0, k.getY() - 0.6, k.getZ() - 1.0, k.getX() + 1.0, k.getY(), k.getZ() + 1.0)), "standing in it" + state(k));
+            helper.succeed();
+        });
+    }
+
     private static CompoundTag tag(KingGhidorahEntity k) {
         return k.saveWithoutId(new CompoundTag()).getCompound("Storm").getCompound("Plan");
     }

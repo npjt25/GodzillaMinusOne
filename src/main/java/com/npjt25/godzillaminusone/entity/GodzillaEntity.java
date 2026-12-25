@@ -2643,8 +2643,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.mineHeldTicks = 0;
         this.peekAge = -1;
         Vec3 at = mouthMineCentre();
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.CHAIN_HIT, SoundSource.HOSTILE, 4.0F, 0.5F);
-        level().playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 2.0F, 1.2F);
+        level().playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_EAT_MINE.get(), SoundSource.HOSTILE, 6.0F * (float) bodyScale(), 1.0F);
     }
 
     /** He lets go of the mine: spat out ahead of him (still live), or just dropped. */
@@ -2835,7 +2834,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** The same, {@code volume} loud up close (Minus Zero's: roarVolume). */
     public static void broadcastRoar(ServerLevel level, double x, double y, double z, SoundEvent sound, long seed, float volume) {
-        boolean roar = sound == ModSounds.GODZILLA_ROAR.get() || sound == ModSounds.GODZILLA_ROAR2.get();
+        boolean roar = sound == ModSounds.GODZILLA_ROAR.get() || sound == ModSounds.GODZILLA_ROAR2.get()
+                || sound == ModSounds.MINUS_ZERO_ROAR_2.get() || sound == ModSounds.MINUS_ZERO_ROAR_3.get();
         SoundEvent far = null;
         if (roar) {
             far = (farRoars++ & 1) == 0 ? ModSounds.GODZILLA_ROAR_FAR.get() : ModSounds.GODZILLA_ROAR_FAR2.get();
@@ -3778,7 +3778,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 }
                 Vec3 jaws = locator(BEAM_NEAR.x, BEAM_NEAR.y, BEAM_NEAR.z);
                 this.warship.blow(level, jaws, 12.0, WarshipFight.BITE);
-                level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
+                level.playSound(null, jaws.x, jaws.y, jaws.z, biteSound(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
                 ModNetwork.shake(level, position(), 48.0, 0.4F, 1.0F);
             }
             case STOMP -> {
@@ -3826,7 +3826,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                         level.sendParticles(ParticleTypes.CLOUD, p.x, p.y, p.z, 3, 0.8 * bodyScale(), 0.5 * bodyScale(), 0.8 * bodyScale(), 0.02);
                     }
                 }
-                level.playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 0.45F);
+                if (scratchSound() == null) {
+                    level.playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 0.45F);
+                }
                 ModNetwork.shake(level, claws, 48.0, 0.4F, 0.8F);
             }
             case SWIPE_RIGHT, SWIPE_LEFT -> {
@@ -3846,7 +3848,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 if (meleeBreaks(level)) {
                     Destruction.tearThrough(level, this, claws, 7.0 * bodyScale(), across.add(fwd.scale(0.4)).scale(0.3)); // through walls too
                 }
-                level.playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 0.45F);
+                if (scratchSound() == null) {
+                    level.playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 0.45F);
+                }
                 ModNetwork.shake(level, claws, 48.0, 0.4F, 0.8F);
             }
             case SPIN -> {
@@ -4016,7 +4020,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             }
         }
         level.playSound(null, jaws.x, jaws.y, jaws.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 6.0F * (float) bodyScale(), 0.5F);
-        level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
+        level.playSound(null, jaws.x, jaws.y, jaws.z, biteSound(), SoundSource.HOSTILE, 8.0F * (float) bodyScale(), 1.0F);
         ModNetwork.shake(level, jaws, 48.0, 0.4F, 1.0F);
     }
 
@@ -4086,6 +4090,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.pendingHitTicks = -1;          // (his bite at her cut short)
             this.pendingAttack = null;
             triggerAnim("action", "swim_snarl");
+            if (level() instanceof ServerLevel level) {
+                hush(level, ModSounds.GODZILLA_HURT.get());     // (the blast's own cry of pain: this is what's heard of him)
+            }
         }
     }
 
@@ -5039,7 +5046,44 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return isActive() && !isCharging() && !inChase() ? ModSounds.GODZILLA_AMBIENT.get() : null;
+        // (nor over a roar of his)
+        return isActive() && !isCharging() && !inChase() && this.roaringTicks <= 0 && !isSnarling() ? nextIdle() : null;
+    }
+
+    /** Which of his two idle growls is next. */
+    private boolean secondIdle;
+
+    /** His idle growls by turns: one, then the other, never the same one twice running. */
+    public SoundEvent nextIdle() {
+        SoundEvent sound = (this.secondIdle ? ModSounds.GODZILLA_IDLE_2 : ModSounds.GODZILLA_IDLE_1).get();
+        this.secondIdle = !this.secondIdle;
+        return sound;
+    }
+
+    /** His jaws closing on something: only this, nothing of his over it. */
+    protected SoundEvent biteSound() {
+        return ModSounds.GODZILLA_BITE.get();
+    }
+
+    /** His claws raking across, or null: the air they cut through, and his own animation's sound, are all there is to hear. */
+    @Nullable
+    protected SoundEvent scratchSound() {
+        return null;
+    }
+
+    /** {@code sound} cut short for whoever's near him: there's another to be heard instead. */
+    private void hush(ServerLevel level, SoundEvent sound) {
+        hush(level, position(), sound);
+    }
+
+    static void hush(ServerLevel level, Vec3 at, SoundEvent sound) {
+        net.minecraft.network.protocol.game.ClientboundStopSoundPacket stop =
+                new net.minecraft.network.protocol.game.ClientboundStopSoundPacket(sound.getLocation(), SoundSource.HOSTILE);
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(at) < 400.0 * 400.0) {
+                player.connection.send(stop);
+            }
+        }
     }
 
     @Override
@@ -5837,13 +5881,21 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (name.equals("godzilla.roar") || name.equals("godzilla.roar2")) {
             return; // the server sends his roars, so they carry for thousands of blocks (broadcastRoar)
         }
-        RegistryObject<SoundEvent> sound = ModSounds.BY_NAME.get(name);
+        if (name.equals("godzilla.death")) {
+            return; // (the server's, as he dies: it isn't to be heard twice over)
+        }
+        RegistryObject<SoundEvent> known = ModSounds.BY_NAME.get(name);
+        SoundEvent sound = known == null ? null : name.startsWith("godzilla.idle") ? nextIdle() : known.get();
+        String clip = event.getController().getCurrentAnimation() == null ? "" : event.getController().getCurrentAnimation().animation().name();
+        if (name.equals("godzilla.attack") && scratchSound() != null && (clip.contains("scratch") || clip.contains("swipe"))) {
+            sound = scratchSound();
+        }
         if (sound != null) {
             // (a bigger Godzilla's carry as much further as he's bigger, from as much higher up: Minus Zero's claws, jaws
             // and tail are heard as Minus One's are, from twice as far off)
             double s = bodyScale();
             float volume = (name.equals("godzilla.attack") ? 6.0F : 12.0F) * (float) s;
-            level().playLocalSound(getX(), getY() + 6.0 * s, getZ(), sound.get(), SoundSource.HOSTILE, volume,
+            level().playLocalSound(getX(), getY() + 6.0 * s, getZ(), sound, SoundSource.HOSTILE, volume,
                     0.95F + this.random.nextFloat() * 0.1F, false);
         }
     }

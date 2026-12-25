@@ -1962,7 +1962,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         if (raised instanceof KingGhidorahEntity king) {
             if (Config.STORM_AFTER_RISING.get()) {
-                king.stormScript().makeStormy(false);       // (a storm gathers over him: he's risen, he doesn't come in out of it)
+                king.stormScript().rise();       // (he roars, and then a storm gathers over him: he's risen, he doesn't come in out of it)
             }
             king.seekVillage();             // (off to the nearest village, to destroy it)
         }

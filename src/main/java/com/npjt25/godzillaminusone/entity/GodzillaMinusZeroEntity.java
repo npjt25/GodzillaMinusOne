@@ -132,6 +132,22 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     public static final String[] ROARS = {"roar_1", "roar_2", "roar_3"};
     public static final int[] ROAR_LENGTHS = {ACTION_BLEND + 140, ACTION_BLEND + 165, ACTION_BLEND + 165};
     public static final int[] ROAR_SOUND_AT = {ACTION_BLEND + 23, ACTION_BLEND + 26, ACTION_BLEND + 32};
+
+    /** Each of them has a sound of its own. */
+    public static net.minecraft.sounds.SoundEvent roarSound(int i) {
+        return (i == 1 ? ModSounds.MINUS_ZERO_ROAR_2 : i == 2 ? ModSounds.MINUS_ZERO_ROAR_3 : ModSounds.GODZILLA_ROAR).get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent biteSound() {
+        return ModSounds.MINUS_ZERO_BITE.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent scratchSound() {
+        return ModSounds.MINUS_ZERO_SCRATCH.get();
+    }
+
     /** The last of them he let out (never the same one twice running), -1 none yet. */
     private int lastRoar = -1;
 
@@ -145,14 +161,14 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
             i = (i + 1 + this.random.nextInt(2)) % ROARS.length;
         }
         this.lastRoar = i;
-        roarWith(ROARS[i], i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get(), ROAR_SOUND_AT[i]);
+        roarWith(ROARS[i], roarSound(i), ROAR_SOUND_AT[i]);
         return ROAR_LENGTHS[i];
     }
 
     @Override
     protected int roarNumber(int i) {
         this.lastRoar = i;
-        roarWith(ROARS[i], i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get(), ROAR_SOUND_AT[i]);
+        roarWith(ROARS[i], roarSound(i), ROAR_SOUND_AT[i]);
         return ROAR_LENGTHS[i];
     }
 

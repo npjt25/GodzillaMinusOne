@@ -427,7 +427,7 @@ def swim_peek(anims):
             "Head": {"rotation": keyed(head_frames)},
             "Jew": {"rotation": keyed({0.0: [0, 0, 0], rise: [4, 0, 0], down: [4, 0, 0], down + 0.8: [0, 0, 0]})},
         },
-        "sound_effects": {fmt(rise + 0.2): {"effect": "godzilla.ambient"}},
+        "sound_effects": {fmt(rise + 0.2): {"effect": "godzilla.idle_1"}},
         "particle_effects": {fmt(rise * 0.6): {"effect": "splash", "locator": "y"}, fmt(down + 0.4): {"effect": "splash", "locator": "y"}},
     }
 

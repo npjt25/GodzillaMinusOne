@@ -16,7 +16,10 @@ public final class ModSounds {
     /** Lookup by event name, used by animation sound keyframes (e.g. "godzilla.step"). */
     public static final Map<String, RegistryObject<SoundEvent>> BY_NAME = new HashMap<>();
 
-    public static final RegistryObject<SoundEvent> GODZILLA_AMBIENT = register("godzilla.ambient");
+    // (his idle growls, by turns: GodzillaEntity.nextIdle. These, and all of those below that say so, are from the owner's second
+    // sound pack, each for the moment it's named for: tools/import_moment_sounds.py)
+    public static final RegistryObject<SoundEvent> GODZILLA_IDLE_1 = register("godzilla.idle_1");
+    public static final RegistryObject<SoundEvent> GODZILLA_IDLE_2 = register("godzilla.idle_2");
     public static final RegistryObject<SoundEvent> GODZILLA_ROAR = register("godzilla.roar");
     public static final RegistryObject<SoundEvent> GODZILLA_ROAR2 = register("godzilla.roar2");
     public static final RegistryObject<SoundEvent> GODZILLA_EMERGE = register("godzilla.emerge");
@@ -77,6 +80,30 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ODO_SPAWN = register("odo.spawn");
     public static final RegistryObject<SoundEvent> ODO_NUKED = register("odo.nuked");
     // King Ghidorah (his sound pack; named for when each plays)
+    // (the second pack's)
+    public static final RegistryObject<SoundEvent> GODZILLA_EAT_MINE = register("godzilla.eat_mine");
+    public static final RegistryObject<SoundEvent> GODZILLA_MINE_SNARL = register("godzilla.mine_snarl");
+    public static final RegistryObject<SoundEvent> GODZILLA_ROAR_BEFORE_TAKAO = register("godzilla.roar_before_takao");
+    public static final RegistryObject<SoundEvent> GODZILLA_ROAR_AFTER_TAKAO = register("godzilla.roar_after_takao");
+    /** The atomic breath's blast, the other one: by turns with GODZILLA_ATOMIC_BLAST (Blasts.nuclear). */
+    public static final RegistryObject<SoundEvent> GODZILLA_ATOMIC_BLAST_2 = register("godzilla.atomic_blast_2");
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_BITE = register("godzilla_minus_zero.bite");
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_SCRATCH = register("godzilla_minus_zero.scratch");
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_ROAR_2 = register("godzilla_minus_zero.roar_2");
+    public static final RegistryObject<SoundEvent> MINUS_ZERO_ROAR_3 = register("godzilla_minus_zero.roar_3");
+    public static final RegistryObject<SoundEvent> NUKE_EXPLODE = register("nuke.explode");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_ROAR_2 = register("king_ghidorah.roar_2");
+    /** His roars, to whoever's 250 blocks off or more (KingGhidorahEntity.roarOut). */
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_ROAR_FAR = register("king_ghidorah.roar_far");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_ANTI_GRAVITY_BEAM = register("king_ghidorah.anti_gravity_beam");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_FLY_LIFT = register("king_ghidorah.fly_lift");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_KNOCKBACK_HURT = register("king_ghidorah.knockback_hurt");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_STAND_UP = register("king_ghidorah.stand_up");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_HEAD_REGROWS = register("king_ghidorah.head_regrows");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_TRANSFORM_G = register("king_ghidorah.transform_g");
+    public static final RegistryObject<SoundEvent> G_GHIDORAH_HEADS_TRANSFORM = register("g_ghidorah.heads_transform");
+    public static final RegistryObject<SoundEvent> G_GHIDORAH_ROAR = register("g_ghidorah.roar");
+    public static final RegistryObject<SoundEvent> G_GHIDORAH_DEATH = register("g_ghidorah.death");
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_WING_SPAN_ROAR = register("king_ghidorah.wing_span_roar");
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_ENTRANCE_ROAR = register("king_ghidorah.entrance_roar");
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_IDLE = register("king_ghidorah.idle");

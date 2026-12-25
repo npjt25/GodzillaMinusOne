@@ -113,7 +113,7 @@ public final class Storm {
         return this.most * StormPlan.gathering(now - this.born, this.formation);
     }
 
-    /** How far apart its layers are (0: together): coming together as it comes, coming apart as it goes. */
+    /** How much of it has still to gather (0: none, it's whole): coming together as it comes, coming apart as it goes. */
     public double apart(double now) {
         return 1.0 - Math.min(1.0, opacity(now) / Math.max(0.01, this.most));
     }

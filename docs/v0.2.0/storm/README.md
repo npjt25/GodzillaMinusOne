@@ -21,7 +21,7 @@ Spawn him (his egg, `/summon`, or `/godzilla ghidorah entrance`).
 | 38 | He's in his battle stance, and himself. |
 
 Nothing hurts him till then. It happens once for each King Ghidorah, not when the world's loaded again; saved half way through,
-it goes on from there. One who rises from Ghidorah doesn't have it (his transformation is as it was), but a storm gathers over him
+it goes on from there. One who rises from Ghidorah doesn't have it (his transformation is as it was): he stands, roars, and then a storm gathers over him
 afterwards (`stormAfterGhidorahTransformation`).
 
 `enableKingGhidorahStormEntrance` off, or under a roof of rock (the Nether): he rises out of the ground, as he used to.
@@ -125,6 +125,11 @@ All for operators; each is about the nearest King Ghidorah within 512 blocks.
 | `/godzilla ghidorah phase <phase>` | Straight to a part of it: `storm_forming`, `storm_hold`, `cloud_descent`, `landing_preparation`, `landing_impact`, `landing_recovery`, `entrance_roar`, `battle_stance`, `active`, `village_departure`, `storm_ascent`, `storm_travel`, `visible_village_travel`, `village_arrival`, `village_descent`, `village_destruction`, `emergency_descent`, `storm_dissipating`. The village ones put him, and the storm, at the village. |
 | `/godzilla ghidorah debug` | A readout in the corner of your screen: phase, storm, flight, where, how big, how solid, how high, speeds, where to and how far, the next lightning, his animation, whether it stays. The same again: off. |
 
+**Gathering:** each of its clouds drifts in from 70 to 180 blocks further out, round and in, growing as it comes, one after another over
+`stormFormationSeconds`; the whole fades in over the first two thirds. Going (he's dead, or it isn't to stay), the same backwards.
+
+**His landing** leaves a crater (`landingCrater`, on; `landingCraterRadius`, 14 blocks), where he may break blocks at all.
+
 ## Sounds to supply
 
 These have no sound of their own yet; another stands in. Put an `.ogg` in `assets/godzillaminusone/sounds/` and name it in
@@ -133,7 +138,6 @@ These have no sound of their own yet; another stands in. Put an `.ogg` in `asset
 | Event | For | Stands in |
 |---|---|---|
 | `king_ghidorah.cloud_burst` | He breaks out of the clouds | The Ender Dragon's wingbeat, slowed |
-| `king_ghidorah.heavy_landing` | He lands | Godzilla's stomp |
 | `king_ghidorah.storm_thunder` | Thunder | Minecraft's |
 | `king_ghidorah.storm_strike` | A bolt strikes nearby | Minecraft's |
 | `king_ghidorah.storm_wind` | The wind under it (loops) | The Emily's wind |

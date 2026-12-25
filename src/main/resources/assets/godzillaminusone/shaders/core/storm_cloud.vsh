@@ -50,6 +50,24 @@ void main() {
     float s = sin(turn);
     mat2 turning = mat2(c, s, -s, c);
     vec2 middle = turning * cell;
+    // coming together out of nothing (or coming apart into it): each drifts in from further out, round and in, growing as it comes
+    float together = 1.0 - Fading.x;
+    float whose = fract(k * 5.3 + v * 3.1);
+    float come = smoothstep(0.0, 1.0, clamp((together - 0.55 * whose) / 0.45, 0.0, 1.0));
+    if (Fading.w > 0.5) {
+        come = smoothstep(0.80, 1.0, together);     // (hidden inside its billows: not till they're there to hide it)
+    } else {
+        if (come < 1.0) {
+            float left = 1.0 - come;
+            float round_by = left * 0.9;
+            vec2 out_to = middle + (length(middle) > 0.01 ? normalize(middle) : vec2(1.0, 0.0)) * left * (70.0 + 110.0 * fract(whose * 7.3));
+            middle = mat2(cos(round_by), sin(round_by), -sin(round_by), cos(round_by)) * out_to;
+        }
+    }
+    half_wide *= come;
+    float core = mix(low, high, 0.5);
+    low = mix(core, low, come);
+    high = mix(core, high, come);
     // parted round him: what's nearest is pushed furthest, all of it out to the edge of the opening
     if (Opening.z > 0.0) {
         vec2 from = middle - Opening.xy;
@@ -64,8 +82,6 @@ void main() {
     }
     vec3 at = vec3(middle.x, mix(low, high, Position.y) * Spacing.w, middle.y);
     at.xz += turning * (UV0 * half_wide);
-    // coming together out of nothing, or coming apart into it: the layers slid a little off one another
-    at += Fading.x * vec3(float(layer - 1) * 56.0, float(layer) * 7.0, (k - 0.5) * 15.0);
 
     vec4 seen = ModelViewMat * vec4(at, 1.0);
     gl_Position = ProjMat * seen;

@@ -245,6 +245,8 @@ public final class KingGhidorahStormScript {
         CompoundTag t = new CompoundTag();
         t.putBoolean("Stormy", this.stormy);
         t.putInt("VillageIn", this.villageIn);
+        t.putInt("Risen", this.risen);
+        t.putBoolean("Roared", this.roared);
         int action = this.k.getAction();
         if (is(action)) {
             t.putInt("Action", action);
@@ -257,6 +259,8 @@ public final class KingGhidorahStormScript {
     void load(CompoundTag tag) {
         CompoundTag t = tag.getCompound("Storm");
         this.stormy = t.getBoolean("Stormy");
+        this.risen = t.contains("Risen") ? t.getInt("Risen") : -1;
+        this.roared = t.getBoolean("Roared");
         this.villageIn = t.contains("VillageIn") ? t.getInt("VillageIn") : -1;
         if (t.contains("Action")) {
             // (saved part way through: it goes on from there, none of what's been had again)
@@ -631,6 +635,9 @@ public final class KingGhidorahStormScript {
 
     /** Whatever he's at: his storm's there if it's to be; with nobody to fight, a village in a while. */
     void idle(ServerLevel level) {
+        if (this.risen >= 0) {
+            risenTick();
+        }
         if (this.k.tickCount % 20 == 0 && this.stormy && !active() && !this.k.isTransformingToG() && !this.k.isShape()
                 && Config.STORM_PERSISTENT.get() && KingGhidorahStormController.skyFor(level) && !KingGhidorahStormController.covers(this.k)) {
             KingGhidorahStormController.get(level).gather(level, this.k, this.k.getX(), this.k.getZ());
@@ -657,6 +664,40 @@ public final class KingGhidorahStormScript {
         double least = Math.min(Config.VILLAGE_DELAY_MIN.get(), Config.VILLAGE_DELAY_MAX.get());
         double most = Math.max(Config.VILLAGE_DELAY_MIN.get(), Config.VILLAGE_DELAY_MAX.get());
         return Math.max(1, (int) Math.round((least + (most - least) * level.getRandom().nextDouble()) * 20.0));
+    }
+
+    /** How long since he rose out of Ghidorah (ticks), his roar and his storm still to come; -1: neither is. */
+    private int risen = -1;
+    private boolean roared;
+
+    /**
+     * Risen out of Ghidorah, his transformation's animation over and he himself standing there: a moment, then he roars; and only
+     * when he's roared do the clouds begin to gather over him.
+     */
+    public void rise() {
+        this.risen = 0;
+        this.roared = false;
+    }
+
+    /** Whether he's still to roar, risen, and his storm to begin (he doesn't set off for a village before that). */
+    public boolean justRisen() {
+        return this.risen >= 0;
+    }
+
+    /** (ticks) From his standing there to his roar; the longest he waits to be free for it. */
+    private static final int RISEN_ROARS_AT = 16;
+    private static final int RISEN_WAITS = 300;
+
+    private void risenTick() {
+        this.risen++;
+        int action = this.k.getAction();
+        if (!this.roared && this.risen >= RISEN_ROARS_AT && !this.k.isBusy() && !this.k.isFlying()) {
+            this.roared = true;
+            this.k.startAction(KingGhidorahEntity.ACTION_ROAR);
+        } else if (this.roared && action != KingGhidorahEntity.ACTION_ROAR && action != KingGhidorahEntity.ACTION_ROAR_2 || this.risen > RISEN_WAITS) {
+            this.risen = -1;
+            makeStormy(false);
+        }
     }
 
     /** From now on the storm's his, and with nobody to fight he goes from village to village. */
@@ -874,10 +915,12 @@ public final class KingGhidorahStormScript {
         if (this.k.reached(lands)) {
             landing(level, 1.0F);
         }
+        if (this.rise >= 40 && this.k.reached(lands + this.rise / 4)) {
+            this.k.sound(level, this.k.position().add(0.0, 20.0, 0.0), ModSounds.KING_GHIDORAH_STAND_UP.get(), 16.0F, 1.0F);
+        }
         int roars = lands + this.rise;
         if (this.k.reached(roars)) {
-            level.playSound(null, this.k.getX(), this.k.getY() + KingGhidorahEntity.REAL_HEIGHT * 0.8, this.k.getZ(),
-                    ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 25.0F, 1.0F);
+            KingGhidorahEntity.roarOut(level, this.k.position(), ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), net.minecraft.sounds.SoundSource.HOSTILE);
             this.k.roarShatters(level);
             this.k.roarShake(level, KingGhidorahEntity.ROAR_SHAKE_SECONDS);
         }
@@ -939,7 +982,7 @@ public final class KingGhidorahStormScript {
             this.k.setFlying(true);
             level.playSound(null, this.k.getX(), this.k.getY() + 30.0, this.k.getZ(), ModSounds.KING_GHIDORAH_FLYING.get(),
                     net.minecraft.sounds.SoundSource.HOSTILE, 18.0F, 1.0F);
-            this.k.sound(level, this.k.position(), ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), 14.0F, 1.1F);
+            this.k.sound(level, this.k.position(), ModSounds.GODZILLA_STOMP.get(), 14.0F, 0.8F);
             shove(level, this.from, 24.0, 1.1, 0.0F);
             ModNetwork.shake(level, this.from, 90.0, 1.1F, 1.2F);
         }
@@ -1018,8 +1061,7 @@ public final class KingGhidorahStormScript {
         this.k.stopFlyingSound(level);
         this.landings++;
         Vec3 at = this.to;
-        this.k.sound(level, at, ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), 24.0F, 0.75F);
-        this.k.sound(level, at, ModSounds.KING_GHIDORAH_EARTH_CRACK.get(), 16.0F, 0.7F);
+        this.k.sound(level, at, ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), 24.0F, 1.0F);
         double shake = Config.LANDING_SHAKE.get();
         if (shake > 0.0) {
             for (net.minecraft.server.level.ServerPlayer p : level.players()) {
@@ -1033,8 +1075,21 @@ public final class KingGhidorahStormScript {
         if (knock > 0.0) {
             shove(level, at, knock, 1.8 * hard, Config.STEP_DAMAGE.get().floatValue());
         }
-        if (Config.LANDING_BREAKS.get() && this.k.breaksBlocks(level)) {
-            Destruction.crater(level, this.k, at, Config.LANDING_BREAKS_RADIUS.get(), Math.max(1, (int) Math.round(Config.LANDING_BREAKS_RADIUS.get() / 3.0)));
+        if (Config.LANDING_BREAKS.get() && this.k.digs() && this.k.breaksBlocks(level)) {
+            double radius = Config.LANDING_BREAKS_RADIUS.get();
+            Destruction.crater(level, this.k, at, radius, Math.max(1, (int) Math.round(radius * 0.28)));
+            // (down in it with it, as it gives way under him: not standing on air till he's done)
+            BlockPos.MutableBlockPos under = BlockPos.containing(at.x, at.y - 0.5, at.z).mutable();
+            int sunk = 0;
+            while (sunk < 8 && level.getBlockState(under).getCollisionShape(level, under).isEmpty() && level.getFluidState(under).isEmpty()) {
+                under.move(0, -1, 0);
+                sunk++;
+            }
+            if (sunk > 0 && sunk < 8) {
+                this.to = new Vec3(at.x, at.y - sunk, at.z);
+                this.k.setPos(this.to);
+                send();
+            }
         }
     }
 

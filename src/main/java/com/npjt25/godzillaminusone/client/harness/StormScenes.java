@@ -335,6 +335,8 @@ final class StormScenes {
             moment(action, 40, "01_gathering_far", FROM_FAR);
             moment(action, 110, "02_gathering_far", FROM_FAR);
             moment(action, 165, "03_gathering_far", FROM_FAR);
+        } else {
+            moment(action, 130, "02_gathering_far", FROM_FAR);
         }
         moment(action, 200, "04_gathering_under", FROM_UNDER);
         moment(action, 310, "05_whole_far", FROM_FAR);
@@ -639,7 +641,12 @@ final class StormScenes {
         // (off to one side of him, over the roofs, looking away from him: the same sky as before he came)
         look("under it", under);
         waitTicks(20);
-        once("storm: it isn't to stay any more", () -> Config.STORM_PERSISTENT.set(false));
+        server("storm: he dies", level -> {
+            KingGhidorahEntity k = serverKing(level);
+            if (k != null) {
+                k.kill();
+            }
+        });
         until("storm: it's going", () -> storm() == null || storm().storm.isGoing(), 60);
         waitTicks(75);
         shot("storm_50_going");
@@ -654,7 +661,6 @@ final class StormScenes {
         check("storm: it's as light after it as before it", () -> SKY[0] == null || SKY[2] == null ? "nothing to go by"
                 : Math.abs(SKY[2][3] - SKY[0][3]) < (SHADERS ? 60.0 : 25.0) && StormClient.darkness(1.0F) < 0.02F ? null
                 : String.format(Locale.ROOT, "brightness %.0f, was %.0f; darkness %.2f", SKY[2][3], SKY[0][3], StormClient.darkness(1.0F)));
-        once("storm: (the setting put back)", () -> Config.STORM_PERSISTENT.set(true));
         commands("kill @e[type=!player]");
         waitTicks(10);
     }

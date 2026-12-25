@@ -649,7 +649,7 @@ public final class EmilyChaseController {
         this.heldBy = this.plane.on(EmilyChasePlan.grip(this.posed, this.at, this.yaw, this.scale));
         this.heldOpen = Mth.clamp(this.posed.jaws(), 20.0, 44.0);
         this.plane.seize();
-        sound(ModSounds.GODZILLA_BITE.get(), "snout", 12.0F, 0.8F);
+        sound(ModSounds.MINUS_ZERO_BITE.get(), "snout", 12.0F, 1.0F);
         shake("snout", 140.0, 1.4F, 0.8F);
         go(EmilyChaseState.SUCCESSFUL_BITE);
         show(this.plan.timeline.ticks(this.state));

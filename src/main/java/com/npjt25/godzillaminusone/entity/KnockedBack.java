@@ -117,7 +117,9 @@ final class KnockedBack {
     /** The blow: heard and felt. */
     void begin(ServerLevel level) {
         Vec3 at = this.who.position().add(0.0, this.who.getBbHeight() * 0.55, 0.0).subtract(this.away.scale(this.who.getBbWidth() * 0.5));
-        level.playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_STOMP.get(), SoundSource.HOSTILE, 16.0F, 0.6F);
+        if (!(this.who instanceof KingGhidorahEntity)) {        // (he has a sound of his own for it: KingGhidorahEntity.knockBack)
+            level.playSound(null, at.x, at.y, at.z, ModSounds.GODZILLA_STOMP.get(), SoundSource.HOSTILE, 16.0F, 0.6F);
+        }
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 10, 3.0, 4.0, 3.0, 0.0);
         ModNetwork.shake(level, this.who.position(), 160.0, 1.8F, 1.0F);
     }

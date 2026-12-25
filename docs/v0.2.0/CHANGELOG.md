@@ -3,6 +3,20 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Eighteenth round: clouds that gather, and new sounds
+
+- **King Ghidorah's storm gathers**: its clouds fade in from nothing, drifting in from all round and growing as they come together, over
+  15 seconds. When he dies they thin and drift apart the same way.
+- **Risen out of Ghidorah**, King Ghidorah finishes his transformation, stands, roars, and only then do his clouds begin to gather.
+- **A crater where he lands** out of the clouds (`landingCrater`, `landingCraterRadius`: 14 blocks. They replace
+  `landingTerrainDestruction`, which was off).
+- **25 new sounds** (the owner's), each at the moment it's named for, in place of what was there: Godzilla's two idle growls by turns, his
+  death, the naval mine and the snarl after it, his roars before and after the Takao, a second atomic blast (by turns with the first); Minus
+  Zero's bite, claws and roars 2 and 3; the nuclear bomb; King Ghidorah's Roar 2, his roar from 250 blocks off or more, blue beams, lift,
+  knockback, landing, getting up, head growing back and change into G-Ghidorah; G-Ghidorah's heads, roar and death.
+- **Sounds that played over one another** are gone: Godzilla's death (heard twice), the cries over King Ghidorah's change and G-Ghidorah's
+  death, the claw swish under Minus Zero's, the second roar over the one after the Takao.
+
 ## Seventeenth round: soft storm clouds, a copper pyramid, and quieter messages
 
 - **King Ghidorah's storm** is made of soft, round billows, as the owner's Ashfront page is, instead of boxes: nearly black underneath,

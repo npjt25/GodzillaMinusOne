@@ -611,7 +611,6 @@ public final class TailWhip {
         // the sounds, each at its moment in its phase
         if (volume > 0.0F) {
             if (crossed(0.05, seconds)) {
-                sound(level, hips, ModSounds.GODZILLA_AMBIENT.get(), 3.0F * volume, 0.8F);         // a low growl
                 sound(level, planted, ModSounds.GODZILLA_STEP.get(), 2.0F * volume, 0.85F);       // his weight shifted
             }
             if (crossed(p0, seconds)) {

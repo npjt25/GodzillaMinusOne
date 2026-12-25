@@ -349,7 +349,7 @@ public final class PlayerGhidorah {
             }
             case ROAR -> {
                 if (t == (state.action == KingGhidorahEntity.ACTION_ROAR_2 ? KingGhidorahEntity.ROAR_2_SOUND_AT : 6)) {
-                    roar(player);
+                    roar(player, state.action == KingGhidorahEntity.ACTION_ROAR_2);
                 }
             }
             case GRAVITY_BEAM, LIFT -> beams(level, player, state, t);
@@ -559,10 +559,10 @@ public final class PlayerGhidorah {
         }
     }
 
-    private static void roar(ServerPlayer player) {
+    private static void roar(ServerPlayer player, boolean second) {
         ServerLevel level = player.serverLevel();
-        level.playSound(null, player.getX(), player.getY() + player.getBbHeight() * 0.8, player.getZ(),
-                ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), SoundSource.PLAYERS, 25.0F, 1.0F);
+        KingGhidorahEntity.roarOut(level, player.position(), (isGGhidorah(player) ? ModSounds.G_GHIDORAH_ROAR
+                : second ? ModSounds.KING_GHIDORAH_ROAR_2 : ModSounds.KING_GHIDORAH_WING_SPAN_ROAR).get(), SoundSource.PLAYERS);
         PlayerGodzilla.roarShatters(player, KingGhidorahEntity.REAL_HEIGHT / GodzillaEntity.REAL_HEIGHT);
         ModNetwork.shakeGrounded(level, player.position(), KingGhidorahEntity.ROAR_SHAKE_RADIUS, KingGhidorahEntity.ROAR_SHAKE,
                 KingGhidorahEntity.ROAR_SHAKE_SECONDS);
@@ -594,8 +594,8 @@ public final class PlayerGhidorah {
         Vec3 aim = lift && state.lifted != null && state.lifted.isAlive() ? state.lifted.getBoundingBox().getCenter() : aim(player);
         if (t == KingGhidorahEntity.Head.MIDDLE.fireAt || !lift && t == KingGhidorahEntity.Head.MIDDLE.fireAt + KingGhidorahEntity.BEAM_EXTRA_TICKS) {
             Vec3 m = at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth);
-            level.playSound(null, m.x, m.y, m.z, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), SoundSource.PLAYERS, 25.0F,
-                    lift ? KingGhidorahEntity.ANTI_GRAVITY_PITCH : 1.0F);
+            level.playSound(null, m.x, m.y, m.z, (lift ? ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM : ModSounds.KING_GHIDORAH_GRAVITY_BEAM).get(),
+                    SoundSource.PLAYERS, 25.0F, 1.0F);
         }
         int end = KingGhidorahEntity.beamEndAt(action);
         if (!lift) {
@@ -672,7 +672,7 @@ public final class PlayerGhidorah {
                 ModNetwork.shake(level, player.position(), 160.0, 0.2F + 0.6F * k, 0.6F);
             }
             if (t == state.charge - 20) {
-                sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 20.0F);
+                sound(player, at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth), ModSounds.G_GHIDORAH_ROAR.get(), 20.0F);
             }
             return;
         }

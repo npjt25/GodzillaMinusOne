@@ -568,7 +568,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             }
         }
         if (t == length - 20) {
-            sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 20.0F, 0.7F);
+            sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.G_GHIDORAH_ROAR.get(), 20.0F, 1.0F);
         }
         // (in their clash by Minus Zero's own charge, whatever either's been held up by: an instant before his beam)
         boolean now = isClashing() && this.breathTarget instanceof GodzillaMinusZeroEntity zero && zero.isBreathCharging()
@@ -766,6 +766,17 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     }
 
     @Override
+    protected net.minecraft.sounds.SoundEvent roarSound() {
+        return ModSounds.G_GHIDORAH_ROAR.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        // (killed by Minus Zero's breath he doesn't fall dead: startAtomicDeath sounds it, once)
+        return this.zeroBreathBlow && Config.G_CINEMATIC_DEATH.get() ? null : ModSounds.G_GHIDORAH_DEATH.get();
+    }
+
+    @Override
     public void die(DamageSource source) {
         if (!level().isClientSide && !isRemoved() && !isDyingAtomic() && this.zeroBreathBlow && Config.G_CINEMATIC_DEATH.get()
                 && source.getEntity() instanceof GodzillaMinusZeroEntity zero) {
@@ -838,7 +849,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         if (!firing) {
             sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), 18.0F, 0.9F);
         }
-        sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.KING_GHIDORAH_DEATH.get(), 24.0F, 0.6F);
+        sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.G_GHIDORAH_DEATH.get(), 24.0F, 1.0F);
         if (Config.G_SHAKE.get()) {
             ModNetwork.shake(level, position(), 320.0, 1.5F, 3.0F);
         }
@@ -989,7 +1000,6 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         pushBack(level, t);
         beamsSkyward(level, t);
         if (t == this.secondPushAt) {
-            sound(level, chest(), ModSounds.KING_GHIDORAH_HURT.get(), 24.0F, 0.5F);
             if (Config.G_SHAKE.get()) {
                 ModNetwork.shake(level, position(), 320.0, 2.0F, 2.0F);
             }
@@ -1011,10 +1021,6 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, (int) (30 * k), 9.0, 16.0, 14.0, 0.4);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y - 10.0, c.z, 6, 8.0, 10.0, 10.0, 0.05);
             }
-        }
-        if (t % 16 == 0 && t < length - 20) {
-            sound(level, locator(Head.values()[(t / 16) % 3].beamMouth), ModSounds.KING_GHIDORAH_HURT.get(), 16.0F,
-                    0.5F + this.random.nextFloat() * 0.3F);
         }
         if (Config.G_SHAKE.get() && t % 8 == 0) {
             ModNetwork.shake(level, c, 240.0, 0.4F + 1.2F * k, 0.8F);

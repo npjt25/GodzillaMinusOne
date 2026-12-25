@@ -25,6 +25,7 @@ out vec3 up;
 out vec3 to;
 out float light;
 out float deep;
+out float thin;      // how far it is from being in its place yet (0: there): so much the wispier
 
 void main() {
     int layer = int(Color.b * 2.0 + 0.5);
@@ -46,6 +47,17 @@ void main() {
     float c = cos(turn);
     float s = sin(turn);
     vec2 middle = mat2(c, s, -s, c) * (cell + Normal.xy * spacing);
+    // coming together out of nothing (or coming apart into it): each drifts in from further out, round and in, growing as it comes
+    float together = 1.0 - Fading.x;
+    float whose = fract(own * 0.377);
+    float come = smoothstep(0.0, 1.0, clamp((together - 0.55 * whose) / 0.45, 0.0, 1.0));
+    if (come < 1.0) {
+        float left = 1.0 - come;
+        float round_by = left * 0.9;
+        vec2 out_to = middle + (length(middle) > 0.01 ? normalize(middle) : vec2(1.0, 0.0)) * left * (70.0 + 110.0 * fract(whose * 7.3));
+        middle = mat2(cos(round_by), sin(round_by), -sin(round_by), cos(round_by)) * out_to;
+    }
+    radius *= come;
     if (Opening.z > 0.0) {
         vec2 from = middle - Opening.xy;
         float away = length(from);
@@ -61,7 +73,8 @@ void main() {
     vec3 at = vec3(middle.x + cos(own + Clock.x * 0.14) * sway,
             mix(low, high, Position.y) * Spacing.w + sin(own * 1.7 + Clock.x * 0.11) * sway * 0.6,
             middle.y + sin(own * 2.0 + Clock.x * 0.17) * sway);
-    at += Fading.x * vec3(float(layer - 1) * 56.0, float(layer) * 7.0, (k - 0.5) * 15.0);
+    at.y += (1.0 - come) * (fract(whose * 3.7) - 0.3) * 40.0;
+    thin = 1.0 - come;
     radius *= 1.0 + 0.05 * sin(Clock.x * 0.33 + own);
 
     // turned to where it's looked at from, not to the screen: turning your head doesn't turn it. (And by the shortest way

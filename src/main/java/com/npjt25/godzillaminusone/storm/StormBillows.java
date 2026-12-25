@@ -122,7 +122,7 @@ public final class StormBillows {
     }
 
     /** A number of its own, for all that's different about it. */
-    private double own(int i) {
+    public double own(int i) {
         int o = i * FIELDS;
         return this.all[o + 3] * 51.3 + this.all[o + 4] * 97.7 + this.all[o + 7] * 31.0 + this.all[o + 8] * 17.0 + this.all[o + 9] * 11.0 + 60.0;
     }

@@ -432,3 +432,12 @@ how Minus Zero's drawn is the same).
   `entity/KingGhidorahEntity.java`, `entity/KingGhidorahStormScript.java`, `entity/GodzillaEntity.java`, `entity/PlayerGodzilla.java`,
   `network/FxPacket.java`, `Config.java`, `ClientConfig.java`, `lang/en_us.json`, the shaders `storm_cloud` and `storm_sky`.
 - **Tests:** `StormGameTests.java`, `RampageGameTests.java`, `client/harness/StormScenes.java`, `ReplayScenes.java`; CI's `storm-uniforms` job.
+
+## Eighteenth round (clouds that gather, and new sounds)
+
+- **New:** `tools/import_moment_sounds.py` and the 25 sounds it lists.
+- **Changed:** `registry/ModSounds.java`, `sounds.json`, `lang/en_us.json`, `client/render/StormClouds.java`, `storm/StormPlan.java`, `Config.java`,
+  the shaders `storm_billow` and `storm_cloud`, `entity/KingGhidorahStormScript.java`, `KingGhidorahEntity.java`, `GGhidorahEntity.java`,
+  `GhidorahEntity.java`, `PlayerGhidorah.java`, `GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `PlayerGodzilla.java`, `KnockedBack.java`,
+  `TailWhip.java`, `Blasts.java`, `EmilyChaseController.java`, `client/TakaoEncounterEffects.java`, both Godzillas' animations (sound keyframes only).
+- **Tests:** `StormGameTests.java`, `ModGameTests.java`, `client/harness/StormScenes.java`.

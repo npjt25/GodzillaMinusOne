@@ -1819,11 +1819,11 @@ public final class Config {
                 .comment("...how far off your view shakes.")
                 .defineInRange("landingCameraShakeRadius", 100.0, 0.0, 300.0);
         LANDING_BREAKS = BUILDER
-                .comment("...whether it breaks the ground under him (mobGriefing and godzillaBreaksBlocks as well).")
-                .define("landingTerrainDestruction", false);
+                .comment("...whether he leaves a crater in the ground where he comes down (mobGriefing and godzillaBreaksBlocks as well).")
+                .define("landingCrater", true);
         LANDING_BREAKS_RADIUS = BUILDER
-                .comment("...and how far round.")
-                .defineInRange("landingTerrainDestructionRadius", 8.0, 1.0, 16.0);
+                .comment("...and how far round (blocks); it's a bit over a quarter of that deep.")
+                .defineInRange("landingCraterRadius", 14.0, 1.0, 32.0);
         KING_GHIDORAH_VILLAGE_SEARCH = BUILDER
                 .comment("How far off King Ghidorah looks for a village (blocks).")
                 .defineInRange("villageSearchRadius", 2000, 64, 10000);

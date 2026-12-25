@@ -3386,7 +3386,7 @@ final class Scenes {
             }
             double up = g.drawnMouth().y - REAR_POOL_SURFACE;
             com.npjt25.godzillaminusone.GodzillaMinusOne.LOGGER.info("swim snarl: his mouth {} above the surface", String.format("%.2f", up));
-            int growls = heard(since[0], "godzilla.ambient").size();
+            int growls = heard(since[0], "godzilla.mine_snarl").size();
             int roars = heard(since[0], "godzilla.roar").size();
             return up > 1.0 && growls >= 1 && roars == 0 ? null : String.format("his mouth %.2f above the surface, %d growls, %d roars", up, growls, roars);
         });

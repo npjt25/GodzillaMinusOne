@@ -728,11 +728,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, stump.x, stump.y + 4.0 * k, stump.z, 6, 1.5, 2.0 + 3.0 * k, 1.5, 0.2);
             level.sendParticles(GOLD_DUST, stump.x, stump.y + 4.0 * k, stump.z, 4, 1.5, 1.5 + 3.0 * k, 1.5, 0.0);
         }
-        if (t % 13 == 1) {
-            sound(level, stump, SoundEvents.SLIME_SQUISH, 14.0F, 0.45F + 0.3F * k);
+        if (t == 1) {
+            sound(level, stump, ModSounds.KING_GHIDORAH_HEAD_REGROWS.get(), 16.0F, 1.0F);     // (all of it, its cry as well)
         }
         if (t == GROWN_ROARS_AT) {
-            sound(level, stump, ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 12.0F, 1.3F);
             roarShake(level, 1.5F);
         }
     }
@@ -1294,6 +1293,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         getNavigation().stop();
         this.knocked = new KnockedBack(this, by, KnockedBack.Kind.STAGGERED);
         this.knocked.begin(level);
+        GodzillaEntity.hush(level, position(), ModSounds.KING_GHIDORAH_HURT.get());      // (the blow's own: this is what's heard of him)
+        sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_KNOCKBACK_HURT.get(), 18.0F, 1.0F);
         closeIn(KnockedBack.TICKS + KnockedBack.CLOSING_IN);
         startAction(ACTION_KNOCKED);
         return true;
@@ -1781,7 +1782,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.gTransformYaw = this.yBodyRot;
         getNavigation().stop();
         startAction(ACTION_G_TRANSFORM);
-        sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_HURT.get(), 16.0F, 0.6F);
+        sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_TRANSFORM_G.get(), 24.0F, 1.0F);
         if (Config.G_SHAKE.get()) {
             ModNetwork.shake(level, position(), 220.0, 1.0F, 2.0F);
         }
@@ -1816,7 +1817,6 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         boolean fx = Config.G_PARTICLES.get();
         regrowEffects(level, t, to);
         if (t % 12 == 0 && to < 7.0F) {
-            sound(level, chest, ModSounds.KING_GHIDORAH_HURT.get(), 12.0F, 0.55F + this.random.nextFloat() * 0.2F);
             if (Config.G_SHAKE.get()) {
                 ModNetwork.shake(level, chest, 160.0, 0.6F, 0.8F);
             }
@@ -1831,7 +1831,6 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         for (float at : G_PLATE_SURGES) {
             if (from < at && at <= to) {
-                sound(level, chest.add(0.0, 8.0, 0.0), ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), 10.0F, 0.7F + this.random.nextFloat() * 0.2F);
                 if (Config.G_SHAKE.get()) {
                     ModNetwork.shake(level, chest, 160.0, 0.5F, 0.4F);
                 }
@@ -1841,14 +1840,16 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             float at = G_FACES[k];
             if (from < at && at <= to) {
                 Vec3 head = locator(Head.values()[k == 0 ? 0 : k == 1 ? 2 : 1].beamMouth);
-                sound(level, head, ModSounds.KING_GHIDORAH_HURT.get(), 14.0F, 0.5F);
+                if (k == 0) {
+                    sound(level, chest.add(0.0, 30.0, 0.0), ModSounds.G_GHIDORAH_HEADS_TRANSFORM.get(), 20.0F, 1.0F);   // (all three)
+                }
                 if (fx) {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, head.x, head.y, head.z, 30, 2.5, 2.5, 2.5, 0.3);
                 }
             }
         }
         if (from < G_FINAL_ROAR && G_FINAL_ROAR <= to) {
-            sound(level, chest.add(0.0, 30.0, 0.0), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(), 24.0F, 0.75F);
+            sound(level, chest.add(0.0, 30.0, 0.0), ModSounds.G_GHIDORAH_ROAR.get(), 24.0F, 1.0F);
             if (Config.G_SHAKE.get()) {
                 ModNetwork.shake(level, chest, 320.0, 1.6F, 2.5F);
             }
@@ -2022,8 +2023,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             sound(level, at.add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 16.0F, 0.9F);
         }
         if (reached(250)) {
-            level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(),
-                    SoundSource.HOSTILE, 25.0F, 1.0F);
+            roarOut(level, position(), ModSounds.KING_GHIDORAH_ENTRANCE_ROAR.get(), SoundSource.HOSTILE);
             roarShatters(level);
             roarShake(level, ROAR_SHAKE_SECONDS);
         }
@@ -2076,10 +2076,36 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     private void roar(ServerLevel level) {
         // (his wings spread wide as he roars; loud enough to carry 400 blocks, from up where his heads are)
-        level.playSound(null, getX(), getY() + REAL_HEIGHT * 0.8, getZ(), ModSounds.KING_GHIDORAH_WING_SPAN_ROAR.get(),
-                SoundSource.HOSTILE, 25.0F, 1.0F);
+        roarOut(level, position(), roarSound(), SoundSource.HOSTILE);
         roarShatters(level);
         roarShake(level, ROAR_SHAKE_SECONDS);
+    }
+
+    /** Roar 1's and Roar 2's sounds (G-Ghidorah has his own). */
+    protected SoundEvent roarSound() {
+        return (getAction() == ACTION_ROAR_2 ? ModSounds.KING_GHIDORAH_ROAR_2 : ModSounds.KING_GHIDORAH_WING_SPAN_ROAR).get();
+    }
+
+    /** From this far off his roars are heard as distant ones (blocks), and how far they carry. */
+    public static final double FAR_ROAR_DISTANCE = 250.0;
+    public static final double FAR_ROAR_RANGE = 1000.0;
+
+    /**
+     * One of his roars, from his heads over {@code feet}: each listener hears just the one, {@code near}, or, 250 blocks off or
+     * more, his distant roar.
+     */
+    static void roarOut(ServerLevel level, Vec3 feet, SoundEvent near, SoundSource as) {
+        double y = feet.y + REAL_HEIGHT * 0.8;
+        long seed = level.getRandom().nextLong();
+        for (ServerPlayer player : level.players()) {
+            double d = player.distanceToSqr(feet.x, y, feet.z);
+            if (d < FAR_ROAR_RANGE * FAR_ROAR_RANGE) {
+                boolean far = GodzillaEntity.isFarListener(d, FAR_ROAR_DISTANCE);
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                        net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(far ? ModSounds.KING_GHIDORAH_ROAR_FAR.get() : near),
+                        as, feet.x, y, feet.z, far ? 1.0F : 25.0F, 1.0F, seed));
+            }
+        }
     }
 
     /** How far his roar shakes the ground (blocks), how hard, and how long. */
@@ -2463,7 +2489,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             // (the sound of all three firing: it roars as long as they do, and dies away as they stop; his gravity beams
             // blaze 4 s longer than it lasts, so it sounds again to last them out)
             Vec3 m = beamMouth(Head.MIDDLE);
-            sound(level, m, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F, action == ACTION_LIFT ? ANTI_GRAVITY_PITCH : 1.0F);
+            sound(level, m, (action == ACTION_LIFT ? ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM : ModSounds.KING_GHIDORAH_GRAVITY_BEAM).get(), 25.0F, 1.0F);
         }
         for (Head head : Head.values()) {
             if (reached(head.fireAt) && !isSevered(head)) {
@@ -2511,8 +2537,6 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
-    /** (His anti-gravity beams hum, deeper than his gravity beams roar.) */
-    static final float ANTI_GRAVITY_PITCH = 0.62F;
 
     /** Where his anti-gravity beams have hold of the world, while they do (server side). */
     @Nullable
@@ -2780,6 +2804,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Whether he digs his ditches (landing, at his entrance): the game tests turn it off, sharing their pocket of ground. */
     private boolean digs = true;
 
+    boolean digs() {
+        return this.digs;
+    }
+
     public void setDigs(boolean digs) {
         this.digs = digs;
     }
@@ -2949,7 +2977,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                         godzilla.cancelBreath();      // (seized, Godzilla's breath is over)
                     }
                     this.entityData.set(DATA_CARRYING, true);
-                    level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.KING_GHIDORAH_BITE.get(), SoundSource.HOSTILE, 10.0F, 0.85F);
+                    level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.KING_GHIDORAH_FLY_LIFT.get(), SoundSource.HOSTILE, 14.0F, 1.0F);
                     next(Flight.ASCEND);
                 }
             }
@@ -3101,7 +3129,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     this.prey = null;
                     this.chased = null;
                     this.raiding = false;
-                    footstep(level, position(), 16.0F);
+                    sound(level, position(), ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), 18.0F, 1.0F);
                     stopFlyingSound(level);
                     ModNetwork.shake(level, position(), 90.0, 1.2F, 1.0F);
                     if (action == ACTION_G_FLY_BACK) {
@@ -3544,7 +3572,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Each tick of it, on the ground and at nothing else: choosing the village, setting off, his next victim, its end. */
     private void conquestTick(ServerLevel level) {
-        if (isBusy() || isFlying() || isTransformingToG() || inEntrance() || getTarget() instanceof GodzillaEntity) {
+        if (isBusy() || isFlying() || isTransformingToG() || inEntrance() || getTarget() instanceof GodzillaEntity || this.storm.justRisen()) {
             return;
         }
         this.conquestTicks++;

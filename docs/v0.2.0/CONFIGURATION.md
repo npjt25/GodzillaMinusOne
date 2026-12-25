@@ -419,8 +419,8 @@ Sections:
 | king_ghidorah_storm | `landingShockwaveRadius` | `60.0` | 0.0 to 150.0 |  | ...how far its shockwave runs out over the ground. |
 | king_ghidorah_storm | `landingKnockbackRadius` | `30.0` | 0.0 to 100.0 |  | ...how near it throws you off your feet, and hurts. |
 | king_ghidorah_storm | `landingCameraShakeRadius` | `100.0` | 0.0 to 300.0 |  | ...how far off your view shakes. |
-| king_ghidorah_storm | `landingTerrainDestruction` | `false` |  |  | ...whether it breaks the ground under him (mobGriefing and godzillaBreaksBlocks as well). |
-| king_ghidorah_storm | `landingTerrainDestructionRadius` | `8.0` | 1.0 to 16.0 |  | ...and how far round. |
+| king_ghidorah_storm | `landingCrater` | `true` |  |  | ...whether he leaves a crater in the ground where he comes down (mobGriefing and godzillaBreaksBlocks as well). |
+| king_ghidorah_storm | `landingCraterRadius` | `14.0` | 1.0 to 32.0 |  | ...and how far round (blocks); it's a bit over a quarter of that deep. |
 | king_ghidorah_storm | `villageSearchRadius` | `2000` | 64 to 10000 |  | How far off King Ghidorah looks for a village (blocks). |
 | king_ghidorah_storm | `stormAscentSeconds` | `13.0` | 6.0 to 40.0 |  | Leaving for a village in his storm: how long he takes to turn, crouch, take off and climb into the clouds. |
 | king_ghidorah_storm | `villageArrivalWarningSeconds` | `5.0` | 0.0 to 60.0 |  | How long the storm hangs over the village, dark and flashing, before he comes down on it. |

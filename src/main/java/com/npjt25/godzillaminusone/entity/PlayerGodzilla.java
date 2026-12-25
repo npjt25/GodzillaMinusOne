@@ -312,7 +312,7 @@ public final class PlayerGodzilla {
                     // Minus Zero's roars from the add-on: their sound as their jaws open
                     int i = move == Move.ROAR ? 0 : move == Move.ROAR_2 ? 1 : 2;
                     animation = GodzillaMinusZeroEntity.ROARS[i];
-                    SoundEvent sound = i == 1 ? ModSounds.GODZILLA_ROAR2.get() : ModSounds.GODZILLA_ROAR.get();
+                    SoundEvent sound = GodzillaMinusZeroEntity.roarSound(i);
                     later(state, player, GodzillaMinusZeroEntity.ROAR_SOUND_AT[i], () -> roar(player, sound));
                 } else {
                     roar(player, ModSounds.GODZILLA_ROAR.get());
@@ -730,7 +730,9 @@ public final class PlayerGodzilla {
         Vec3 across = new Vec3(fwd.z, 0.0, -fwd.x).scale(side * 2.2).add(0.0, 0.7, 0.0);
         hurtAround(player, claws, 15.0 * s, damage() * 0.6F, across);
         tearThrough(player, claws, 7.0 * s, across.add(fwd.scale(0.4)).scale(0.3));
-        player.level().playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 8.0F * (float) s, 0.45F);
+        if (s <= 1.0) {     // (Minus Zero's claws have their own sound, with their animation: GodzillaEntity.onSoundKeyframe)
+            player.level().playSound(null, claws.x, claws.y, claws.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 8.0F * (float) s, 0.45F);
+        }
         ModNetwork.shake(player.serverLevel(), claws, 48.0, 0.4F, 0.8F);
     }
 
@@ -742,7 +744,7 @@ public final class PlayerGodzilla {
         if (player.isInWater()) {
             player.level().playSound(null, jaws.x, jaws.y, jaws.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 6.0F * (float) s, 0.5F);
         }
-        player.level().playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.GODZILLA_BITE.get(), SoundSource.PLAYERS, 8.0F * (float) s, 1.0F);
+        player.level().playSound(null, jaws.x, jaws.y, jaws.z, (s > 1.0 ? ModSounds.MINUS_ZERO_BITE : ModSounds.GODZILLA_BITE).get(), SoundSource.PLAYERS, 8.0F * (float) s, 1.0F);
         ModNetwork.shake(player.serverLevel(), jaws, 48.0, 0.4F, 1.0F);
     }
 

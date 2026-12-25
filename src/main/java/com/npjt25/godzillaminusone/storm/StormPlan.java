@@ -29,6 +29,24 @@ public final class StormPlan {
         return from * (1.0 - smooth(dissipation <= 0.0 ? 1.0 : fading / dissipation));
     }
 
+    /** How far out the pieces of it come from (blocks), those that come from nearest; and how much further the furthest do. */
+    public static final double COMES_FROM = 70.0;
+    public static final double COMES_FURTHER = 110.0;
+
+    /**
+     * How far one piece of it has come into its place (0: not begun; 1: there), {@code together} being how much of the whole storm
+     * has gathered and {@code own} a number of the piece's own, 0 to 1: they come one after another, not all at once. As it goes, the
+     * same backwards: they drift off again and thin away. (Shaders storm_billow.vsh and storm_cloud.vsh have the same sums.)
+     */
+    public static double come(double together, double own) {
+        return smooth((together - 0.55 * own) / 0.45);
+    }
+
+    /** How solid all of it's drawn (0 to 1): it fades in over the first two thirds, as the first of it drifts in. */
+    public static double solid(double together) {
+        return smooth(together / 0.65);
+    }
+
     /**
      * How long its layers have been turning, in seconds at their full speed: they gather speed as it comes, and lose it
      * as it goes (the page's cloud time).

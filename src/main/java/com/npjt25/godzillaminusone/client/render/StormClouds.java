@@ -253,8 +253,9 @@ public final class StormClouds {
         double dz = seen.z(pt) - eye.z;
         double off = Math.hypot(dx, dz) - storm.radius;
         double limit = ClientConfig.STORM_RENDER_DISTANCE.get();
-        float opacity = (float) (storm.opacity(now) * (1.0 - StormPlan.smooth((off - limit + 80.0) / 80.0)));
-        if (opacity < 0.004F || off > 30.0 && behind(event, dx, dy, dz, storm.radius)) {
+        float opacity = (float) (storm.most * StormPlan.solid(1.0 - storm.apart(now)) * (1.0 - StormPlan.smooth((off - limit + 80.0) / 80.0)));
+        if (opacity < 0.004F || off > 30.0 && behind(event, dx, dy, dz,
+                storm.radius + storm.apart(now) * (StormPlan.COMES_FROM + StormPlan.COMES_FURTHER))) {
             return;
         }
         Mesh mesh = mesh(storm, off, mine);
@@ -537,11 +538,25 @@ public final class StormClouds {
             double[] b = shape.box(i, turns, drift, churn, high);
             int l = (int) cells[i * StormShape.FIELDS + 2];
             double own = cells[i * StormShape.FIELDS + 3];
-            double x = b[0] + apart * (l - 1) * 56.0;
-            double z = b[1] + apart * (own - 0.5) * 15.0;
-            double low = b[2] + apart * l * 7.0;
-            double top = b[3] + apart * l * 7.0;
+            double x = b[0];
+            double z = b[1];
+            double low = b[2];
+            double top = b[3];
             double half = b[4] * 0.5;
+            if (apart > 0.0F) {
+                double whose = fraction(own * 5.3 + cells[i * StormShape.FIELDS + 4] * 3.1);
+                double come = StormPlan.come(1.0 - apart, whose);
+                if (come <= 0.001) {
+                    continue;
+                }
+                double[] in = comingIn(x, z, come, whose);
+                x = in[0];
+                z = in[1];
+                half *= come;
+                double core = (low + top) * 0.5;
+                low = Mth.lerp(come, core, low);
+                top = Mth.lerp(come, core, top);
+            }
             if (k != null) {
                 // (parted round him, as storm_cloud.vsh has it)
                 double wide = open * StormPlan.smooth(Mth.clamp(1.0 - Math.abs((low + top) * 0.5 - k.y) / 60.0, 0.0, 1.0) / 0.6);
@@ -593,6 +608,22 @@ public final class StormClouds {
         GL11.glDisable(GL32.GL_DEPTH_CLAMP);
     }
 
+    private static double fraction(double v) {
+        return v - Math.floor(v);
+    }
+
+    /** A piece of it whose place is ({@code x}, {@code z}), on its way in: further out, and round (as storm_billow.vsh has it). */
+    private static double[] comingIn(double x, double z, double come, double whose) {
+        double left = 1.0 - come;
+        double far = Math.hypot(x, z);
+        double out = left * (StormPlan.COMES_FROM + StormPlan.COMES_FURTHER * fraction(whose * 7.3));
+        double ox = x + (far > 0.01 ? x / far : 1.0) * out;
+        double oz = z + (far > 0.01 ? z / far : 0.0) * out;
+        double c = Math.cos(left * 0.9);
+        double s = Math.sin(left * 0.9);
+        return new double[] {ox * c - oz * s, oz * c + ox * s};
+    }
+
     /** From its deepest creases to the edges the light catches (as storm_billow.fsh's smoke). */
     private static final float[][] SMOKE = {{0.031F, 0.043F, 0.063F}, {0.063F, 0.078F, 0.106F}, {0.094F, 0.114F, 0.145F}, {0.145F, 0.169F, 0.204F},
             {0.204F, 0.231F, 0.275F}, {0.282F, 0.310F, 0.349F}, {0.376F, 0.408F, 0.455F}};
@@ -614,10 +645,22 @@ public final class StormClouds {
         for (int i = 0; i < billows.count(); i++) {
             double[] b = billows.at(i, turns, drift, churn, high, clock);
             int l = (int) all[i * StormBillows.FIELDS + 5];
-            double x = b[0] + apart * (l - 1) * 56.0;
-            double y = b[1] + apart * l * 7.0;
-            double z = b[2] + apart * (all[i * StormBillows.FIELDS + 3] - 0.5) * 15.0;
+            double x = b[0];
+            double y = b[1];
+            double z = b[2];
             double radius = b[3];
+            if (apart > 0.0F) {
+                double whose = fraction(billows.own(i) * 0.377);
+                double come = StormPlan.come(1.0 - apart, whose);
+                if (come <= 0.001) {
+                    continue;
+                }
+                double[] in = comingIn(x, z, come, whose);
+                x = in[0];
+                z = in[1];
+                y += (1.0 - come) * (fraction(whose * 3.7) - 0.3) * 40.0;
+                radius *= come;
+            }
             if (k != null) {
                 double wide = open * StormPlan.smooth(Mth.clamp(1.0 - Math.abs(y - k.y) / 60.0, 0.0, 1.0) / 0.6);
                 double fx = x - k.x;

@@ -1919,6 +1919,32 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /** The owner's second sound pack: every one of them registered, in sounds.json, with its file, mono; his idle growls by turns. */
+    @GameTest(template = FLOOR, batch = "gmo_moment_sounds")
+    public static void theMomentSoundsAreWiredUp(GameTestHelper helper) {
+        com.google.gson.JsonObject sounds = resourceJson("/assets/godzillaminusone/sounds.json");
+        com.google.gson.JsonObject lang = resourceJson("/assets/godzillaminusone/lang/en_us.json");
+        for (String sound : new String[] {"godzilla.idle_1", "godzilla.idle_2", "godzilla.death", "godzilla.eat_mine", "godzilla.mine_snarl",
+                "godzilla.roar_before_takao", "godzilla.roar_after_takao", "godzilla.atomic_blast_2", "godzilla_minus_zero.bite",
+                "godzilla_minus_zero.scratch", "godzilla_minus_zero.roar_2", "godzilla_minus_zero.roar_3", "nuke.explode", "king_ghidorah.roar_2",
+                "king_ghidorah.roar_far", "king_ghidorah.anti_gravity_beam", "king_ghidorah.fly_lift", "king_ghidorah.knockback_hurt",
+                "king_ghidorah.heavy_landing", "king_ghidorah.stand_up", "king_ghidorah.head_regrows", "king_ghidorah.transform_g",
+                "g_ghidorah.heads_transform", "g_ghidorah.roar", "g_ghidorah.death"}) {
+            helper.assertTrue(ModSounds.BY_NAME.containsKey(sound) && sounds.has(sound) && lang.has("subtitles.godzillaminusone." + sound), sound + " isn't registered");
+            com.google.gson.JsonArray files = sounds.getAsJsonObject(sound).getAsJsonArray("sounds");
+            helper.assertTrue(files.size() == 1, sound + " should be the one recording");
+            byte[] ogg = resourceBytes("/assets/godzillaminusone/sounds/" + files.get(0).getAsJsonObject().get("name").getAsString().split(":")[1] + ".ogg");
+            int header = indexOf(ogg, new byte[] {1, 'v', 'o', 'r', 'b', 'i', 's'});
+            helper.assertTrue(header >= 0 && ogg[header + 11] == 1, sound + " should be mono Ogg Vorbis");
+        }
+        helper.assertTrue(!sounds.has("godzilla.ambient") && !ModSounds.BY_NAME.containsKey("godzilla.ambient"), "the old idle growls are gone");
+        GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(helper.getLevel());
+        for (int i = 0; i < 6; i++) {
+            helper.assertTrue(godzilla.nextIdle() == (i % 2 == 0 ? ModSounds.GODZILLA_IDLE_1 : ModSounds.GODZILLA_IDLE_2).get(), "one, then the other");
+        }
+        helper.succeed();
+    }
+
     /**
      * Minus Zero's own sounds are wired up: every sound his animations play (his charge's charged-again and second-beam
      * sounds, his tail strike's fin punching up and the tail whip) is registered, in sounds.json, and has its file,

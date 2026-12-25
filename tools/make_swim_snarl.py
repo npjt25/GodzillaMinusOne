@@ -70,7 +70,7 @@ def main():
     clip = {
         'animation_length': LENGTH,
         'bones': {'Neck': channel(neck), 'neck2': channel(neck2), 'Head': channel(head), 'Jew': channel(jaw)},
-        'sound_effects': {'0.3500': {'effect': 'godzilla.ambient'}, '1.9500': {'effect': 'godzilla.attack'}},
+        'sound_effects': {'0.3500': {'effect': 'godzilla.mine_snarl'}},
         'particle_effects': {'0.3000': {'effect': 'splash', 'locator': 'y'}, '3.5000': {'effect': 'splash', 'locator': 'y'}},
     }
     # (one line of its own, first of them all: the rest of the file isn't touched)
