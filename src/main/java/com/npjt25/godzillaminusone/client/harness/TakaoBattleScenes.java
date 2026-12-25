@@ -199,7 +199,7 @@ final class TakaoBattleScenes {
         her("breaching", 764.0, new Vec3(-10.0, 34.0, 92.0), new Vec3(18.0, 14.0, 10.0));
         her("the_sea_over_her", 776.0, new Vec3(-10.0, 34.0, 92.0), new Vec3(14.0, 20.0, 10.0));
         her("taking_hold", 786.0, new Vec3(-58.0, 26.0, 64.0), new Vec3(8.0, 22.0, 10.0));
-        her("roaring_as_he_hauls_himself_up", 796.0, new Vec3(-34.0, 24.0, 58.0), new Vec3(10.0, 32.0, 12.0));
+        her("roaring_as_he_hauls_himself_up", 797.0, new Vec3(46.0, 24.0, 70.0), new Vec3(10.0, 26.0, 12.0));
         check("battle: his second roar's another one, and it's begun with his hands hardly on her", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar2").size() == 1 ? null
                 : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar2").size() + " heard");
         her("boarding_roar", 816.0, new Vec3(-34.0, 24.0, 58.0), new Vec3(10.0, 32.0, 12.0));

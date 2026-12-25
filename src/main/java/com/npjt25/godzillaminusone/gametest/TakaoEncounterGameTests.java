@@ -442,11 +442,13 @@ public class TakaoEncounterGameTests {
                 need(helper, bearing > 35.0 && bearing < 105.0, "she's " + bearing + " degrees to one side of him");
                 need(helper, Math.abs(speed - Config.ENCOUNTER_APPROACH.get()) < 0.1, "she comes at " + speed);
                 need(helper, him[0].getHealth() > 0.0F, "he's been brought down");
-                trained[0] = (float) battle.ship().guns().turret(1).yaw;
+                // (the third of them, which rests pointing astern; the first two point ahead, and she's coming at him)
+                trained[0] = (float) battle.ship().guns().turret(2).yaw;
             } else if (began[0] >= 0 && now == began[0] + 60) {
                 TakaoEncounterController battle = TakaoEncounterController.of(him[0]);
                 need(helper, battle != null && battle.phase() == TakaoEncounterPhase.EMERGING, "he's to be coming up out of the sea");
-                need(helper, Math.abs(Mth.wrapDegrees(battle.ship().guns().turret(1).yaw - trained[0])) > 8.0, "her guns aren't turning to him");
+                need(helper, Math.abs(Mth.wrapDegrees(battle.ship().guns().turret(2).yaw - trained[0])) > 25.0, "her guns aren't turning to him: from " + trained[0] + " to "
+                        + battle.ship().guns().turret(2).yaw);
                 TakaoEntity ship = battle.ship();
                 battle.stop("seen enough");
                 need(helper, him[0].battle() == null && ship.isRemoved() && sea.ships().isEmpty(), "stopped, she's to be gone and he himself");
