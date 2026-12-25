@@ -385,6 +385,7 @@ check by the game itself as the scene played, *pictures* the screenshots it took
 | A copper pyramid with a rod: 20 seconds, then 70 blocks off | game test | passes |
 | Destroying something, he turns on a player he sees; Minus Zero first | game test | passes |
 | The message and black rain settings | in the game: each turned off and on | passes |
+| A fight in ReForgedPlay | recorded over two and a half minutes with King Ghidorah's storm in it, played back, four times as fast, and jumped about in (`502c273`) | passes, 19 of 19; **the reported crash hasn't been reproduced** |
 | A shader pack's told of the storm | in the game with Oculus and a small pack made for it: none, half and all of it gathered, turned off, 400 and 700 blocks off | the right numbers each time |
 | The storm with a shader pack (Complementary) | in the game | its checks pass |
 | The Solas G1 storm version | its programs compiled with glslang, away from the game: 145 of 163 do; the other 18 need Colorwheel or Distant Horizons, and fail in the original too | **not seen in the game** |

@@ -110,6 +110,11 @@ public final class StormClient {
             settle();
         }
 
+        /** How much of being {@code out} by that much is made up in a tick: never so much that it's seen to lurch (5 blocks a second). */
+        private static double madeUp(double out) {
+            return Mth.clamp(out * 0.12, -0.25, 0.25);
+        }
+
         private void settle() {
             this.x = this.xo = this.storm.x;
             this.z = this.zo = this.storm.z;
@@ -163,9 +168,9 @@ public final class StormClient {
             if (Math.abs(s.x - nx) > 96.0 || Math.abs(s.z - nz) > 96.0 || Math.abs(s.base - nb) > 60.0) {
                 settle();
             } else {
-                this.x = nx + (s.x - nx) * 0.12;
-                this.z = nz + (s.z - nz) * 0.12;
-                this.base = nb + (s.base - nb) * 0.12;
+                this.x = nx + madeUp(s.x - nx);
+                this.z = nz + madeUp(s.z - nz);
+                this.base = nb + madeUp(s.base - nb);
             }
             this.flashes.removeIf(f -> f.age(0.0F) > GLOW_TICKS);
             if (this.king == null || this.king.isRemoved() || !this.king.getUUID().equals(s.owner)) {

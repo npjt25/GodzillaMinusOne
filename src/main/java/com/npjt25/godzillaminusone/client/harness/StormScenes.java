@@ -284,7 +284,7 @@ final class StormScenes {
         waitTicks(90);
         check("rain: " + what, () -> (com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) > 0.9F) == falls
                 && (com.npjt25.godzillaminusone.client.render.BlackRain.drawn() > 100) == falls ? null
-                : "rain " + com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) + ", drawn " + com.npjt25.godzillaminusone.client.render.BlackRain.drawn());
+                : "settings " + com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN.get() + " " + com.npjt25.godzillaminusone.ClientConfig.BLACK_RAIN_AFTER_BREATH.get() + ", rain " + com.npjt25.godzillaminusone.client.ClientFx.blackRain(1.0F) + ", drawn " + com.npjt25.godzillaminusone.client.render.BlackRain.drawn());
     }
 
     private static void blackRain() {
