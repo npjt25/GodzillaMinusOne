@@ -208,6 +208,10 @@ public class StormGameTests {
         BlockPos[] rod = {null};
         long[] when = {0L};
         helper.onEachTick(() -> {
+            // (one an earlier test left somewhere that's only now running again would keep this one's from being called: none is, that near)
+            if (rod[0] == null || level.getGameTime() - when[0] < 390L) {
+                kings(level).forEach(KingGhidorahEntity::discard);
+            }
             if (rod[0] != null || !ground.ready()) {
                 return;
             }
