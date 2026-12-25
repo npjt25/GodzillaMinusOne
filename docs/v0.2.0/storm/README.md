@@ -2,7 +2,8 @@
 
 He comes down out of a storm, and (unless you turn that off) it stays over him, goes where he goes, and carries him from
 village to village. The clouds are the owner's *Stormfront IV* page done in Minecraft's own rendering: the same three layers of
-boxes, the same turning, the same way of coming and going, dark as the owner's screenshot, without its tornado or its rain.
+boxes, the same turning, the same way of coming and going, without its tornado or its rain. Over those boxes, which aren't seen any
+more, are the soft billows of the owner's *Ashfront* page.
 
 ## His entrance (38 seconds)
 
@@ -25,6 +26,32 @@ afterwards (`stormAfterGhidorahTransformation`).
 
 `enableKingGhidorahStormEntrance` off, or under a roof of rock (the Nether): he rises out of the ground, as he used to.
 
+## Calling him down with copper
+
+Build a pyramid of copper as a beacon's is, and put a **lightning rod** on top where the beacon would go. **Twenty seconds** after it's
+finished the storm begins to gather over it, and he lands **70 blocks** away.
+
+- Its lowest square is **five or more blocks wide** (6 by 6, 4 by 4, 2 by 2; or 7, 5, 3), solid, with at least one narrower square on it.
+- A single block or two between the squares and the rod are fine.
+- Any copper will do: blocks or cut copper, however weathered, waxed or not.
+- Break it within the twenty seconds and he doesn't come. If there's a King Ghidorah within 400 blocks already, another doesn't.
+- `enableCopperPyramidSummoning`, `copperPyramidDelay`, `copperPyramidDistance` in the common config.
+
+## Its clouds
+
+Thousands of soft, round puffs of smoke, each at its own place, size (8 to 80 blocks), turn, shade and speed, the same for everybody. They're
+drawn in one go from the graphics card's memory; they aren't particles. Nearly black underneath, charcoal and blue-grey above, with gold
+light moving about inside. Its bolts are Minecraft's own lightning's shape, in yellow.
+
+In `godzillaminusone-client.toml`, or on the settings screen (**King Ghidorah's Storm… → Clouds, Messages, Rain…**):
+
+| Setting | As it comes | |
+|---|---|---|
+| `enableVolumetricStormBillows` | on | Off: the plain boxes. |
+| `stormBillowQuality` | `HIGH` | `LOW`, `MEDIUM`, `HIGH`, `ULTRA`: how many there are. Lower it first if it's slow. |
+| `stormBillowDensity`, `stormBillowMovementSpeed`, `stormBillowDarkness` | 1.0 | How close together, how fast they roll, how dark. |
+| `enableInternalCloudIllumination` | on | The gold light inside. |
+
 ## Whether it stays
 
 `enablePersistentKingGhidorahStorm` (on), in the config, on the settings screen (**Pursuit & Encounters… → King Ghidorah's
@@ -45,7 +72,8 @@ With nobody to fight for 10 to 20 seconds, he looks for the nearest village he h
 2. The storm carries him there at 25 blocks a second, gathering speed and slowing down over 4 seconds. Hurt him, or bring Godzilla
    near, and he comes down to fight.
 3. It stops over the village. Two bolts strike beside it, and after 5 seconds he comes down.
-4. He destroys it: his blue beams first, then on foot. He goes for its villagers and iron golems. Now and then he takes to the air
+4. He destroys it: his blue beams first, then on foot. **A player he sees within 96 blocks comes before the buildings**, then the villagers.
+   Godzilla Minus Zero within 160 blocks comes before everybody. Now and then he takes to the air
    over it, circles it, and sweeps in over it twice with his golden beams (`villageAerialPasses`).
 5. Once 90% of its buildings are down and nobody's left, or after 10 minutes, he waits, and goes on to the next.
 
@@ -60,12 +88,23 @@ him nearer the ground as well as bringing the clouds down.
 
 ## Under it, and with a shader pack
 
+- **How far it reaches:** all of it within 200 blocks of its middle, 85% at 300, half at 400, a fifth at 500, nothing at 600 and beyond
+  (`stormFullIntensityRadius`, `stormAtmosphereRadius`). It comes and goes with the storm. It's only on your own screen: the world's time and
+  weather are left alone.
 - **Under it** it's darker and windy, the horizon's the storm's grey, and Minecraft's own white clouds fade away as it gathers. From
   outside, the storm's seen whole, with the ordinary sky round it.
 - **No rain falls** (`enableStormRain` turns some on).
-- **No shaders are needed.** With a shader pack on (Iris / Oculus) the pack draws the sky, the fog, the ground's light and its own
-  clouds its own way: its clouds stay, under the storm's, and the storm fades into the pack's fog. Tried with Complementary Reimagined
-  only.
+- **No shaders are needed.** Without them the game's own sky, fog and light do it.
+- **With the storm version of the Solas G1 pack** (`Solas_G1_Ghidorah_Storm.zip`, sent to the owner; it isn't in this repository, as it's
+  somebody else's shader pack) and Oculus, the pack does it: a dark grey sky, 70% less direct sunlight, the sun 90% hidden, thicker haze, a
+  low cover of its own clouds outside the storm, and gold light from the lightning on the clouds, the land and him. Away from a storm it
+  looks as the original does. How much of each is in the client settings (`king_ghidorah_storm_atmosphere`).
+- **Any other pack** draws the sky, the fog and the ground's light its own way, and the storm fades into the pack's fog.
+- **For makers of shader packs**, any program can ask for these (all of them 0 without a storm, or without the mod): `float
+  ghidorahStormActive, ghidorahStormIntensity, ghidorahStormOpacity, ghidorahStormRadius, ghidorahLightningIntensity, ghidorahStormSky,
+  ghidorahStormSunlight, ghidorahStormSun, ghidorahStormFog, ghidorahStormSaturation, ghidorahStormClouds`, and `vec3 ghidorahStormCenter` (from
+  the camera).
+- **Flashes too much?** `enableReducedLightningFlashes`, or `disableFlashingEffects` for none.
 
 ## Filming it
 

@@ -216,6 +216,11 @@ jobs:
             mods: oculus embeddium
             shaderpack: complementary-reimagined
             scene: storm-shaders
+          # (what a shader pack's told of it, with a small pack that shows that: tools/ci/storm_check_pack)
+          - with: storm-uniforms
+            mods: oculus embeddium
+            shaderpack: local:tools/ci/storm_check_pack
+            scene: storm-uniforms
           # (a world recorded with ReForgedPlay Mod, the Replay Mod for Forge, and played back)
           - with: replay
             mods: curse:reforgedplay-mod/reforgedplaymod-1.20.1-0.3.1.jar#00a1f31b05db4abee5e8523ccc00aff4ec8b96b02c982386d90014276fd4604b
@@ -296,11 +301,16 @@ jobs:
             python3 - <<'PY'
           import json, os, urllib.request
           slug = os.environ['SHADERPACK']
-          versions = json.load(urllib.request.urlopen('https://api.modrinth.com/v2/project/' + slug
-                                                      + '/version?game_versions=%5B%221.20.1%22%5D'))
-          file = next((f for f in versions[0]['files'] if f['primary']), versions[0]['files'][0])
-          print(slug, versions[0]['version_number'], file['filename'])
-          urllib.request.urlretrieve(file['url'], 'mc/shaderpacks/' + file['filename'])
+          if slug.startswith('local:'):
+              import shutil
+              file = {'filename': os.path.basename(slug[6:])}
+              shutil.copytree(slug[6:], 'mc/shaderpacks/' + file['filename'])
+          else:
+              versions = json.load(urllib.request.urlopen('https://api.modrinth.com/v2/project/' + slug
+                                                          + '/version?game_versions=%5B%221.20.1%22%5D'))
+              file = next((f for f in versions[0]['files'] if f['primary']), versions[0]['files'][0])
+              print(slug, versions[0]['version_number'], file['filename'])
+              urllib.request.urlretrieve(file['url'], 'mc/shaderpacks/' + file['filename'])
           for name in ('oculus.properties', 'iris.properties'):
               with open('mc/config/' + name, 'w') as f:
                   f.write('enableShaders=true\nshaderPack=' + file['filename'] + '\n')

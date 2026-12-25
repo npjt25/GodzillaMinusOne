@@ -209,6 +209,10 @@ final class StormScenes {
         waitTicks(100);
         shot("storm_00_before");
         sample("before", 0);
+        if (UNIFORMS) {
+            uniforms();
+            return;
+        }
         slow(PACE);
         entrance();
         itStays();
@@ -222,6 +226,54 @@ final class StormScenes {
         itGoes();
         slow(1);
         blackRain();
+    }
+
+    // ------------------------------------------------------------------ what a shader pack's told (tools/ci/storm_check_pack)
+
+    private static final boolean UNIFORMS = ShotsHarness.SCENE.equals("storm-uniforms");
+
+    /** The three squares in the bottom left corner: nine numbers, 0 to 1. */
+    private static void told(String what, java.util.function.Function<double[], String> wrong) {
+        double[] got = new double[9];
+        probe("storm: a shader pack's told: " + what, image -> {
+            for (int i = 0; i < 3; i++) {
+                int p = image.getPixelRGBA(8 + 16 * i, image.getHeight() - 8);
+                got[3 * i] = (p & 0xFF) / 255.0;
+                got[3 * i + 1] = (p >> 8 & 0xFF) / 255.0;
+                got[3 * i + 2] = (p >> 16 & 0xFF) / 255.0;
+            }
+        });
+        check("storm: a shader pack's told: " + what, () -> {
+            String no = wrong.apply(got);
+            log("storm: a shader pack's told: " + what + ": " + java.util.Arrays.toString(got));
+            return no;
+        });
+    }
+
+    private static void uniforms() {
+        check("storm: a shader pack can ask about it", () -> com.npjt25.godzillaminusone.client.ShaderStorm.told() ? null : "Oculus's uniforms couldn't be added to");
+        told("nothing, with none there", v -> v[0] == 0.0 && v[1] == 0.0 && v[2] == 0.0 ? null : "something");
+        server("storm: he's called", level -> level.getServer().getCommands().performPrefixedCommand(
+                level.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(level).withPosition(AT), "godzilla ghidorah entrance"));
+        until("storm: this client's told of it", () -> storm() != null, 200);
+        waitTicks(150);
+        told("half of it gathered", v -> v[0] == 1.0 && v[1] > 0.2 && v[1] < 0.8 && v[2] > 0.2 && v[2] < 0.8 ? null : "not half");
+        waitTicks(210);
+        told("all of it, under it", v -> v[0] == 1.0 && v[1] > 0.98 && v[2] > 0.98 && Math.abs(v[3] - 0.3) < 0.02 && Math.abs(v[4] - 0.5) < 0.02
+                && v[6] < 0.05 && v[7] > 0.05 ? null : "not all");
+        shot("uniforms_01_under");
+        once("storm: not to be told", () -> com.npjt25.godzillaminusone.ClientConfig.SHADER_INTEGRATION.set(false));
+        waitTicks(5);
+        told("nothing, with that turned off", v -> v[0] == 0.0 && v[1] == 0.0 && v[2] == 0.0 ? null : "something");
+        once("storm: told again", () -> com.npjt25.godzillaminusone.ClientConfig.SHADER_INTEGRATION.set(true));
+        camera("storm: 400 blocks off", AT.add(-400.0, 30.0, 0.0), new Vec3(AT.x, 60.0, AT.z), 75);
+        waitTicks(100);
+        told("half of it, 400 blocks off", v -> Math.abs(v[1] - 0.5) < 0.04 && Math.abs(v[6] - 0.4) < 0.03 ? null : "not half");
+        camera("storm: 700 blocks off", AT.add(-700.0, 30.0, 0.0), new Vec3(AT.x, 60.0, AT.z), 75);
+        waitTicks(100);
+        told("none of it, 700 blocks off", v -> v[1] < 0.01 ? null : "some");
+        commands("kill @e[type=!player]");
+        waitTicks(10);
     }
 
     // ------------------------------------------------------------------ black rain, and the messages
