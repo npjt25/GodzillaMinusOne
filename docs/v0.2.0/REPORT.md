@@ -304,11 +304,22 @@ jobs more, a replay recorded and played back, and the battle from first to last)
 | `1b21f78` | 51669963746 | The sea under her lit deep blue, cyan, then blue-white; the last wave ragged; closer pictures. All 57 of the battle's in-game checks passed. The same one of 278 game tests failed. In the Physics Mod job 1 of 507 checks failed: the Emily climbing, below. In the pictures the glow was small to begin with, his breath hardly blue, and smoke hid his face in the last roar. |
 | `80f2183` | 51670323785 | **The save's test corrected, and passed.** 1 of 278 game tests failed: the Takao rolling when aground, as in `8a5d7a8`. This time it's proven: **the test took the sea's bottom away with its water,** so she fell to the world underneath and rode the sea she found there. |
 | `7cec9a9` | 51673466048 | **All 278 game tests passed,** the save's and the waves' among them, and all 57 of the battle's in-game checks. In the pictures the glow's wide and blue, his breath has blue round it, and his burnt face can be seen. Left over: thin smoke near the camera drawn as big faint squares, and steam as specks. In the Physics Mod job 1 of 507 checks failed: the Emily climbing, below. |
-| `0a53e96` | 51675282781 | **The version sent.** All 278 game tests passed, and all 57 of the battle's in-game checks. The glow's there from its beginning, steam and mist are clouds, and the squares are gone but for a trace in the thinnest smoke close by. **All 13 jobs passed,** the Physics Mod one too. |
+| `0a53e96` | 51675282781 | **The version sent that round.** All 278 game tests passed, and all 57 of the battle's in-game checks. The glow's there from its beginning, steam and mist are clouds, and the squares are gone but for a trace in the thinnest smoke close by. **All 13 jobs passed,** the Physics Mod one too. |
 
-**The Emily, climbing, with the Physics Mod:** now and then one of the 60 ticks watched is a short one (0.52 blocks, not 1.27), and that
-check fails. It did before this round too. It's what her smoothing works out to when the server's 2 to 3 ticks late, which the
-Physics Mod can make a slow machine; that it was late then isn't proven. Without that mod it hasn't been seen.
+**Fifteenth round** (the Emily's climb, and the battle: from his side, the roar as he climbs aboard, six seconds under water, more
+smoke and wreckage):
+
+| Commit | Run | Result |
+|---|---|---|
+| `2e5e7ca` | 51689324533 | Only a new check, put in before anything was mended: the Emily climbing while the game keeps sticking for a moment. **It failed, as it should,** in the Physics Mod job (21 of 90 ticks wrong: 1.81 blocks, then 4.01, then 0.30) and in the ReMorphed one (15 of 90). Everything else in those two passed. |
+| `7565833` | 51691256681 | **The Emily climbs evenly, the game sticking or not:** all 508 checks passed with the Physics Mod, all 580 with ReMorphed. The battle played through in 1910 ticks, all 68 of its in-game checks passed. 1 of 280 game tests failed: her guns weren't turning to him. **The test's own doing:** it watched one of the first two, and coming from his side she has those on him already. In the pictures **smoke hid him all through his last roar**, and spray through much of the one aboard her. |
+| `63ab0a7` | 51693338583 | **The version sent.** That test now watches a turret that has to come round. The smoke rises on the far side of him, and the explosion's is up off the sea by the time his head is. **All 280 game tests passed,** and all 68 of the battle's in-game checks. In the pictures he can be seen in his last roar, burnt black with red in the cracks. Five of its 13 jobs (without other mods, Physics Mod, ReMorphed, two with shaders) were still running as this was written; all five passed on `7565833`, which differs only in the smoke and spray of the battle. |
+
+**The Emily's climb, what it was:** in the fourteenth round's report this was put down to the server being late. It's more than that. Each
+of the server's words of where she is counted as one tick gone by from when it was *read*; when the game sticks for a moment (or the
+server does), several are read at once, and she hung, then lunged after them. Now each word says which of the server's ticks it's
+from, and she's drawn along by those. The check that failed on the old version passes on this one, in the same
+job.
 
 **Godzilla Minus One and the Takao: what was checked, and how.** *Game test* is an automated test on a test server, *in the game*
 an automated check by the game itself as it played the battle, *pictures* the screenshots it took, looked at one by one.
@@ -317,13 +328,15 @@ an automated check by the game itself as it played the battle, *pictures* the sc
 |---|---|---|
 | Only a player's shot at a mine in Minus One's mouth, at sea, brings her | game test: a shot that's nobody's, a player's explosion, the Remote Detonator, a wound, a mine outside his mouth, Minus Zero, the setting off; then the real thing | none of the others does; that does |
 | His jaw's whole before it begins | game test | it begins once he has it back, and once each Godzilla |
-| The order and the timings; about 98 seconds | game test of the script (every part's first tick), and the whole battle played on the test server | all 18 parts in order, 1961 ticks |
+| The order and the timings; about 98 seconds, 95 and a half since the fifteenth round | game test of the script (every part's first tick), and the whole battle played on the test server | all 18 parts in order, 1910 ticks |
+| She comes from his side, never from behind him | game test, over every way she may come: how far round from his face she is, tick by tick; pictures | 56 to 90 degrees to one side of his face on her usual course, from when she's put there till he makes for her |
 | The first roar stops at the hit | game test (his clip changes at tick 214); in the game (the sound's stopped) | it stops |
-| He roars over her before his fist goes in | game test; pictures | roar 860 to 980, fist from 980 |
+| He roars as he hauls himself aboard, at once, and before his fist goes in | game test; in the game (the second roar's clip is on with his hands hardly on her); pictures | hands on her at tick 782, roar 790 to 880, fist from 880 |
+| Six seconds under water before he charges | game test; in the game, timed | 6.0 seconds: 120 ticks went by on the client |
 | His hands on her, his fist through her deck | game test (where his palms are on her, tick by tick); pictures | on her throughout; the fist's under her deck |
 | Nothing jumps | game test: him, his parts and her, tick to tick | nothing does |
-| The sea glows blue before she goes up | game test (the charge); in the game (she's whole, over the glow); pictures | glow 1360 to 1440, breath 1440, explosion 1450 |
-| Burnt black in his last roar, and it's 8 seconds | game test; pictures | black with red cracks, 1720 to 1880 |
+| The sea glows blue before she goes up | game test (the charge); in the game (she's whole, over the glow); pictures | glow 1260 to 1340, breath 1340, explosion 1350 (and the six seconds' wait before them) |
+| Burnt black in his last roar, and it's 8 seconds | game test; pictures | black with red cracks, 1620 to 1780 |
 | Unloaded and saved partway | game test | he's put back where he was in it, with one of her |
 | The Shinsei Maru and her crew come through | game test; in the game | unhurt, with the setting on as it comes |
 | Minus Zero, the ordinary Takao | their own game tests and in-game checks, run again; no model file changed, none of the Takao's files, and none of Godzilla's older clips | pass |

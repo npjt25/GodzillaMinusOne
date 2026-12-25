@@ -7,58 +7,74 @@ Taken by the game itself in the automated run, without shaders. How to bring it 
 
 ![The first roar, and the shell that cuts it off on its way](01_first_roar.webp)
 
-**0:11** Hit in the neck
+**0:13** Hit in the neck; and the Takao, in from his side
 
-![Hit in the neck](02_smoke_round_his_neck.webp)
+![Hit in the neck; and the Takao, in from his side](02_from_his_side.webp)
 
-**0:20** Broadsides, and the sea thrown up round him
+**0:14** The two of them from above
 
-![Broadsides, and the sea thrown up round him](03_columns_of_water.webp)
+![The two of them from above](03_from_above.webp)
 
-**0:38** He breaches beside her bridge
+**0:21** Broadsides, and the sea thrown up round him
 
-![He breaches beside her bridge](04_the_sea_over_her.webp)
+![Broadsides, and the sea thrown up round him](04_columns_of_water.webp)
 
-**0:47** He roars over her deck
+**0:37** He breaches beside her bridge
 
-![He roars over her deck](05_his_hands_on_her.webp)
+![He breaches beside her bridge](05_the_sea_over_her.webp)
 
-**0:52** Then his fist, down through her
+**0:38** He roars as he hauls himself up her side
 
-![Then his fist, down through her](06_fist_in_her.webp)
+![He roars as he hauls himself up her side](06_roaring_as_he_climbs.webp)
 
-**0:59** Her last guns, in his face
+**0:42** His hands on her, before his fist goes in
 
-![Her last guns, in his face](07_point_blank.webp)
+![His hands on her, before his fist goes in](07_his_hands_on_her.webp)
 
-**1:03** He falls back into the sea
+**0:46** Then his fist, down through her
 
-![He falls back into the sea](08_falling_back.webp)
+![Then his fist, down through her](08_fist_in_her.webp)
 
-**1:11** The sea lights up blue under her
+**0:53** Her last guns, in his face
 
-![The sea lights up blue under her](09_glow_from_above.webp)
+![Her last guns, in his face](09_point_blank.webp)
 
-**1:12** His breath, up through her
+**0:57** He falls back into the sea
 
-![His breath, up through her](10_breath_through_her.webp)
+![He falls back into the sea](10_falling_back.webp)
 
-**1:14** She breaks apart
+**1:03** Six seconds, and nothing to be seen of him
 
-![She breaks apart](11_she_breaks_apart.webp)
+![Six seconds, and nothing to be seen of him](11_nothing_to_be_seen.webp)
 
-**1:16** The smoke going up
+**1:09** The sea lights up blue under her
 
-![The smoke going up](12_smoke_going_up.webp)
+![The sea lights up blue under her](12_glow_from_above.webp)
 
-**1:24** His head comes up in it
+**1:10** His breath, up through her
 
-![His head comes up in it](13_charred_head.webp)
+![His breath, up through her](13_breath_through_her.webp)
 
-**1:30** The last roar, burnt black
+**1:12** She blows up
 
-![The last roar, burnt black](14_last_roar_close.webp)
+![She blows up](14_debris.webp)
 
-**1:35** He goes under
+**1:13** Pieces of her coming down
 
-![He goes under](15_going_under_again.webp)
+![Pieces of her coming down](15_debris_coming_down.webp)
+
+**1:15** The smoke going up
+
+![The smoke going up](16_smoke_going_up.webp)
+
+**1:22** His head comes up in it
+
+![His head comes up in it](17_charred_head.webp)
+
+**1:28** The last roar, burnt black
+
+![The last roar, burnt black](18_last_roar_close.webp)
+
+**1:33** He goes under
+
+![He goes under](19_going_under_again.webp)
