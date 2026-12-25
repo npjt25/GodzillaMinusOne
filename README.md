@@ -470,6 +470,8 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   (`enablePersistentKingGhidorahStorm`; off, it fades away after his entrance). With nobody to fight, **he goes up into it and travels
   to the nearest village**, comes down on it and destroys it, on foot and from the air, then goes on to the next. He never flies above
   the clouds' height (`kingGhidorahMaxFlightHeight`, 150). The world's own weather and time are left alone.
+- **Calling him**: a pyramid of copper, five or more blocks wide, with a **lightning rod** on top. His storm begins 20 seconds after, and he
+  lands 70 blocks away (`enableCopperPyramidSummoning`, `copperPyramidDelay`, `copperPyramidDistance`).
 - **His old entrance** (`enableKingGhidorahStormEntrance` off, or in the Nether): **he rises out of the ground**, about 15 seconds: the ground cracks,
   cracks spreading out from where he'll rise with dust spurting from them, a deep rumble and the sound of breaking
   earth, bursts of dirt and rock; one head rises through the broken ground and looks deliberately about; the other two
@@ -1084,7 +1086,7 @@ the same size seen from anywhere (whatever Godzilla's size):
 | Dust wave | 0 to 8 s | A wall of dust rolling out over the ground (over hills and into valleys), fast, then slowing, out to about 230 blocks, leaving a haze behind it as it passes. |
 | Column | from 1 s | As the glare fades, a thick, lumpy column of smoke rises under the fireball, its foot lost in the dust churned up round it. |
 | Cap | up to 30 s | The fireball spreads into a broad, heavy cap, rolling over on itself: charcoal, grey and dirty brown, lighter billows on top, dark underneath, glowing orange only low down while it's hot. About 250 blocks tall and 290 across, its stem about 70 thick. |
-| Cooling | glow out by 30 s | The fire inside dies out well before the smoke. Black rain falls from the cloud from about 6 seconds after the blast, for as long as it towers overhead. |
+| Cooling | glow out by 30 s | The fire inside dies out well before the smoke. Black rain falls from the cloud from about 6 seconds after the blast, for as long as it towers overhead (`enableBlackRain`, `enableAtomicBreathBlackRain` in the client settings). |
 | Mature cloud | 30 to 90 s | It towers over ground zero, still slowly rising, spreading and rolling over. |
 | Breaking up | 90 to 180 s | The cap broadens and softens, its outer billows thin away first, then its heart and the stem break up and drift, leaving scattered smoke and ground haze that fade last. (Longer than in the film, so it can be seen.) |
 
@@ -1638,6 +1640,10 @@ atomic blast (`tools/nuclear_cloud_model.py`, the same cloud as the game's `Nucl
 given times and viewpoints.
 
 ## Credits
+
+King Ghidorah's storm clouds follow two pages by the mod's owner: **Stormfront IV** (how it's laid out, turns, comes and goes) and
+**Ashfront** (its soft billows). The storm's lighting for shader packs was made with **Solas** by **Septonious** (the owner's G1 preset of
+it), which isn't included here.
 
 Original Bedrock add-on (models, textures, animations, sounds): **GojiDraw**. The add-on is marked
 "Bedrock only"; this port is for personal use. Ask GojiDraw before publishing it anywhere.

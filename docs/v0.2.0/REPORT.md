@@ -354,6 +354,41 @@ an automated check by the game itself as it played the battle, *pictures* the sc
 **Not checked:** the battle at full speed, by eye and by ear (the pictures are stills); two or more real players in it; its frame rate
 on a real graphics card; the battle with a shader pack; the approach under water, where Minecraft's own fog hides everything in the picture.
 
+**King Ghidorah's storm: what was checked, and how.** *Game test* is an automated test on a test server, *in the game* an automated
+check by the game itself as the scene played, *pictures* the screenshots it took, looked at one by one.
+
+| Asked for | How it was checked | Result |
+|---|---|---|
+| His model, textures, attacks and transformation as they were | his geometry and texture files compared with the last version's; the attacks' and the transformation's own game tests | none of his geometry or texture files has changed; pass |
+| 300 blocks each way, from the first moment; never growing from the middle; its boxes their full size | game test of its plan and shape; pictures of it a quarter, half and all there | passes |
+| 15 seconds to gather, 7 at its thickest, he comes at 22; going is gathering backwards | game test | passes |
+| He comes down through the clouds, lands hard, 3 seconds to get up, all three heads roar, then his battle stance | game test (each part's tick); in the game (his clip on the screen is the one he's at, every frame; evenly down); pictures | passes |
+| Lightning in the roar | game test: 6 bolts, two at a time | passes |
+| It stays with the setting on, goes in 15 seconds with it off | game test, both ways | passes |
+| Two bolts every 3 to 20 seconds, 15 blocks clear of him, 10 of each other | game test | passes |
+| Its underside at his flying height; it follows him smoothly | game test | passes |
+| To a village: 13 seconds to leave, 25 blocks a second, 4 seconds to gather speed and to lose it, 5 over the village, down, destroys it, and on to the next | game test over 480 blocks; in the game | the game test passes; the check in the game passes when he lands within reach of the camera (its test has since been changed to keep his ground loaded) |
+| Seen at all other times: fighting, flying, destroying a village | game tests (he's below the clouds); pictures | passes |
+| In plain sight between villages with the storm off | the older game tests of his flights, run again | passes |
+| It goes over 15 seconds when he dies or is removed, not at once; never two of them | game test | passes |
+| The world's own weather untouched | game test; in the game | passes |
+| The commands | game test: every one | passes |
+| As dark as the screenshot | in the game: its brightness measured | under it, the picture is less than 55% as bright as before it came |
+| Dedicated server | the game tests run on one, with none of the client's classes | passes |
+| Several players | not tested with real ones: each client's told of the storm by the server, and one that comes later is told too | **not tested** |
+
+**The seventeenth round: soft clouds, the pyramid, messages and black rain.**
+
+| Asked for | How it was checked | Result |
+|---|---|---|
+| Soft round billows, no boxes | pictures from far off, under it, over it and inside it | round from outside; the boxes that showed inside it are taken out |
+| A copper pyramid with a rod: 20 seconds, then 70 blocks off | game test | passes |
+| Destroying something, he turns on a player he sees; Minus Zero first | game test | passes |
+| The message and black rain settings | in the game: each turned off and on | passes |
+| A shader pack's told of the storm | in the game with Oculus and a small pack made for it: none, half and all of it gathered, turned off, 400 and 700 blocks off | the right numbers each time |
+| The storm with a shader pack (Complementary) | in the game | its checks pass |
+| The Solas G1 storm version | its programs compiled with glslang, away from the game: 145 of 163 do; the other 18 need Colorwheel or Distant Horizons, and fail in the original too | **not seen in the game** |
+
 ## Missing assets
 
 

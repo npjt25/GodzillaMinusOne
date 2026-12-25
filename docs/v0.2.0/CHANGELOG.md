@@ -3,6 +3,18 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Seventeenth round: soft storm clouds, a copper pyramid, and quieter messages
+
+- **King Ghidorah's storm** is made of soft, round billows, as the owner's Ashfront page is, instead of boxes: nearly black underneath,
+  charcoal above, with gold light inside ([more](storm/README.md)). Its bolts are shaped as Minecraft's own lightning is, in yellow.
+- **The air round it** goes dark grey and hazy out to 600 blocks, more the nearer you are. A shader pack that asks can be told of the storm.
+- **A copper pyramid with a lightning rod on top** calls him down: the storm begins after 20 seconds, and he lands 70 blocks away.
+- **Destroying a village, he turns on a player he sees**, and then on the villagers, before the buildings (he still lifts one with his blue
+  beams as he arrives). Godzilla Minus Zero comes before everybody.
+- **Settings for the messages and the black rain** (client settings, and the last page of the settings screen): `showModMessages`,
+  `showBlackRainMessage`, `enableBlackRain`, `enableAtomicBreathBlackRain`.
+- **Black rain** is soft streaks and drifting veils of it, not specks.
+
 ## Fixes
 
 - **Ghidorah at half health:**

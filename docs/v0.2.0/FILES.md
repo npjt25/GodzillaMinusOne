@@ -420,3 +420,15 @@ how Minus Zero's drawn is the same).
 - **Tests:** `gametest/StormGameTests.java`, `SettingsHold.java` (new: a setting a test changes holds till it's put back),
   `client/harness/StormScenes.java`, `SpawnEggGameTests.java`, `ModGameTests.java`,
   `client/harness/Scenes.java`; CI's `storm` and `storm-shaders` jobs.
+
+## Seventeenth round (soft clouds, the pyramid, messages and black rain)
+
+- **New:** `storm/StormBillows.java`, `storm/CopperPyramid.java`, `client/StormAtmosphere.java`, `client/ShaderStorm.java`,
+  `client/Notices.java`, `client/render/BlackRain.java`, `mixin/shaders/WorldTimeUniformsMixin.java`,
+  `godzillaminusone.shaders.mixins.json`, the shader `storm_billow`, the textures `black_rain_streaks.png` and `black_rain_veil.png` and the
+  billows' own, `tools/make_storm_billows.py`, `tools/make_black_rain.py`, `tools/ci/storm_check_pack` (tests only).
+- **Changed:** `client/render/StormClouds.java`, `client/StormClient.java`, `client/GhidorahSky.java`, `client/ClientFx.java`,
+  `client/ModConfigScreen.java`, `client/particle/Fx.java`, `client/PlayerGodzillaControls.java`, `mixin/ClientLevelMixin.java`,
+  `entity/KingGhidorahEntity.java`, `entity/KingGhidorahStormScript.java`, `entity/GodzillaEntity.java`, `entity/PlayerGodzilla.java`,
+  `network/FxPacket.java`, `Config.java`, `ClientConfig.java`, `lang/en_us.json`, the shaders `storm_cloud` and `storm_sky`.
+- **Tests:** `StormGameTests.java`, `RampageGameTests.java`, `client/harness/StormScenes.java`, `ReplayScenes.java`; CI's `storm-uniforms` job.
