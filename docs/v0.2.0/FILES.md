@@ -388,3 +388,14 @@ how Minus Zero's drawn is the same).
 **The rest:** `network/RegistryNumbersPacket.java` and `client/harness/ReplayScenes.java` (replays, new); `KingGhidorahEntity.java`
 (30 blocks off); `tools/make_ghidorah.py` and the skins it makes: `king_ghidorah.png`, `king_ghidorah_g_transformation.png`,
 `g_ghidorah.png`, `ghidorah_transformation.png` and its glow.
+
+## Fifteenth round (the Takao battle again, and the Emily's climb)
+
+- **New:** `entity/EmilyTrack.java` (where the Emily's drawn between the server's words of her), `tools/make_wreckage.py`, and what it makes:
+  `textures/particle/wreckage_0.png` to `_9.png`, with `particles/wreckage.json`.
+- **The battle, changed:** `TakaoEncounterPlan.java`, `TakaoWaters.java`, `TakaoEncounterController.java` (her course; how long he waits),
+  `TakaoEntity.java`, `GodzillaEntity.java`, `Config.java`, `client/TakaoEncounterEffects.java`, `client/render/GodzillaRenderer.java`,
+  `TakaoRenderer.java`, `client/particle/Fx.java` and `FxParticle.java`, `client/ClientSetup.java`, `registry/ModParticles.java`,
+  `tools/make_takao_encounter.py`, and what that makes: the 25 `takao_*` clips in `godzilla.animation.json`, and `motion.json`.
+- **The Emily, changed:** `entity/EmilyEntity.java`.
+- **Tests:** `TakaoEncounterGameTests.java`, `EmilyGameTests.java`, `client/harness/TakaoBattleScenes.java`, `EmilyScenes.java`.

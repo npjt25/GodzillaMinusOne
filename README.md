@@ -796,33 +796,34 @@ cubes. Five twin turrets, ten barrels.
 
 ### Godzilla Minus One and the Takao
 
-About 98 seconds, all of it going on around you: nobody's camera is taken, nobody's held still, and you can sail and shoot the
+About 95 seconds, all of it going on around you: nobody's camera is taken, nobody's held still, and you can sail and shoot the
 whole time. Neither he nor she can be brought down before the end of it, though everything that hits them shows.
 
 - **To bring it on:** out at sea with him after you (in the Shinsei Maru, say), get a **naval mine in his mouth** and **shoot it
   there yourself**. His jaw's blown off and grows back as ever; **once it's whole**, it begins. Not from a Remote Detonator, a
   mine beside him, a wound, or Minus Zero. The mine always leaves him alive for it (at least a twentieth of his health), and it
   takes the place of his last stand.
-- **It needs open sea:** about 12 blocks of water or more under her whole way, some 200 blocks of it to one side of him. If
-  there's none, he does what he always did.
+- **It needs open sea:** about 12 blocks of water or more under her whole way, some 300 blocks of it to one side of him as he
+  faces you. She never comes from behind him: if there's no room for her at either side, he does what he always did.
 - **Once for each Godzilla** (`triggerOncePerGodzilla`), or till `/godzilla takao reset`.
 
 | | |
 |---|---|
 | 0:00 | He comes up behind the boat, and looks at you |
 | 0:06 | He roars. At 0:10.7 **a shell on the side of his neck cuts it off** |
-| 0:12 | The Takao, 180 to 220 blocks off to one side and coming on: broadside after broadside, the sea thrown up round him. He sinks |
+| 0:12 | The Takao, in **from his side**: some 300 blocks off as it began, she's turned as she came and lies abreast of him, 110 blocks and more away. Broadside after broadside, the sea thrown up round him. He sinks |
 | 0:23 | Under the water, to her. His fins show for a moment |
-| 0:38 | He breaches beside her bridge and takes hold of her; she leans over under him |
-| 0:43 | He roars down at her decks, a second and different roar, for 4 seconds |
-| 0:49 | **Then** his fist, down through her bridge and her deck |
-| 0:54 | Her guns that are left turn on him, and go off in his face |
-| 1:01 | He falls back into the sea, and the wave of it goes over her |
-| 1:08 | Quiet. **The sea under her lights up blue** |
-| 1:12 | His breath, from right under her, through her and up into the sky; and she blows up |
-| 1:18 | Smoke, fires on the water, and his head coming up in it, burnt black |
-| 1:26 | His last roar, 8 seconds, heard 500 blocks off |
-| 1:34 | He goes under, and leaves you be for two minutes. His burns heal as he goes |
+| 0:36 | He breaches beside her bridge, takes hold of her, and she leans over under him |
+| 0:38 | **Hauling himself up her side, he roars at once**, a second and different roar, for 4 seconds |
+| 0:42 | **Then** his fist, down through her bridge and her deck |
+| 0:47 | Her guns that are left turn on him, and go off in his face |
+| 0:54 | He falls back into the sea, and the wave of it goes over her |
+| 0:59 | **Six seconds under the water**, and nothing to be seen of him |
+| 1:05 | **The sea under her lights up blue** |
+| 1:09 | His breath, from right under her, through her and up into the sky; and she blows up: pieces of her everywhere, smoke rolling out over the sea and a black tower of it going up |
+| 1:15 | Smoke, fires and wreckage on the water, and his head coming up in it, burnt black and smoking |
+| 1:23 | His last roar, 8 seconds, heard 500 blocks off |
+| 1:31 | He goes under, and leaves you be for two minutes. His burns heal as he goes |
 
 - **The Shinsei Maru and whoever's aboard** come to no harm from it (`protectEncounterShinseiMaru`). Anyone else within 45
   blocks of the explosion does (`explosionPlayerDamage`). It breaks no blocks unless you turn `explosionTerrainDamage` on.
@@ -830,7 +831,8 @@ whole time. Neither he nor she can be brought down before the end of it, though 
   empty one), and works as it always has.
 - **To film it:** `/godzilla takao start` near him in deep, open water, and `/godzilla takao reset` to have it again. `phase`,
   `testroar`, `debug` and the rest are in [COMMANDS.md](docs/v0.2.0/COMMANDS.md#godzilla-minus-one-and-the-takao).
-- **Settings:** the `takao_encounter` section of the common config.
+- **Settings:** the `takao_encounter` section of the common config. How long he waits under water is `underwaterWaitDuration`; the
+  pieces of her, `explosionDebrisPieces`. If the smoke's too much for your computer, turn `particleDensity` down.
 - **Pictures** from the game: [docs/v0.2.0/takao_battle](docs/v0.2.0/takao_battle/README.md).
 
 ### Naval Mine

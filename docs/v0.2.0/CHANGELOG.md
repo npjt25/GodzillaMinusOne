@@ -359,6 +359,27 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Fifteenth round
+
+**Godzilla Minus One and the Takao**
+
+- **She comes from his side, never from behind him.** She turns in as she comes, and lies abreast of him while she shells him. If the
+  sea's too shallow for that she may come in further towards ahead of him, never further round behind.
+- **He roars as he hauls himself up her side,** 0.4 seconds after he takes hold of her. It was over 4 seconds.
+- **Shot off her, he's under the water for 6 seconds before he charges his breath,** and there's nothing to be seen of him meanwhile
+  (`underwaterWaitDuration`).
+- **Far more smoke and debris as she blows up:** the fireball turns to black smoke, more of it rolls out over the sea, and the tower's
+  thicker and taller. 280 pieces of her fly, not 70, and now they're plates, girders, pipes, railing and planks, some of them on
+  fire. Some float for a while (`explosionDebrisPieces`, in place of `explosionDebrisCount`).
+- **He smokes far more too,** burnt: off his back, his tail and out of his mouth, with sparks in it.
+- All of it's about 95 seconds now.
+
+**The Emily**
+
+- **She climbs evenly with the Physics Mod on.** When the game stuck for a moment, she hung and then lunged: several of the server's
+  words of where she was were read at once, and she was moved by when they were read. Now each says when it's from, and she's drawn
+  along by that. That helps with any slow or uneven frame rate, not only the Physics Mod's.
+
 ## Fourteenth round
 
 **Godzilla Minus One and the Takao (new):** the sea battle, about 98 seconds, going on around you in the ordinary game. Shoot a
