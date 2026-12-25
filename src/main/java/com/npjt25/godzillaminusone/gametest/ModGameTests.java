@@ -2382,9 +2382,10 @@ public final class ModGameTests {
 
     /**
      * A tower 26 blocks tall (more than half his height) right in front of him: he swipes at it until it stands a
-     * quarter of his height (demolishDownToHeight, 11), and no lower. (Kept on task: other tests' pigs might catch his
-     * eye. And clearing what's round his feet every tick, which he does now and then: it swept away what he'd left if it
-     * came on the very tick he was done.)
+     * quarter of his height (demolishDownToHeight, 11), and no lower. (Kept on task: whatever's living near him, left over
+     * from another test, would catch his eye, and going for it instead he'd sweep the tower's foot away with what's round
+     * his own feet, as he should: so there's nothing. And clearing what's round his feet every tick, which he does now and
+     * then: it swept away what he'd left if it came on the very tick he was done.)
      */
     @GameTest(template = FLOOR, batch = "gmo_demolish", timeoutTicks = 400)
     public static void heKnocksTallBuildingsDownToSize(GameTestHelper helper) {
@@ -2400,6 +2401,8 @@ public final class ModGameTests {
         BlockPos tooHigh = new BlockPos(4, floor + kept + 1, 10);
         godzilla.knockDown(base);
         helper.onEachTick(() -> {
+            helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, godzilla.getBoundingBox().inflate(160.0),
+                    e -> e != godzilla && !(e instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
             godzilla.setTarget(null);
             godzilla.tickCount = 39;
             if (!godzilla.isDemolishing() && !helper.getBlockState(tooHigh).isAir()) {
@@ -2408,7 +2411,7 @@ public final class ModGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(helper.getBlockState(tooHigh).isAir(), "the tower should be knocked down to " + kept + " blocks");
-            helper.assertTrue(helper.getBlockState(tooHigh.below()).is(Blocks.STONE_BRICKS), "he should only knock it down to size");
+            helper.assertTrue(helper.getBlockState(tooHigh.below()).is(Blocks.STONE_BRICKS), "he should only knock it down to size: " + godzilla.whatHesAt());
             helper.assertFalse(godzilla.isDemolishing(), "then he should move on");
             helper.assertTrue(godzilla.getDemolitionRest() > (Config.DEMOLITION_INTERVAL.get() - 5) * 20,
                     "and leave buildings alone for demolitionIntervalSeconds, rest " + godzilla.getDemolitionRest());
@@ -3028,7 +3031,7 @@ public final class ModGameTests {
     }
 
     /**
-     * Spawned from his egg, he rises out of the ground: the entrance plays once (14.6 s), with him on the ground,
+     * (enableKingGhidorahStormEntrance off) spawned from his egg, he rises out of the ground: the entrance plays once (14.6 s), with him on the ground,
      * unmoving and unhurt by anything; three seconds after it ends his weather comes (overcast, no rain, lightning:
      * GhidorahWeather), saved with the level; loaded again, he doesn't rise again.
      */
@@ -3036,6 +3039,9 @@ public final class ModGameTests {
     public static void kingGhidorahRisesOnceThenTheStormBreaks(GameTestHelper helper) {
         removeLeftoverGhidorahs(helper);
         ServerLevel level = helper.getLevel();
+        boolean storm = Config.STORM_ENTRANCE.get();
+        Config.STORM_ENTRANCE.set(false);
+        MobGriefing.whenOver(helper, () -> Config.STORM_ENTRANCE.set(storm));
         level.setWeatherParameters(6000, 0, false, false);
         Player player = helper.makeMockPlayer();
         ItemStack egg = new ItemStack(ModItems.KING_GHIDORAH_SPAWN_EGG.get());

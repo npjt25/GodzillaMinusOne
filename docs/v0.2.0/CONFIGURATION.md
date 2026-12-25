@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (349 gameplay settings, 32 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (408 gameplay settings, 45 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -21,6 +21,7 @@ Sections:
 - `takao`: The IJN Takao, the heavy cruiser. Speeds are in blocks a second.
 - `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
 - `takao_encounter`: The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has grown back, the Takao comes to their rescue: about a minute and a half, all of it as it goes on around whoever's there. Distances in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.
+- `king_ghidorah_storm`: King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these are the server's (or the world's, playing alone); how it looks and sounds to you is in the client settings.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
@@ -124,7 +125,6 @@ Sections:
 | ghidorah | `ghidorahResurrectsAs` | `"godzillaminusone:king_ghidorah"` |  |  | What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays pending, the server log and nearby players are told) until it's set right. |
 | ghidorah | `ghidorahTransformation` | `true` |  |  | When what rises is King Ghidorah: Ghidorah's corpse lies still for 10 seconds, then turns into him in sight (two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing in its place at its end. |
 | ghidorah | `kingGhidorahDestroysNearestVillage` | `true` |  |  | Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with /godzilla settlement register) and destroys it, its villagers and its buildings, his anti-gravity beams first, before anything else; then the next, and the next. Whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |
-| ghidorah | `kingGhidorahVillageSearchDistance` | `2000` | 64 to 10000 |  | ...the nearest within this many blocks. |
 | ghidorah | `kingGhidorahDestroysStructures` | `true` |  |  | Whatever's built that he can see (within 220 blocks: a village, your house, another mod's structures) King Ghidorah tears up with his anti-gravity beams, with nobody to hunt, or now and then as he hunts them. (Not with antiGravityBeamLiftsBlocks, mobGriefing or godzillaBreaksBlocks off.) |
 | ghidorah | `kingGhidorahGravityBeamsPerFight` | `2` | 0 to 100 |  | How many times in a fight King Ghidorah fires his gravity beams (the golden ones, with lightning) at Godzilla. The fight's over once he's had no Godzilla to fight for a minute. 0: never. |
 | ghidorah | `ghidorahTransformationCameraShake` | `true` |  |  | The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars. |
@@ -373,6 +373,66 @@ Sections:
 | takao_encounter | `finalRoarAudibleRange` | `500.0` | 64.0 to 1000.0 |  | How far off his last roar is heard. |
 | takao_encounter | `wreckageLifetime` | `120.0` | 10.0 to 600.0 |  | How long what's left of her burns on the water before it's gone. |
 | takao_encounter | `godzillaRetreatCooldown` | `120.0` | 0.0 to 3600.0 |  | How long he keeps away afterwards, out at sea and after nobody, his burns healing. |
+| king_ghidorah_storm | `enableKingGhidorahStormEntrance` | `true` |  |  | Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him: 15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.) |
+| king_ghidorah_storm | `enablePersistentKingGhidorahStorm` | `true` |  |  | The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is the same, then the storm fades away over stormDissipationSeconds and doesn't come back, and he flies in plain sight from village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.) |
+| king_ghidorah_storm | `enableVillageStormTravel` | `true` |  |  | With his storm staying, he goes from village to village hidden inside it. Off: he flies there in plain sight under it. |
+| king_ghidorah_storm | `enableVillageDestruction` | `true` |  |  | With nobody to fight, King Ghidorah looks for the nearest village and destroys it, then the next. Off: he wanders. (One who rose from Ghidorah also needs kingGhidorahDestroysNearestVillage. What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |
+| king_ghidorah_storm | `stormAfterGhidorahTransformation` | `true` |  |  | One who rose from Ghidorah gets a storm too once he's up (enablePersistentKingGhidorahStorm), gathering over him without the entrance. Off: he has none. |
+| king_ghidorah_storm | `kingGhidorahMaxFlightHeight` | `150` | 100 to 400 |  | How high King Ghidorah may fly, in blocks above the ground under him (evened out over hills and valleys): all of him, his heads and raised wings too. His storm's underside is at this height, so raising it raises the clouds. |
+| king_ghidorah_storm | `stormHeightUsesMaxFlightHeight` | `true` |  |  | The storm's underside is at kingGhidorahMaxFlightHeight. Off: at stormBaseHeight. |
+| king_ghidorah_storm | `stormBaseHeight` | `150` | 60 to 400 |  | ...only with stormHeightUsesMaxFlightHeight off: how high its underside is above the ground. |
+| king_ghidorah_storm | `stormRadius` | `300.0` | 100.0 to 400.0 |  | How far the storm reaches from its middle (blocks). It's this big from the moment it starts to show. |
+| king_ghidorah_storm | `stormThickness` | `50.0` | 20.0 to 120.0 |  | How thick it is, from its underside to its top (blocks). Under 45 he sticks out of it as he travels. |
+| king_ghidorah_storm | `stormLayerCount` | `3` | 1 to 3 |  | How many layers of cloud it has. |
+| king_ghidorah_storm | `stormMaximumOpacity` | `1.0` | 0.1 to 1.0 |  | How solid it gets. |
+| king_ghidorah_storm | `stormFormationSeconds` | `15.0` | 1.0 to 120.0 |  | How long it takes to fade in (all of it at once; it never grows). |
+| king_ghidorah_storm | `stormHoldSeconds` | `7.0` | 0.0 to 120.0 |  | How long it then hangs there, at his entrance, before he comes down through it. |
+| king_ghidorah_storm | `stormDissipationSeconds` | `15.0` | 1.0 to 120.0 |  | How long it takes to fade away. |
+| king_ghidorah_storm | `stormFollowsKingGhidorah` | `true` |  |  | It goes where he goes. Off: it stays where it gathered (but for his journeys inside it). |
+| king_ghidorah_storm | `stormLowerLayerRotationSpeed` | `0.034` | -0.5 to 0.5 |  | How fast its lowest layer turns (radians a second; under 0: the other way). |
+| king_ghidorah_storm | `stormMiddleLayerRotationSpeed` | `-0.024` | -0.5 to 0.5 |  | ...its middle layer. |
+| king_ghidorah_storm | `stormUpperLayerRotationSpeed` | `0.016` | -0.5 to 0.5 |  | ...its top layer. |
+| king_ghidorah_storm | `stormTravelSpeed` | `25.0` | 5.0 to 80.0 |  | How fast it travels to a village with him inside (blocks a second). |
+| king_ghidorah_storm | `stormAccelerationSeconds` | `4.0` | 0.5 to 30.0 |  | How long it takes to get up to that (less on a short trip). |
+| king_ghidorah_storm | `stormDecelerationSeconds` | `4.0` | 0.5 to 30.0 |  | ...and to slow down to a stop over the village. |
+| king_ghidorah_storm | `stormSmoothMovement` | `true` |  |  | Following him about, it trails after him, gathering speed and losing it gently. Off: it's always right over him. |
+| king_ghidorah_storm | `stormSmoothAltitude` | `true` |  |  | It rises and sinks gently as the ground under it does. Off: at once. |
+| king_ghidorah_storm | `entranceDescentSeconds` | `8.0` | 4.0 to 30.0 |  | His entrance: how long he takes to come down, from the clouds to the ground. |
+| king_ghidorah_storm | `landingRecoverySeconds` | `3.0` | 1.0 to 15.0 |  | ...to get up from his landing. |
+| king_ghidorah_storm | `entranceRoarSeconds` | `5.0` | 3.0 to 15.0 |  | ...and to roar. |
+| king_ghidorah_storm | `minimumLandingDistance` | `40.0` | 15.0 to 200.0 |  | How near whoever spawned him he lands, at the nearest (blocks). |
+| king_ghidorah_storm | `maximumLandingDistance` | `70.0` | 20.0 to 250.0 |  | ...and at the furthest. |
+| king_ghidorah_storm | `enableStormLightning` | `true` |  |  | Lightning strikes from the storm at random while it's over him. |
+| king_ghidorah_storm | `lightningMinIntervalSeconds` | `3.0` | 0.5 to 600.0 |  | The shortest time from one lot of lightning to the next. |
+| king_ghidorah_storm | `lightningMaxIntervalSeconds` | `20.0` | 0.5 to 600.0 |  | ...and the longest. A new time between the two is drawn after each. |
+| king_ghidorah_storm | `lightningStrikesPerEvent` | `2` | 1 to 6 |  | How many bolts strike each time. |
+| king_ghidorah_storm | `lightningRadius` | `200.0` | 20.0 to 400.0 |  | How far from the storm's middle they strike, at the furthest (blocks). |
+| king_ghidorah_storm | `lightningMinimumDistance` | `15.0` | 0.0 to 100.0 |  | ...and how near King Ghidorah, at the nearest. (They never hurt him.) |
+| king_ghidorah_storm | `lightningMinimumSeparation` | `10.0` | 0.0 to 100.0 |  | How far apart the bolts of one lot are, at the least. |
+| king_ghidorah_storm | `lightningDamageEnabled` | `true` |  |  | The bolts hurt whatever they strike, as any lightning does. |
+| king_ghidorah_storm | `lightningCreatesFire` | `false` |  |  | The bolts set fire to what they strike (doFireTick as well). |
+| king_ghidorah_storm | `enableEntranceLightning` | `true` |  |  | Lightning strikes round him as he roars at the end of his entrance, twice behind, twice beside and twice about him. |
+| king_ghidorah_storm | `landingDustRadius` | `35.0` | 0.0 to 80.0 |  | His landing: how far the dust is thrown up (blocks). |
+| king_ghidorah_storm | `landingShockwaveRadius` | `60.0` | 0.0 to 150.0 |  | ...how far its shockwave runs out over the ground. |
+| king_ghidorah_storm | `landingKnockbackRadius` | `30.0` | 0.0 to 100.0 |  | ...how near it throws you off your feet, and hurts. |
+| king_ghidorah_storm | `landingCameraShakeRadius` | `100.0` | 0.0 to 300.0 |  | ...how far off your view shakes. |
+| king_ghidorah_storm | `landingTerrainDestruction` | `false` |  |  | ...whether it breaks the ground under him (mobGriefing and godzillaBreaksBlocks as well). |
+| king_ghidorah_storm | `landingTerrainDestructionRadius` | `8.0` | 1.0 to 16.0 |  | ...and how far round. |
+| king_ghidorah_storm | `villageSearchRadius` | `2000` | 64 to 10000 |  | How far off King Ghidorah looks for a village (blocks). |
+| king_ghidorah_storm | `stormAscentSeconds` | `13.0` | 6.0 to 40.0 |  | Leaving for a village in his storm: how long he takes to turn, crouch, take off and climb into the clouds. |
+| king_ghidorah_storm | `villageArrivalWarningSeconds` | `5.0` | 0.0 to 60.0 |  | How long the storm hangs over the village, dark and flashing, before he comes down on it. |
+| king_ghidorah_storm | `villageDescentSeconds` | `8.0` | 4.0 to 30.0 |  | ...how long he takes to come down. |
+| king_ghidorah_storm | `villageLandingRecoverySeconds` | `3.0` | 1.0 to 15.0 |  | ...to get up from his landing. |
+| king_ghidorah_storm | `villageArrivalRoarSeconds` | `5.0` | 3.0 to 15.0 |  | ...and to roar. |
+| king_ghidorah_storm | `combatFlightCloudClearance` | `10.0` | 0.0 to 60.0 |  | How far below the clouds the top of him stays as he flies and fights (blocks). |
+| king_ghidorah_storm | `allowStormTravelDuringCombat` | `false` |  |  | He may leave for a village in his storm while he has something to fight. |
+| king_ghidorah_storm | `cancelVillageTravelOnCombat` | `true` |  |  | Hurt, or Godzilla near, on his way, he comes down out of the clouds and fights. |
+| king_ghidorah_storm | `rememberDestroyedVillages` | `true` |  |  | He doesn't go back to a village he's destroyed. |
+| king_ghidorah_storm | `villageDepartureDelayMinSeconds` | `10.0` | 0.0 to 600.0 |  | Done with a village, how long he waits before he leaves for the next, at the least. |
+| king_ghidorah_storm | `villageDepartureDelayMaxSeconds` | `20.0` | 0.0 to 600.0 |  | ...and at the most. |
+| king_ghidorah_storm | `villageDestroyedPercent` | `90` | 10 to 100 |  | He's done with a village once this much of its buildings is down (percent) and nobody's left there to go for. |
+| king_ghidorah_storm | `villageAttackMaxSeconds` | `600` | 30 to 7200 |  | ...or after this long, whatever's left of it. |
+| king_ghidorah_storm | `villageAerialPasses` | `2` | 0 to 8 |  | Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many times, his golden beams raking it, before he comes down and goes on on foot. 0: he doesn't. |
 
 ## This computer (client) (`config/godzillaminusone-client.toml`)
 
@@ -381,6 +441,7 @@ Sections:
 - `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
 - `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
 - `takao`: The IJN Takao as you see and hear her.
+- `king_ghidorah_storm`: King Ghidorah's storm as you see and hear it, on this computer only.
 - `atomicBlast`: What the atomic blast looks like (Godzilla's atomic breath landing, or a nuclear bomb). Only the look: the damage, crater and flattening happen at the moment of impact whatever these say. Times are counted from the impact.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -408,6 +469,19 @@ Sections:
 | takao | `takaoParticleMultiplier` | `1.0` | 0.0 to 3.0 |  | How much smoke, fire and water she makes (Minecraft's own Particles setting lowers it further). |
 | takao | `takaoCameraDistance` | `1.0` | 0.3 to 1.6 |  | How far off the outside cameras are, times their own distance (the mouse wheel changes it too, aboard her). |
 | takao | `takaoEngineVolume` | `1.0` | 0.0 to 2.0 |  | How loud her engines, her guns' machinery and her wake are. |
+| king_ghidorah_storm | `enableStormDarkness` | `true` |  |  | The daylight dims under it (only for you, only while you're under it). |
+| king_ghidorah_storm | `enableStormRain` | `false` |  |  | Rain falls under it. Off, as the storm in the picture it was made from has none. |
+| king_ghidorah_storm | `enableStormFog` | `true` |  |  | The air thickens a little under it. |
+| king_ghidorah_storm | `enableStormWind` | `true` |  |  | The wind and the rumble of it. |
+| king_ghidorah_storm | `enableStormThunder` | `true` |  |  | Thunder, near and far. |
+| king_ghidorah_storm | `enableInternalCloudLightning` | `true` |  |  | Golden flashes inside the clouds (disableFlashingEffects turns them off too). |
+| king_ghidorah_storm | `enableCameraShake` | `true` |  |  | Your view shakes as he lands. (cameraShake and the rest of the environment settings go for it too.) |
+| king_ghidorah_storm | `cameraShakeMultiplier` | `1.0` | 0.0 to 3.0 |  | ...how hard. |
+| king_ghidorah_storm | `stormParticleDensity` | `1.0` | 0.0 to 2.0 |  | How much vapour, wind, dust and debris there is (Minecraft's own Particles setting lowers it further). |
+| king_ghidorah_storm | `enableCloudLevelOfDetail` | `true` |  |  | From far off it's drawn with fewer, bigger boxes. |
+| king_ghidorah_storm | `enableOptimizedCloudRendering` | `true` |  |  | The cloud stays in the graphics card's memory, and is only moved and turned. Off: worked out again as it goes, which is slower, if another mod's rendering doesn't get on with it. (With a shader pack on it's always done that way.) |
+| king_ghidorah_storm | `stormRenderDistance` | `768` | 256 to 2048 |  | How far off its nearest edge can be and still be seen (blocks). |
+| king_ghidorah_storm | `stormQuality` | `StormQuality.HIGH` |  |  | How finely it's drawn: LOW, MEDIUM or HIGH. |
 | atomicBlast | `cloudHeight` | `240` | 20 to 1000 |  | How tall the mushroom cloud grows, in blocks above ground zero (the top of its cap). Everything else is in proportion: at 240 its cap is about 290 blocks across and 80 deep, its stem about 70 thick, the fireball about 70 across, and the dust wave rolls out about 230 blocks. |
 | atomicBlast | `flashStrength` | `100` | 0 to 100 |  | How strongly the flash whites out your view, in percent (0 = not at all). The flash in the world stays, dimmed at 0. Minecraft's "Hide Lightning Flashes" accessibility option also turns the white-out off. |
 | atomicBlast | `flashSeconds` | `1.5` | 0.2 to 5.0 |  | How long the blinding flash lasts: white-hot at once, then dying away. |

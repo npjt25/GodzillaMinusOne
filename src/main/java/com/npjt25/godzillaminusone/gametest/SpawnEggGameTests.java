@@ -71,11 +71,14 @@ public class SpawnEggGameTests {
         ServerLevel level = helper.getLevel();
         Difficulty was = level.getDifficulty();
         boolean meteor = Config.METEOR_ENTRANCE.get();
+        boolean storm = Config.STORM_ENTRANCE.get();
         level.getServer().setDifficulty(difficulty, true);
         Config.METEOR_ENTRANCE.set(false);
+        Config.STORM_ENTRANCE.set(false);       // (it puts him up in the clouds, off beyond the test: StormGameTests)
         MobGriefing.whenOver(helper, () -> {
             level.getServer().setDifficulty(was, true);
             Config.METEOR_ENTRANCE.set(meteor);
+            Config.STORM_ENTRANCE.set(storm);
         });
         BlockPos ground = helper.absolutePos(new BlockPos(4, 1, 4));
         level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());

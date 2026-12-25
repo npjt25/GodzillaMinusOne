@@ -80,8 +80,21 @@ public final class Storm {
     @Nullable
     public Vec3 lastSeen;
     public int missing;
+    /** Till then the world's kept running here and there ({@code keepHere}, {@code keepThere}: null, nowhere), wherever the players are. */
+    public long keepUntil = -1L;
+    @Nullable
+    public Vec3 keepHere;
+    @Nullable
+    public Vec3 keepThere;
     /** Told those watching about it since anything but where it is changed. */
     public boolean told;
+
+    /** He's about to go from {@code here} to {@code there}: neither's to stop dead for want of somebody near, for that long (ticks). */
+    public void keep(Vec3 here, Vec3 there, long until) {
+        this.keepHere = here;
+        this.keepThere = there;
+        this.keepUntil = until;
+    }
 
     public Storm(UUID id, long seed) {
         this.id = id;
@@ -259,6 +272,11 @@ public final class Storm {
                 t.put("Carried", this.carried.copy());
             }
             t.putBoolean("Hides", this.hides);
+            if (this.keepHere != null && this.keepThere != null) {
+                t.putLong("KeepUntil", this.keepUntil);
+                t.put("KeepHere", spot(this.keepHere));
+                t.put("KeepThere", spot(this.keepThere));
+            }
             if (this.village != null) {
                 t.put("Village", NbtUtils.writeBlockPos(this.village));
             }
@@ -279,9 +297,24 @@ public final class Storm {
         }
         s.carried = t.contains("Carried") ? t.getCompound("Carried") : null;
         s.hides = t.getBoolean("Hides");
+        if (t.contains("KeepUntil")) {
+            s.keep(spot(t.getCompound("KeepHere")), spot(t.getCompound("KeepThere")), t.getLong("KeepUntil"));
+        }
         s.village = t.contains("Village") ? NbtUtils.readBlockPos(t.getCompound("Village")) : null;
         s.ground = t.contains("Ground") ? t.getDouble("Ground") : Double.NaN;
         return s;
+    }
+
+    private static CompoundTag spot(Vec3 v) {
+        CompoundTag t = new CompoundTag();
+        t.putDouble("X", v.x);
+        t.putDouble("Y", v.y);
+        t.putDouble("Z", v.z);
+        return t;
+    }
+
+    private static Vec3 spot(CompoundTag t) {
+        return new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"));
     }
 
     /** (Client) what's new about it, as sent. */

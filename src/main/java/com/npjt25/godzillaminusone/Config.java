@@ -450,6 +450,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue VILLAGE_DELAY_MAX;
     public static final ForgeConfigSpec.IntValue VILLAGE_DESTROYED_SHARE;
     public static final ForgeConfigSpec.IntValue VILLAGE_MAX_SECONDS;
+    public static final ForgeConfigSpec.IntValue VILLAGE_AERIAL_PASSES;
 
     static {
         BUILDER.push("godzilla");
@@ -1851,6 +1852,10 @@ public final class Config {
         VILLAGE_MAX_SECONDS = BUILDER
                 .comment("...or after this long, whatever's left of it.")
                 .defineInRange("villageAttackMaxSeconds", 600, 30, 7200);
+        VILLAGE_AERIAL_PASSES = BUILDER
+                .comment("Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many",
+                        "times, his golden beams raking it, before he comes down and goes on on foot. 0: he doesn't.")
+                .defineInRange("villageAerialPasses", 2, 0, 8);
         BUILDER.pop();
     }
 

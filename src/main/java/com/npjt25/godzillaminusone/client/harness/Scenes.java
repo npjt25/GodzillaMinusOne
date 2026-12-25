@@ -3315,7 +3315,7 @@ final class Scenes {
      * stand: up out of the water, standing upright, a roar, his breath.
      */
     private static void swimmingRearUp() {
-        camera("swim snarl: pool", new Vec3(1268.0, -27.0, 30.0), new Vec3(1284.0, -35.0, 0.5), 70);
+        camera("swim snarl: pool", new Vec3(1266.0, -24.0, 40.0), new Vec3(1278.0, -34.0, 0.5), 75);
         waitTicks(80);
         // (walls a block above the water, open on top; a post beyond it for what he's after)
         commands("gamerule mobGriefing false", "time set 6000",

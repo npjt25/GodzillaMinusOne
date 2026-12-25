@@ -452,6 +452,12 @@ public final class KingGhidorahStormScript {
         this.k.startAction(action);
         this.provoked = false;
         if (action != KingGhidorahEntity.ACTION_STORM_TRAVEL) {
+            Storm storm = KingGhidorahStormController.of(this.k);
+            if (storm != null && this.k.level() instanceof ServerLevel level) {
+                storm.keep(this.from, this.to, level.getGameTime() + this.wait + this.down + this.rise + this.roar + 100L);
+                KingGhidorahEntity.keepLoaded(level, this.from);
+                KingGhidorahEntity.keepLoaded(level, this.to);
+            }
             serverPlace(0.0);
         }
     }
@@ -650,6 +656,145 @@ public final class KingGhidorahStormScript {
 
     public boolean isStormy() {
         return this.stormy;
+    }
+
+    // ------------------------------------------------------------------ by hand (/godzilla ghidorah ...)
+
+    /** His entrance from the very start, whatever he was at: a new storm over {@code about}, nothing left of the old one. */
+    public void replay(ServerLevel level, Vec3 about) {
+        KingGhidorahStormController.get(level).remove(this.k.getUUID());
+        this.k.forgetVillages();
+        this.villageIn = -1;
+        this.stanceFrom = Integer.MIN_VALUE;
+        startEntrance(level, about);
+    }
+
+    /** His storm's going, or gone, for good: it doesn't gather over him again by itself. */
+    public void letStormGo() {
+        this.stormy = false;
+    }
+
+    /** Whether, setting off for a village now, he'd go inside it. */
+    public boolean travelsInside() {
+        return travelsHidden();
+    }
+
+    /** The phases {@link #jump} goes to. */
+    public static final java.util.List<StormPhase> PHASES = java.util.List.of(StormPhase.STORM_FORMING, StormPhase.STORM_HOLD, StormPhase.CLOUD_DESCENT,
+            StormPhase.LANDING_PREPARATION, StormPhase.LANDING_IMPACT, StormPhase.LANDING_RECOVERY, StormPhase.ENTRANCE_ROAR, StormPhase.BATTLE_STANCE,
+            StormPhase.ACTIVE, StormPhase.VILLAGE_DEPARTURE, StormPhase.STORM_ASCENT, StormPhase.STORM_TRAVEL, StormPhase.VISIBLE_VILLAGE_TRAVEL,
+            StormPhase.VILLAGE_ARRIVAL, StormPhase.VILLAGE_DESCENT, StormPhase.VILLAGE_DESTRUCTION, StormPhase.EMERGENCY_DESCENT, StormPhase.STORM_DISSIPATING);
+
+    /** Straight to a phase of it, {@code about} being where whoever wants it is. Null: he's there; else, why he can't be. */
+    @Nullable
+    public String jump(ServerLevel level, StormPhase phase, Vec3 about) {
+        KingGhidorahStormController storms = KingGhidorahStormController.get(level);
+        if (!KingGhidorahStormController.skyFor(level)) {
+            return "There's no sky here for a storm.";
+        }
+        switch (phase) {
+            case STORM_FORMING -> replay(level, about);
+            case STORM_HOLD, CLOUD_DESCENT, LANDING_PREPARATION, LANDING_IMPACT, LANDING_RECOVERY, ENTRANCE_ROAR, BATTLE_STANCE -> {
+                if (!entering()) {
+                    startEntrance(level, about);
+                }
+                Storm storm = storms.of(this.k.getUUID());
+                if (storm != null) {
+                    storms.makeWhole(level, storm);
+                }
+                int lands = this.wait + this.down;
+                this.k.restartAction(KingGhidorahEntity.ACTION_STORM_ENTRANCE, switch (phase) {
+                    case STORM_HOLD -> this.unseen;
+                    case CLOUD_DESCENT -> this.wait - 1;
+                    case LANDING_PREPARATION -> this.wait + (int) Math.ceil(this.down * StormPlan.FLIES_FOR);
+                    case LANDING_IMPACT -> lands - 1;
+                    case LANDING_RECOVERY -> lands + 4;
+                    case ENTRANCE_ROAR -> lands + this.rise - 1;
+                    default -> lands + this.rise + this.roar - 1;
+                });
+                serverPlace(this.k.getActionTicks());
+            }
+            case ACTIVE -> {
+                if (active()) {
+                    breakOff(level, null);
+                } else {
+                    return "He's himself already.";
+                }
+            }
+            case VILLAGE_DEPARTURE, STORM_ASCENT, STORM_TRAVEL -> {
+                if (active() || this.k.isFlying() || this.k.isBusy()) {
+                    return "He's in the middle of something: 'phase active' first, or wait till he's on the ground.";
+                }
+                if (!Config.STORM_PERSISTENT.get() || !Config.STORM_VILLAGE_TRAVEL.get()) {
+                    return "He doesn't travel inside his storm: enablePersistentKingGhidorahStorm or enableVillageStormTravel is off.";
+                }
+                BlockPos village = this.k.goToVillage(level);
+                if (village == null) {
+                    return "There's no village he hasn't destroyed near enough.";
+                }
+                storms.makeWhole(level, storms.gather(level, this.k, this.k.getX(), this.k.getZ()));
+                this.stormy = true;
+                depart(level, village);
+                if (phase != StormPhase.VILLAGE_DEPARTURE) {
+                    this.k.restartAction(KingGhidorahEntity.ACTION_STORM_DEPART, phase == StormPhase.STORM_ASCENT
+                            ? (int) Math.round(this.wait * StormPlan.OFF_AT) - 1 : this.wait - 1);
+                    serverPlace(this.k.getActionTicks());
+                }
+            }
+            case VISIBLE_VILLAGE_TRAVEL -> {
+                if (active()) {
+                    return "He's in the middle of something: 'phase active' first.";
+                }
+                if (this.k.goToVillage(level) == null) {
+                    return "There's no village he hasn't destroyed near enough.";
+                }
+                this.k.resumeConquest();
+            }
+            case VILLAGE_ARRIVAL, VILLAGE_DESCENT, VILLAGE_DESTRUCTION -> {
+                BlockPos village = this.k.goToVillage(level);
+                if (village == null) {
+                    return "There's no village he hasn't destroyed near enough.";
+                }
+                Vec3 at = Vec3.atBottomCenterOf(village);
+                Vec3 way = at.subtract(this.k.position()).multiply(1.0, 0.0, 1.0);
+                way = way.lengthSqr() > 1.0 ? way.normalize() : Vec3.directionFromRotation(0.0F, this.k.getYRot());
+                // (it, and he in it, over the village at once)
+                Storm storm = storms.gather(level, this.k, at.x, at.z);
+                storms.makeWhole(level, storm);
+                storm.stopTrip(level.getGameTime());
+                storm.x = at.x;
+                storm.z = at.z;
+                storm.village = village;
+                this.stormy = true;
+                this.k.setPos(at.x - way.x * COMES_FROM, storm.base + LIES_AT, at.z - way.z * COMES_FROM);
+                this.k.setYRot(yawOf(way));
+                arrive(level, storm, village);
+                if (phase != StormPhase.VILLAGE_ARRIVAL) {
+                    this.k.restartAction(KingGhidorahEntity.ACTION_STORM_ARRIVE, phase == StormPhase.VILLAGE_DESCENT ? this.wait - 1
+                            : this.wait + this.down + this.rise + this.roar - 1);
+                    serverPlace(this.k.getActionTicks());
+                }
+            }
+            case EMERGENCY_DESCENT -> {
+                if (!hidden()) {
+                    Storm storm = storms.gather(level, this.k, this.k.getX(), this.k.getZ());
+                    this.k.setPos(this.k.getX(), storm.base + LIES_AT, this.k.getZ());
+                }
+                breakOff(level, null);
+            }
+            case STORM_DISSIPATING -> {
+                Storm storm = storms.of(this.k.getUUID());
+                if (storm == null || storm.isGoing()) {
+                    return "He has no storm to go.";
+                }
+                letStormGo();
+                storms.dismiss(level, storm);
+            }
+            default -> {
+                return "That's not a phase to go to.";
+            }
+        }
+        return null;
     }
 
     /** Ticks till he looks for a village (-1: he won't). */

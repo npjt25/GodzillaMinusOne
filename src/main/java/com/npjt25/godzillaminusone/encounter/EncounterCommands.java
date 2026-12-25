@@ -57,6 +57,9 @@ import java.util.Locale;
  *   <li>{@code ghidorah meteor summon [pos]|land|dormant|awaken|breakout|reveal|roar|takeoff|status},
  *       {@code ghidorah village nearest|target <name>|fly|invade}, {@code ghidorah encounter pause|resume|status|reset},
  *       {@code ghidorah cinematic enable|disable};</li>
+ *   <li>King Ghidorah and his storm (StormCommands): {@code ghidorah entrance|replay},
+ *       {@code ghidorah storm start|stop|fadein|fadeout|persistent true|false}, {@code ghidorah lightning},
+ *       {@code ghidorah village search|travel|attack|raid}, {@code ghidorah phase <phase>}, {@code ghidorah debug};</li>
  *   <li>{@code emily start|go|stop|status|report [ticks]|simulate [distance]}: Godzilla Minus Zero after an Emily, for trying
  *       it out (entity.EmilyChaseController);</li>
  *   <li>{@code takao start|stop|reset|status|debug|phase <phase>|testroar <1|2|3>}: Godzilla Minus One's battle with the
@@ -130,7 +133,9 @@ public final class EncounterCommands {
             }
         }
         root.then(preset);
-        root.then(admin("ghidorah").then(meteor()).then(village()).then(ghidorahEncounter())
+        root.then(admin("ghidorah").then(meteor()).then(StormCommands.village(village())).then(ghidorahEncounter())
+                .then(StormCommands.entrance()).then(StormCommands.replay()).then(StormCommands.storm()).then(StormCommands.lightning())
+                .then(StormCommands.phase()).then(StormCommands.debug())
                 .then(Commands.literal("cinematic")
                         .then(Commands.literal("enable").executes(c -> meteorCinematic(c, true)))
                         .then(Commands.literal("disable").executes(c -> meteorCinematic(c, false)))));

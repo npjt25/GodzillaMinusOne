@@ -154,11 +154,25 @@ public final class KingGhidorahStormController extends SavedData {
     /** His storm's to go, over stormDissipationSeconds, wherever it is. */
     public void dismiss(ServerLevel level, UUID owner) {
         Storm s = of(owner);
-        if (s != null && !s.isGoing()) {
+        if (s != null) {
+            dismiss(level, s);
+        }
+    }
+
+    public void dismiss(ServerLevel level, Storm s) {
+        if (!s.isGoing()) {
             s.stopTrip(level.getGameTime());
             s.go(level.getGameTime());
             setDirty();
         }
+    }
+
+    /** It's all there at once, not still gathering (a command, the game tests). */
+    public void makeWhole(ServerLevel level, Storm s) {
+        s.comeBack(level.getGameTime());
+        s.born = Math.min(s.born, level.getGameTime() - (long) Math.ceil(s.formation));
+        s.told = false;
+        setDirty();
     }
 
     /** He's gone for good (dead, removed): it's nobody's now, and goes. Not while it's carrying him itself. */
@@ -186,10 +200,14 @@ public final class KingGhidorahStormController extends SavedData {
     public void remove(UUID owner) {
         Storm s = of(owner);
         if (s != null) {
-            this.storms.remove(s.id);
-            forget(s);
-            setDirty();
+            remove(s);
         }
+    }
+
+    public void remove(Storm s) {
+        this.storms.remove(s.id);
+        forget(s);
+        setDirty();
     }
 
     /** All of them gone at once (game tests, the harness). */
@@ -224,6 +242,7 @@ public final class KingGhidorahStormController extends SavedData {
         long now = level.getGameTime();
         for (Storm s : new ArrayList<>(this.storms.values())) {
             KingGhidorahEntity king = s.owner != null && level.getEntity(s.owner) instanceof KingGhidorahEntity k && !k.isRemoved() ? k : null;
+            keep(level, s, now);
             look(level, s, king, now);
             move(level, s, king, now);
             lightning(level, s, king, now);
@@ -235,6 +254,22 @@ public final class KingGhidorahStormController extends SavedData {
             }
         }
         setDirty();
+    }
+
+    /**
+     * Where he is and where he's coming down kept running while he does (or he'd hang in the air for good, up in a corner of the
+     * world nobody's near enough to: he's put there from somewhere else, and can't see to it himself till it's running).
+     */
+    private static void keep(ServerLevel level, Storm s, long now) {
+        if (s.keepHere == null || s.keepThere == null) {
+            return;
+        }
+        if (now > s.keepUntil) {
+            s.keepHere = s.keepThere = null;
+        } else if (now % 10 == 0) {
+            KingGhidorahEntity.keepLoaded(level, s.keepHere);
+            KingGhidorahEntity.keepLoaded(level, s.keepThere);
+        }
     }
 
     /** Whether he's still there, and whether the storm's still to be. */
@@ -251,8 +286,8 @@ public final class KingGhidorahStormController extends SavedData {
             }
             return;
         }
-        if (s.carried != null || s.isGoing()) {
-            return;
+        if (s.carried != null || s.isGoing() || s.keepHere != null) {
+            return;         // (in here; or where the world's only being loaded for him now)
         }
         // (out of the world with the chunk he's in, he'll be back with it; but if that's running, and he isn't there...)
         if (s.lastSeen == null || level.isPositionEntityTicking(BlockPos.containing(s.lastSeen)) || s.owner == null) {

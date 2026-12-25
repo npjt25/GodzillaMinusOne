@@ -31,7 +31,7 @@ public class ModConfigScreen extends Screen {
 
     @Nullable
     private final Screen parent;
-    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor). */
+    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm. */
     private final int page;
 
     public ModConfigScreen(@Nullable Screen parent) {
@@ -39,7 +39,7 @@ public class ModConfigScreen extends Screen {
     }
 
     public ModConfigScreen(@Nullable Screen parent, int page) {
-        super(Component.translatable(page == 1 ? KEY + ".encounters.title" : KEY + ".title"));
+        super(Component.translatable(page == 1 ? KEY + ".encounters.title" : page == 2 ? KEY + ".storm.title" : KEY + ".title"));
         this.parent = parent;
         this.page = page;
     }
@@ -48,6 +48,10 @@ public class ModConfigScreen extends Screen {
     protected void init() {
         if (this.page == 1) {
             encounters();
+            return;
+        }
+        if (this.page == 2) {
+            storm();
             return;
         }
         // two columns of eight rows, clear of the Done button even on a small window
@@ -173,16 +177,76 @@ public class ModConfigScreen extends Screen {
         addSlider(new NumberSlider(left, y + 7 * row, Config.SPEC, Config.METEOR_ACTIVATION_DISTANCE, 10, 120, 5, "meteor_wake_distance",
                 blocks -> Component.translatable(KEY + ".blocks", blocks)));
         toggle(right, y + 7 * row, Config.METEOR_CREATIVE_WAKES, "meteor_creative_wakes");
-        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> {
-                    if (this.minecraft != null) {
-                        this.minecraft.setScreen(new ModConfigScreen(this.parent, 0));
-                    }
-                })
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(0))
+                .bounds(this.width / 2 - 155, this.height - 40, 70, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable(KEY + ".storm.open"), button -> open(2))
+                .tooltip(Tooltip.create(Component.translatable(KEY + ".storm.open.tooltip")))
+                .bounds(this.width / 2 - 80, this.height - 40, 160, 20)
+                .build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 85, this.height - 40, 70, 20)
+                .build());
+    }
+
+    private void open(int page) {
+        if (this.minecraft != null) {
+            this.minecraft.setScreen(new ModConfigScreen(this.parent, page));
+        }
+    }
+
+    /**
+     * King Ghidorah's storm: whether he comes in out of it, and whether it then stays (this one at once, whatever he's at:
+     * off, it fades away; on, it gathers over him again); what he does with it; its height, its size and its lightning; and
+     * how this player sees it.
+     */
+    private void storm() {
+        int left = this.width / 2 - 155;
+        int right = this.width / 2 + 5;
+        int row = 22;
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        plain(left, y, Config.SPEC, Config.STORM_PERSISTENT, "storm_persistent");
+        plain(right, y, Config.SPEC, Config.STORM_ENTRANCE, "storm_entrance");
+        plain(left, y + row, Config.SPEC, Config.STORM_VILLAGE_TRAVEL, "storm_travel");
+        plain(right, y + row, Config.SPEC, Config.STORM_VILLAGE_DESTRUCTION, "storm_villages");
+        addSlider(new NumberSlider(left, y + 2 * row, Config.SPEC, Config.KING_GHIDORAH_MAX_FLIGHT, 100, 400, 10, "storm_flight_height",
+                blocks -> Component.translatable(KEY + ".blocks", blocks)));
+        addSlider(new NumberSlider(right, y + 2 * row, Config.SPEC, (int) Math.round(Config.STORM_RADIUS.get()),
+                blocks -> Config.STORM_RADIUS.set((double) blocks), 100, 400, 10, "storm_radius", blocks -> Component.translatable(KEY + ".blocks", blocks)));
+        plain(left, y + 3 * row, Config.SPEC, Config.STORM_LIGHTNING, "storm_lightning");
+        plain(right, y + 3 * row, Config.SPEC, Config.STORM_LIGHTNING_FIRE, "storm_lightning_fire");
+        plain(left, y + 4 * row, Config.SPEC, Config.LANDING_BREAKS, "storm_landing_breaks");
+        addSlider(new NumberSlider(right, y + 4 * row, Config.SPEC, Config.VILLAGE_AERIAL_PASSES, 0, 8, 1, "storm_passes",
+                n -> n == 0 ? CommonComponents.OPTION_OFF : Component.literal(Integer.toString(n))));
+        plain(left, y + 5 * row, ClientConfig.SPEC, ClientConfig.STORM_DARKNESS, "storm_darkness");
+        plain(right, y + 5 * row, ClientConfig.SPEC, ClientConfig.STORM_FOG, "storm_fog");
+        plain(left, y + 6 * row, ClientConfig.SPEC, ClientConfig.STORM_RAIN, "storm_rain");
+        plain(right, y + 6 * row, ClientConfig.SPEC, ClientConfig.STORM_INNER_LIGHTNING, "storm_inner_lightning");
+        addRenderableWidget(CycleButton.builder((ClientConfig.StormQuality q) -> Component.translatable(KEY + ".storm_quality." + q.name().toLowerCase(java.util.Locale.ROOT)))
+                .withValues(ClientConfig.StormQuality.values())
+                .withInitialValue(ClientConfig.STORM_QUALITY.get())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".storm_quality.tooltip")))
+                .create(left, y + 7 * row, WIDTH, 20, Component.translatable(KEY + ".storm_quality"), (button, value) -> {
+                    ClientConfig.STORM_QUALITY.set(value);
+                    ClientConfig.SPEC.save();
+                }));
+        plain(right, y + 7 * row, ClientConfig.SPEC, ClientConfig.STORM_SHAKE, "storm_shake");
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(1))
                 .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 + 5, this.height - 40, WIDTH, 20)
                 .build());
+    }
+
+    /** An on/off setting, saved as it's clicked. */
+    private void plain(int x, int y, ForgeConfigSpec spec, ForgeConfigSpec.BooleanValue setting, String name) {
+        addRenderableWidget(CycleButton.onOffBuilder(setting.get())
+                .withTooltip(value -> Tooltip.create(Component.translatable(KEY + "." + name + ".tooltip")))
+                .create(x, y, WIDTH, 20, Component.translatable(KEY + "." + name), (button, value) -> {
+                    setting.set(value);
+                    spec.save();
+                }));
     }
 
     /** An on/off gameplay setting, saved as it's clicked (any change makes the preset CUSTOM). */

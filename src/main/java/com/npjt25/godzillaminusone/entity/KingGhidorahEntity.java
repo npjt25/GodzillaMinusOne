@@ -12,6 +12,7 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.network.ModNetwork;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModSounds;
+import com.npjt25.godzillaminusone.storm.StormPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -178,6 +179,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_STORM_TRAVEL = 29;
     public static final int ACTION_STORM_ARRIVE = 30;
     public static final int ACTION_STORM_PLUNGE = 31;
+    /** Up over the village he's destroying: round it, and across it with his golden beams raking the ground below (raid). */
+    public static final int ACTION_RAID = 32;
     /** How long each of those bites lasts, and when in it his jaws shut (animation.king_ghidorah.maul_c, _r, _l). */
     public static final int MAUL_TICKS = 38;
     public static final int MAUL_SNAP_AT = 14;
@@ -350,7 +353,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Where a flight is: up off the ground, after its prey, carrying it up, diving, landing; or fleeing. */
     private enum Flight {
-        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, HOVER, CONQUER, FLY_BACK, LAND
+        TAKEOFF, APPROACH, ASCEND, DIVE, FLEE, CHASE, VISIT, HOVER, CONQUER, FLY_BACK, CIRCLE, PASS, CROSS, LAND
     }
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.king_ghidorah.idle");
@@ -1092,6 +1095,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (action != ACTION_NONE) {
             tickAction(level, action, getActionTicks(), target);
         } else {
+            if (this.raiding) {
+                endRaid();          // (cut short up there, whatever by: down he comes)
+            }
             int interval = Config.ROAR_INTERVAL.get() * 20;
             if (target == null && this.mauling == null && !this.conquering) {
                 prowl();
@@ -1175,10 +1181,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTION_BEAM, ACTION_LIFT -> {
-                beamTick(level, action, t, target);
+                if (this.raiding) {
+                    flightTick(level, action, null);        // (flying over the village as he fires down on it)
+                    if (getAction() != action) {
+                        return;
+                    }
+                }
+                beamTick(level, action, t, this.raiding ? null : target);
                 if (t >= beamTicks(action)) {
                     this.lifted = null;
-                    endAction();
+                    if (this.raiding) {
+                        passDone(level);
+                    } else {
+                        endAction();
+                    }
                 }
             }
             case ACTION_ENTRANCE -> entranceTick(level, t);
@@ -1207,7 +1223,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     endAction();
                 }
             }
-            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER, ACTION_CONQUER, ACTION_G_FLY_BACK ->
+            case ACTION_GRAB, ACTION_RETREAT, ACTION_PURSUE, ACTION_VISIT, ACTION_HOVER, ACTION_CONQUER, ACTION_G_FLY_BACK, ACTION_RAID ->
                     flightTick(level, action, target);
             case ACTION_G_TRANSFORM -> gTransformTick(level, t);
             default -> {
@@ -1755,7 +1771,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             net.minecraft.server.level.TicketType.create("godzillaminusone_clash",
                     Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 60);
 
-    protected static void keepLoaded(ServerLevel level, Vec3 at) {
+    public static void keepLoaded(ServerLevel level, Vec3 at) {
         net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(BlockPos.containing(at));
         level.getChunkSource().addRegionTicket(CLASH_TICKET, chunk, 4, chunk);
     }
@@ -2738,6 +2754,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Whatever he was at, he's done with it: about to begin something of his storm's. */
     void stopEverything() {
+        this.raiding = false;
         this.lifted = null;
         this.prey = null;
         this.chased = null;
@@ -2750,6 +2767,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private void beginFlight(int action) {
+        this.raiding = action == ACTION_RAID;
         this.flight = Flight.TAKEOFF;
         this.flightTicks = 0;
         getNavigation().stop();
@@ -2909,7 +2927,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (this.flightTicks >= 18) {
                     next(action == ACTION_GRAB ? Flight.APPROACH : action == ACTION_PURSUE ? Flight.CHASE
                             : action == ACTION_VISIT ? Flight.VISIT : action == ACTION_HOVER ? Flight.HOVER
-                            : action == ACTION_CONQUER ? Flight.CONQUER : action == ACTION_G_FLY_BACK ? Flight.FLY_BACK : Flight.FLEE);
+                            : action == ACTION_CONQUER ? Flight.CONQUER : action == ACTION_G_FLY_BACK ? Flight.FLY_BACK
+                            : action == ACTION_RAID ? Flight.CIRCLE : Flight.FLEE);
                 }
             }
             case APPROACH -> {
@@ -3058,6 +3077,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 boolean on = level.isPositionEntityTicking(BlockPos.containing(position().add(this.gFlyBackAlong.scale(16.0))));
                 v = on ? this.gFlyBackAlong.scale(Math.min(left, flySpeed() * FLY_BACK_PACE)).add(0.0, climb, 0.0) : new Vec3(0.0, climb, 0.0);
             }
+            case CIRCLE -> v = circle(level, ground);
+            case PASS -> v = pass(level, action, ground);
+            case CROSS -> v = cross(level, ground);
             case LAND -> {
                 v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
                 if (this.droppedOff && getY() - ground > 6.0) {
@@ -3072,6 +3094,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     ejectPassengers();
                     this.prey = null;
                     this.chased = null;
+                    this.raiding = false;
                     footstep(level, position(), 16.0F);
                     stopFlyingSound(level);
                     ModNetwork.shake(level, position(), 90.0, 1.2F, 1.0F);
@@ -3346,6 +3369,102 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.village = at;
     }
 
+    /** (By hand, or as his entrance begins over again) no village on his mind, and none he's destroyed. */
+    void forgetVillages() {
+        endConquest();
+        this.village = null;
+        this.atVillage = false;
+        this.razed.clear();
+    }
+
+    /** The nearest village he hasn't destroyed, looked for here and now (/godzilla ghidorah village): null, there's none. */
+    @Nullable
+    public BlockPos findVillage(ServerLevel level) {
+        if (this.conquering && this.village != null && !this.sideTrip) {
+            return this.village;
+        }
+        boolean was = this.conquering;
+        this.conquering = true;
+        this.village = null;
+        this.looking = 0;
+        this.nearestLaidOut = null;
+        for (int i = 0; i < 40 && this.conquering && this.village == null; i++) {
+            chooseVillage(level);
+        }
+        BlockPos found = this.village;
+        this.village = null;
+        if (was) {
+            endConquest();
+        }
+        this.conquering = false;
+        return found;
+    }
+
+    /** ...and he's to leave for it, whoever he was after. */
+    @Nullable
+    public BlockPos goToVillage(ServerLevel level) {
+        BlockPos at = findVillage(level);
+        if (at == null) {
+            return null;
+        }
+        this.conquering = true;
+        this.conquestTicks = 0;
+        this.village = at;
+        this.villageName = null;
+        this.atVillage = false;
+        this.alarmed = false;
+        this.toRaze = null;
+        this.razing = null;
+        this.sideTrip = false;
+        setTarget(null);
+        return at;
+    }
+
+    /** ...and he's at it at once, if he's there; or on his way there, in plain sight. */
+    @Nullable
+    public BlockPos attackVillage(ServerLevel level) {
+        BlockPos at = goToVillage(level);
+        if (at != null && !this.storm.active() && !isFlying()) {
+            if (Structures.flat(at, blockPosition()) > CONQUEST_WALKS * CONQUEST_WALKS) {
+                beginFlight(ACTION_CONQUER);
+            } else {
+                arriveAtVillage(level);
+            }
+        }
+        return at;
+    }
+
+    /** Up over the village he's destroying, now. False: he isn't at one, on foot, with nobody to fight. */
+    public boolean raidNow(ServerLevel level) {
+        if (!this.conquering || !this.atVillage || isFlying() || this.storm.active()) {
+            return false;
+        }
+        if (this.toRaze == null) {
+            surveyVillage(level);
+        }
+        setTarget(null);
+        return startRaid(level);
+    }
+
+    /** What's playing on him, by name (/godzilla ghidorah debug). */
+    public String animationNow() {
+        KingGhidorahStormScript.Playing now = this.storm.playing(0.0F);
+        if (now != null) {
+            return now.clip().name().toLowerCase(java.util.Locale.ROOT);
+        }
+        RawAnimation clip = actionClip(getAction(), isFlying());
+        if (clip != null && !clip.getAnimationStages().isEmpty()) {
+            return clip.getAnimationStages().get(0).animationName().replace("animation.king_ghidorah.", "");
+        }
+        return isFlying() ? "flying" : getDeltaMovement().horizontalDistanceSqr() > 1.0E-3 ? "walk" : "idle";
+    }
+
+    /** Put in the world by hand, and his entrance begun already: he isn't to rise out of the ground on top of it. */
+    public void enterNow() {
+        this.wantsEntrance = false;
+        this.entranceDone = true;
+    }
+
     /** For the game tests' messages: how far he's got with it. */
     public String conquestState() {
         return "conquering " + this.conquering + ", village " + this.village + ", there " + this.atVillage + ", " + this.conquestTicks
@@ -3459,6 +3578,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (this.conquestTicks % 400 == 0) {
             this.alarmed = false;
             alarmVillage(level);
+        }
+        if (!this.sideTrip && this.conquestTicks >= this.raidAt && startRaid(level)) {
+            return;
         }
         if (target == null && this.conquestTicks % 10 == 0) {
             this.toRaze.removeIf(p -> isDown(level, p));
@@ -3598,6 +3720,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.streetLifted = false;
         this.atVillage = true;
         this.conquestTicks = 1;
+        this.raidAt = RAID_AFTER;
         if (this.villageName != null) {
             Settlements data = Settlements.get(level.getServer());
             Settlements.Settlement s = data.find(this.villageName);
@@ -3653,6 +3776,176 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         List<BlockPos> all = Structures.all(level, this.village, this.sideTrip ? VILLAGE_RADIUS / 2 : VILLAGE_RADIUS, 8.0);
         all.removeIf(this::leavesStanding);
         return all;
+    }
+
+    // ------------------------------------------------------------------ over the village: round it, and down on it with his beams
+
+    /** How long he's on foot in a village before he takes to the air over it, and between that and the next time (ticks). */
+    private static final int RAID_AFTER = 20 * 20;
+    private static final int RAID_EVERY = 45 * 20;
+    /** How far out from its middle he circles it, how high over the ground, and how long before each pass over it (ticks). */
+    static final double RAID_CIRCLE = 130.0;
+    static final double RAID_ALTITUDE = 30.0;
+    private static final int RAID_ROUND = 150;
+    /**
+     * How fast he comes on as he fires (blocks a tick), and how far to either side of its middle his beams rake. (His mouths
+     * are 45 blocks over his feet and 36 on ahead of him: so they strike 35 to 55 blocks on from them all the way across, his
+     * heads bent down at it, not hanging.)
+     */
+    private static final double RAID_PACE = 0.38;
+    private static final double RAID_RAKE = 48.0;
+
+    /** He's up over the village, his beams' next (or at work); how many passes he's still to make; which way round he goes. */
+    private boolean raiding;
+    private int passes;
+    private int passesMade;
+    private int raidAt = RAID_AFTER;
+    private int raidRound = 1;
+    /** Which way he crosses it, once he's begun to. */
+    private Vec3 passAlong = Vec3.ZERO;
+
+    /** Whether he's up over the village he's destroying (circling it, or on a pass over it). */
+    public boolean isRaiding() {
+        return this.raiding;
+    }
+
+    /** How many passes over a village he's made, firing (game tests). */
+    public int passesMade() {
+        return this.passesMade;
+    }
+
+    /** Off the ground and at it from above, if there's enough of it left to be worth it. */
+    boolean startRaid(ServerLevel level) {
+        this.raidAt = this.conquestTicks + RAID_EVERY;
+        if (Config.VILLAGE_AERIAL_PASSES.get() <= 0 || getTarget() instanceof Player || this.village == null || this.toRaze == null || !liftsBuildings() || whoToFight(level) != null
+                || Structures.flat(this.village, blockPosition()) > 200.0 * 200.0) {
+            return false;
+        }
+        this.passes = Config.VILLAGE_AERIAL_PASSES.get();
+        Vec3 out = position().subtract(Vec3.atBottomCenterOf(this.village));
+        Vec3 facing = Vec3.directionFromRotation(0.0F, getYRot());
+        this.raidRound = out.x * facing.z - out.z * facing.x >= 0.0 ? 1 : -1;        // (on round it the way he's facing)
+        setTarget(null);
+        this.lifted = null;
+        beginFlight(ACTION_RAID);
+        return true;
+    }
+
+    /** Whether something's come up that he comes down for: somebody to fight, no village, his AI off. */
+    private boolean raidOver(ServerLevel level) {
+        if (this.flightTicks % 10 == 1) {
+            keepLoaded(level, position());      // (it's a wide circle: he's not to stop dead at the edge of what's running)
+        }
+        return this.village == null || !this.conquering || this.flightTicks % 5 == 0 && whoToFight(level) != null;
+    }
+
+    /** Down out of it, whatever he was at up there. */
+    private void endRaid() {
+        this.passes = 0;
+        if (getAction() != ACTION_RAID) {
+            startAction(ACTION_RAID);
+        }
+        next(Flight.LAND);
+    }
+
+    /** Round the village, high over it, banking into the turn; then across it. */
+    private Vec3 circle(ServerLevel level, int ground) {
+        if (raidOver(level)) {
+            endRaid();
+            return Vec3.ZERO;
+        }
+        Vec3 out = position().subtract(Vec3.atBottomCenterOf(this.village)).multiply(1.0, 0.0, 1.0);
+        double d = out.length();
+        out = d > 1.0 ? out.scale(1.0 / d) : Vec3.directionFromRotation(0.0F, getYRot());
+        Vec3 round = new Vec3(-out.z, 0.0, out.x).scale(this.raidRound);
+        // (out to his circle, or in to it, as he goes round)
+        Vec3 way = round.add(out.scale(Mth.clamp((RAID_CIRCLE - d) * 0.04, -1.2, 1.2))).normalize();
+        double climb = Mth.clamp((ground + RAID_ALTITUDE - getY()) * 0.05, -0.6, 0.9);
+        if (this.flightTicks >= RAID_ROUND && Math.abs(d - RAID_CIRCLE) < 14.0 || this.flightTicks > RAID_ROUND * 3) {
+            if (this.passes <= 0) {
+                endRaid();
+                return Vec3.ZERO;
+            }
+            this.passAlong = out.scale(-1.0);
+            next(Flight.PASS);
+            return way.scale(RAID_PACE).add(0.0, climb, 0.0);
+        }
+        faceTowards(position().add(way.scale(20.0)));
+        return onLoadedGround(level, way) ? way.scale(flySpeed() * 0.8).add(0.0, climb, 0.0) : new Vec3(0.0, climb, 0.0);
+    }
+
+    /** At it: turned to it first; then on over it, slowly, his beams raking the ground ahead of him from its near side to its far side. */
+    private Vec3 pass(ServerLevel level, int action, int ground) {
+        if (raidOver(level) || this.flightTicks > 500) {
+            endRaid();
+            return Vec3.ZERO;
+        }
+        double climb = Mth.clamp((ground + RAID_ALTITUDE - getY()) * 0.05, -0.6, 0.9);
+        faceTowards(position().add(this.passAlong.scale(20.0)));
+        if (action == ACTION_RAID) {
+            if (Vec3.directionFromRotation(0.0F, getYRot()).dot(this.passAlong) < 0.97 && this.flightTicks < 80) {
+                return this.passAlong.scale(0.15).add(0.0, climb, 0.0);
+            }
+            setAimPoint(raked(level, 0.0));
+            startAction(ACTION_BEAM);       // (his beams, from the air: raiding, he flies on as he fires)
+            return this.passAlong.scale(RAID_PACE).add(0.0, climb, 0.0);
+        }
+        double t = (getActionTicks() - Head.MIDDLE.fireAt) / (double) (beamEndAt(ACTION_BEAM) - Head.MIDDLE.fireAt);
+        setAimPoint(getAim().lerp(raked(level, Mth.clamp(t, 0.0, 1.0)), 0.12));
+        return onLoadedGround(level, this.passAlong) ? this.passAlong.scale(RAID_PACE).add(0.0, climb, 0.0) : new Vec3(0.0, climb, 0.0);
+    }
+
+    /** His beams spent: on over the rest of it, at full speed, to come round again; or, that his last, down at the far side of it. */
+    private Vec3 cross(ServerLevel level, int ground) {
+        double on = position().subtract(Vec3.atBottomCenterOf(this.village != null ? this.village : blockPosition())).dot(this.passAlong);
+        if (raidOver(level) || this.flightTicks > 300 || !onLoadedGround(level, this.passAlong) || this.passes <= 0 && on >= CONQUEST_LANDS) {
+            endRaid();
+            return Vec3.ZERO;
+        }
+        if (on >= RAID_CIRCLE - 14.0) {
+            next(Flight.CIRCLE);
+        }
+        faceTowards(position().add(this.passAlong.scale(20.0)));
+        double pace = Mth.lerp(StormPlan.smooth(this.flightTicks / 40.0), RAID_PACE, flySpeed());
+        return this.passAlong.scale(pace).add(0.0, Mth.clamp((ground + RAID_ALTITUDE - getY()) * 0.05, -0.6, 0.9), 0.0);
+    }
+
+    /**
+     * Where his beams are to strike, {@code t} of the way through a pass (0 to 1): so far across the village on his line, or
+     * the building standing nearest there.
+     */
+    private Vec3 raked(ServerLevel level, double t) {
+        Vec3 there = Vec3.atBottomCenterOf(this.village).add(this.passAlong.scale(RAID_RAKE * (2.0 * t - 1.0)));
+        BlockPos at = BlockPos.containing(there);
+        BlockPos best = null;
+        double nearest = 24.0 * 24.0;
+        if (this.toRaze != null) {
+            for (BlockPos p : this.toRaze) {
+                double d = Structures.flat(p, at);
+                if (d < nearest && !isDown(level, p)) {
+                    nearest = d;
+                    best = p;
+                }
+            }
+        }
+        if (best != null) {
+            return Vec3.atCenterOf(best);
+        }
+        double y = level.hasChunkAt(at) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) : this.village.getY();
+        return new Vec3(there.x, y, there.z);
+    }
+
+    /** His beams have died away: that pass is made. */
+    private void passDone(ServerLevel level) {
+        this.passesMade++;
+        this.passes--;
+        startAction(ACTION_RAID);
+        next(Flight.CROSS);
+    }
+
+    /** Whether the world that way's loaded and running (else he'd fly out of it and stop dead). */
+    private boolean onLoadedGround(ServerLevel level, Vec3 way) {
+        return level.isPositionEntityTicking(BlockPos.containing(position().add(way.scale(20.0))));
     }
 
     private boolean isDown(ServerLevel level, BlockPos p) {

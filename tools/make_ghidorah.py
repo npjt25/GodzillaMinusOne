@@ -26,6 +26,7 @@ are empty bones at the tips of his snouts, where his gravity beams come from.
 """
 import json
 import math
+import multiprocessing
 import os
 import sys
 
@@ -35,6 +36,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_preview as rp  # noqa: E402
 import flight_wings as fw  # noqa: E402
+import storm_clips  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'godzillaminusone')
@@ -2708,8 +2710,13 @@ def plant_walk(bones, pose, t, memory):
 
 POST = {'walk': plant_walk, 'pose_grapple': post_grapple, 'roar_2': roar2_post}
 
+# In and out of his storm, and inside it (tools/storm_clips.py; KingGhidorahStormScript plays them)
+STORM, _post, STORM_FPS = storm_clips.Storm(sys.modules[__name__]).clips()
+CLIPS.update(STORM)
+POST.update(_post)
 
-SLOW = {'fly_glide': 5}      # (frames a second, for clips that change slowly; the rest FPS)
+
+SLOW = {'fly_glide': 5, **STORM_FPS}      # (frames a second, for clips that change slowly, or fast; the rest FPS)
 
 # What of each of his moves is still his own in the air (KingGhidorahEntity: the "_air" clip of a move played while he
 # flies, over his wings' beat: his necks, heads and jaws, and for a stomp or a whip his legs or tails, not his wings).
@@ -2723,7 +2730,9 @@ AIR_MOVES = {'roar': ('neck_', 'head_', 'jaw_'), 'roar_2': ('neck_', 'head_', 'j
 # crouches, bites, stomps or lands), that finger lifted at its root, straightening back, just far enough (HAND_FLOOR)
 HAND_FLOOR = 0.05
 HAND_LIFT_MAX = 70.0
-NOT_PLANTED = ('entrance',)        # (dug out of the ground: below it on purpose)
+# (dug out of the ground: below it on purpose; in the air: no ground there)
+NOT_PLANTED = ('entrance', 'storm_travel', 'storm_descent', 'cloud_emergence', 'village_descent', 'landing_prepare', 'landing_brake',
+               'powerful_takeoff', 'storm_ascent', 'enter_clouds')
 
 
 def lowest(bones_by, mats, names):
@@ -2857,6 +2866,14 @@ def main():
     return m
 
 
+_BONES = None
+
+
+def _bake_named(name):
+    fn, length, loop = CLIPS[name]
+    return bake(fn, length, loop, _BONES, POST.get(name), SLOW.get(name, FPS), name not in NOT_PLANTED)
+
+
 def bake_only(names):
     """Just these clips, baked afresh into his animation file as it is (his model and skin untouched)."""
     global SHIFT
@@ -2868,10 +2885,12 @@ def bake_only(names):
         bones = json.load(f)['minecraft:geometry'][0]['bones']
     with open(ANIMS) as f:
         data = json.load(f)
+    global _BONES
+    _BONES = bones
+    with multiprocessing.get_context('fork').Pool(min(4, len(names))) as pool:
+        baked = dict(zip(names, pool.map(_bake_named, names, chunksize=1)))
     for name in names:
-        fn, length, loop = CLIPS[name]
-        data['animations']['animation.king_ghidorah.' + name] = bake(fn, length, loop, bones, POST.get(name), SLOW.get(name, FPS),
-                                                                     name not in NOT_PLANTED)
+        data['animations']['animation.king_ghidorah.' + name] = baked[name]
         if name in AIR_MOVES:
             data['animations']['animation.king_ghidorah.%s_air' % name] = in_the_air(data['animations'], name)
     with open(ANIMS, 'w') as f:
