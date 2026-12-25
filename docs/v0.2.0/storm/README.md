@@ -60,12 +60,12 @@ him nearer the ground as well as bringing the clouds down.
 
 ## Under it, and with a shader pack
 
-- **Under it** it's darker, a little foggier and windy, and Minecraft's own white clouds aren't drawn. From outside, the storm's seen
-  whole, with the ordinary sky round it.
+- **Under it** it's darker and windy, the horizon's the storm's grey, and Minecraft's own white clouds fade away as it gathers. From
+  outside, the storm's seen whole, with the ordinary sky round it.
 - **No rain falls** (`enableStormRain` turns some on).
-- **No shaders are needed.** With a shader pack on (Iris / Oculus), the pack draws the sky, the fog and its own clouds its own way. Most
-  only go dark for rain, so under the storm the pack's told it's overcast, and no rain's drawn. The storm's clouds then fade into the
-  pack's own fog sooner. Tried with Complementary Reimagined only.
+- **No shaders are needed.** With a shader pack on (Iris / Oculus) the pack draws the sky, the fog, the ground's light and its own
+  clouds its own way: its clouds stay, under the storm's, and the storm fades into the pack's fog. Tried with Complementary Reimagined
+  only.
 
 ## Filming it
 

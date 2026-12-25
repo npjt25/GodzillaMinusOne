@@ -161,7 +161,7 @@ public final class ClientConfig {
                 .comment("Rain falls under it. Off, as the storm in the picture it was made from has none.")
                 .define("enableStormRain", false);
         STORM_FOG = BUILDER
-                .comment("The air thickens a little under it.")
+                .comment("The horizon goes the storm's grey under it, and it's thick inside its clouds.")
                 .define("enableStormFog", true);
         STORM_WIND = BUILDER
                 .comment("The wind and the rumble of it.")

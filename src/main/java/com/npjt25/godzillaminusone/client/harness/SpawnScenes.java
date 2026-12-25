@@ -114,11 +114,13 @@ final class SpawnScenes {
     }
 
     static void land() {
-        boolean[] meteor = {true};
+        boolean[] meteor = {true, true};
         commands("gamerule mobGriefing false", "gamerule doMobSpawning false");
         server("spawn: no meteor", level -> {
             meteor[0] = Config.METEOR_ENTRANCE.get();
             Config.METEOR_ENTRANCE.set(false);
+            meteor[1] = Config.STORM_ENTRANCE.get();
+            Config.STORM_ENTRANCE.set(false);       // (nor a storm: King Ghidorah's up in it for the first 22 seconds)
             ServerPlayer player = serverPlayer(level);
             player.setGameMode(GameType.CREATIVE);
             player.getAbilities().flying = false;
@@ -169,6 +171,7 @@ final class SpawnScenes {
         server("spawn: as it was", level -> {
             noMonsters(level);
             Config.METEOR_ENTRANCE.set(meteor[0]);
+            Config.STORM_ENTRANCE.set(meteor[1]);
         });
         waitTicks(10);
     }

@@ -3,7 +3,6 @@ package com.npjt25.godzillaminusone.client;
 import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.particle.Fx;
-import com.npjt25.godzillaminusone.client.render.StormClouds;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.ScriptClock;
 import com.npjt25.godzillaminusone.network.StormPacket;
@@ -70,10 +69,6 @@ public final class StormClient {
     /** Where whoever's looking was last tick: gone from there in one go (this many blocks or more), what's over them is what's there. */
     private static Vec3 lastEye = Vec3.ZERO;
     private static final double GOES_THERE = 48.0;
-    /** A shader pack's on (looked at once a tick): it does the sky its own way, and only goes grey for rain. */
-    private static boolean pack;
-    /** The game's own rain is being drawn, or heard: only as much of it as there is (mixin.LevelRendererMixin). */
-    public static boolean rainDrawn;
 
     private static float cover;
     private static float coverO;
@@ -375,14 +370,9 @@ public final class StormClient {
         return ClientConfig.STORM_RAIN.get() ? cover(partialTick) : 0.0F;
     }
 
-    /** How overcast a shader pack's told it is (0 to 1): as if it rained, though none falls. Nothing without one. */
-    public static float overcast(float partialTick) {
-        return pack && !rainDrawn ? 0.8F * darkness(partialTick) : 0.0F;
-    }
-
-    /** Whether the game's own clouds are left out: all the sky there is to see is the storm's. */
-    public static boolean noOtherClouds(float partialTick) {
-        return cover(partialTick) > 0.9F;
+    /** How much of the game's own clouds is left (0 to 1): none, once all the sky there is to see is the storm's. */
+    public static float otherClouds(float partialTick) {
+        return 1.0F - (float) StormPlan.smooth(cover(partialTick) / 0.85F);
     }
 
     /** How light its clouds are, by the time of day (1 at noon). */
@@ -482,7 +472,6 @@ public final class StormClient {
             insideO = inside = (float) within;
         }
         lastEye = eye;
-        pack = StormClouds.shaderPack();
         if (nearest != null) {
             sounds(mc, level, nearest, eye, stir);
         }
@@ -593,8 +582,9 @@ public final class StormClient {
                 || event.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN) {
             return;
         }
-        float near = Mth.lerp(c, event.getNearPlaneDistance(), event.getNearPlaneDistance() * 0.7F);
+        // (hardly nearer than the game's own begins: he's to be seen all the way across a village, not as a ghost in the haze)
         float far = Mth.lerp(c, event.getFarPlaneDistance(), Math.min(event.getFarPlaneDistance(), 400.0F));
+        float near = Mth.lerp(c, event.getNearPlaneDistance(), Math.min(event.getNearPlaneDistance(), far * 0.88F));
         event.setNearPlaneDistance(Mth.lerp(deep, near, Math.min(near, 2.0F)));
         event.setFarPlaneDistance(Mth.lerp(deep, far, Math.min(far, 52.0F)));
         event.setCanceled(true);        // (or it isn't taken)

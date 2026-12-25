@@ -306,7 +306,7 @@
   "config.godzillaminusone.storm_darkness": "Darkness Under It",
   "config.godzillaminusone.storm_darkness.tooltip": "The daylight dims while you're under the storm. Only on your screen: the world's time and weather stay as they are.",
   "config.godzillaminusone.storm_fog": "Fog Under It",
-  "config.godzillaminusone.storm_fog.tooltip": "The air thickens a little while you're under the storm.",
+  "config.godzillaminusone.storm_fog.tooltip": "The horizon turns the storm's grey while you're under it, and it's thick inside its clouds.",
   "config.godzillaminusone.storm_rain": "Rain Under It",
   "config.godzillaminusone.storm_rain.tooltip": "Rain falls under the storm. Off by default.",
   "config.godzillaminusone.storm_inner_lightning": "Flashes In Clouds",

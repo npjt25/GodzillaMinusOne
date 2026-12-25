@@ -242,15 +242,14 @@ final class StormScenes {
         }
         moment(action, 200, "04_gathering_under", FROM_UNDER);
         moment(action, 310, "05_whole_far", FROM_FAR);
-        moment(action, 350, "06_whole_under", FROM_UNDER);
+        moment(action, 415, "06_whole_under", FROM_UNDER);       // (time for the ground to be drawn there again)
         waitTicks(4);
         sample("under it, whole", 1);
         check("storm: it's as dark under it as the picture it's made after", () -> SKY[0] == null || SKY[1] == null ? "nothing to go by"
                 : SKY[1][3] < SKY[0][3] * 0.55 && SKY[1][3] > 25.0 ? null : String.format(Locale.ROOT, "brightness %.0f, was %.0f before it", SKY[1][3], SKY[0][3]));
         check("storm: no rain, and the world's own weather as it was", () -> {
             Minecraft mc = Minecraft.getInstance();
-            // (with a shader pack on, the game's told it's overcast, for the pack: no rain's drawn for it)
-            return !SHADERS && mc.level.isRaining() || mc.level.isThundering() || StormClient.rain(1.0F) > 0.0F ? "raining " + mc.level.isRaining() + ", under it " + StormClient.rain(1.0F) : null;
+            return mc.level.isRaining() || mc.level.isThundering() || StormClient.rain(1.0F) > 0.0F ? "raining " + mc.level.isRaining() + ", under it " + StormClient.rain(1.0F) : null;
         });
         check("storm: he isn't to be seen yet", () -> {
             KingGhidorahEntity k = king();
@@ -408,6 +407,8 @@ final class StormScenes {
                 level.addFreshEntity(v);
             }
         });
+        look("him, before he goes", (k, s) -> new Vec3[] {k.position().add(115.0, 10.0, 30.0), k.position().add(0.0, 26.0, 0.0)});
+        waitTicks(80);      // (for the ground there to be drawn)
         server("storm: off to it", level -> {
             KingGhidorahEntity k = serverKing(level);
             if (k != null) {
@@ -497,7 +498,7 @@ final class StormScenes {
         });
         checkServer("storm: he took off over the village", level -> up[0] ? null : "he never did: " + (serverKing(level) == null ? "gone" : serverKing(level).conquestState()));
         waitTicks(110);
-        look("him, circling", (k, s) -> new Vec3[] {VILLAGE.add(-20.0, 6.0, -60.0), k.position().add(0.0, 25.0, 0.0)});
+        look("him, circling", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), k.position().add(VILLAGE).scale(0.5).add(0.0, 20.0, 0.0)});
         waitTicks(2);
         shot("storm_41_circling");
         until("storm: his beams, from the air", () -> king() != null && king().isFlying() && king().getAction() == KingGhidorahEntity.ACTION_BEAM && king().getActionTicks() > 45, 600);

@@ -408,8 +408,7 @@ how Minus Zero's drawn is the same).
   `entity/KingGhidorahStormScript.java` (what he does with it), `StormLanding.java` (where he lands); `network/StormPacket.java`;
   `client/StormClient.java` (darkness, fog, wind, thunder), `client/render/StormClouds.java` (the clouds), `client/StormKingEffects.java`
   (vapour, dust, shockwave, debris); its shaders in `assets/godzillaminusone/shaders/core/`; `encounter/StormCommands.java`.
-- **The game's own sky under it:** `mixin/LevelRendererMixin.java` (new: no ordinary clouds, and no rain drawn for a shader pack's
-  sake), `mixin/ClientLevelMixin.java`, `mixin/LevelRainMixin.java`, `godzillaminusone.mixins.json`.
+- **The game's own sky under it:** `mixin/LevelRendererMixin.java` (new: its ordinary clouds fade away), `mixin/ClientLevelMixin.java`, `mixin/LevelRainMixin.java`, `godzillaminusone.mixins.json`.
 - **His clips, new:** 16 in `king_ghidorah.animation.json` (`storm_travel`, `storm_descent`, `cloud_emergence`, `village_descent`,
   `landing_prepare`, `landing_brake`, `heavy_landing`, `landing_recovery`, `entrance_roar`, `battle_stance`, `village_departure`,
   `takeoff_crouch`, `powerful_takeoff`, `storm_ascent`, `enter_clouds`, `emergency_descent`), made by `tools/storm_clips.py`. His model,

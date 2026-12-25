@@ -127,11 +127,6 @@ public final class StormClouds {
         return boxes;
     }
 
-    /** Whether there's a shader pack on. */
-    public static boolean shaderPack() {
-        return SearchlightRenderer.ShaderPacks.inUse();
-    }
-
     /** ...and whether by its own program. */
     public static boolean byItsOwnProgram() {
         return own;

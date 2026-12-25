@@ -1041,11 +1041,14 @@ final class Scenes {
             zero.setNoAi(true);
             level.addFreshEntity(zero);
         });
+        server("ghidorah: up out of the ground, not down out of a storm (StormScenes has that)",
+                level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(false));
         int[] since = {0};
         once("ghidorah: mark the entrance", () -> since[0] = now());
         // (/summon without NBT, as his egg: a spawn, so he rises out of the ground)
         commands("summon godzillaminusone:king_ghidorah 850.5 -60 0.5");
         ghidorahAt("the ground cracking (1.5 s)", KingGhidorahEntity.ACTION_ENTRANCE, 30);
+        server("ghidorah: (the setting put back)", level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(true));
         check("ghidorah: rising, by the server's clock", () -> {
             KingGhidorahEntity g = find(KingGhidorahEntity.class);
             return g != null && g.inEntrance() ? null : "not in his entrance";
@@ -1486,6 +1489,8 @@ final class Scenes {
         commands("gamerule mobGriefing true", "weather clear", "kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=minecraft:pig]");
         camera("ghidorah ground: his hole", new Vec3(DIG_AT.x + 72.0, -8.0, DIG_AT.z + 72.0), new Vec3(DIG_AT.x, -58.0, DIG_AT.z), 80);
         waitTicks(20);
+        server("ghidorah ground: up out of the ground, not down out of a storm (StormScenes has that)",
+                level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(false));
         commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:king_ghidorah %.1f -60 %.1f", DIG_AT.x, DIG_AT.z));
         untilServer("ghidorah ground: rising", level -> {
             KingGhidorahEntity g = digGhidorah(level);
@@ -1494,6 +1499,7 @@ final class Scenes {
             }
             return g != null && g.inEntrance();
         }, 60);
+        server("ghidorah ground: (the setting put back)", level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(true));
         untilServer("ghidorah ground: his entrance over", level -> {
             KingGhidorahEntity g = digGhidorah(level);
             return g != null && !g.inEntrance();

@@ -471,7 +471,7 @@ Sections:
 | takao | `takaoEngineVolume` | `1.0` | 0.0 to 2.0 |  | How loud her engines, her guns' machinery and her wake are. |
 | king_ghidorah_storm | `enableStormDarkness` | `true` |  |  | The daylight dims under it (only for you, only while you're under it). |
 | king_ghidorah_storm | `enableStormRain` | `false` |  |  | Rain falls under it. Off, as the storm in the picture it was made from has none. |
-| king_ghidorah_storm | `enableStormFog` | `true` |  |  | The air thickens a little under it. |
+| king_ghidorah_storm | `enableStormFog` | `true` |  |  | The horizon goes the storm's grey under it, and it's thick inside its clouds. |
 | king_ghidorah_storm | `enableStormWind` | `true` |  |  | The wind and the rumble of it. |
 | king_ghidorah_storm | `enableStormThunder` | `true` |  |  | Thunder, near and far. |
 | king_ghidorah_storm | `enableInternalCloudLightning` | `true` |  |  | Golden flashes inside the clouds (disableFlashingEffects turns them off too). |
