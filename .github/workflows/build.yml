@@ -337,10 +337,29 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |
+          # (nothing said for three minutes: what's it at? For ten: it's stuck, and that's that)
+          (
+            last=0; still=0; asked=no
+            while sleep 20; do
+              n=$(stat -c %s client.log 2>/dev/null || echo 0)
+              if [ "$n" = "$last" ]; then still=$((still + 1)); else still=0; last=$n; asked=no; fi
+              game=$(pgrep -f '^[^ ]*java .*shots=true' | head -1)
+              [ -n "$game" ] || continue
+              if [ $still -ge 9 ] && [ $asked = no ]; then
+                asked=yes
+                for i in 1 2 3; do
+                  "$JAVA_HOME/bin/jcmd" "$game" Thread.print 2>&1 | awk '/^"(Render thread|Server thread|replay|Replay)/{p=70} p-->0' | sed 's/^/GMO-STACK /' >> stacks.txt
+                  sleep 4
+                done
+              fi
+              if [ $still -ge 30 ]; then kill -9 "$game"; break; fi
+            done
+          ) &
           timeout 45m xvfb-run -a -s "-screen 0 1280x720x24" portablemc --output human --main-dir mc --work-dir mc \
             start --jvm "$JAVA_HOME/bin/java" --jvm-args="-Xmx3G -Dgodzillaminusone.shots=true -Dgodzillaminusone.shots.scene=${{ matrix.scene || 'all' }}" --resolution 1280x720 \
             -u Dev forge:1.20.1-47.3.0 2>&1 | tee client.log | grep -v "GMO-IMG" | tail -n 300 || true
           echo "===== checks"
+          cat stacks.txt 2>/dev/null || true
           cat mc/gmo-checks.txt || true
           grep -E "GMO-CHECK|GMO-CHECKS|GMO-LOG" client.log || true
           grep -q "GMO-CHECKS" client.log || { echo "the harness never finished"; exit 1; }
