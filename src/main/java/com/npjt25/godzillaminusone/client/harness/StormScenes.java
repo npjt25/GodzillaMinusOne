@@ -82,11 +82,25 @@ final class StormScenes {
         return all.isEmpty() ? null : all.get(0);
     }
 
+    /** Him as the server has him: this client isn't told of him from far off, where some of the pictures are taken from. */
+    @Nullable
+    private static volatile KingGhidorahEntity his;
+
+    @Nullable
+    private static KingGhidorahEntity him() {
+        KingGhidorahEntity k = his;
+        if (k == null || k.isRemoved()) {
+            Minecraft.getInstance().getSingleplayerServer().execute(() -> his = serverKing(Minecraft.getInstance().getSingleplayerServer().overworld()));
+            return null;
+        }
+        return k;
+    }
+
     /** Till he's {@code t} ticks into what he's doing with his storm (or done with it). */
     private static void reach(String what, int action, int t) {
         int[] waited = {0};
         add("storm: " + what, () -> {
-            KingGhidorahEntity k = king();
+            KingGhidorahEntity k = him();
             boolean there = k != null && (k.getAction() == action ? k.getActionTicks() >= t : waited[0] > 40 && !k.stormScript().active());
             return there || ++waited[0] > 1500;
         });
@@ -95,9 +109,10 @@ final class StormScenes {
     /** The camera there from here on, looking there: worked out from him and his storm as they are then. */
     private static void look(String what, BiFunction<KingGhidorahEntity, StormClient.Seen, Vec3[]> from) {
         once("storm: camera " + what, () -> {
-            KingGhidorahEntity k = king();
+            KingGhidorahEntity k = king() != null ? king() : him();
             StormClient.Seen s = storm();
-            if (k == null && s == null) {
+            if (k == null || s == null) {
+                log("storm: camera " + what + ": " + (k == null ? "he isn't here" : "no storm"));
                 return;
             }
             Vec3[] v = from.apply(k, s);
@@ -439,15 +454,15 @@ final class StormScenes {
         });
         checkServer("storm: he took off over the village", level -> up[0] ? null : "he never did: " + (serverKing(level) == null ? "gone" : serverKing(level).conquestState()));
         waitTicks(110);
-        look("him, circling", (k, s) -> new Vec3[] {VILLAGE.add(-20.0, 6.0, -60.0), k == null ? VILLAGE.add(0.0, 40.0, 0.0) : k.position().add(0.0, 25.0, 0.0)});
+        look("him, circling", (k, s) -> new Vec3[] {VILLAGE.add(-20.0, 6.0, -60.0), k.position().add(0.0, 25.0, 0.0)});
         waitTicks(2);
         shot("storm_41_circling");
         until("storm: his beams, from the air", () -> king() != null && king().isFlying() && king().getAction() == KingGhidorahEntity.ACTION_BEAM && king().getActionTicks() > 45, 600);
-        look("his pass", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), k == null ? VILLAGE : k.position().add(VILLAGE).scale(0.5).add(0.0, 14.0, 0.0)});
+        look("his pass", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), k.position().add(VILLAGE).scale(0.5).add(0.0, 14.0, 0.0)});
         waitTicks(2);
         shot("storm_42_pass");
         waitTicks(25);
-        look("his pass", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), k == null ? VILLAGE : k.position().add(VILLAGE).scale(0.5).add(0.0, 14.0, 0.0)});
+        look("his pass", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), k.position().add(VILLAGE).scale(0.5).add(0.0, 14.0, 0.0)});
         waitTicks(1);
         shot("storm_43_pass");
         waitTicks(120);

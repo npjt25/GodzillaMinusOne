@@ -1591,8 +1591,9 @@ public final class ModGameTests {
                     + light.getLights());
             // his jaws come down on it: it's smashed, and he goes looking for whoever was working it (he doesn't know
             // where they are: he searches round where they were)
-            Vec3 was = operator.position();
             odo.smashLight();
+            // (from here on, off it: they get off to one side of it, and his guess is up to 14 blocks from that)
+            Vec3 was = operator.position();
             helper.assertTrue(light.isRemoved(), "he should smash the searchlight");
             helper.assertFalse(odo.getTarget() == operator, "he shouldn't know straight away where its operator is");
             helper.assertTrue(odo.isSearching() && odo.searchingAt() != null && odo.searchingAt().distanceTo(was) < 15.0,
