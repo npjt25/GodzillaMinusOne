@@ -239,7 +239,7 @@ final class BeamScenes {
 
         // the blue ones
         his("his anti-gravity beams at the street", STREET, (level, g) -> {
-            List<Villager> all = level.getEntitiesOfClass(Villager.class, new AABB(STREET, STREET).inflate(8.0));
+            List<Villager> all = level.getEntitiesOfClass(Villager.class, new AABB(STREET, STREET).inflate(30.0));      // (they wander)
             if (!all.isEmpty()) {
                 g.startLift(all.get(0));
             }

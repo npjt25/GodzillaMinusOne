@@ -374,6 +374,8 @@ on a real graphics card; the battle with a shader pack; the approach under water
   [takao/](takao/README.md#sounds-to-supply).
 - **The battle's sounds** weren't supplied. It uses the mod's own (his roars, hurt, charge, and the chase's water) and the Takao's
   stand-ins. There's no recording of him breathing hard once he's spent: the chase's `emily_chase_recovery` stands in.
+- **The storm's sounds** weren't supplied: six events have stand-ins, listed in [storm/](storm/README.md#sounds-to-supply). His roar,
+  wingbeats and take-off are his own.
 - **The Bedrock add-on's bones** for the tongue, gums, throat, neck and body flesh, the dorsal plates, the toes and the
   fingers' middle and end joints have nothing to map to in your models. Their movement isn't carried over (see
   [ANIMATION_REPORT.md](ANIMATION_REPORT.md)).

@@ -58,6 +58,15 @@ There was no setting for how high he may fly, so there's a new one: `kingGhidora
 The storm's underside is at the same height. It's as high as the **top of him** goes, wings and heads included, so lowering it keeps
 him nearer the ground as well as bringing the clouds down.
 
+## Under it, and with a shader pack
+
+- **Under it** it's darker, a little foggier and windy, and Minecraft's own white clouds aren't drawn. From outside, the storm's seen
+  whole, with the ordinary sky round it.
+- **No rain falls** (`enableStormRain` turns some on).
+- **No shaders are needed.** With a shader pack on (Iris / Oculus), the pack draws the sky, the fog and its own clouds its own way. Most
+  only go dark for rain, so under the storm the pack's told it's overcast, and no rain's drawn. The storm's clouds then fade into the
+  pack's own fog sooner. Tried with Complementary Reimagined only.
+
 ## Filming it
 
 All for operators; each is about the nearest King Ghidorah within 512 blocks.

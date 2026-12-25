@@ -314,10 +314,8 @@ public final class StormClouds {
         } else {
             RenderSystem.enableCull();
         }
-        // (its far side may be further off than the game draws anything: that's all put at the furthest there is, less a hair, for
-        // the depth that goes in first to be further yet)
+        // (its far side may be further off than the game draws anything: that's all put at the furthest there is)
         GL11.glEnable(GL32.GL_DEPTH_CLAMP);
-        GL11.glDepthRange(0.0, 0.99999976);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, opacity);
         buffer.bind();
         // how far off its nearest face is, a hair further back; then the colour of what's nearer than that, which puts its own
@@ -330,6 +328,9 @@ public final class StormClouds {
         RenderSystem.disablePolygonOffset();
         RenderSystem.polygonOffset(0.0F, 0.0F);
         RenderSystem.colorMask(true, true, true, true);
+        // (what's put at the furthest there is is put there after it's set back, so that's no further back than the rest of it: the
+        // furthest there is is a hair nearer now, or nothing beyond it would be drawn at all)
+        GL11.glDepthRange(0.0, 0.9999998);
         RenderSystem.depthFunc(GL11.GL_LESS);
         buffer.drawWithShader(view, projection, shader);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
