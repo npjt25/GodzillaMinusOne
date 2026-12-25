@@ -277,6 +277,7 @@ public final class KingGhidorahStormController extends SavedData {
         if (king != null) {
             s.lastSeen = king.position();
             s.missing = 0;
+            s.needed = king.stormScript().needsStorm();
             if (king.isDeadOrDying() && !king.corpseGetsUp()) {
                 s.stopTrip(now);
                 s.go(now);
@@ -288,6 +289,11 @@ public final class KingGhidorahStormController extends SavedData {
         }
         if (s.carried != null || s.isGoing() || s.keepHere != null) {
             return;         // (in here; or where the world's only being loaded for him now)
+        }
+        if (!Config.STORM_PERSISTENT.get() && !s.needed) {
+            s.stopTrip(now);
+            s.go(now);      // (the setting's off: it doesn't wait for somebody to come near enough for him to be loaded)
+            return;
         }
         // (out of the world with the chunk he's in, he'll be back with it; but if that's running, and he isn't there...)
         if (s.lastSeen == null || level.isPositionEntityTicking(BlockPos.containing(s.lastSeen)) || s.owner == null) {

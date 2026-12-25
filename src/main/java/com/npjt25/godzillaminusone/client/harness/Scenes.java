@@ -1720,12 +1720,14 @@ final class Scenes {
         shot("minus_zero_held_in_talons");
         untilServer("held up: slammed down, King Ghidorah landed", level -> {
             KingGhidorahEntity g = heldGhidorah(level);
-            if (g == null || !g.hasSlammed() || g.isFlying()) {
-                return false;
-            }
-            g.setNoAi(true);        // (at once: a tick or two more, and he may be at his next attack, his lift)
-            return true;
+            return g != null && g.hasSlammed() && !g.isFlying();
         }, 400);
+        server("held up: Minus Zero falls the last of the way", level -> {
+            GodzillaMinusZeroEntity zero = heldZero(level);
+            if (zero != null) {
+                zero.setNoAi(false);    // (a mob with its AI off isn't moved: he'd hang where he was let go of, still hurled down)
+            }
+        });
         onHeldGhidorah("held up: King Ghidorah's AI off again", g -> g.setNoAi(true));
         waitTicks(20);
         checkServer("held up: let go, he stops struggling (server)", level -> {

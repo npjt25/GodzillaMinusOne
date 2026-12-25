@@ -80,6 +80,8 @@ public final class Storm {
     @Nullable
     public Vec3 lastSeen;
     public int missing;
+    /** Whether his entrance still needed it when he was last seen (KingGhidorahStormScript.needsStorm). */
+    public boolean needed = true;
     /** Till then the world's kept running here and there ({@code keepHere}, {@code keepThere}: null, nowhere), wherever the players are. */
     public long keepUntil = -1L;
     @Nullable
@@ -272,6 +274,7 @@ public final class Storm {
                 t.put("Carried", this.carried.copy());
             }
             t.putBoolean("Hides", this.hides);
+            t.putBoolean("Needed", this.needed);
             if (this.keepHere != null && this.keepThere != null) {
                 t.putLong("KeepUntil", this.keepUntil);
                 t.put("KeepHere", spot(this.keepHere));
@@ -297,6 +300,7 @@ public final class Storm {
         }
         s.carried = t.contains("Carried") ? t.getCompound("Carried") : null;
         s.hides = t.getBoolean("Hides");
+        s.needed = !t.contains("Needed") || t.getBoolean("Needed");
         if (t.contains("KeepUntil")) {
             s.keep(spot(t.getCompound("KeepHere")), spot(t.getCompound("KeepThere")), t.getLong("KeepUntil"));
         }

@@ -338,6 +338,9 @@ final class StormScenes {
         look("from further off than the game draws the ground", (k, s) -> new Vec3[] {AT.add(-960.0, 110.0, -120.0), new Vec3(AT.x, 80.0, AT.z)});
         waitTicks(60);
         shot("storm_24b_beyond_the_ground");
+        // (so far off he's put away with his chunk: back to him, and till he's here again)
+        once("storm: back to him", () -> keepPlayerAt(AT.add(60.0, 40.0, 0.0)));
+        until("storm: he's back in the world", () -> king() != null, 400);
         look("from inside it", (k, s) -> new Vec3[] {new Vec3(AT.x, s.base(1.0F) + 22.0, AT.z), new Vec3(AT.x + 60.0, s.base(1.0F) + 24.0, AT.z + 60.0)});
         waitTicks(30);
         shot("storm_25_inside");

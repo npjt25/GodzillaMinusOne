@@ -423,6 +423,37 @@ public class StormGameTests {
         });
     }
 
+    /** Its setting put off while he's out of the world with his chunk, nobody near: it goes all the same. On, it waits for him. */
+    @GameTest(template = FLOOR, batch = "gmo_storm_unloaded", timeoutTicks = 400)
+    public static void theStormGoesWhenItsNotToStayThoughHeIsntLoaded(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        with(helper, Config.STORM_PERSISTENT, true);
+        KingGhidorahStormController storms = KingGhidorahStormController.get(level);
+        Vec3 here = Vec3.atBottomCenterOf(middle(helper));
+        Vec3 away = here.add(20000.0, 0.0, 0.0);
+        UUID unloaded = UUID.randomUUID();
+        KingGhidorahEntity king = king(level, here, true);
+        storms.gather(level, king, king.getX(), king.getZ());
+        long from = level.getGameTime();
+        helper.onEachTick(() -> {
+            long t = level.getGameTime() - from;
+            if (t == 5) {
+                storms.handOver(king.getUUID(), unloaded);      // (whose it is now isn't in any chunk that's running)
+                storms.of(unloaded).lastSeen = away;
+                king.discard();
+            } else if (t > 5 && t < 100) {
+                helper.assertTrue(storms.of(unloaded) != null && !storms.of(unloaded).isGoing(), "to stay, it waits for him");
+            } else if (t == 100) {
+                Config.STORM_PERSISTENT.set(false);
+            } else if (t > 105) {
+                helper.assertTrue(storms.of(unloaded) == null || storms.of(unloaded).isGoing(), "not to stay, it goes without him");
+                none(level);
+                helper.succeed();
+            }
+        });
+    }
+
     /**
      * He's only ever the one storm; it goes, in fifteen seconds and not at once, when he's taken out of the world, and when he
      * dies. (His chunk being put away is neither: it's still his.) Had over again, his entrance has a new one.
