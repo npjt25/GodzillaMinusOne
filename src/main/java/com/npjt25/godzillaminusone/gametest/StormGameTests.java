@@ -1026,12 +1026,15 @@ public class StormGameTests {
         clean(helper);
         ServerLevel level = helper.getLevel();
         with(helper, Config.LANDING_BREAKS, true);
+        with(helper, Config.STORM_LANDS_FROM, 0.0);     // (right on the middle of the floor)
+        with(helper, Config.STORM_LANDS_TO, 0.0);
         Ground ground = new Ground(helper, middle(helper), 48);
         BlockPos under = ground.middle.offset(-24, -9, -24);
         BlockPos to = ground.middle.offset(24, -3, 24);
         MobGriefing.whenOver(helper, () -> BlockPos.betweenClosed(under, to).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2)));
         KingGhidorahEntity[] king = new KingGhidorahEntity[1];
         long[] landed = {0L};
+        BlockPos[] land = new BlockPos[1];
         helper.onEachTick(() -> {
             if (king[0] == null) {
                 if (ground.ready()) {
@@ -1040,12 +1043,14 @@ public class StormGameTests {
                     king[0].setDigs(true);
                     king[0].setWalkFloorY(UP - 9);
                     king[0].stormScript().startEntrance(level, ground.feet());
+                    land[0] = BlockPos.containing(king[0].stormScript().landsAt());
+                    helper.assertTrue(land[0].distSqr(ground.middle) < 100, "over the floor: " + land[0]);
                 }
                 return;
             }
             KingGhidorahEntity k = king[0];
             if (k.stormScript().landings() == 0) {
-                helper.assertTrue(level.getBlockState(ground.middle.below()).is(Blocks.STONE), "nothing's dug before he's down");
+                helper.assertTrue(level.getBlockState(land[0].below()).is(Blocks.STONE), "nothing's dug before he's down");
                 return;
             }
             if (landed[0] == 0L) {
@@ -1056,7 +1061,7 @@ public class StormGameTests {
             }
             int dug = 0;
             for (int x = -13; x <= 13; x++) {
-                if (level.getBlockState(ground.middle.offset(x, -1, 0)).isAir()) {
+                if (level.getBlockState(land[0].offset(x, -1, 0)).isAir()) {
                     dug++;
                 }
             }
