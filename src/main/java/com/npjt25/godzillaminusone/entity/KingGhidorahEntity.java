@@ -3584,9 +3584,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (target == null && this.conquestTicks % 10 == 0) {
             this.toRaze.removeIf(p -> isDown(level, p));
-            AbstractVillager nearest = null;
-            for (AbstractVillager v : level.getEntitiesOfClass(AbstractVillager.class, new AABB(this.village).inflate(VILLAGE_RADIUS, 48.0, VILLAGE_RADIUS))) {
-                if (v.isAlive() && (nearest == null || v.distanceToSqr(this) < nearest.distanceToSqr(this))) {
+            // (its villagers, and the iron golems that guard them)
+            LivingEntity nearest = null;
+            for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(this.village).inflate(VILLAGE_RADIUS, 48.0, VILLAGE_RADIUS),
+                    e -> e instanceof AbstractVillager || e instanceof IronGolem)) {
+                if (v.isAlive() && isValidTarget(v) && (nearest == null || v.distanceToSqr(this) < nearest.distanceToSqr(this))) {
                     nearest = v;
                 }
             }

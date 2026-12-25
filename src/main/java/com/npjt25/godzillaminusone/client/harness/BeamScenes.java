@@ -89,7 +89,7 @@ final class BeamScenes {
     }
 
     /** A road along x with a pavement either side of it, three houses on each, lamps between them. */
-    private static void street(ServerLevel level, Vec3 middle) {
+    static void street(ServerLevel level, Vec3 middle) {
         BlockPos c = BlockPos.containing(middle);
         fill(level, c, -40, -1, -4, 81, 1, 9, Blocks.GRAY_CONCRETE);
         for (int x = -38; x < 40; x += 6) {

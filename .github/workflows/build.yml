@@ -208,6 +208,14 @@ jobs:
           - with: battle
             mods: ''
             scene: battle
+          # (King Ghidorah's storm, from his entrance to its going; and his entrance again with the shader pack on)
+          - with: storm
+            mods: ''
+            scene: storm
+          - with: storm-shaders
+            mods: oculus embeddium
+            shaderpack: complementary-reimagined
+            scene: storm-shaders
           # (a world recorded with ReForgedPlay Mod, the Replay Mod for Forge, and played back)
           - with: replay
             mods: curse:reforgedplay-mod/reforgedplaymod-1.20.1-0.3.1.jar#00a1f31b05db4abee5e8523ccc00aff4ec8b96b02c982386d90014276fd4604b
@@ -320,7 +328,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|battle\|replay\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|battle\|replay\|storm\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

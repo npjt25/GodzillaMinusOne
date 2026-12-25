@@ -98,7 +98,8 @@ public final class ShotsHarness {
      * after an Emily, in a world that's all sea, 60 blocks deep), or "beams" (King Ghidorah's two beams, and G-Ghidorah's
      * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job), or "takao" (the Takao, on the chase's sea),
      * or "battle" (Godzilla Minus One's battle with her, from first to last, there too),
-     * or "replay" (a world recorded and played back with ReForgedPlay Mod: CI's "replay" job).
+     * or "storm" (King Ghidorah's storm, from his entrance to its going, in a flat world; "storm-shaders", less of it, for a
+     * shader pack), or "replay" (a world recorded and played back with ReForgedPlay Mod: CI's "replay" job).
      */
     static final String SCENE = System.getProperty("godzillaminusone.shots.scene", "all");
     /** Everything has to be done within this many ticks of the world loading (30 minutes). */
@@ -180,6 +181,8 @@ public final class ShotsHarness {
                     } else if (SCENE.equals("beams")) {
                         BeamScenes.script();
                         GGhidorahScenes.script();
+                    } else if (SCENE.startsWith("storm")) {
+                        StormScenes.script();
                     } else {
                         Scenes.script();
                     }
