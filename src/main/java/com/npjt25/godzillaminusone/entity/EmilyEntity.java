@@ -92,6 +92,8 @@ public class EmilyEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_WOBBLE = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.INT);
     /** Her cruise control, percent of full throttle (0: off). */
     private static final EntityDataAccessor<Integer> DATA_CRUISE = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.INT);
+    /** The server's tick where she is now is of ({@link EmilyTrack}). */
+    private static final EntityDataAccessor<Integer> DATA_TICK = SynchedEntityData.defineId(EmilyEntity.class, EntityDataSerializers.INT);
 
     /** Points all over her that mustn't be in a solid block (to starboard, up, forward). */
     static final Vec3[] SOLID = solidPoints();
@@ -131,9 +133,10 @@ public class EmilyEntity extends Entity implements GeoEntity {
     private float rpm;
     private final double[] phase = new double[PROPELLERS];
     private final double[] phaseO = new double[PROPELLERS];
+    /** (Client) where the server has her, and where that puts her here; (server) where she was the last tick that was told. */
+    private final EmilyTrack track = new EmilyTrack();
     @Nullable
-    private Vec3 serverPos;
-    private boolean moved;
+    private Vec3 stampedAt;
 
     public EmilyEntity(EntityType<? extends EmilyEntity> type, Level level) {
         super(type, level);
@@ -252,6 +255,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
         this.entityData.define(DATA_HEALTH, 200.0F);
         this.entityData.define(DATA_WOBBLE, 0);
         this.entityData.define(DATA_CRUISE, 0);
+        this.entityData.define(DATA_TICK, 0);
     }
 
     @Override
@@ -522,6 +526,10 @@ public class EmilyEntity extends Entity implements GeoEntity {
         super.tick();
         if (level() instanceof ServerLevel level) {
             fly(level);
+            if (!position().equals(this.stampedAt)) {
+                this.stampedAt = position();
+                this.entityData.set(DATA_TICK, this.tickCount);
+            }
         } else {
             follow();
         }
@@ -1007,8 +1015,16 @@ public class EmilyEntity extends Entity implements GeoEntity {
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
-        this.serverPos = new Vec3(x, y, z);
-        this.moved = true;
+        this.track.told(new Vec3(x, y, z));
+    }
+
+    /** (The server sends where she is first, and this right after it, in the same tick.) */
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_TICK.equals(key) && level().isClientSide) {
+            this.track.stamped(this.entityData.get(DATA_TICK));
+        }
     }
 
     /** (Client) carried on by her speed between the server's updates, and eased to where it has her. */
@@ -1022,20 +1038,8 @@ public class EmilyEntity extends Entity implements GeoEntity {
             this.yRotO -= 360.0F;
         }
         Vec3 v = getAircraftVelocity();
-        if (this.serverPos != null) {
-            if (!this.moved && v.lengthSqr() > 1.0E-6) {
-                this.serverPos = this.serverPos.add(v);
-            }
-            this.moved = false;
-            Vec3 on = position().add(v);
-            Vec3 off = this.serverPos.subtract(on);
-            // (an update a tick early or late is only a tick's flight out: worked off gently, or she'd hitch at each;
-            // further out than that, she's really elsewhere, and goes there quicker)
-            double tick = v.length();
-            double ease = 0.1 + 0.2 * Mth.clamp((off.length() - 1.25 * tick) / (1.0 + tick), 0.0, 1.0);
-            Vec3 to = off.lengthSqr() > 256.0 ? this.serverPos : off.lengthSqr() < 1.0E-6 ? on : on.add(off.scale(ease));
-            setPos(to.x, to.y, to.z);
-        }
+        Vec3 to = this.track.next(position(), v);
+        setPos(to.x, to.y, to.z);
         setDeltaMovement(v);
         this.pitchO = this.pitch;
         this.bankO = this.bank;

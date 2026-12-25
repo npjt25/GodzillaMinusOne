@@ -7,6 +7,7 @@ import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
 import com.npjt25.godzillaminusone.entity.EmilyFlight;
 import com.npjt25.godzillaminusone.entity.EmilyPart;
+import com.npjt25.godzillaminusone.entity.EmilyTrack;
 import com.npjt25.godzillaminusone.item.EmilyItem;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
@@ -479,5 +480,73 @@ public class EmilyGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    // ------------------------------------------------------------------ as a client has her
+
+    /**
+     * How far she goes in a tick, on a client, changes by next to nothing from one to the next at a steady speed, however the
+     * server's words of her come: a frame taking as long as nine ticks and all of them read at once, frames of all lengths
+     * one after another, a server that hangs and then hurries. (Before each had its tick with it, a frame of four had her
+     * shoot on by 1.1 blocks at 1.27 a tick, and a server three ticks late pulled her back as far.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_emily")
+    public static void sheFliesEvenlyHoweverTheServersWordComes(GameTestHelper helper) {
+        double[] even = server(1000, 0.0, 0.0);
+        Object[][] all = {{"all on time", even, new int[] {1}}, {"a frame of 4 every so often", even, new int[] {1, 1, 1, 1, 4}},
+                {"frames of 1 to 5", even, new int[] {3, 1, 5, 2, 1, 4, 1, 2}}, {"frames of 9", even, new int[] {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9}},
+                {"a server hanging for 3 ticks", server(150, 3.0, 0.8), new int[] {1}}, {"for 8", server(150, 8.0, 0.6), new int[] {1}},
+                {"for 5, and frames of 1 to 3", server(150, 5.0, 0.7), new int[] {1, 3, 1, 2}}};
+        for (double speed : new double[] {0.02, 0.6, 1.27, 3.2}) {
+            for (Object[] one : all) {
+                double most = hitch((double[]) one[1], (int[]) one[2], new Vec3(0.6, 0.2, 0.7746).scale(speed));
+                need(helper, most < 0.2 * speed, one[0] + ", at " + speed + " blocks a tick: she goes " + most + " more or less from one tick to the next");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** When each of the server's ticks is over, in ticks: from {@code at} on it hangs for {@code hang}, and takes {@code each} for every one it's behind with. */
+    private static double[] server(int at, double hang, double each) {
+        double[] over = new double[460];
+        double now = 0.0;
+        for (int i = 0; i < over.length; i++) {
+            now = i == at ? now + hang : now;
+            now = Math.max(now + (i >= at ? each : 0.05), i + 1.0);
+            over[i] = now;
+        }
+        return over;
+    }
+
+    /**
+     * The most she goes further or less far in a tick on a client than in the one before, flying at {@code v} blocks a tick:
+     * the server's ticks over at {@code over}, each frame as long as {@code frames} has them, over and over (ticks).
+     * Everything that's come is read as a frame begins; then its ticks go by. (Over 1000: she isn't where she's to be.)
+     */
+    private static double hitch(double[] over, int[] frames, Vec3 v) {
+        EmilyTrack track = new EmilyTrack();
+        Vec3 at = Vec3.ZERO;
+        double before = Double.NaN;
+        double worst = 0.0;
+        int heard = 0;
+        int ticks = 0;
+        for (int f = 0; ticks < 390; f++) {
+            int frame = frames[f % frames.length];
+            for (; heard < over.length && over[heard] <= ticks + frame - 0.45; heard++) {
+                track.told(v.scale(heard + 1.0));
+                track.stamped(heard + 1);
+            }
+            for (int i = 0; i < frame; i++) {
+                Vec3 is = track.next(at, v);
+                double gone = is.distanceTo(at);
+                at = is;
+                if (++ticks > 60) {
+                    worst = Double.isNaN(before) ? worst : Math.max(worst, Math.abs(gone - before));
+                    before = gone;
+                }
+            }
+        }
+        double off = at.distanceTo(v.scale(ticks));
+        return off > 4.0 * v.length() + 0.5 ? 1000.0 + off : worst;
     }
 }
