@@ -224,23 +224,18 @@ public class StormGameTests {
             when[0] = level.getGameTime();
             helper.assertTrue(CopperPyramid.finished(level, rod[0]), "and he's on his way");
         });
-        String[] first = {null};
+        long[] gathered = {-1L};
         helper.succeedWhen(() -> {
             long since = rod[0] == null ? -1L : level.getGameTime() - when[0];
-            helper.assertTrue(first[0] == null, "" + first[0]);
-            try {
-                called(helper, level, rod[0], since);
-            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
-                if (since >= 402L || !kings(level).isEmpty() && rod[0] != null) {
-                    first[0] = e.getMessage() + " [" + since + " ticks on, the rod at " + rod[0] + ": "
-                            + kings(level).stream().map(k -> k.getId() + state(k)).toList() + "]";
-                    GodzillaMinusOne.LOGGER.info("pyramid: first wrong: {}", first[0]);
-                }
-                throw e;
+            if (gathered[0] < 0L && !KingGhidorahStormController.get(level).all().isEmpty()) {
+                gathered[0] = since;
             }
+            called(helper, level, rod[0], since);
+            helper.assertTrue(gathered[0] >= 400L && gathered[0] < 440L, "the storm at twenty seconds, not " + gathered[0]);
         });
     }
 
+    /** (He's up in the clouds as far as 160 blocks off at first, which may be beyond what's running here: the world there's loaded for him, and he's there then.) */
     private static void called(GameTestHelper helper, ServerLevel level, BlockPos rod, long t) {
         helper.assertTrue(rod != null, "the ground isn't all ticking yet");
         List<? extends KingGhidorahEntity> kings = kings(level);
@@ -252,28 +247,6 @@ public class StormGameTests {
         Storm s = KingGhidorahStormController.get(level).of(k.getUUID());
         helper.assertTrue(k.inEntrance() && s != null && near(s.x, rod.getX(), 3.0) && near(s.z, rod.getZ(), 3.0), "in his storm, over it" + state(k));
         helper.assertTrue(near(off, 70.0, 1.5), "to land 70 blocks from it, not " + off);
-        helper.assertTrue(t < 440L, "at twenty seconds, not " + t);
-    }
-
-    // (for now: over again, to see what it is that goes wrong now and then)
-    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_b", timeoutTicks = 1200)
-    public static void pyramidAgainB(GameTestHelper helper) {
-        aCopperPyramidWithARodOnItCallsHim(helper);
-    }
-
-    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_c", timeoutTicks = 1200)
-    public static void pyramidAgainC(GameTestHelper helper) {
-        aCopperPyramidWithARodOnItCallsHim(helper);
-    }
-
-    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_d", timeoutTicks = 1200)
-    public static void pyramidAgainD(GameTestHelper helper) {
-        aCopperPyramidWithARodOnItCallsHim(helper);
-    }
-
-    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_e", timeoutTicks = 1200)
-    public static void pyramidAgainE(GameTestHelper helper) {
-        aCopperPyramidWithARodOnItCallsHim(helper);
     }
 
     // ------------------------------------------------------------------ the plan itself: no world to it

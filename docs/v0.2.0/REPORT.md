@@ -386,7 +386,7 @@ check by the game itself as the scene played, *pictures* the screenshots it took
 | Destroying something, he turns on a player he sees; Minus Zero first | game test | passes |
 | The message and black rain settings | in the game: each turned off and on | passes |
 | A fight in ReForgedPlay | recorded over two and a half minutes with King Ghidorah's storm in it, played back, four times as fast, and jumped about in (`502c273`) | passes, 19 of 19; **the reported crash hasn't been reproduced** |
-| **The version sent** (`ce54753`, run 51773316572) | everything | 291 of 292 game tests; all 15 in-game jobs pass, the storm's 30 of 30. The one that failed is the copper pyramid's: it found a King Ghidorah who was already razing a village, taken to be left from an earlier test (it passed in the builds before, and now clears any such away first) |
+| **The version sent** (`ce54753`, run 51773316572) | everything | 291 of 292 game tests; all 15 in-game jobs pass, the storm's 30 of 30. The one that failed is the copper pyramid's: King Ghidorah was called on time, but where he starts, up in the clouds, was at times beyond what the test keeps running; the mod loads that for him, and he came and landed, later than the test allowed for. The test's put right (found with `9605f28`) |
 | A shader pack's told of the storm | in the game with Oculus and a small pack made for it: none, half and all of it gathered, turned off, 400 and 700 blocks off | the right numbers each time |
 | The storm with a shader pack (Complementary) | in the game | its checks pass |
 | The Solas G1 storm version | its programs compiled with glslang, away from the game: 145 of 163 do; the other 18 need Colorwheel or Distant Horizons, and fail in the original too | **not seen in the game** |
