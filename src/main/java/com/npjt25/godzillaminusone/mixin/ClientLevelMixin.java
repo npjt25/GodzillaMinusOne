@@ -38,7 +38,7 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "getSkyDarken", at = @At("RETURN"), cancellable = true)
     private void godzillaminusone$dimDaylight(float partialTick, CallbackInfoReturnable<Float> cir) {
-        float f = Math.max(GhidorahSky.factor(partialTick), StormClient.darkness(partialTick));
+        float f = Math.max(GhidorahSky.factor(partialTick), 0.65F * StormClient.darkness(partialTick));
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.daylight(cir.getReturnValue(), f));
         }

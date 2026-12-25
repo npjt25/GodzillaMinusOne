@@ -19,6 +19,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.core.animation.AnimationController;
 
 import java.util.List;
 import java.util.Locale;
@@ -121,15 +122,47 @@ final class StormScenes {
         });
     }
 
+    /** What GeckoLib has on him at this moment (his moves' controller): what's really on the screen, whatever his script has him at. */
+    private static String drawn(KingGhidorahEntity k) {
+        AnimationController<?> c = k.getAnimatableInstanceCache().getManagerForId(k.getId()).getAnimationControllers().get("action");
+        return c == null || c.getCurrentAnimation() == null || c.getAnimationState() == AnimationController.State.STOPPED ? "none"
+                : c.getCurrentAnimation().animation().name().replace("animation.king_ghidorah.", "");
+    }
+
+    /** How many frames in a row what's drawn on him has been something other than what his script has him at; the most; where. */
+    private static int behind;
+    private static int mostBehind;
+    private static String behindAt = "";
+
+    /** (Every frame) whether he's drawn doing what he's at: a frame's grace, a new clip being taken up as the last one's drawn. */
+    private static void watchClips() {
+        KingGhidorahEntity k = king();
+        KingGhidorahStormScript.Playing now = k == null || k.stormScript().unseen() ? null : k.stormScript().playing(Minecraft.getInstance().getFrameTime());
+        if (now == null || drawn(k).equals(now.clip().name().toLowerCase(Locale.ROOT))) {
+            behind = 0;
+        } else if (++behind > mostBehind) {
+            mostBehind = behind;
+            behindAt = "drawn in " + drawn(k) + " for " + behind + " frames on end while at " + now.clip() + " (" + k.getActionTicks() + " ticks in)";
+        }
+    }
+
+    private static void checkClips(String when) {
+        check("storm: he's drawn doing what he's at, " + when, () -> {
+            String how = mostBehind > 3 ? behindAt : null;
+            mostBehind = behind = 0;
+            return how;
+        });
+    }
+
     private static void moment(int action, int t, String picture, BiFunction<KingGhidorahEntity, StormClient.Seen, Vec3[]> from) {
         reach(picture, action, t);
         look(picture, from);
-        waitTicks(1);
+        waitTicks(2);
         shot("storm_" + picture);
         once("storm: " + picture, () -> {
             KingGhidorahEntity k = king();
             StormClient.Seen s = storm();
-            log("storm: " + picture + ": " + (k == null ? "he isn't here" : k.stormScript().phase() + " at " + k.getActionTicks() + ", " + k.animationNow() + ", at "
+            log("storm: " + picture + ": " + (k == null ? "he isn't here" : k.stormScript().phase() + " at " + k.getActionTicks() + ", " + k.animationNow() + " (drawn: " + drawn(k) + "), at "
                     + String.format(Locale.ROOT, "%.1f %.1f %.1f", k.getX(), k.getY(), k.getZ()))
                     + (s == null ? "; no storm" : String.format(Locale.ROOT, "; the storm %.2f solid at %.0f %.0f %.0f, %d boxes, dark %.2f", s.storm.opacity(s.storm.born < 0 ? 0 : Minecraft.getInstance().level.getGameTime()),
                     s.x(1.0F), s.base(1.0F), s.z(1.0F), StormClouds.boxesDrawn(), StormClient.darkness(1.0F))));
@@ -216,7 +249,8 @@ final class StormScenes {
                 : SKY[1][3] < SKY[0][3] * 0.55 && SKY[1][3] > 25.0 ? null : String.format(Locale.ROOT, "brightness %.0f, was %.0f before it", SKY[1][3], SKY[0][3]));
         check("storm: no rain, and the world's own weather as it was", () -> {
             Minecraft mc = Minecraft.getInstance();
-            return mc.level.isRaining() || mc.level.isThundering() || StormClient.rain(1.0F) > 0.0F ? "raining " + mc.level.isRaining() + ", under it " + StormClient.rain(1.0F) : null;
+            // (with a shader pack on, the game's told it's overcast, for the pack: no rain's drawn for it)
+            return !SHADERS && mc.level.isRaining() || mc.level.isThundering() || StormClient.rain(1.0F) > 0.0F ? "raining " + mc.level.isRaining() + ", under it " + StormClient.rain(1.0F) : null;
         });
         check("storm: he isn't to be seen yet", () -> {
             KingGhidorahEntity k = king();
@@ -226,20 +260,21 @@ final class StormScenes {
         once("storm: his descent's watched", () -> {
             LAST[0] = Double.NaN;
             ShotsHarness.eachFrame = () -> {
+                watchClips();
                 KingGhidorahEntity k = king();
                 if (k == null || k.getAction() != action || k.getActionTicks() < 442 || k.getActionTicks() > 598) {
                     return;
                 }
                 float partial = Minecraft.getInstance().getFrameTime();
                 Vec3 p = k.getPosition(partial);
-                double t = Minecraft.getInstance().level.getGameTime() + partial;
-                if (!Double.isNaN(LAST[0]) && t > LAST[0] + 0.05) {
+                double t = now() + partial;      // (this client's own ticks: the world's time jumps when the server puts it right)
+                if (!Double.isNaN(LAST[0]) && t > LAST[0] + 0.5) {
                     double v = (p.y - LAST[1]) / (t - LAST[0]);
                     LAST[2] = Math.max(LAST[2], v);
                     LAST[3] = Math.min(LAST[3], v);
                     LAST[4]++;
                 }
-                if (Double.isNaN(LAST[0]) || t > LAST[0] + 0.05) {
+                if (Double.isNaN(LAST[0]) || t > LAST[0] + 0.5) {
                     LAST[0] = t;
                     LAST[1] = p.y;
                 }
@@ -255,7 +290,6 @@ final class StormScenes {
         moment(action, 611, "14_impact", (k, s) -> new Vec3[] {beside(k.stormScript(), 85.0, 30.0, 6.0), k.position().add(0.0, 22.0, 0.0)});
         moment(action, 635, "15_rising", (k, s) -> new Vec3[] {beside(k.stormScript(), 85.0, 30.0, 6.0), k.position().add(0.0, 26.0, 0.0)});
         check("storm: he came down evenly, never back up, as he was drawn", () -> {
-            ShotsHarness.eachFrame = null;
             String how = String.format(Locale.ROOT, "%.0f frames: from %.2f to %.2f blocks a tick", LAST[4], LAST[3], LAST[2]);
             log("storm: his descent, " + how);
             return LAST[4] < 10 ? "hardly watched: " + how : LAST[2] < 0.05 && LAST[3] > -3.0 ? null : how;
@@ -264,6 +298,8 @@ final class StormScenes {
         moment(action, 702, "17_roar", (k, s) -> new Vec3[] {beside(k.stormScript(), 120.0, 10.0, 5.0), k.position().add(0.0, 36.0, 0.0)});
         moment(action, 730, "18_roar", (k, s) -> new Vec3[] {beside(k.stormScript(), 95.0, -40.0, 5.0), k.position().add(0.0, 34.0, 0.0)});
         until("storm: himself again", () -> king() != null && !king().stormScript().active(), 300);
+        checkClips("coming down, landing, rising, roaring");
+        once("storm: watched enough", () -> ShotsHarness.eachFrame = null);
         look("his stance", (k, s) -> new Vec3[] {beside(k.stormScript(), 95.0, 24.0, 5.0), k.position().add(0.0, 32.0, 0.0)});
         waitTicks(6);
         shot("storm_19_stance");
@@ -378,6 +414,7 @@ final class StormScenes {
                 k.seekVillage(BlockPos.containing(VILLAGE));
             }
         });
+        once("storm: he's watched", () -> ShotsHarness.eachFrame = StormScenes::watchClips);
         BiFunction<KingGhidorahEntity, StormClient.Seen, Vec3[]> side = (k, s) -> new Vec3[] {
                 k.stormScript().comesFrom().add(115.0, 10.0, 30.0), k.position().add(0.0, 26.0, 0.0)};
         moment(departs, 50, "30_departure", side);
@@ -387,6 +424,7 @@ final class StormScenes {
         moment(departs, 175, "34_ascent", side);
         moment(departs, 215, "35_into_the_clouds", side);
         until("storm: on its way", () -> storm() != null && storm().storm.trip != null, 300);
+        checkClips("turning, crouching, off the ground, up into it");
         once("storm: its way's watched", () -> {
             java.util.Arrays.fill(MOVES, 0.0);
             MOVES[0] = Double.NaN;
@@ -429,11 +467,14 @@ final class StormScenes {
             ShotsHarness.eachFrame = null;
             String how = String.format(Locale.ROOT, "%.0f times looked at: from %.1f to %.1f blocks a second", MOVES[4], MOVES[3], MOVES[2]);
             log("storm: its way, " + how);
+            ShotsHarness.eachFrame = StormScenes::watchClips;
             return MOVES[4] < 10 ? "hardly watched: " + how : MOVES[3] > -1.0 && MOVES[2] < 32.0 ? null : how;
         });
         moment(arrives, 160, "38_village_descent", (k, s) -> new Vec3[] {VILLAGE.add(-70.0, 8.0, -90.0), k.position().add(0.0, 20.0, 0.0)});
         moment(arrives, 215, "39_village_descent", (k, s) -> new Vec3[] {VILLAGE.add(-70.0, 8.0, -90.0), k.position().add(0.0, 24.0, 0.0)});
         until("storm: at the village, on foot", () -> king() != null && king().stormScript().phase() == StormPhase.VILLAGE_DESTRUCTION || king() != null && !king().stormScript().active(), 500);
+        checkClips("coming down on the village");
+        once("storm: watched enough", () -> ShotsHarness.eachFrame = null);
         waitTicks(60);
         look("the village", (k, s) -> new Vec3[] {VILLAGE.add(-95.0, 30.0, -95.0), VILLAGE.add(0.0, 14.0, 0.0)});
         waitTicks(4);
@@ -481,7 +522,8 @@ final class StormScenes {
             }
         });
         waitTicks(10);
-        BiFunction<KingGhidorahEntity, StormClient.Seen, Vec3[]> under = (k, s) -> new Vec3[] {new Vec3(s.x(1.0F), -56.0, s.z(1.0F)), new Vec3(s.x(1.0F), -20.0, s.z(1.0F) - 100.0)};
+        BiFunction<KingGhidorahEntity, StormClient.Seen, Vec3[]> under = (k, s) -> new Vec3[] {k.position().add(110.0, 40.0, 60.0), k.position().add(110.0, 78.0, 160.0)};
+        // (off to one side of him, over the roofs, looking away from him: the same sky as before he came)
         look("under it", under);
         waitTicks(20);
         once("storm: it isn't to stay any more", () -> Config.STORM_PERSISTENT.set(false));

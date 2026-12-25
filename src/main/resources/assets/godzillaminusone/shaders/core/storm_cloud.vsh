@@ -12,7 +12,7 @@ uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
 uniform vec4 Turned;        // how far each layer's turned; how far its heaving's got
 uniform vec4 Spacing;       // how far apart each layer's boxes are; how high the whole of it is, as many times 50 blocks
-uniform vec4 Fading;        // how far its layers have come apart (0: together); how much it churns; (spare)
+uniform vec4 Fading;        // how far its layers have come apart (0: together); how much it churns; (storm_cloud.fsh: z)
 uniform vec4 Opening;       // where it's open round him (x, z), how wide, how high up in it
 
 out vec3 local;

@@ -7,6 +7,7 @@ import com.npjt25.godzillaminusone.entity.GhidorahWeather;
 import com.npjt25.godzillaminusone.entity.KingGhidorahConquest;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahStormScript;
+import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
 import com.npjt25.godzillaminusone.storm.KingGhidorahStormController;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -62,6 +64,8 @@ public class StormGameTests {
         private final int r;
         private final List<BlockPos> chunks = new ArrayList<>();
         private boolean laid;
+        /** What it's of: bedrock where he fires at it (the floor's thin, and hangs in the sky: with a hole in it he'd be down through that). */
+        private Block of = Blocks.STONE;
 
         Ground(GameTestHelper helper, BlockPos middle, int r) {
             this.level = helper.getLevel();
@@ -98,7 +102,7 @@ public class StormGameTests {
         private void lay(boolean there) {
             for (BlockPos p : BlockPos.betweenClosed(this.middle.offset(-this.r, -2, -this.r), this.middle.offset(this.r, there ? -1 : 24, this.r))) {
                 if (there || !this.level.getBlockState(p).isAir()) {
-                    this.level.setBlock(p, (there ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
+                    this.level.setBlock(p, (there ? this.of : Blocks.AIR).defaultBlockState(), 2);
                 }
             }
         }
@@ -627,7 +631,7 @@ public class StormGameTests {
                 helper.assertTrue(fast[0] > 22.0 && fast[0] < 25.5, "25 blocks a second at its fastest, not " + fast[0]);
                 double trip = (when[2] - when[1]) / 20.0;
                 helper.assertTrue(near(trip, (480.0 + 100.0) / 25.0, 4.0), "480 blocks in about 23 seconds, not " + trip);
-                helper.assertTrue(near(when[1] - when[0], 260 + 45, 30.0), "13 seconds to turn, crouch and be up in it, not " + (when[1] - when[0]) / 20.0);
+                helper.assertTrue(when[1] - when[0] >= 258 && when[1] - when[0] < 330, "13 seconds to turn, crouch and be up in it (if he sets off at once), not " + (when[1] - when[0]) / 20.0);
                 GodzillaMinusOne.LOGGER.info("storm test: left {} ticks, on its way {} s, {} b/s at the most, down {} blocks from the village", when[1] - when[0], trip, fast[0], off);
                 level.setBlock(village, Blocks.AIR.defaultBlockState(), 3);
                 none(level);
@@ -672,7 +676,8 @@ public class StormGameTests {
             if (when[1] == 0L) {
                 if (k.getAction() == KingGhidorahEntity.ACTION_STORM_DEPART && k.getActionTicks() >= 235) {
                     level.addFreshEntity(golem[0]);
-                    k.hurt(level.damageSources().mobAttack(golem[0]), 20.0F);
+                    // (a tank's shell: what a golem does with its fists is nothing to him)
+                    helper.assertTrue(k.hurt(ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, golem[0]), 20.0F), "it should hurt him" + state(k));
                     when[1] = now;
                 }
                 helper.assertTrue(now - when[0] < 600L, "he should have left by now" + state(k));
@@ -708,6 +713,7 @@ public class StormGameTests {
         with(helper, Config.STORM_PERSISTENT, true);
         with(helper, Config.VILLAGE_AERIAL_PASSES, 2);
         Ground ground = new Ground(helper, middle(helper), 170);
+        ground.of = Blocks.BEDROCK;
         KingGhidorahEntity[] king = new KingGhidorahEntity[1];
         Storm[] its = new Storm[1];
         long[] when = new long[3];

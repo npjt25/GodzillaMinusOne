@@ -4817,6 +4817,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         @Override
         protected double adjustTick(double tick) {
             double t = super.adjustTick(tick);
+            if (getAnimationState() == State.TRANSITIONING) {
+                return t;       // (it takes up its next clip only at 0: told anything else it goes on with the last one)
+            }
             KingGhidorahStormScript.Playing now = this.animatable.stormScript().playing((float) (tick - Math.floor(tick)));
             if (now != null) {
                 return now.at();

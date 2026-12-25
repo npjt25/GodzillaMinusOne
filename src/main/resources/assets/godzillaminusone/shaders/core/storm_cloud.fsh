@@ -8,6 +8,7 @@ uniform vec4 Lamp0;             // lightning inside it: where (x, height, z), ho
 uniform vec4 Lamp1;
 uniform vec4 Lamp2;
 uniform vec4 Lamp3;
+uniform vec4 Fading;            // (z) how far whoever's looking is from being under it: 0 there, 1 well outside it
 
 in vec3 local;
 in vec3 across;
@@ -45,11 +46,13 @@ void main() {
     float grain = speck(fleck);
     float tone = 0.62 * soft(patch_at * 0.0125) + 0.30 * soft(patch_at * 0.041 + 19.0) + 0.24 * (light - 0.35)
             + 0.20 * (shade - 0.79) + 0.16 * (grain - 0.5);
+    // (from outside it every box stands out from the next, its sides and its top: from beneath it's all one dark ceiling)
+    tone += Fading.z * smoothstep(-0.9, -0.2, n.y) * (1.5 * (light - 0.5) + 1.6 * (shade - 0.79));
     tone = mix(tone, floor(tone * 7.0 + 0.5) / 7.0, 0.6);
-    vec3 colour = mix(Dark.rgb, Pale.rgb, clamp(tone, 0.0, 1.0));
+    vec3 colour = mix(Dark.rgb, Pale.rgb, clamp(tone, -0.6, 2.2));
     colour = mix(colour, Haze.rgb, smoothstep(0.2, 1.0, deep / Haze.a) * 0.8);
     float lit = lamp(Lamp0) + lamp(Lamp1) + lamp(Lamp2) + lamp(Lamp3);
-    colour += vec3(1.0, 0.62, 0.20) * lit * (0.5 + 0.5 * tone);
+    colour += vec3(1.0, 0.62, 0.20) * lit * (0.5 + 0.5 * clamp(tone, 0.0, 1.0));
     // (lit from inside it thins: whatever's in there shows through, darkly)
     float alpha = ColorModulator.a * (1.0 - 0.34 * clamp(lit * 1.4 - 0.12, 0.0, 1.0));
     fragColor = vec4(min(colour, vec3(1.0)), alpha);

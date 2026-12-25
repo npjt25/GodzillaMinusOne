@@ -152,7 +152,8 @@ public class EncounterGameTests {
             helper.assertTrue(a.stage == EncounterData.Stage.AFTERMATH, "with him not in sight, withdrawing is its aftermath, not " + a.stage);
         }));
         helper.runAfterDelay(110, () -> guarded(settings, cleanUp, () -> {
-            helper.assertTrue(data.byId(a.id) == null, "its aftermath over, it should be over (" + a.stage + ")");
+            helper.assertTrue(data.byId(a.id) == null, "its aftermath over, it should be over (" + a.stage + ", " + a.stageTicks + " of "
+                    + a.stageLength + " ticks, cinematicStageTime " + Config.CINEMATIC_STAGE_TIME.get() + ")");
             helper.assertTrue(data.active(dim).size() == before, "nothing of it should be left under way");
             List<EncounterData.Entry> history = data.history();
             helper.assertTrue(!history.isEmpty(), "it should be written down");

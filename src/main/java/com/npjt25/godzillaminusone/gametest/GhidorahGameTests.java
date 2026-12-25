@@ -1022,7 +1022,8 @@ public class GhidorahGameTests {
         // (timed from its own first tick: its chunk may not be running yet, on a slow machine)
         ChunkWaits.atAge(helper, first, 3, () -> {
             at[0] = first.position();       // (where it struck: held there from its first tick)
-            helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase());
+            helper.assertTrue(first.phase() == GhidorahEntity.Phase.ENTRANCE, "the world's first should come down in its meteor, not " + first.phase()
+                    + " (Ghidorah's Meteor Entrance " + (Config.METEOR_ENTRANCE.get() ? "on, and it was turned off" : "off, as it should be") + ")");
             helper.assertTrue(first.getUUID().equals(encounter.meteorBoss()), "the world should remember whose meteor it was");
             // (a second, once the first has had its meteor: whichever of two spawned together ticks first would have it)
             second[0] = ModEntities.GHIDORAH.get().spawn(level, spot.offset(0, 0, 30), MobSpawnType.SPAWN_EGG);

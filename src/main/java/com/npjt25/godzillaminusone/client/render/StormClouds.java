@@ -58,8 +58,9 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class StormClouds {
-    private static final Vec3 DARK = new Vec3(0.225, 0.253, 0.280);
-    private static final Vec3 PALE = new Vec3(0.375, 0.410, 0.440);
+    // (measured off the owner's picture of a storm: overhead it's 69 76 82 of 255 on the whole, and nowhere far from that)
+    private static final Vec3 DARK = new Vec3(0.235, 0.264, 0.292);
+    private static final Vec3 PALE = new Vec3(0.317, 0.347, 0.372);
     /** How fast its undersides heave (radians a second of its turning). */
     private static final double HEAVES = 0.22;
     /** How wide it opens round him on his way through (blocks either side), and how far up him that's about. */
@@ -124,6 +125,11 @@ public final class StormClouds {
     /** How many of its boxes were in the last frame drawn. */
     public static int boxesDrawn() {
         return boxes;
+    }
+
+    /** Whether there's a shader pack on. */
+    public static boolean shaderPack() {
+        return SearchlightRenderer.ShaderPacks.inUse();
     }
 
     /** ...and whether by its own program. */
@@ -236,7 +242,7 @@ public final class StormClouds {
             shader.safeGetUniform("Turned").set((float) turns[0], (float) turns[1], (float) turns[2], (float) (turned * HEAVES));
             shader.safeGetUniform("Spacing").set((float) (StormShape.STEP[0] * mesh.shape.coarse), (float) (StormShape.STEP[1] * mesh.shape.coarse),
                     (float) (StormShape.STEP[2] * mesh.shape.coarse), high);
-            shader.safeGetUniform("Fading").set((float) storm.apart(now), (float) churn, 0.0F, 0.0F);
+            shader.safeGetUniform("Fading").set((float) storm.apart(now), (float) churn, (float) StormPlan.smooth((off + 30.0) / 90.0), 0.0F);
             opening(seen, pt, shader);
             colour(shader, "Dark", DARK, light, 1.0F);
             colour(shader, "Pale", PALE, light, 1.0F);
@@ -308,19 +314,29 @@ public final class StormClouds {
         } else {
             RenderSystem.enableCull();
         }
-        // (its far side may be further off than the game draws anything)
+        // (its far side may be further off than the game draws anything: that's all put at the furthest there is, less a hair, for
+        // the depth that goes in first to be further yet)
         GL11.glEnable(GL32.GL_DEPTH_CLAMP);
+        GL11.glDepthRange(0.0, 0.99999976);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, opacity);
         buffer.bind();
+        // how far off its nearest face is, a hair further back; then the colour of what's nearer than that, which puts its own
+        // depth in as it goes: so only the first of two faces at one depth, and each place just once (or it'd come out twice as thick
+        // there while it's see-through)
         RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.polygonOffset(0.0F, 1.0F);
+        RenderSystem.enablePolygonOffset();
         buffer.drawWithShader(view, projection, shader);
+        RenderSystem.disablePolygonOffset();
+        RenderSystem.polygonOffset(0.0F, 0.0F);
         RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_LESS);
         buffer.drawWithShader(view, projection, shader);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glDepthRange(0.0, 1.0);
         GL11.glDisable(GL32.GL_DEPTH_CLAMP);
-        RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
