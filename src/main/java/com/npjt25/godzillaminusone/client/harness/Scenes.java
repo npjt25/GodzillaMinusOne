@@ -1720,7 +1720,11 @@ final class Scenes {
         shot("minus_zero_held_in_talons");
         untilServer("held up: slammed down, King Ghidorah landed", level -> {
             KingGhidorahEntity g = heldGhidorah(level);
-            return g != null && g.hasSlammed() && !g.isFlying();
+            if (g == null || !g.hasSlammed() || g.isFlying()) {
+                return false;
+            }
+            g.setNoAi(true);        // (at once: a tick or two more, and he may be at his next attack, his lift)
+            return true;
         }, 400);
         onHeldGhidorah("held up: King Ghidorah's AI off again", g -> g.setNoAi(true));
         waitTicks(20);
@@ -1729,8 +1733,9 @@ final class Scenes {
             if (zero == null) {
                 return "gone";
             }
-            log(String.format("held up: let go: Minus Zero held %s, on %s, health %.0f of %.0f, phase %s, alive %s, at %s",
-                    zero.isHeldAloft(), zero.getVehicle(), zero.getHealth(), zero.getMaxHealth(), zero.getPhase(), zero.isAlive(), zero.position()));
+            KingGhidorahEntity by = heldGhidorah(level);
+            log(String.format("held up: let go: King Ghidorah at %s; Minus Zero held %s, on %s, health %.0f of %.0f, phase %s, alive %s, at %s",
+                    by == null ? "nothing, gone" : by.getAction() + " for " + by.getActionTicks(), zero.isHeldAloft(), zero.getVehicle(), zero.getHealth(), zero.getMaxHealth(), zero.getPhase(), zero.isAlive(), zero.position()));
             return !zero.isHeldAloft() ? null : "still held";
         });
         check("held up: let go, he stops struggling", () -> {
