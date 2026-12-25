@@ -21,6 +21,11 @@ public record CameraPacket(float shakeIntensity, float shakeSeconds, float blurS
         return new CameraPacket(intensity, seconds, -1.0F, 0.0F, 0.0F, 0.0F);
     }
 
+    /** A shake from King Ghidorah's landing out of his storm (marked so), which the storm's enableCameraShake can turn off. */
+    public static CameraPacket fromStorm(float intensity, float seconds) {
+        return new CameraPacket(intensity, seconds, -2.0F, 0.0F, 0.0F, 0.0F);
+    }
+
     public static CameraPacket blur(float strength, float in, float hold, float out) {
         return new CameraPacket(0.0F, 0.0F, strength, in, hold, out);
     }

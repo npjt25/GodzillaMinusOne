@@ -219,7 +219,6 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
-    public static final ForgeConfigSpec.IntValue KING_GHIDORAH_VILLAGE_SEARCH;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_DESTROYS_STRUCTURES;
     public static final ForgeConfigSpec.IntValue KING_GHIDORAH_BEAMS_PER_FIGHT;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY;
@@ -390,6 +389,67 @@ public final class Config {
     public enum Preset {
         CUSTOM, SURVIVAL, HORROR, CINEMATIC, PERFORMANCE
     }
+
+    // ---- King Ghidorah's storm (storm.KingGhidorahStormController, entity.KingGhidorahStormScript)
+    public static final ForgeConfigSpec.BooleanValue STORM_ENTRANCE;
+    public static final ForgeConfigSpec.BooleanValue STORM_PERSISTENT;
+    public static final ForgeConfigSpec.BooleanValue STORM_VILLAGE_TRAVEL;
+    public static final ForgeConfigSpec.BooleanValue STORM_VILLAGE_DESTRUCTION;
+    public static final ForgeConfigSpec.BooleanValue STORM_AFTER_RISING;
+    public static final ForgeConfigSpec.IntValue KING_GHIDORAH_MAX_FLIGHT;
+    public static final ForgeConfigSpec.BooleanValue STORM_HEIGHT_FLIES;
+    public static final ForgeConfigSpec.IntValue STORM_BASE_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue STORM_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue STORM_THICKNESS;
+    public static final ForgeConfigSpec.IntValue STORM_LAYERS;
+    public static final ForgeConfigSpec.DoubleValue STORM_OPACITY;
+    public static final ForgeConfigSpec.DoubleValue STORM_FORMATION;
+    public static final ForgeConfigSpec.DoubleValue STORM_HOLD;
+    public static final ForgeConfigSpec.DoubleValue STORM_DISSIPATION;
+    public static final ForgeConfigSpec.BooleanValue STORM_FOLLOWS;
+    public static final ForgeConfigSpec.DoubleValue STORM_SPIN_LOWER;
+    public static final ForgeConfigSpec.DoubleValue STORM_SPIN_MIDDLE;
+    public static final ForgeConfigSpec.DoubleValue STORM_SPIN_UPPER;
+    public static final ForgeConfigSpec.DoubleValue STORM_TRAVEL_SPEED;
+    public static final ForgeConfigSpec.DoubleValue STORM_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue STORM_DECELERATION;
+    public static final ForgeConfigSpec.BooleanValue STORM_SMOOTH_MOVES;
+    public static final ForgeConfigSpec.BooleanValue STORM_SMOOTH_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue STORM_DESCENT;
+    public static final ForgeConfigSpec.DoubleValue STORM_RECOVERY;
+    public static final ForgeConfigSpec.DoubleValue STORM_ROAR;
+    public static final ForgeConfigSpec.DoubleValue STORM_LANDS_FROM;
+    public static final ForgeConfigSpec.DoubleValue STORM_LANDS_TO;
+    public static final ForgeConfigSpec.BooleanValue STORM_LIGHTNING;
+    public static final ForgeConfigSpec.DoubleValue STORM_LIGHTNING_MIN;
+    public static final ForgeConfigSpec.DoubleValue STORM_LIGHTNING_MAX;
+    public static final ForgeConfigSpec.IntValue STORM_STRIKES;
+    public static final ForgeConfigSpec.DoubleValue STORM_LIGHTNING_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue STORM_LIGHTNING_CLEAR;
+    public static final ForgeConfigSpec.DoubleValue STORM_LIGHTNING_APART;
+    public static final ForgeConfigSpec.BooleanValue STORM_LIGHTNING_HURTS;
+    public static final ForgeConfigSpec.BooleanValue STORM_LIGHTNING_FIRE;
+    public static final ForgeConfigSpec.BooleanValue STORM_ROAR_LIGHTNING;
+    public static final ForgeConfigSpec.DoubleValue LANDING_DUST;
+    public static final ForgeConfigSpec.DoubleValue LANDING_SHOCKWAVE;
+    public static final ForgeConfigSpec.DoubleValue LANDING_KNOCKBACK;
+    public static final ForgeConfigSpec.DoubleValue LANDING_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue LANDING_BREAKS;
+    public static final ForgeConfigSpec.DoubleValue LANDING_BREAKS_RADIUS;
+    public static final ForgeConfigSpec.IntValue KING_GHIDORAH_VILLAGE_SEARCH;
+    public static final ForgeConfigSpec.DoubleValue STORM_ASCENT;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_WARNING;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_DESCENT;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_RECOVERY;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_ROAR;
+    public static final ForgeConfigSpec.DoubleValue STORM_CLEARANCE;
+    public static final ForgeConfigSpec.BooleanValue STORM_TRAVEL_IN_COMBAT;
+    public static final ForgeConfigSpec.BooleanValue STORM_TRAVEL_CANCELS;
+    public static final ForgeConfigSpec.BooleanValue STORM_REMEMBERS;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_DELAY_MIN;
+    public static final ForgeConfigSpec.DoubleValue VILLAGE_DELAY_MAX;
+    public static final ForgeConfigSpec.IntValue VILLAGE_DESTROYED_SHARE;
+    public static final ForgeConfigSpec.IntValue VILLAGE_MAX_SECONDS;
 
     static {
         BUILDER.push("godzilla");
@@ -784,9 +844,6 @@ public final class Config {
                         "before anything else; then the next, and the next. Whoever hurts him he turns on. (What he breaks: as",
                         "anywhere, with mobGriefing and godzillaBreaksBlocks.)")
                 .define("kingGhidorahDestroysNearestVillage", true);
-        KING_GHIDORAH_VILLAGE_SEARCH = BUILDER
-                .comment("...the nearest within this many blocks.")
-                .defineInRange("kingGhidorahVillageSearchDistance", 2000, 64, 10000);
         KING_GHIDORAH_DESTROYS_STRUCTURES = BUILDER
                 .comment("Whatever's built that he can see (within 220 blocks: a village, your house, another mod's structures) King",
                         "Ghidorah tears up with his anti-gravity beams, with nobody to hunt, or now and then as he hunts them. (Not",
@@ -1604,6 +1661,196 @@ public final class Config {
         ENCOUNTER_COOLDOWN = BUILDER
                 .comment("How long he keeps away afterwards, out at sea and after nobody, his burns healing.")
                 .defineInRange("godzillaRetreatCooldown", 120.0, 0.0, 3600.0);
+        BUILDER.pop();
+
+        BUILDER.comment("King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these",
+                "are the server's (or the world's, playing alone); how it looks and sounds to you is in the client settings.")
+                .push("king_ghidorah_storm");
+        STORM_ENTRANCE = BUILDER
+                .comment("Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him:",
+                        "15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out",
+                        "of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.)")
+                .define("enableKingGhidorahStormEntrance", true);
+        STORM_PERSISTENT = BUILDER
+                .comment("The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is",
+                        "the same, then the storm fades away over stormDissipationSeconds and doesn't come back, and he flies in plain sight from",
+                        "village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.)")
+                .define("enablePersistentKingGhidorahStorm", true);
+        STORM_VILLAGE_TRAVEL = BUILDER
+                .comment("With his storm staying, he goes from village to village hidden inside it. Off: he flies there in plain sight under it.")
+                .define("enableVillageStormTravel", true);
+        STORM_VILLAGE_DESTRUCTION = BUILDER
+                .comment("With nobody to fight, King Ghidorah looks for the nearest village and destroys it, then the next. Off: he wanders. (One",
+                        "who rose from Ghidorah also needs kingGhidorahDestroysNearestVillage. What he breaks: as anywhere, with mobGriefing and",
+                        "godzillaBreaksBlocks.)")
+                .define("enableVillageDestruction", true);
+        STORM_AFTER_RISING = BUILDER
+                .comment("One who rose from Ghidorah gets a storm too once he's up (enablePersistentKingGhidorahStorm), gathering over him without",
+                        "the entrance. Off: he has none.")
+                .define("stormAfterGhidorahTransformation", true);
+        KING_GHIDORAH_MAX_FLIGHT = BUILDER
+                .comment("How high King Ghidorah may fly, in blocks above the ground under him (evened out over hills and valleys): all of him, his",
+                        "heads and raised wings too. His storm's underside is at this height, so raising it raises the clouds.")
+                .defineInRange("kingGhidorahMaxFlightHeight", 150, 100, 400);
+        STORM_HEIGHT_FLIES = BUILDER
+                .comment("The storm's underside is at kingGhidorahMaxFlightHeight. Off: at stormBaseHeight.")
+                .define("stormHeightUsesMaxFlightHeight", true);
+        STORM_BASE_HEIGHT = BUILDER
+                .comment("...only with stormHeightUsesMaxFlightHeight off: how high its underside is above the ground.")
+                .defineInRange("stormBaseHeight", 150, 60, 400);
+        STORM_RADIUS = BUILDER
+                .comment("How far the storm reaches from its middle (blocks). It's this big from the moment it starts to show.")
+                .defineInRange("stormRadius", 300.0, 100.0, 400.0);
+        STORM_THICKNESS = BUILDER
+                .comment("How thick it is, from its underside to its top (blocks). Under 45 he sticks out of it as he travels.")
+                .defineInRange("stormThickness", 50.0, 20.0, 120.0);
+        STORM_LAYERS = BUILDER
+                .comment("How many layers of cloud it has.")
+                .defineInRange("stormLayerCount", 3, 1, 3);
+        STORM_OPACITY = BUILDER
+                .comment("How solid it gets.")
+                .defineInRange("stormMaximumOpacity", 1.0, 0.1, 1.0);
+        STORM_FORMATION = BUILDER
+                .comment("How long it takes to fade in (all of it at once; it never grows).")
+                .defineInRange("stormFormationSeconds", 15.0, 1.0, 120.0);
+        STORM_HOLD = BUILDER
+                .comment("How long it then hangs there, at his entrance, before he comes down through it.")
+                .defineInRange("stormHoldSeconds", 7.0, 0.0, 120.0);
+        STORM_DISSIPATION = BUILDER
+                .comment("How long it takes to fade away.")
+                .defineInRange("stormDissipationSeconds", 15.0, 1.0, 120.0);
+        STORM_FOLLOWS = BUILDER
+                .comment("It goes where he goes. Off: it stays where it gathered (but for his journeys inside it).")
+                .define("stormFollowsKingGhidorah", true);
+        STORM_SPIN_LOWER = BUILDER
+                .comment("How fast its lowest layer turns (radians a second; under 0: the other way).")
+                .defineInRange("stormLowerLayerRotationSpeed", 0.034, -0.5, 0.5);
+        STORM_SPIN_MIDDLE = BUILDER
+                .comment("...its middle layer.")
+                .defineInRange("stormMiddleLayerRotationSpeed", -0.024, -0.5, 0.5);
+        STORM_SPIN_UPPER = BUILDER
+                .comment("...its top layer.")
+                .defineInRange("stormUpperLayerRotationSpeed", 0.016, -0.5, 0.5);
+        STORM_TRAVEL_SPEED = BUILDER
+                .comment("How fast it travels to a village with him inside (blocks a second).")
+                .defineInRange("stormTravelSpeed", 25.0, 5.0, 80.0);
+        STORM_ACCELERATION = BUILDER
+                .comment("How long it takes to get up to that (less on a short trip).")
+                .defineInRange("stormAccelerationSeconds", 4.0, 0.5, 30.0);
+        STORM_DECELERATION = BUILDER
+                .comment("...and to slow down to a stop over the village.")
+                .defineInRange("stormDecelerationSeconds", 4.0, 0.5, 30.0);
+        STORM_SMOOTH_MOVES = BUILDER
+                .comment("Following him about, it trails after him, gathering speed and losing it gently. Off: it's always right over him.")
+                .define("stormSmoothMovement", true);
+        STORM_SMOOTH_HEIGHT = BUILDER
+                .comment("It rises and sinks gently as the ground under it does. Off: at once.")
+                .define("stormSmoothAltitude", true);
+        STORM_DESCENT = BUILDER
+                .comment("His entrance: how long he takes to come down, from the clouds to the ground.")
+                .defineInRange("entranceDescentSeconds", 8.0, 4.0, 30.0);
+        STORM_RECOVERY = BUILDER
+                .comment("...to get up from his landing.")
+                .defineInRange("landingRecoverySeconds", 3.0, 1.0, 15.0);
+        STORM_ROAR = BUILDER
+                .comment("...and to roar.")
+                .defineInRange("entranceRoarSeconds", 5.0, 3.0, 15.0);
+        STORM_LANDS_FROM = BUILDER
+                .comment("How near whoever spawned him he lands, at the nearest (blocks).")
+                .defineInRange("minimumLandingDistance", 40.0, 15.0, 200.0);
+        STORM_LANDS_TO = BUILDER
+                .comment("...and at the furthest.")
+                .defineInRange("maximumLandingDistance", 70.0, 20.0, 250.0);
+        STORM_LIGHTNING = BUILDER
+                .comment("Lightning strikes from the storm at random while it's over him.")
+                .define("enableStormLightning", true);
+        STORM_LIGHTNING_MIN = BUILDER
+                .comment("The shortest time from one lot of lightning to the next.")
+                .defineInRange("lightningMinIntervalSeconds", 3.0, 0.5, 600.0);
+        STORM_LIGHTNING_MAX = BUILDER
+                .comment("...and the longest. A new time between the two is drawn after each.")
+                .defineInRange("lightningMaxIntervalSeconds", 20.0, 0.5, 600.0);
+        STORM_STRIKES = BUILDER
+                .comment("How many bolts strike each time.")
+                .defineInRange("lightningStrikesPerEvent", 2, 1, 6);
+        STORM_LIGHTNING_RADIUS = BUILDER
+                .comment("How far from the storm's middle they strike, at the furthest (blocks).")
+                .defineInRange("lightningRadius", 200.0, 20.0, 400.0);
+        STORM_LIGHTNING_CLEAR = BUILDER
+                .comment("...and how near King Ghidorah, at the nearest. (They never hurt him.)")
+                .defineInRange("lightningMinimumDistance", 15.0, 0.0, 100.0);
+        STORM_LIGHTNING_APART = BUILDER
+                .comment("How far apart the bolts of one lot are, at the least.")
+                .defineInRange("lightningMinimumSeparation", 10.0, 0.0, 100.0);
+        STORM_LIGHTNING_HURTS = BUILDER
+                .comment("The bolts hurt whatever they strike, as any lightning does.")
+                .define("lightningDamageEnabled", true);
+        STORM_LIGHTNING_FIRE = BUILDER
+                .comment("The bolts set fire to what they strike (doFireTick as well).")
+                .define("lightningCreatesFire", false);
+        STORM_ROAR_LIGHTNING = BUILDER
+                .comment("Lightning strikes round him as he roars at the end of his entrance, twice behind, twice beside and twice about him.")
+                .define("enableEntranceLightning", true);
+        LANDING_DUST = BUILDER
+                .comment("His landing: how far the dust is thrown up (blocks).")
+                .defineInRange("landingDustRadius", 35.0, 0.0, 80.0);
+        LANDING_SHOCKWAVE = BUILDER
+                .comment("...how far its shockwave runs out over the ground.")
+                .defineInRange("landingShockwaveRadius", 60.0, 0.0, 150.0);
+        LANDING_KNOCKBACK = BUILDER
+                .comment("...how near it throws you off your feet, and hurts.")
+                .defineInRange("landingKnockbackRadius", 30.0, 0.0, 100.0);
+        LANDING_SHAKE = BUILDER
+                .comment("...how far off your view shakes.")
+                .defineInRange("landingCameraShakeRadius", 100.0, 0.0, 300.0);
+        LANDING_BREAKS = BUILDER
+                .comment("...whether it breaks the ground under him (mobGriefing and godzillaBreaksBlocks as well).")
+                .define("landingTerrainDestruction", false);
+        LANDING_BREAKS_RADIUS = BUILDER
+                .comment("...and how far round.")
+                .defineInRange("landingTerrainDestructionRadius", 8.0, 1.0, 16.0);
+        KING_GHIDORAH_VILLAGE_SEARCH = BUILDER
+                .comment("How far off King Ghidorah looks for a village (blocks).")
+                .defineInRange("villageSearchRadius", 2000, 64, 10000);
+        STORM_ASCENT = BUILDER
+                .comment("Leaving for a village in his storm: how long he takes to turn, crouch, take off and climb into the clouds.")
+                .defineInRange("stormAscentSeconds", 13.0, 6.0, 40.0);
+        VILLAGE_WARNING = BUILDER
+                .comment("How long the storm hangs over the village, dark and flashing, before he comes down on it.")
+                .defineInRange("villageArrivalWarningSeconds", 5.0, 0.0, 60.0);
+        VILLAGE_DESCENT = BUILDER
+                .comment("...how long he takes to come down.")
+                .defineInRange("villageDescentSeconds", 8.0, 4.0, 30.0);
+        VILLAGE_RECOVERY = BUILDER
+                .comment("...to get up from his landing.")
+                .defineInRange("villageLandingRecoverySeconds", 3.0, 1.0, 15.0);
+        VILLAGE_ROAR = BUILDER
+                .comment("...and to roar.")
+                .defineInRange("villageArrivalRoarSeconds", 5.0, 3.0, 15.0);
+        STORM_CLEARANCE = BUILDER
+                .comment("How far below the clouds the top of him stays as he flies and fights (blocks).")
+                .defineInRange("combatFlightCloudClearance", 10.0, 0.0, 60.0);
+        STORM_TRAVEL_IN_COMBAT = BUILDER
+                .comment("He may leave for a village in his storm while he has something to fight.")
+                .define("allowStormTravelDuringCombat", false);
+        STORM_TRAVEL_CANCELS = BUILDER
+                .comment("Hurt, or Godzilla near, on his way, he comes down out of the clouds and fights.")
+                .define("cancelVillageTravelOnCombat", true);
+        STORM_REMEMBERS = BUILDER
+                .comment("He doesn't go back to a village he's destroyed.")
+                .define("rememberDestroyedVillages", true);
+        VILLAGE_DELAY_MIN = BUILDER
+                .comment("Done with a village, how long he waits before he leaves for the next, at the least.")
+                .defineInRange("villageDepartureDelayMinSeconds", 10.0, 0.0, 600.0);
+        VILLAGE_DELAY_MAX = BUILDER
+                .comment("...and at the most.")
+                .defineInRange("villageDepartureDelayMaxSeconds", 20.0, 0.0, 600.0);
+        VILLAGE_DESTROYED_SHARE = BUILDER
+                .comment("He's done with a village once this much of its buildings is down (percent) and nobody's left there to go for.")
+                .defineInRange("villageDestroyedPercent", 90, 10, 100);
+        VILLAGE_MAX_SECONDS = BUILDER
+                .comment("...or after this long, whatever's left of it.")
+                .defineInRange("villageAttackMaxSeconds", 600, 30, 7200);
         BUILDER.pop();
     }
 

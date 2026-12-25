@@ -104,6 +104,9 @@ public final class KingGhidorahConquest extends SavedData {
         if (village == null) {
             return;
         }
+        if (com.npjt25.godzillaminusone.storm.KingGhidorahStormController.takeAlong(level, king, village, king.flySpeed())) {
+            return;     // (his storm carries him on, and goes there with him)
+        }
         KingGhidorahConquest data = get(level.getServer());
         data.fliers.add(new Flier(level.dimension().location(), king.getX(), king.getZ(), king.flySpeed(), village,
                 king.saveWithoutId(new CompoundTag())));

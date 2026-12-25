@@ -153,6 +153,36 @@ final class EnergyBeams {
         drawLines();
     }
 
+    /**
+     * A bolt of the storm's lightning down to where this is drawn from {@code high} blocks over it: ten jagged lengths of it, thinner as
+     * it comes down, two shorter ones forking off; {@code k}: how much of it's left (0 to 1).
+     */
+    void strike(double high, long seed, float k) {
+        RandomSource random = RandomSource.create(seed);
+        double lean = 0.10 * high;
+        Vec3 top = new Vec3((random.nextDouble() - 0.5) * 2.0 * lean, high, (random.nextDouble() - 0.5) * 2.0 * lean);
+        Vec3[] pts = new Vec3[11];
+        for (int i = 0; i <= 10; i++) {
+            double jag = i == 0 || i == 10 ? 0.0 : 0.075 * high;
+            pts[i] = top.lerp(Vec3.ZERO, i / 10.0).add((random.nextDouble() - 0.5) * jag, (random.nextDouble() - 0.5) * jag * 0.4, (random.nextDouble() - 0.5) * jag);
+        }
+        line(pts, 0.95F * k, true);
+        for (int b = 0; b < 2; b++) {
+            int from = 3 + b * 3 + random.nextInt(2);
+            double a = random.nextDouble() * Mth.TWO_PI;
+            double out = high * (0.14 + 0.10 * random.nextDouble());
+            Vec3 way = new Vec3(Math.cos(a) * out, -high * (0.13 + 0.07 * random.nextDouble()), Math.sin(a) * out);
+            Vec3[] fork = new Vec3[5];
+            for (int i = 0; i < 5; i++) {
+                double jag = i == 0 ? 0.0 : 0.035 * high;
+                fork[i] = pts[from].add(way.scale(i / 4.0)).add((random.nextDouble() - 0.5) * jag, (random.nextDouble() - 0.5) * jag, (random.nextDouble() - 0.5) * jag);
+            }
+            line(fork, 0.45F * k, true);
+        }
+        drawLines();
+        flare(GOLD_FLARE, new Vec3(0.0, 0.6, 0.0), 8.0F * k, k);
+    }
+
     /** Lightning running along the beam, round it, a few blocks off it, now nearer, now further. */
     private void arc(Vec3 a, Vec3 b, Vec3 u, Vec3 v, double half, double from, RandomSource random) {
         Vec3 d = b.subtract(a);

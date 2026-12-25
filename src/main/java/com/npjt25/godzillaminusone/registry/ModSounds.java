@@ -92,6 +92,14 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_RUMBLE = register("king_ghidorah.rumble");
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_EARTH_CRACK = register("king_ghidorah.earth_crack");
     public static final RegistryObject<SoundEvent> KING_GHIDORAH_WING_SPREAD = register("king_ghidorah.wing_spread");
+    // (his storm's, and what he does with it. None of them has a sound of its own yet: sounds.json has others of the mod's and
+    // the game's standing in for each; docs/v0.2.0/storm/README.md)
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_CLOUD_BURST = register("king_ghidorah.cloud_burst");
+    public static final RegistryObject<SoundEvent> KING_GHIDORAH_HEAVY_LANDING = register("king_ghidorah.heavy_landing");
+    public static final RegistryObject<SoundEvent> STORM_THUNDER = register("king_ghidorah.storm_thunder");
+    public static final RegistryObject<SoundEvent> STORM_STRIKE = register("king_ghidorah.storm_strike");
+    public static final RegistryObject<SoundEvent> STORM_WIND = register("king_ghidorah.storm_wind");
+    public static final RegistryObject<SoundEvent> STORM_AMBIENCE = register("king_ghidorah.storm_ambience");
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_GUN = register("shinsei_maru.gun");
     public static final RegistryObject<SoundEvent> SHINSEI_MARU_MOTOR = register("shinsei_maru.motor");
 

@@ -13,6 +13,7 @@
     "ClientLevelMixin",
     "EntityCollideMixin",
     "EntityRenderDispatcherMixin",
+    "LevelRainMixin",
     "LocalPlayerMixin"
   ],
   "injectors": {

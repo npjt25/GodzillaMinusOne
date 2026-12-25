@@ -169,6 +169,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_MAUL = 23;
     /** Struck down to his threshold: flying back from whoever he's fighting, to turn into G-Ghidorah there (Flight.FLY_BACK). */
     public static final int ACTION_G_FLY_BACK = 26;
+    /**
+     * His storm's (KingGhidorahStormScript): his entrance out of it, his leaving for a village in it, his way there inside it,
+     * his coming down on the village, and his coming down out of it in a hurry.
+     */
+    public static final int ACTION_STORM_ENTRANCE = 27;
+    public static final int ACTION_STORM_DEPART = 28;
+    public static final int ACTION_STORM_TRAVEL = 29;
+    public static final int ACTION_STORM_ARRIVE = 30;
+    public static final int ACTION_STORM_PLUNGE = 31;
     /** How long each of those bites lasts, and when in it his jaws shut (animation.king_ghidorah.maul_c, _r, _l). */
     public static final int MAUL_TICKS = 38;
     public static final int MAUL_SNAP_AT = 14;
@@ -383,6 +392,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_SEVERED = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
     /** The player his left head is looking over, curious (their entity id), or -1. */
     private static final EntityDataAccessor<Integer> DATA_CURIOUS = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.INT);
+    /** What his storm script has him do, and when and where (KingGhidorahStormScript's plan). */
+    static final EntityDataAccessor<CompoundTag> DATA_STORM_PLAN = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private final KingGhidorahStormScript storm = new KingGhidorahStormScript(this);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final ServerBossEvent bossEvent = new ServerBossEvent(
@@ -529,6 +541,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_SEVERED, 0);
         this.entityData.define(DATA_GROWING, 0);
         this.entityData.define(DATA_CURIOUS, -1);
+        this.entityData.define(DATA_STORM_PLAN, new CompoundTag());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_STORM_PLAN.equals(key) && this.storm != null) {
+            this.storm.read(this.entityData.get(DATA_STORM_PLAN));
+        }
+    }
+
+    /** What he does with his storm. */
+    public KingGhidorahStormScript stormScript() {
+        return this.storm;
     }
 
     @Override
@@ -873,11 +899,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             this.beamLights.clear();
         }
+        if (level() instanceof ServerLevel level && reason.shouldDestroy()) {
+            com.npjt25.godzillaminusone.storm.KingGhidorahStormController.get(level).bereave(level, getUUID());
+        }
         super.remove(reason);
     }
 
     public boolean inEntrance() {
-        return getAction() == ACTION_ENTRANCE;
+        return getAction() == ACTION_ENTRANCE || getAction() == ACTION_STORM_ENTRANCE;
     }
 
     /** The lowest Y his stride destroys anything at (walkBreaksFromY; a game test sets its own). */
@@ -939,9 +968,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void tick() {
         if (!level().isClientSide && this.wantsEntrance && !this.entranceDone && getAction() == ACTION_NONE) {
             this.wantsEntrance = false;
-            startEntrance();
+            if (KingGhidorahStormScript.entersByStorm((ServerLevel) level())) {
+                this.entranceDone = true;
+                this.storm.startEntrance();
+            } else {
+                startEntrance();
+            }
         }
-        if (inEntrance()) {
+        if (getAction() == ACTION_ENTRANCE) {
             // he rises where he is: no turning, no walking, nothing moves him
             setYRot(this.entranceYaw);
             this.yBodyRot = this.entranceYaw;
@@ -954,6 +988,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 this.dead = false;      // (his corpse got up again: ghidorahGetsUp)
                 this.deathTime = 0;
             }
+            this.storm.clientTick();
             walkClockTick();
             followGrowth();
             flightTick(getY() - this.yo, Math.sqrt((getX() - this.xo) * (getX() - this.xo) + (getZ() - this.zo) * (getZ() - this.zo)),
@@ -1030,6 +1065,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
         }
         throwTick(level);
+        this.storm.idle(level);
         if (this.mauling != null) {
             setTarget(null);        // (at Minus Zero where he lies: nobody else till he's had his fill of him)
         } else if (this.conquering && !isNoAi() && !isToMaul()) {
@@ -1082,6 +1118,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.actionFrom = this.actionTickedTo;
         this.actionTo = t;
         this.actionTickedTo = t;
+        if (KingGhidorahStormScript.is(action)) {
+            this.storm.tick(level, action, t);
+            return;
+        }
         switch (action) {
             case ACTION_ROAR -> {
                 if (reached(ROAR_SOUND_AT)) {
@@ -1823,6 +1863,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         LivingEntity target = this.gFlyBackFoe != null && this.gFlyBackFoe.isAlive() ? this.gFlyBackFoe : getTarget();
         level.addFreshEntity(g);
         g.fromTransformation(target);
+        if (this.storm.isStormy()) {
+            // (his storm's his still, whatever he's turned into)
+            g.stormScript().makeStormy(false);
+            com.npjt25.godzillaminusone.storm.KingGhidorahStormController.get(level).handOver(getUUID(), g.getUUID());
+        }
         this.bossEvent.removeAllPlayers();
         discard();
     }
@@ -1896,6 +1941,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         // spawned (his egg, /summon, a spawner): he rises out of the ground, once (not when he's loaded again)
         this.wantsEntrance = risesFromTheGround();
+        if (this.wantsEntrance && KingGhidorahStormScript.entersByStorm(level.getLevel())) {
+            this.storm.holdBack();
+        }
         return super.finalizeSpawn(level, difficulty, reason, data, tag);
     }
 
@@ -1904,6 +1952,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (!(level() instanceof ServerLevel level)) {
             return;
         }
+        this.entityData.set(DATA_STORM_PLAN, new CompoundTag());
+        this.wantsEntrance = false;
         settleOnGround(level);
         this.entranceYaw = getYRot();
         this.entranceDone = true;
@@ -2030,7 +2080,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * His roar shatters every block and pane of glass within roarShattersGlassRadius (70) blocks of him, from his feet
      * to the tops of his heads (with breaksBlocks and mobGriefing, as the rest of what he breaks).
      */
-    private void roarShatters(ServerLevel level) {
+    void roarShatters(ServerLevel level) {
         if (breaksBlocks(level)) {
             Destruction.shatterGlass(level, position(), REAL_HEIGHT, Config.ROAR_SHATTERS_GLASS_RADIUS.get(), this);
         }
@@ -2669,6 +2719,36 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** How far from where he was hurt he comes down again, retreating (blocks, on the level). */
     private static final double FLEE_DISTANCE = 220.0;
 
+    /** Whoever's near that he'd break off a journey to fight: Godzilla Minus Zero; or whoever's just hurt him. */
+    @Nullable
+    LivingEntity whoToFight(ServerLevel level) {
+        LivingEntity rival = Rivals.nearest(level, this);
+        if (rival != null) {
+            return rival;
+        }
+        LivingEntity by = getLastHurtByMob();
+        return by != null && by.isAlive() && this.tickCount - getLastHurtByMobTimestamp() < 100 && distanceTo(by) < 400.0F && isValidTarget(by) ? by : null;
+    }
+
+    /** Down he comes from wherever he's flying, and lands. */
+    void comeDown() {
+        beginFlight(ACTION_CONQUER);
+        next(Flight.LAND);
+    }
+
+    /** Whatever he was at, he's done with it: about to begin something of his storm's. */
+    void stopEverything() {
+        this.lifted = null;
+        this.prey = null;
+        this.chased = null;
+        this.sinkTo = Double.NaN;
+        ejectPassengers();
+        setCurious(null);
+        setTarget(null);
+        getNavigation().stop();
+        this.walkTarget = null;
+    }
+
     private void beginFlight(int action) {
         this.flight = Flight.TAKEOFF;
         this.flightTicks = 0;
@@ -3012,11 +3092,16 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
         }
+        if (this.flight != Flight.ASCEND && this.flight != Flight.DIVE && this.flight != Flight.LAND && v.y > -0.6) {
+            // (no higher than all of him's under the clouds; carrying Godzilla up he has to go as high as he has to)
+            double top = this.storm.ceiling(level, ground);
+            v = new Vec3(v.x, Math.min(v.y, Mth.clamp((top - getY()) * 0.2, -0.6, 1.2)), v.z);
+        }
         setDeltaMovement(v);       // (the game moves him by it next tick: he flies through whatever's below, noPhysics)
     }
 
     /** Down: his wingbeats stop with him (the sound would otherwise run on for up to 8 s), for those in earshot. */
-    private void stopFlyingSound(ServerLevel level) {
+    void stopFlyingSound(ServerLevel level) {
         ClientboundStopSoundPacket stop = new ClientboundStopSoundPacket(ModSounds.KING_GHIDORAH_FLYING.getId(), SoundSource.HOSTILE);
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(this) < 400.0 * 400.0) {
@@ -3216,9 +3301,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private static final double THROWS_AT = 30.0;
     /** A village he's destroyed is left alone, and whatever's this near it. */
     private static final double RAZED_RADIUS = 160.0;
-    /** How far from its middle its villagers and buildings are his to destroy; and how long he stays at the most (ticks). */
+    /** How far from its middle its villagers and buildings are his to destroy. */
     private static final int VILLAGE_RADIUS = 72;
-    private static final int CONQUEST_MAX_TICKS = 20 * 600;
 
     /** Risen, he's making for the nearest village to destroy it, or is there destroying it. (Saved, with where.) */
     private boolean conquering;
@@ -3226,6 +3310,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private BlockPos village;
     @Nullable
     private String villageName;
+    /** How long he waits before he looks for it (ticks); and how many buildings stood there when he came. */
+    private int leavesAfter = 40;
+    private int stoodThere;
     private boolean atVillage;
     private boolean alarmed;
     private int conquestTicks;
@@ -3249,6 +3336,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.razing = null;
             this.sideTrip = false;
             this.looking = 0;
+            this.leavesAfter = 40;
         }
     }
 
@@ -3302,7 +3390,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private boolean isRazed(BlockPos at) {
-        return this.razed.stream().anyMatch(p -> Structures.flat(p, at) < RAZED_RADIUS * RAZED_RADIUS);
+        return Config.STORM_REMEMBERS.get() && this.razed.stream().anyMatch(p -> Structures.flat(p, at) < RAZED_RADIUS * RAZED_RADIUS);
     }
 
     private boolean leavesStanding(BlockPos at) {
@@ -3336,17 +3424,21 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         this.conquestTicks++;
         if (this.village == null) {
-            // (a moment, risen, or done with the last; then off)
-            if (this.conquestTicks >= 40) {
+            // (a moment, risen; a good while, done with the last; then off)
+            if (this.conquestTicks >= this.leavesAfter) {
                 chooseVillage(level);
             }
             return;
         }
         LivingEntity target = getTarget();
         if (!this.atVillage) {
-            if (target == null) {
+            if (target == null || Config.STORM_TRAVEL_IN_COMBAT.get() && !this.sideTrip) {
                 if (position().subtract(Vec3.atBottomCenterOf(this.village)).horizontalDistance() > CONQUEST_WALKS) {
-                    beginFlight(ACTION_CONQUER);
+                    if (this.sideTrip || !this.storm.travelsHidden()) {
+                        beginFlight(ACTION_CONQUER);
+                    } else if (this.storm.canHide(level)) {
+                        this.storm.depart(level, this.village);
+                    }
                 } else {
                     arriveAtVillage(level);
                 }
@@ -3378,6 +3470,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             if (nearest != null) {
                 setTarget(nearest);
+            } else if (!this.byHeart && !this.toRaze.isEmpty() && !this.sideTrip
+                    && this.toRaze.size() <= this.stoodThere * (1.0 - Config.VILLAGE_DESTROYED_SHARE.get() / 100.0)) {
+                villageDestroyed();         // (as good as gone, and nobody left in it)
             } else if (this.toRaze.isEmpty()) {
                 List<BlockPos> more = buildingsOf(level);
                 if (more.isEmpty()) {
@@ -3387,7 +3482,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        if (this.conquestTicks > CONQUEST_MAX_TICKS) {
+        if (this.conquestTicks > Config.VILLAGE_MAX_SECONDS.get() * 20) {
             villageDestroyed();
         }
     }
@@ -3399,6 +3494,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         this.razed.add(this.village);
+        this.leavesAfter = level() instanceof ServerLevel level ? Math.max(40, this.storm.delay(level)) : 40;
         this.village = null;
         this.villageName = null;
         this.atVillage = false;
@@ -3496,7 +3592,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.nearestLaidOut = null;
     }
 
-    private void arriveAtVillage(ServerLevel level) {
+    void arriveAtVillage(ServerLevel level) {
         alarmVillage(level);
         this.razeCooldown = 0;          // (his anti-gravity beams at once)
         this.streetLifted = false;
@@ -3512,7 +3608,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /** Its sirens, its villagers running for shelter (once as he comes, and now and then while he's there). */
-    private void alarmVillage(ServerLevel level) {
+    void alarmVillage(ServerLevel level) {
         if (this.alarmed || this.village == null) {
             return;
         }
@@ -3526,6 +3622,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** What there is to knock down: every building of it; or, with nothing standing, its beds, bells and places of work, or all about it. */
     private void surveyVillage(ServerLevel level) {
         this.toRaze = buildingsOf(level);
+        this.stoodThere = this.toRaze.size();
         if (!this.toRaze.isEmpty() || this.sideTrip) {
             return;
         }
@@ -3729,6 +3826,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private boolean hurtBody(DamageSource source, float amount) {
+        boolean hit = hurtHim(source, amount);
+        if (hit) {
+            this.storm.struck(source);
+        }
+        return hit;
+    }
+
+    private boolean hurtHim(DamageSource source, float amount) {
         if (source.getEntity() instanceof Player attacker) {
             this.inspected.add(attacker.getUUID());       // (hurt by him: no looking him over, he goes for him)
             if (attacker.getUUID().equals(this.curiousOf)) {
@@ -4111,6 +4216,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.putLongArray("Razed", this.razed.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("SideTrip", this.sideTrip);
         tag.putBoolean("Conquering", this.conquering);
+        tag.putInt("LeavesAfter", this.leavesAfter);
+        this.storm.save(tag);
         if (this.conquering) {
             tag.putInt("ConquestTicks", this.conquestTicks);
             tag.putBoolean("AtVillage", this.atVillage);
@@ -4184,6 +4291,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         // (a flight isn't saved: loaded mid-air, he comes down and carries on from the ground)
         setNoGravity(false);
         this.noPhysics = false;
+        this.leavesAfter = tag.contains("LeavesAfter") ? tag.getInt("LeavesAfter") : 40;
+        this.storm.load(tag);
         if (hasCustomName()) {
             this.bossEvent.setName(getDisplayName());
         }
@@ -4288,6 +4397,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (isDeadOrDying()) {
             return state.setAndContinue(DEATH);
         }
+        if (this.storm.inStance() && !isBusy() && !isFlying() && !state.isMoving()) {
+            state.getController().transitionLength(0);
+            return state.setAndContinue(STANCE);
+        }
         boolean flying = isFlying();
         // (just come into the world, as when Ghidorah's corpse has turned into him: straight into his pose, not
         // blended in from his model's bind pose)
@@ -4334,6 +4447,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             null, null, null, null, null,
             RawAnimation.begin().thenPlay("animation.king_ghidorah.roar_2_air")};
 
+    /** His roar out of the storm done with, how he stands, till he does something: then he's as he always stands. */
+    private static final RawAnimation STANCE = RawAnimation.begin().thenPlay("animation.king_ghidorah.battle_stance")
+            .thenLoop("animation.king_ghidorah.idle");
     private static final RawAnimation KNOCKED_BACK = RawAnimation.begin().thenPlay("animation.king_ghidorah.knocked_back");
     private static final RawAnimation[] MAUL = {RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_c"),
             RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_r"), RawAnimation.begin().thenPlay("animation.king_ghidorah.maul_l")};
@@ -4342,7 +4458,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     private PlayState actionAnimation(AnimationState<KingGhidorahEntity> state) {
         int action = getAction();
-        RawAnimation clip = isDeadOrDying() ? null : actionClip(action, isFlying());
+        KingGhidorahStormScript.Playing now = isDeadOrDying() ? null : this.storm.playing(state.getPartialTick());
+        RawAnimation clip = now != null ? now.clip().animation : isDeadOrDying() ? null : actionClip(action, isFlying());
         if (clip == null) {
             this.playing = ACTION_NONE;
             return PlayState.STOP;
@@ -4405,6 +4522,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         @Override
         protected double adjustTick(double tick) {
             double t = super.adjustTick(tick);
+            KingGhidorahStormScript.Playing now = this.animatable.stormScript().playing((float) (tick - Math.floor(tick)));
+            if (now != null) {
+                return now.at();
+            }
             if (getAnimationState() == State.RUNNING && this.currentAnimation != null && this.animatable.isBusy()) {
                 return Math.max(0.0, this.animatable.getActionTicks(tick - Math.floor(tick)));
             }

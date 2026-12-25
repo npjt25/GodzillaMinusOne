@@ -62,11 +62,16 @@ public final class GhidorahSky {
 
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
-        float f = factor((float) event.getPartialTick());
-        if (f <= 0.0F) {
+        float pt = (float) event.getPartialTick();
+        float f = factor(pt);
+        float storm = event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
+                ? Math.max(StormClient.cover(pt), StormClient.inside(pt)) : 0.0F;
+        net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
+        if (f <= 0.0F && storm <= 0.0F || level == null) {
             return;
         }
         Vec3 fog = overcast(new Vec3(event.getRed(), event.getGreen(), event.getBlue()), f, 0.45);
+        fog = StormClient.slate(fog, 0.94F * storm, 1.0F - 0.25F * StormClient.inside(pt), level, pt);
         event.setRed((float) fog.x);
         event.setGreen((float) fog.y);
         event.setBlue((float) fog.z);

@@ -57,6 +57,7 @@ public final class GhidorahEffects {
             return;
         }
         bleed(level, g);
+        StormKingEffects.tick(level, g);
         int action = g.getAction();
         if (action == KingGhidorahEntity.ACTION_ENTRANCE) {
             entrance(level, g, g.getActionTicks());

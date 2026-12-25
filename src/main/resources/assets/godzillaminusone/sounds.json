@@ -345,6 +345,57 @@
    }
   ]
  },
+ "king_ghidorah.cloud_burst": {
+  "subtitle": "subtitles.godzillaminusone.king_ghidorah.cloud_burst",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ender_dragon.flap",
+    "type": "event",
+    "volume": 1.0,
+    "pitch": 0.6
+   }
+  ]
+ },
+ "king_ghidorah.heavy_landing": {
+  "subtitle": "subtitles.godzillaminusone.king_ghidorah.heavy_landing",
+  "sounds": [
+   {
+    "name": "godzillaminusone:godzilla_attack1"
+   }
+  ]
+ },
+ "king_ghidorah.storm_thunder": {
+  "subtitle": "subtitles.godzillaminusone.king_ghidorah.storm_thunder",
+  "sounds": [
+   {
+    "name": "minecraft:entity.lightning_bolt.thunder",
+    "type": "event"
+   }
+  ]
+ },
+ "king_ghidorah.storm_strike": {
+  "subtitle": "subtitles.godzillaminusone.king_ghidorah.storm_strike",
+  "sounds": [
+   {
+    "name": "minecraft:entity.lightning_bolt.impact",
+    "type": "event"
+   }
+  ]
+ },
+ "king_ghidorah.storm_wind": {
+  "sounds": [
+   {
+    "name": "godzillaminusone:emily_wind"
+   }
+  ]
+ },
+ "king_ghidorah.storm_ambience": {
+  "sounds": [
+   {
+    "name": "godzillaminusone:king_ghidorah_rumble"
+   }
+  ]
+ },
  "king_ghidorah.earth_crack": {
   "subtitle": "subtitles.godzillaminusone.king_ghidorah.earth_crack",
   "sounds": [

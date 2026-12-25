@@ -126,6 +126,77 @@ public final class ClientConfig {
         BUILDER.pop();
     }
 
+    // King Ghidorah's storm (client.StormClient, client.render.StormClouds).
+    public static final ForgeConfigSpec.BooleanValue STORM_DARKNESS;
+    public static final ForgeConfigSpec.BooleanValue STORM_RAIN;
+    public static final ForgeConfigSpec.BooleanValue STORM_FOG;
+    public static final ForgeConfigSpec.BooleanValue STORM_WIND;
+    public static final ForgeConfigSpec.BooleanValue STORM_THUNDER;
+    public static final ForgeConfigSpec.BooleanValue STORM_INNER_LIGHTNING;
+    public static final ForgeConfigSpec.BooleanValue STORM_SHAKE;
+    public static final ForgeConfigSpec.DoubleValue STORM_SHAKE_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue STORM_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue STORM_LOD;
+    public static final ForgeConfigSpec.BooleanValue STORM_OPTIMIZED;
+    public static final ForgeConfigSpec.IntValue STORM_RENDER_DISTANCE;
+    public static final ForgeConfigSpec.EnumValue<StormQuality> STORM_QUALITY;
+
+    /** How finely its clouds are drawn: how far apart their boxes are, as many times as at the finest. */
+    public enum StormQuality {
+        LOW(1.8), MEDIUM(1.35), HIGH(1.0);
+
+        public final double coarse;
+
+        StormQuality(double coarse) {
+            this.coarse = coarse;
+        }
+    }
+
+    static {
+        BUILDER.comment("King Ghidorah's storm as you see and hear it, on this computer only.").push("king_ghidorah_storm");
+        STORM_DARKNESS = BUILDER
+                .comment("The daylight dims under it (only for you, only while you're under it).")
+                .define("enableStormDarkness", true);
+        STORM_RAIN = BUILDER
+                .comment("Rain falls under it. Off, as the storm in the picture it was made from has none.")
+                .define("enableStormRain", false);
+        STORM_FOG = BUILDER
+                .comment("The air thickens a little under it.")
+                .define("enableStormFog", true);
+        STORM_WIND = BUILDER
+                .comment("The wind and the rumble of it.")
+                .define("enableStormWind", true);
+        STORM_THUNDER = BUILDER
+                .comment("Thunder, near and far.")
+                .define("enableStormThunder", true);
+        STORM_INNER_LIGHTNING = BUILDER
+                .comment("Golden flashes inside the clouds (disableFlashingEffects turns them off too).")
+                .define("enableInternalCloudLightning", true);
+        STORM_SHAKE = BUILDER
+                .comment("Your view shakes as he lands. (cameraShake and the rest of the environment settings go for it too.)")
+                .define("enableCameraShake", true);
+        STORM_SHAKE_MULTIPLIER = BUILDER
+                .comment("...how hard.")
+                .defineInRange("cameraShakeMultiplier", 1.0, 0.0, 3.0);
+        STORM_PARTICLES = BUILDER
+                .comment("How much vapour, wind, dust and debris there is (Minecraft's own Particles setting lowers it further).")
+                .defineInRange("stormParticleDensity", 1.0, 0.0, 2.0);
+        STORM_LOD = BUILDER
+                .comment("From far off it's drawn with fewer, bigger boxes.")
+                .define("enableCloudLevelOfDetail", true);
+        STORM_OPTIMIZED = BUILDER
+                .comment("The cloud stays in the graphics card's memory, and is only moved and turned. Off: worked out again as it goes, which is",
+                        "slower, if another mod's rendering doesn't get on with it. (With a shader pack on it's always done that way.)")
+                .define("enableOptimizedCloudRendering", true);
+        STORM_RENDER_DISTANCE = BUILDER
+                .comment("How far off its nearest edge can be and still be seen (blocks).")
+                .defineInRange("stormRenderDistance", 768, 256, 2048);
+        STORM_QUALITY = BUILDER
+                .comment("How finely it's drawn: LOW, MEDIUM or HIGH.")
+                .defineEnum("stormQuality", StormQuality.HIGH);
+        BUILDER.pop();
+    }
+
     // The atomic blast (client.render.NuclearCloud, client.render.BlastTimeline). The defaults are a proposal for the
     // film's sequence at a playable pace, not timings measured from it.
     static {

@@ -1,6 +1,7 @@
 package com.npjt25.godzillaminusone.mixin;
 
 import com.npjt25.godzillaminusone.client.GhidorahSky;
+import com.npjt25.godzillaminusone.client.StormClient;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -8,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** King Ghidorah's weather (client.GhidorahSky): the sky a dark grey, the clouds heavy, the daylight dimmed. */
+/** King Ghidorah's weather (client.GhidorahSky), and his storm for whoever's under it (client.StormClient): the sky a dark grey, the clouds heavy, the daylight dimmed. */
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
     @Inject(method = "getSkyColor", at = @At("RETURN"), cancellable = true)
@@ -16,6 +17,10 @@ public abstract class ClientLevelMixin {
         float f = GhidorahSky.factor(partialTick);
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.35));
+        }
+        float storm = StormClient.cover(partialTick);
+        if (storm > 0.0F) {
+            cir.setReturnValue(StormClient.slate(cir.getReturnValue(), storm, 0.9F, (ClientLevel) (Object) this, partialTick));
         }
     }
 
@@ -25,11 +30,15 @@ public abstract class ClientLevelMixin {
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.overcast(cir.getReturnValue(), f, 0.45));
         }
+        float storm = StormClient.cover(partialTick);
+        if (storm > 0.0F) {
+            cir.setReturnValue(StormClient.slate(cir.getReturnValue(), storm, 0.95F, (ClientLevel) (Object) this, partialTick));
+        }
     }
 
     @Inject(method = "getSkyDarken", at = @At("RETURN"), cancellable = true)
     private void godzillaminusone$dimDaylight(float partialTick, CallbackInfoReturnable<Float> cir) {
-        float f = GhidorahSky.factor(partialTick);
+        float f = Math.max(GhidorahSky.factor(partialTick), StormClient.darkness(partialTick));
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.daylight(cir.getReturnValue(), f));
         }

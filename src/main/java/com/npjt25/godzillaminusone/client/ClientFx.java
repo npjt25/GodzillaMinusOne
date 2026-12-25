@@ -112,6 +112,12 @@ public final class ClientFx {
     }
 
     public static void handle(CameraPacket msg) {
+        if (msg.blurStrength() <= -2.0F) {      // (King Ghidorah, landing out of his storm)
+            if (ClientConfig.STORM_SHAKE.get()) {
+                shake(msg.shakeIntensity() * ClientConfig.STORM_SHAKE_MULTIPLIER.get().floatValue(), msg.shakeSeconds());
+            }
+            return;
+        }
         if (msg.blurStrength() < 0.0F && !ClientConfig.TAKAO_CAMERA_SHAKE.get()) {
             return;
         }

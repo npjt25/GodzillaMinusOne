@@ -71,6 +71,14 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     public void render(KingGhidorahEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
                        int packedLight) {
         EmilyUnbuilt.drew(entity);
+        if (entity.stormScript().unseen() || entity.stormScript().heldBack()) {
+            return;         // (his storm's still gathering: he's not to be seen till it's thick enough to hide him)
+        }
+        float hidden = com.npjt25.godzillaminusone.client.StormClient.hides(entity.getPosition(partialTick).add(0.0, 30.0, 0.0));
+        if (hidden > 0.0F) {
+            // (in the clouds: little light gets to him)
+            packedLight = LightTexture.pack(LightTexture.block(packedLight), Math.round(LightTexture.sky(packedLight) * (1.0F - 0.7F * hidden)));
+        }
         if (entity.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM && TransformationClip.gTransform() != null) {
             this.gTransform.render(entity, entityYaw, partialTick, poseStack, bufferSource, packedLight);
             return;
