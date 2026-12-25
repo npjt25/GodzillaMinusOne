@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
 import com.npjt25.godzillaminusone.network.RegistryNumbersPacket;
@@ -36,6 +37,7 @@ import java.util.stream.Stream;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.server;
@@ -112,6 +114,107 @@ final class ReplayScenes {
             int now = BuiltInRegistries.ENTITY_TYPE.getId(ModEntities.GODZILLA.get());
             return now == gameGodzilla ? null : "Godzilla's is " + now + ", it was " + gameGodzilla;
         });
+        fight();
+    }
+
+    /** Godzilla Minus Zero and King Ghidorah at each other for two minutes, recorded; then played back, fast, on and back. */
+    private static void fight() {
+        once("open it once more", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            recordings = recordings().length;
+            size = -1L;
+            still = 0;
+            mc.createWorldOpenFlows().loadLevel(new TitleScreen(), world);
+        });
+        until("replay fight: the world's open", ReplayScenes::playing, 1800);
+        waitTicks(60);
+        commands("kill @e[type=!player]", "time set 6000");
+        camera("the fight", new Vec3(0.5, -20.0, -110.5), new Vec3(0.0, -35.0, 0.0), 80);
+        server("the two of them, at each other", level -> {
+            GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+            zero.moveTo(-45.0, -60.0, 0.0, -90.0F, 0.0F);
+            zero.setPersistenceRequired();
+            zero.skipIntro();
+            level.addFreshEntity(zero);
+            KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
+            king.moveTo(45.0, -60.0, 0.0, 90.0F, 0.0F);
+            king.setPersistenceRequired();
+            king.setDigs(false);
+            level.addFreshEntity(king);
+        });
+        for (int i = 0; i < 12; i++) {
+            waitTicks(200);
+            once("how it goes", ReplayScenes::howItGoes);
+            if (i % 4 == 1) {
+                shot("replay_3_fight_as_played_" + i);
+            }
+        }
+        leave();
+        until("replay fight: it's been recorded", ReplayScenes::recorded, 1800);
+        waitTicks(60);
+        playBack("the fight", false);
+        shot("replay_4_fight_played_back");
+        for (int i = 0; i < 6; i++) {
+            waitTicks(100);
+            once("how it goes", ReplayScenes::howItGoes);
+        }
+        once("four times as fast", () -> sender("setReplaySpeed", double.class, 4.0));
+        for (int i = 0; i < 4; i++) {
+            waitTicks(60);
+            once("how it goes", ReplayScenes::howItGoes);
+        }
+        shot("replay_5_fight_four_times_as_fast");
+        for (int to : new int[]{20000, 70000, 45000, 5000, 100000}) {
+            once("to " + to / 1000 + " s", () -> jump(to));
+            waitTicks(60);
+            once("how it goes", ReplayScenes::howItGoes);
+        }
+        shot("replay_6_fight_jumped_about_in");
+        check("replay fight: still playing, both of them in it", () -> find(KingGhidorahEntity.class) == null || find(GodzillaMinusZeroEntity.class) == null
+                ? "only " + there() : null);
+        endReplay();
+    }
+
+    private static <T extends Entity> T find(Class<T> type) {
+        return ShotsHarness.find(type);
+    }
+
+    private static Object handler() throws ReflectiveOperationException {
+        Class<?> mod = Class.forName("com.replaymod.replay.ReplayModReplay");
+        return mod.getMethod("getReplayHandler").invoke(mod.getField("instance").get(null));
+    }
+
+    private static void sender(String method, Class<?> type, Object value) {
+        try {
+            Object sender = handler().getClass().getMethod("getReplaySender").invoke(handler());
+            Class.forName("com.replaymod.replay.ReplaySender").getMethod(method, type).invoke(sender, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void jump(int to) {
+        try {
+            handler().getClass().getMethod("doJump", int.class, boolean.class).invoke(handler(), to, true);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void howItGoes() {
+        KingGhidorahEntity king = find(KingGhidorahEntity.class);
+        GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+        String time = "";
+        try {
+            if (handler() != null) {
+                Object sender = handler().getClass().getMethod("getReplaySender").invoke(handler());
+                time = " at " + Class.forName("com.replaymod.replay.ReplaySender").getMethod("currentTimeStamp").invoke(sender) + " ms";
+            }
+        } catch (ReflectiveOperationException e) {
+            time = " (" + e + ")";
+        }
+        log("replay fight" + time + ": " + (king == null ? "no king" : "king " + king.getAction() + " " + king.blockPosition().toShortString())
+                + ", " + (zero == null ? "no zero" : "zero " + zero.blockPosition().toShortString()) + "; " + there());
     }
 
     private static int gameGodzilla = -1;
