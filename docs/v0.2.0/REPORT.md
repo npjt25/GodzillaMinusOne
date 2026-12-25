@@ -45,7 +45,11 @@ The server decides everything new. Clients only draw it and play its sounds.
     the same curves, so everybody sees the same thing at the same moment, whoever comes along part way too. Water, smoke,
     fire, the glow and the sounds are each client's own. Nobody's camera is taken over and nobody's held still. It's saved
     with the world, and goes on from there.
-- **Nothing is force-loaded,** but for the chase: it keeps the few chunks about him and on towards her loaded, with tickets
+  - **King Ghidorah's storm:** the server has it: where it is, how solid, its lightning, his part in it. Clients are told what it's
+    made from (a seed, its size, when it began), then where it's got to (ten times a second as it moves), and work out the boxes and the
+    turning themselves, so everybody sees the same clouds. Whoever comes near later is told all of it then. It's saved with the world. The
+    darkness, fog, wind and thunder are each client's own; the world's weather and time aren't touched.
+- **Nothing is force-loaded,** but for the storm, which keeps the few chunks about King Ghidorah running while he's hidden in it, and the chase: it keeps the few chunks about him and on towards her loaded, with tickets
   that lapse by themselves after 3 seconds. That goes on for as long as he's after her, in the sea or on land.
   - An encounter's Godzilla stays a position in the saved data until a player is near enough to load his chunk.
   - The meteor is laid down only in loaded chunks, and carries on when they load again.
@@ -77,6 +81,10 @@ The server decides everything new. Clients only draw it and play its sounds.
 - **Godzilla Minus One and the Takao:** the two poses are looked up from curves worked out beforehand, not simulated. His hands
   are where the clips put them, so nothing is solved while you play. The effects are particles, thinned by distance, by the
   game's own particle setting and by `particleDensity`. No light blocks are placed.
+- **King Ghidorah's storm** is one mesh for each of three distances, made once and kept in the graphics card's memory; its
+  program turns and lights it. From far off it has fewer, bigger boxes. `stormQuality`, `stormRenderDistance` and
+  `stormParticleDensity` make it lighter. With a shader pack on, or `enableOptimizedCloudRendering` off, its boxes are worked out
+  again every frame, which costs more. Knocking a village down goes by the same budgets as before.
 - **The Performance preset** checks for encounters less often and turns off the trench's debris.
 - **Not measured:** no frame rate or tick time was measured. CI's machines are software-rendered, so their frame rates
   say nothing about a player's.

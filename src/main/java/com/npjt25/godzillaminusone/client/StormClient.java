@@ -243,7 +243,19 @@ public final class StormClient {
 
     // ------------------------------------------------------------------ what it's told
 
+    /** In another dimension, or none, from the last time: the storms there are nothing to do with this one. */
+    private static void arrive(@Nullable ClientLevel level) {
+        if (level != in) {
+            if (in != null) {
+                STORMS.clear();
+                cover = coverO = inside = insideO = 0.0F;
+            }
+            in = level;
+        }
+    }
+
     public static void state(CompoundTag tag) {
+        arrive(Minecraft.getInstance().level);      // (told of the ones there before the first tick there)
         if (tag.hasUUID("Gone")) {
             STORMS.remove(tag.getUUID("Gone"));
             return;
@@ -420,14 +432,7 @@ public final class StormClient {
         }
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level != in) {
-            // (another dimension, or none: what's there it'll be told)
-            if (in != null) {
-                STORMS.clear();
-                cover = coverO = inside = insideO = 0.0F;
-            }
-            in = level;
-        }
+        arrive(level);
         if (level == null || mc.isPaused()) {
             return;
         }
