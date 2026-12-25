@@ -132,6 +132,22 @@ A world updated from 0.1.0 keeps all its settings until you apply a preset yours
 | `/godzilla ghidorah encounter reset` | Forgets the meteors. Their rock stays in the world. |
 | `/godzilla ghidorah cinematic enable` / `disable` | While enabled, only a command wakes him; a player coming near does nothing. |
 
+## King Ghidorah's storm (`/godzilla ghidorah`, admin)
+
+For the nearest King Ghidorah within 512 blocks. More about each in [storm/](storm/README.md#filming-it).
+
+| Command | What it does |
+|---|---|
+| `/godzilla ghidorah entrance` | His entrance, over where you stand; with none near, a new King Ghidorah's. |
+| `/godzilla ghidorah replay` | The same from the start, as often as you like. |
+| `/godzilla ghidorah storm start` / `stop` | His storm there at once, or gone at once. |
+| `/godzilla ghidorah storm fadein` / `fadeout` | The same, over 15 seconds. |
+| `/godzilla ghidorah storm persistent true\|false` | Whether it stays after his entrance. |
+| `/godzilla ghidorah lightning` | Two bolts, now. |
+| `/godzilla ghidorah village search` / `travel` / `attack` / `raid` | Finds him a village; he leaves for it; he goes for it now; he takes to the air over the one he's at. |
+| `/godzilla ghidorah phase <phase>` | Straight to a part of it. |
+| `/godzilla ghidorah debug` | A readout on your screen, on and off. |
+
 ## The Emily
 
 | Command | |

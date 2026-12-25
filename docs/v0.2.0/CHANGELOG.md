@@ -359,6 +359,31 @@ and testing instructions are in [g_ghidorah/](g_ghidorah/README.md).
 - **Settings:** the new `g_ghidorah` section (health, speeds, beam width, recoil, particles and screen shake, and the
   ones above).
 
+## Sixteenth round
+
+**King Ghidorah's storm (new)** ([all of it, and its commands](storm/README.md))
+
+- **He comes down out of a storm.** Spawned, he no longer rises out of the ground: a storm gathers over you for 15 seconds, hangs
+  there for 7, and he comes down through it, lands hard 40 to 70 blocks off, gets up slowly and roars with all three heads as
+  lightning strikes round him. 38 seconds. (`enableKingGhidorahStormEntrance` off: he rises out of the ground as before.)
+- **The clouds are your Stormfront IV's:** three layers of boxes turning at their own speeds, as dark as your screenshot, no tornado
+  and no rain. It fades in and out at its full size (300 blocks each way), and never grows from the middle.
+- **It stays over him** and follows him (`enablePersistentKingGhidorahStorm`; off, it fades away after his entrance). Two bolts strike
+  every 3 to 20 seconds. The world's own weather and time are left alone.
+- **He travels inside it from village to village,** comes down on each as he did the first time, and destroys it. With the storm off, he
+  flies there in plain sight.
+- **He takes to the air over a village** now and then, and sweeps in over it with his golden beams. He goes for its iron golems too.
+- **He never flies higher than `kingGhidorahMaxFlightHeight`** (new, 150 blocks above the ground), and the clouds hang at that height.
+- **Commands** to have any part of it again for filming (`/godzilla ghidorah replay`, `phase`, `storm`, `debug`...), and a settings
+  page for it.
+- `villageSearchRadius` replaces `kingGhidorahVillageSearchDistance`.
+
+**Godzilla Minus One and naval mines**
+
+- **Hit by a mine anywhere but his mouth as he swims, he swims on:** he slows to three quarters of his speed, lifts his head out of
+  the water, snarling and growling, for 3 seconds, and is up to speed again. He used to stand up in the water. (At a quarter of his health
+  he still stands up, for his last stand.)
+
 ## Fifteenth round
 
 **Godzilla Minus One and the Takao**
@@ -637,7 +662,7 @@ and blast now finds them by any part of their body.
   parts hung in the air beside him. Now each part grows out of the one it hangs from, at its joint, and the old hide
   rides on him till it's shed. The build checks it twice a second: nothing drawn apart from him.
 - **King Ghidorah then destroys the nearest village** (`kingGhidorahDestroysNearestVillage`,
-  `kingGhidorahVillageSearchDistance`): he flies to the nearest village or registered settlement, its sirens sounding,
+  now `villageSearchRadius`): he flies to the nearest village or registered settlement, its sirens sounding,
   kills its villagers, then breaks up its buildings with his beams and feet. Whoever hurts him he turns on; done, he's
   himself again. Where nobody's near, he's carried on in the world's record, and waits over it till somebody is.
 

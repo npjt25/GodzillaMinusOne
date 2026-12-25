@@ -23,6 +23,7 @@
 - **[`g_ghidorah/`](g_ghidorah/README.md):** G-Ghidorah, his transformation, and the breath clash with Minus Zero.
 - **[`emily_chase/`](emily_chase/README.md):** Godzilla Minus Zero after the Emily: setting it off, pictures, figures.
 - **[`emily/`](emily/README.md):** the Emily in the game: afloat, taking off, turning, landing, and the view from her.
+- **[`storm/`](storm/README.md):** King Ghidorah's storm: what happens, its commands, pictures, and the sounds still to supply.
 - **[`takao/`](takao/README.md):** the IJN Takao in the game, and the sounds still to supply.
 
 **Backups** of the replaced animations, models and textures are in [`backups/`](../../backups/). They're not packaged

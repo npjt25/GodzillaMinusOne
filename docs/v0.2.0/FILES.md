@@ -272,7 +272,7 @@ and `client/render/GodzillaMinusZeroModel.java` (his jaw).
 
 | File | What changed |
 |---|---|
-| `Config.java` | `gGhidorahHealthLeftAfterTransformation` (in place of `gGhidorahPostTransformationHealthPercent`), `kingGhidorahDestroysNearestVillage`, `kingGhidorahVillageSearchDistance`, `godzillaMinusZeroTailAttackSpeed`, `stompCraterScale`. |
+| `Config.java` | `gGhidorahHealthLeftAfterTransformation` (in place of `gGhidorahPostTransformationHealthPercent`), `kingGhidorahDestroysNearestVillage`, `kingGhidorahVillageSearchDistance` (since the sixteenth round `villageSearchRadius`), `godzillaMinusZeroTailAttackSpeed`, `stompCraterScale`. |
 | `entity/GGhidorahEntity.java`, `PlayerGhidorah.java`, `client/PlayerGhidorahControls.java` | No gravity beams or lift; a quarter of his health; his plates' punches; he never flees. |
 | `client/render/GGhidorahRenderer.java`, `GTransformRenderer.java` | His plates black at rest, lit as they punch up. |
 | `entity/GhidorahEntity.java` | Lying still 10 s, then the transformation; King Ghidorah sent to the nearest village. |
@@ -399,3 +399,22 @@ how Minus Zero's drawn is the same).
   `tools/make_takao_encounter.py`, and what that makes: the 25 `takao_*` clips in `godzilla.animation.json`, and `motion.json`.
 - **The Emily, changed:** `entity/EmilyEntity.java`.
 - **Tests:** `TakaoEncounterGameTests.java`, `EmilyGameTests.java`, `client/harness/TakaoBattleScenes.java`, `EmilyScenes.java`.
+
+## Sixteenth round (King Ghidorah's storm, and Minus One's snarl)
+
+- **The storm, new:** `storm/KingGhidorahStormController.java` (every storm of a world: coming, going, following, travelling, its
+  lightning, saved and told to the clients), `Storm.java` (one of them), `StormPlan.java` (its timing, its journeys, his way down and
+  up), `StormShape.java` (its boxes, from Stormfront IV), `StormPhase.java`, `StormFlight.java`, `StormDebug.java` (the readout);
+  `entity/KingGhidorahStormScript.java` (what he does with it), `StormLanding.java` (where he lands); `network/StormPacket.java`;
+  `client/StormClient.java` (darkness, fog, wind, thunder), `client/render/StormClouds.java` (the clouds), `client/StormKingEffects.java`
+  (vapour, dust, shockwave, debris); its shaders in `assets/godzillaminusone/shaders/core/`; `encounter/StormCommands.java`.
+- **His clips, new:** 16 in `king_ghidorah.animation.json` (`storm_travel`, `storm_descent`, `cloud_emergence`, `village_descent`,
+  `landing_prepare`, `landing_brake`, `heavy_landing`, `landing_recovery`, `entrance_roar`, `battle_stance`, `village_departure`,
+  `takeoff_crouch`, `powerful_takeoff`, `storm_ascent`, `enter_clouds`, `emergency_descent`), made by `tools/storm_clips.py`. His model,
+  his textures and his other clips are as they were.
+- **Changed:** `entity/KingGhidorahEntity.java` (his ceiling, his passes over a village, golems), `Config.java`, `ClientConfig.java`,
+  `client/ModConfigScreen.java`, `encounter/EncounterCommands.java`, `network/ModNetwork.java`, `registry/ModSounds.java`, `sounds.json`,
+  `lang/en_us.json`.
+- **Minus One's snarl:** `entity/GodzillaEntity.java`, `NavalMineEntity.java`, the clip `swim_snarl` (`tools/make_swim_snarl.py`).
+- **Tests:** `gametest/StormGameTests.java`, `client/harness/StormScenes.java`, `SpawnEggGameTests.java`, `ModGameTests.java`,
+  `client/harness/Scenes.java`; CI's `storm` and `storm-shaders` jobs.

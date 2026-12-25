@@ -463,7 +463,14 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   missing) for **`ghidorahCorpseSeconds`** (60), then **disintegrates**, crumbling away into golden dust; or, with
   **`ghidorahGetsUp`** on, **he gets up again**, all three heads back and his health whole. Both are on the in-game
   config screen too ("Ghidorah's Corpse Lies", "Then Ghidorah: Gets Up / Disintegrates").
-- **His entrance**: spawned (his egg, `/summon`), **he rises out of the ground**, about 15 seconds: the ground cracks,
+- **His entrance**: spawned (his egg, `/summon`), **he comes down out of a storm** ([pictures, commands and
+  settings](docs/v0.2.0/storm/README.md)), 38 seconds: dark clouds gather over you for 15 seconds, all at once and 300 blocks each
+  way, and hang there for 7; he comes down through them, lands hard 40 to 70 blocks from you, gets up slowly, and roars with all three
+  heads as lightning strikes round him. **The storm stays over him** and follows him, two bolts of lightning every 3 to 20 seconds
+  (`enablePersistentKingGhidorahStorm`; off, it fades away after his entrance). With nobody to fight, **he goes up into it and travels
+  to the nearest village**, comes down on it and destroys it, on foot and from the air, then goes on to the next. He never flies above
+  the clouds' height (`kingGhidorahMaxFlightHeight`, 150). The world's own weather and time are left alone.
+- **His old entrance** (`enableKingGhidorahStormEntrance` off, or in the Nether): **he rises out of the ground**, about 15 seconds: the ground cracks,
   cracks spreading out from where he'll rise with dust spurting from them, a deep rumble and the sound of breaking
   earth, bursts of dirt and rock; one head rises through the broken ground and looks deliberately about; the other two
   follow, each in its own time, uncoiling; his body hauls itself out after them in three heavy lurches, wings tucked,
@@ -1268,7 +1275,7 @@ Flying, its wings span about 104 blocks.
   on from where it was). With `ghidorahTransformation` off, or anything else rising, the ritual is as described above.
 
   **Then he makes for the nearest village** (`kingGhidorahDestroysNearestVillage`; within
-  `kingGhidorahVillageSearchDistance`, 2000 blocks; or a settlement you've registered; a villager living a good way
+  `villageSearchRadius`, 2000 blocks; or a settlement you've registered; a villager living a good way
   nearer than that comes first): he flies there, **turns his anti-gravity beams on it at once**, kills its villagers and
   breaks up its buildings, and goes on **to the next village, and the next**. Hurt him and he turns on
   you. If he flies out of where the world's running, he goes on anyway and waits over it until somebody's near.
