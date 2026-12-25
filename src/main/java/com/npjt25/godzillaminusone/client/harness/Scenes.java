@@ -3310,75 +3310,91 @@ final class Scenes {
     private static final double REAR_POOL_SURFACE = -36.0 + 8.0 / 9.0;
 
     /**
-     * Godzilla swimming in deep water, a naval mine going off on him: he rears up, standing upright with his knees
-     * (where his shins hinge, as drawn) above the water, roars, and swims on.
+     * Godzilla swimming in deep water after something, a naval mine going off on him: he swims on, a little slower, his
+     * head up out of the water, snarling, and picks up his pace again. Then, down to a quarter of his health, his last
+     * stand: up out of the water, standing upright, a roar, his breath.
      */
     private static void swimmingRearUp() {
-        camera("swim rear-up: pool", new Vec3(1345.0, -29.0, 42.0), new Vec3(1300.5, -20.0, 0.5), 70);
+        camera("swim snarl: pool", new Vec3(1268.0, -27.0, 30.0), new Vec3(1284.0, -35.0, 0.5), 70);
         waitTicks(80);
-        // (walls a block above the water, open on top)
+        // (walls a block above the water, open on top; a post beyond it for what he's after)
         commands("gamerule mobGriefing false", "time set 6000",
                 "fill 1284 -61 -16 1315 -35 15 minecraft:stone_bricks",
+                "fill 1232 -61 -16 1258 -35 15 minecraft:stone_bricks",
+                "fill 1259 -61 -16 1284 -35 15 minecraft:stone_bricks",
                 "fill 1285 -60 -15 1314 -36 14 minecraft:water",
-                "fill 1285 -35 -15 1314 -35 14 minecraft:air");
+                "fill 1233 -60 -15 1258 -36 14 minecraft:water",
+                "fill 1259 -60 -15 1284 -36 14 minecraft:water",
+                "fill 1233 -35 -15 1314 -35 14 minecraft:air",
+                "fill 1212 -61 0 1212 -35 0 minecraft:stone_bricks",
+                "summon minecraft:zombie 1212.5 -34 0.5 {NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b,Tags:[\"gmo_quarry\"]}");
         waitTicks(20);
-        server("swim rear-up: Godzilla in deep water", level -> {
+        server("swim snarl: Godzilla in deep water, after something", level -> {
             GodzillaEntity g = ModEntities.GODZILLA.get().create(level);
             g.moveTo(1300.5, REAR_POOL_SURFACE - GodzillaEntity.SWIM_SINK, 0.5, 90.0F, 0.0F);
             g.skipIntro();
             g.setBreathCooldown(100000);
             level.addFreshEntity(g);
             GODZILLA[0] = g.getUUID();
+            level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                    new net.minecraft.world.phys.AABB(1210, -40, -3, 1216, -28, 4)).forEach(g::setTarget);
         });
-        untilServer("swim rear-up: he swims", level -> {
+        untilServer("swim snarl: he swims", level -> {
             GodzillaEntity g = serverGodzilla(level);
             return g != null && g.isSwimmingAtSurface();
         }, 200);
-        waitTicks(40);
-        once("swim rear-up: his knees are watched", () -> {
-            GodzillaEntity g = find(GodzillaEntity.class);
-            if (g != null) {
-                kneeHeight(g); // (from the next frame on, they're tracked)
-            }
-        });
+        waitTicks(35);
         shot("godzilla_swimming");
         int[] since = {0};
-        once("swim rear-up: mark", () -> since[0] = now());
-        server("swim rear-up: a naval mine goes off on him", level -> {
+        double[][] x = {{0.0, 0.0}, {0.0, 0.0}};
+        once("swim snarl: mark", () -> since[0] = now());
+        server("swim snarl: a naval mine goes off on him", level -> {
             GodzillaEntity g = serverGodzilla(level);
             if (g != null) {
                 g.hitByNavalMine(com.npjt25.godzillaminusone.registry.ModDamageTypes.source(level,
                         com.npjt25.godzillaminusone.registry.ModDamageTypes.NAVAL_MINE, null));
             }
         });
-        waitTicks(GodzillaEntity.REAR_ROAR_AT + 20);
-        check("swim rear-up: up out of the water, his knees above it, roaring", () -> {
-            GodzillaEntity g = find(GodzillaEntity.class);
+        waitTicks(22);
+        checkServer("swim snarl: he swims on, snarling, not standing up in the water", level -> {
+            GodzillaEntity g = serverGodzilla(level);
             if (g == null) {
                 return "gone";
             }
-            if (!g.isReared()) {
-                return "not reared up";
-            }
-            double knee = kneeHeight(g);
-            com.npjt25.godzillaminusone.GodzillaMinusOne.LOGGER.info("swim rear-up: feet {} under the surface, knees {} above it",
-                    String.format("%.2f", REAR_POOL_SURFACE - g.getY()), String.format("%.2f", g.getY() + knee - REAR_POOL_SURFACE));
-            if (Double.isNaN(knee)) {
-                return "his knees aren't drawn";
-            }
-            if (g.getY() + knee < REAR_POOL_SURFACE + 2.0) {
-                return String.format("knees only %.2f above the surface", g.getY() + knee - REAR_POOL_SURFACE);
-            }
-            int roars = heard(since[0], "godzilla.roar").size();
-            return roars == 1 ? null : "heard " + roars + " roars";
+            x[0] = new double[] {g.getX(), level.getGameTime()};
+            double below = REAR_POOL_SURFACE - g.getY();
+            return g.isSnarling() && !g.isReared() && !g.isStunned() && Math.abs(below - GodzillaEntity.SWIM_SINK) < 1.0 ? null
+                    : String.format("snarling %s, reared %s, stunned %s, feet %.2f under", g.isSnarling(), g.isReared(), g.isStunned(), below);
         });
-        shot("godzilla_reared_roaring");
-        until("swim rear-up: his roar over, he swims again", () -> {
+        check("swim snarl: his head up out of the water, growling", () -> {
             GodzillaEntity g = find(GodzillaEntity.class);
-            return g != null && !g.isReared();
-        }, GodzillaEntity.REAR_TICKS + 40);
-        waitTicks(40);
-        checkServer("swim rear-up: back down in the water, swimming", level -> {
+            if (g == null || g.drawnMouth() == null) {
+                return "not drawn";
+            }
+            double up = g.drawnMouth().y - REAR_POOL_SURFACE;
+            com.npjt25.godzillaminusone.GodzillaMinusOne.LOGGER.info("swim snarl: his mouth {} above the surface", String.format("%.2f", up));
+            int growls = heard(since[0], "godzilla.ambient").size();
+            int roars = heard(since[0], "godzilla.roar").size();
+            return up > 1.0 && growls >= 1 && roars == 0 ? null : String.format("his mouth %.2f above the surface, %d growls, %d roars", up, growls, roars);
+        });
+        shot("godzilla_snarling_at_a_mine");
+        waitTicks(26);
+        shot("godzilla_snarling_at_a_mine_2");
+        checkServer("swim snarl: slowed, but swimming", level -> {
+            GodzillaEntity g = serverGodzilla(level);
+            if (g == null) {
+                return "gone";
+            }
+            double pace = (x[0][0] - g.getX()) / Math.max(1.0, level.getGameTime() - x[0][1]) / GodzillaEntity.SWIM_TOP_SPEED;
+            com.npjt25.godzillaminusone.GodzillaMinusOne.LOGGER.info("swim snarl: at {} of his own pace", String.format("%.2f", pace));
+            return pace > 0.6 && pace < 0.9 ? null : String.format("at %.2f of his own pace", pace);
+        });
+        untilServer("swim snarl: done snarling", level -> {
+            GodzillaEntity g = serverGodzilla(level);
+            return g != null && !g.isSnarling();
+        }, GodzillaEntity.SNARL_TICKS + 40);
+        waitTicks(12);
+        checkServer("swim snarl: swimming on as before", level -> {
             GodzillaEntity g = serverGodzilla(level);
             if (g == null) {
                 return "gone";
@@ -3388,8 +3404,16 @@ final class Scenes {
                     : String.format("swimming %s, reared %s, roaring %s, feet %.2f under", g.isSwimmingAtSurface(), g.isReared(), g.isRoaring(), below);
         });
         shot("godzilla_swimming_again");
+        commands("kill @e[tag=gmo_quarry]");
 
         // his last stand: mines bring him down to a quarter of his health as he swims: up out of the water, a roar, his breath
+        camera("swim rear-up: from the side", new Vec3(1295.0, -29.0, 48.0), new Vec3(1256.0, -22.0, 0.5), 75);
+        once("swim rear-up: his knees are watched", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            if (g != null) {
+                kneeHeight(g); // (from the next frame on, they're tracked)
+            }
+        });
         server("swim rear-up: a mine brings him down to a quarter of his health", level -> {
             GodzillaEntity g = serverGodzilla(level);
             if (g != null) {
@@ -3400,6 +3424,12 @@ final class Scenes {
             }
         });
         waitTicks(GodzillaEntity.REAR_TICKS + 160);
+        check("swim rear-up: his knees above the water", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            double knee = g == null ? Double.NaN : kneeHeight(g);
+            return g == null ? "gone" : Double.isNaN(knee) ? "his knees aren't drawn" : g.getY() + knee < REAR_POOL_SURFACE + 2.0
+                    ? String.format("knees only %.2f above the surface", g.getY() + knee - REAR_POOL_SURFACE) : null;
+        });
         checkServer("swim rear-up: his last stand: charging his breath, standing up in the water", level -> {
             GodzillaEntity g = serverGodzilla(level);
             if (g == null) {

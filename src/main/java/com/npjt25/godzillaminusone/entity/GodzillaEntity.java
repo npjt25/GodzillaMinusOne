@@ -212,6 +212,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** ...and swims again when his roar (animation.gojira.roar) is over. */
     public static final int REAR_TICKS = REAR_ROAR_AT + 109;
     /**
+     * Minus One, a naval mine gone off on him as he swims (not in his mouth): he swims on, a little slower (SNARL_PACE of
+     * his pace), his head up out of the water, snarling, this long (animation.gojira.swim_snarl); then as fast as before.
+     */
+    public static final int SNARL_TICKS = 80;
+    public static final double SNARL_PACE = 0.72;
+    /** How long he takes to slow, and to pick up his pace again. */
+    private static final int SNARL_EASE = 14;
+    /**
      * Naval mines bring him down to this share of his health or less: his last stand. He roars (in deep water, reared up
      * out of it, his knees clear of the surface: {@link #rearUp}), then charges his atomic breath and fires, whatever
      * the distance or his breath's recharge. Once a life (again once he's healed to half his health).
@@ -308,6 +316,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final RawAnimation SWIM_PEEK = RawAnimation.begin().thenPlay("animation.gojira.swim_peek");
     /** While he swims, his head comes up out of the water every 10 seconds to glare around (for 4 of them). */
     public static final int SWIM_PEEK_INTERVAL = 10 * 20;
+    private static final RawAnimation SWIM_SNARL = RawAnimation.begin().thenPlay("animation.gojira.swim_snarl");
     private static final RawAnimation SWIM_BITE_ANIM = RawAnimation.begin().thenPlay("animation.gojira.swim_bite");
     /** A naval mine caught in his jaws as he swims, his head held up out of the water (tools/edit_animations.py). */
     private static final RawAnimation SWIM_MINE_HOLD = RawAnimation.begin().thenLoop("animation.gojira.swim_mine_hold");
@@ -1416,8 +1425,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.rearTicks >= 0) {
             tickRear();
         }
+        tickSnarl();
         if (isSwimmingAtSurface() && !this.swimsUnder && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
-                && !isIntimidating()) {
+                && !isIntimidating() && !isSnarling()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 startPeek();
             } else if (this.peekAge >= 0) {
@@ -1791,7 +1801,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double surface = top + 0.9;
         double depth = surface - bed;
         // (an encounter's or his own: kept under, out of sight, where the water's deep enough; else at the surface)
-        this.swimsUnder = swimsUnder(depth);
+        this.swimsUnder = swimsUnder(depth) && !isSnarling();
         double sink = this.swimsUnder ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
                 : SWIM_SINK * bodyScale();
         this.swimY = surface - sink;
@@ -1819,7 +1829,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isControlledByLocalInstance()) {
             Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
             boolean reared = isReared();
-            double speed = reared ? 0.0 : Math.max(0.0, input.z) * SWIM_SPEED;
+            double speed = reared ? 0.0 : Math.max(0.0, input.z) * SWIM_SPEED * snarlPace();
             Vec3 v = getDeltaMovement();
             double vx = Mth.lerp(reared ? 0.3 : 0.08, v.x, forward.x * speed);
             double vz = Mth.lerp(reared ? 0.3 : 0.08, v.z, forward.z * speed);
@@ -2963,8 +2973,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.entityData.get(DATA_MOUTH_MINE) >= 0) {
             return; // (his mouth full of naval mine: no biting until he's let go of it)
         }
-        if (displayDue()) {
-            return; // (Minus Zero: his underwater display at the diver first)
+        if (displayDue() || isSnarling()) {
+            return; // (Minus Zero: his underwater display at the diver first; Minus One: snarling at a mine, no biting yet)
         }
         if (strikesFirst(target) && inTailReach(target)) {
             // (up again after King Ghidorah knocked him down: his tail first, wherever round him he is)
@@ -4054,19 +4064,72 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ damage & death
 
-    /** Called by {@link Blasts#navalMine}: a flat share of his max health, a 5 s stun, and a roar. */
+    /** Whether, swimming, he only snarls at a mine and swims on (Minus One); Minus Zero rears up out of the water and roars. */
+    protected boolean snarlsAtMines() {
+        return true;
+    }
+
+    /** (Server) how long he's been snarling at a mine as he swims, or -1. */
+    private int snarlTicks = -1;
+
+    /**
+     * A naval mine's gone off on him as he swims: up comes his head, snarling, and he swims on, slowed a little
+     * (snarlPace). (Another while he's at it, and he's at it again.) With a mine in his mouth, or his jaw blown off, his
+     * head's up already, and he's enough to do.
+     */
+    private void snarl() {
+        if (this.snarlTicks >= 0 && this.snarlTicks < SNARL_EASE) {
+            return;
+        }
+        this.snarlTicks = 0;
+        if (heldMine() == null && getJawTicks() <= 0) {
+            this.pendingHitTicks = -1;          // (his bite at her cut short)
+            this.pendingAttack = null;
+            triggerAnim("action", "swim_snarl");
+        }
+    }
+
+    /** (Server) whether he's snarling at a mine that went off on him, swimming on. */
+    public boolean isSnarling() {
+        return this.snarlTicks >= 0;
+    }
+
+    private void tickSnarl() {
+        if (this.snarlTicks >= 0 && (++this.snarlTicks > SNARL_TICKS || !isActive() || !isSwimmingAtSurface())) {
+            this.snarlTicks = -1;
+        }
+    }
+
+    /** His pace swimming (1: his own), down to SNARL_PACE as he snarls at a mine, eased into and out of. */
+    public double snarlPace() {
+        if (this.snarlTicks < 0) {
+            return 1.0;
+        }
+        double k = Mth.clamp(Math.min(this.snarlTicks, SNARL_TICKS - this.snarlTicks) / (double) SNARL_EASE, 0.0, 1.0);
+        return Mth.lerp(k * k * (3.0 - 2.0 * k), 1.0, SNARL_PACE);
+    }
+
+    /**
+     * Called by {@link Blasts#navalMine}: a flat share of his max health. Swimming, Minus One snarls at it and swims on
+     * ({@link #snarl}); else a 5 s stun, and a roar.
+     */
     public void hitByNavalMine(DamageSource source) {
         if (!isActive() || this.battle != null) {
             return;
         }
         float amount = (float) (getMaxHealth() * Config.MINE_DAMAGE_PERCENT.get() / 100.0);
         this.invulnerableTime = 0;
-        this.stunTicks = STUN_TICKS;
+        boolean swimsOn = snarlsAtMines() && isSwimmingAtSurface() && !isReared();
+        if (!swimsOn) {
+            this.stunTicks = STUN_TICKS;
+        }
         if (amount > 0.0F) {
             hurt(source, amount);
         }
         if (isActive() && !this.lastStandUsed && !isCharging() && getHealth() <= getMaxHealth() * LAST_STAND_HEALTH) {
             lastStand(source.getSourcePosition());
+        } else if (isActive() && swimsOn) {
+            snarl();
         } else if (isActive() && isSwimmingAtSurface()) {
             rearUp();
         } else if (isActive() && !isCharging()) {
@@ -4148,7 +4211,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * A naval mine has gone off on him as he swims: he rears up out of the water, standing upright with his knees clear
+     * (Minus Zero: a naval mine has gone off on him as he swims; either, his last stand, or a blow at a ship.) He rears up out of the water, standing upright with his knees clear
      * of it (feet {@link #REAR_SINK} under the surface), roars, and when his roar is over goes back to swimming. (Hit
      * again meanwhile, he's already up: it changes nothing.)
      */
@@ -5539,6 +5602,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("tail_strike_glow", TAIL_STRIKE_GLOW_ANIM)
                 .triggerableAnim("swim_peek", SWIM_PEEK)
                 .triggerableAnim("swim_bite", SWIM_BITE_ANIM)
+                .triggerableAnim("swim_snarl", SWIM_SNARL)
                 .triggerableAnim("roar", ROAR)
                 .triggerableAnim("stomp_1", STOMP_1)
                 .triggerableAnim("stomp_2", STOMP_2)

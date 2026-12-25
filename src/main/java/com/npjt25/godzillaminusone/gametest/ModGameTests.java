@@ -2588,51 +2588,87 @@ public final class ModGameTests {
     }
 
     /**
-     * A naval mine going off on him as he swims: he rears up out of the water, standing upright with his knees clear of
-     * the surface, roars, and when his roar is over swims on.
+     * A naval mine going off on Minus One as he swims after something, not in his mouth: he swims on, a little slower,
+     * snarling, never standing up in the water nor stopping, and is back to his own pace when he's done.
      */
-    @GameTest(template = FLOOR, batch = "gmo_swim_mine_rear", timeoutTicks = 400)
-    public static void aMineWhileHeSwimsRearsHimUpToRoar(GameTestHelper helper) {
+    @GameTest(template = FLOOR, batch = "gmo_swim_mine_snarl", timeoutTicks = 400)
+    public static void aMineWhileHeSwimsOnlySlowsHimSnarling(GameTestHelper helper) {
         int depth = 20;
+        int end = 75;
         int floor = floorY(helper);
-        fillPool(helper, floor, depth, false);
+        List<Runnable> release = new ArrayList<>();
+        for (int x = -3; x <= 11; x += 8) {
+            for (int z = -3; z <= 108; z += 8) {
+                BlockPos abs = helper.absolutePos(new BlockPos(x, floor, z));
+                if (helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, true)) {
+                    release.add(() -> helper.getLevel().setChunkForced(abs.getX() >> 4, abs.getZ() >> 4, false));
+                }
+            }
+        }
+        fillChannel(helper, floor, depth, end, false);
+        release.add(room(helper, floor + depth, 3, 98, 5, 100, 3));
+        Zombie quarry = helper.spawn(EntityType.ZOMBIE, new Vec3(4.5, floor + depth + 1, 99.5));
+        quarry.setNoAi(true);
+        quarry.setSilent(true);
+        quarry.setInvulnerable(true);
         GodzillaEntity godzilla = spawnActiveGodzilla(helper);
-        godzilla.setBreathCooldown(100000);
-        double surface = helper.absoluteVec(new Vec3(0, floor + depth + 1, 0)).y - 0.1;
-        double swimY = surface - GodzillaEntity.SWIM_SINK;
-        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, 0.0, 4.5)).x, swimY, helper.absoluteVec(new Vec3(4.5, 0.0, 4.5)).z, 0.0F, 0.0F);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, floor + depth + 1 - 0.11 - GodzillaEntity.SWIM_SINK, 4.5));
+        Vec3 to = quarry.position();
+        float yaw = (float) (Mth.atan2(-(to.x - at.x), to.z - at.z) * Mth.RAD_TO_DEG);
+        godzilla.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+        godzilla.setYBodyRot(yaw);
+        godzilla.setYHeadRot(yaw);
+        godzilla.setTarget(quarry);
+        long[] swimming = {-1L};
         long[] hit = {-1L};
+        double[] speed = new double[3];         // (his own, snarling, and after)
         float[] health = {0.0F};
+        Vec3[] was = {godzilla.position()};
+        java.util.ArrayDeque<Double> steps = new java.util.ArrayDeque<>();
         helper.onEachTick(() -> {
             long now = helper.getTick();
+            Vec3 d = godzilla.position().subtract(was[0]);
+            was[0] = godzilla.position();
+            steps.addLast(Math.sqrt(d.x * d.x + d.z * d.z));
+            if (steps.size() > 8) {
+                steps.removeFirst();
+            }
+            double pace = steps.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+            if (swimming[0] < 0) {
+                swimming[0] = godzilla.isSwimmingAtSurface() ? now : -1L;
+                return;
+            }
             if (hit[0] < 0) {
-                if (godzilla.isSwimmingAtSurface() && Math.abs(godzilla.getY() - swimY) < 0.5) {
+                if (now >= swimming[0] + 50) {
+                    speed[0] = pace;
                     health[0] = godzilla.getHealth();
                     godzilla.hitByNavalMine(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.NAVAL_MINE, null));
                     hit[0] = now;
-                    helper.assertTrue(godzilla.isReared(), "a mine going off on him as he swims should rear him up");
+                    helper.assertTrue(godzilla.isSnarling() && godzilla.getHealth() < health[0], "the mine should hurt him, and he should snarl at it");
                 }
                 return;
             }
             long t = now - hit[0];
-            if (t == GodzillaEntity.REAR_ROAR_AT + 10) {
-                helper.assertTrue(godzilla.isReared() && godzilla.isRoaring(), "up out of the water, he should roar");
-                helper.assertTrue(godzilla.getHealth() < health[0], "the mine should still hurt him");
-                double feet = godzilla.getY();
-                helper.assertTrue(Math.abs(feet - (surface - GodzillaEntity.REAR_SINK)) < 0.5,
-                        "standing, his feet should be " + GodzillaEntity.REAR_SINK + " under the surface, were " + (surface - feet));
-                helper.assertTrue(godzilla.getBbHeight() > 20.0F, "standing upright, not lying along the water: " + godzilla.getBbHeight() + " tall");
+            helper.assertFalse(godzilla.isReared() || godzilla.isRoaring() || godzilla.isStunned(), "he shouldn't stand up in the water, nor stop");
+            helper.assertTrue(godzilla.isSwimmingAtSurface() && Math.abs(godzilla.getY() - at.y) < 0.8,
+                    "he should swim on, as deep in the water as before: " + (godzilla.getY() - at.y));
+            if (t == GodzillaEntity.SNARL_TICKS / 2 + 15) {
+                speed[1] = pace;
+                helper.assertTrue(godzilla.isSnarling(), "he should still be snarling");
             }
-            if (t == GodzillaEntity.REAR_TICKS + 40) {
-                helper.assertFalse(godzilla.isReared() || godzilla.isRoaring(), "his roar over, he should be done rearing up");
-                helper.assertTrue(godzilla.isSwimmingAtSurface() && godzilla.getBbHeight() < 20.0F, "and swimming again");
-                helper.assertTrue(Math.abs(godzilla.getY() - swimY) < 1.0, "back down in the water: " + (godzilla.getY() - swimY));
+            if (t == GodzillaEntity.SNARL_TICKS + 30) {
+                speed[2] = pace;
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(hit[0] >= 0 && helper.getTick() > hit[0] + GodzillaEntity.REAR_TICKS + 40, "waiting for him to swim, rear up and swim again");
-            remove(godzilla);
-            fillPool(helper, floor, depth, true);
+            helper.assertTrue(hit[0] >= 0 && helper.getTick() > hit[0] + GodzillaEntity.SNARL_TICKS + 32, "waiting for him to swim, snarl and swim on");
+            String went = String.format("swimming %.3f blocks a tick, snarling %.3f, after %.3f", speed[0], speed[1], speed[2]);
+            helper.assertTrue(speed[1] > speed[0] * 0.62 && speed[1] < speed[0] * 0.85, "he should slow down just a little: " + went);
+            helper.assertTrue(speed[2] > speed[0] * 0.95, "and pick up his pace again: " + went);
+            helper.assertFalse(godzilla.isSnarling(), "his snarl over");
+            remove(godzilla, quarry);
+            fillChannel(helper, floor, depth, end, true);
+            release.forEach(Runnable::run);
         });
     }
 

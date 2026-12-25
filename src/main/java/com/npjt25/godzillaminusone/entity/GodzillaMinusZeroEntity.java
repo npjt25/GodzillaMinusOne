@@ -1061,6 +1061,11 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     }
 
     @Override
+    protected boolean snarlsAtMines() {
+        return false;       // (he rears up out of the water and roars)
+    }
+
+    @Override
     public void hitByNavalMine(DamageSource source) {
         if (!inChase()) {
             super.hitByNavalMine(source);       // (after her, he doesn't stop for one: it hurts him, that's all)
