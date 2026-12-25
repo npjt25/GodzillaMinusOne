@@ -144,10 +144,13 @@ public final class StormClient {
             this.baseO = this.base;
             if (s.trip != null) {
                 double t = Math.max(0.0, (ScriptClock.now(level) - s.tripFrom) / 20.0);
-                s.vx = s.trip.x(t) - s.x;
-                s.vz = s.trip.z(t) - s.z;
-                s.x += s.vx;
-                s.z += s.vz;
+                // (its own pace just now, not how far it is from where it was: the clock's put right now and then, and what that makes is
+                // made up a little at a time, below, not all at once)
+                double before = Math.max(0.0, t - 0.05);
+                s.vx = s.trip.x(t) - s.trip.x(before);
+                s.vz = s.trip.z(t) - s.trip.z(before);
+                s.x = s.trip.x(t);
+                s.z = s.trip.z(t);
             } else {
                 s.x += s.vx;
                 s.z += s.vz;

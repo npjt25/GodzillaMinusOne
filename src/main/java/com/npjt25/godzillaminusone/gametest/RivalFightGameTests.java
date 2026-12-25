@@ -627,7 +627,9 @@ public class RivalFightGameTests {
                     "after somebody else, he still keeps 30 blocks clear of him, not " + g.clearOf(zero));
             if (!hunted[0]) {
                 hunted[0] = g.getTarget() == villager[0] || !villager[0].isAlive();
-                helper.assertTrue(zero.liesBeaten() && !g.isMauling(), "Minus Zero left lying there");
+                helper.assertTrue(zero.liesBeaten() && !g.isMauling(), "Minus Zero left lying there: " + zero.getPhase() + ", " + zero.getDefeat()
+                        + ", health " + zero.getHealth() + ", mauling " + g.isMauling() + ", King Ghidorah at " + g.getAction() + ", after " + g.getTarget()
+                        + ", " + (helper.getTick() - clear[0]) + " ticks since he was clear of him, " + helper.getTick() + " in all");
                 if (hunted[0]) {
                     g.setNoAi(true);
                     zero.setDownedTicks(1);     // (that's long enough: up he gets)
