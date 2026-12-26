@@ -2,6 +2,8 @@ package com.npjt25.godzillaminusone.storm;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahConquest;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahStormScript;
 import com.npjt25.godzillaminusone.registry.ModEntities;
