@@ -277,6 +277,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Disintegrating, his corpse crumbles away over this long. */
     public static final int CRUMBLE_TICKS = 50;
 
+    /** His anti-gravity beams' older sound, under the newer one: his golden beams', this much lower. */
+    static final float ANTI_GRAVITY_PITCH = 0.62F;
+
     /** When his beams stop: his gravity beams' {@link #GRAVITY_BEAM_END_AT}, his lift's {@link #BEAM_END_AT}. */
     public static int beamEndAt(int action) {
         return action == ACTION_BEAM ? GRAVITY_BEAM_END_AT : BEAM_END_AT;
@@ -1831,6 +1834,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         for (float at : G_PLATE_SURGES) {
             if (from < at && at <= to) {
+                sound(level, chest.add(0.0, 8.0, 0.0), ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), 10.0F, 0.7F + this.random.nextFloat() * 0.2F);
                 if (Config.G_SHAKE.get()) {
                     ModNetwork.shake(level, chest, 160.0, 0.5F, 0.4F);
                 }
@@ -2489,7 +2493,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             // (the sound of all three firing: it roars as long as they do, and dies away as they stop; his gravity beams
             // blaze 4 s longer than it lasts, so it sounds again to last them out)
             Vec3 m = beamMouth(Head.MIDDLE);
-            sound(level, m, (action == ACTION_LIFT ? ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM : ModSounds.KING_GHIDORAH_GRAVITY_BEAM).get(), 25.0F, 1.0F);
+            sound(level, m, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), 25.0F, action == ACTION_LIFT ? ANTI_GRAVITY_PITCH : 1.0F);
+            if (action == ACTION_LIFT) {
+                sound(level, m, ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM.get(), 25.0F, 1.0F);
+            }
         }
         for (Head head : Head.values()) {
             if (reached(head.fireAt) && !isSevered(head)) {
@@ -3075,7 +3082,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
                 Vec3 to = Vec3.atBottomCenterOf(this.village).subtract(position()).multiply(1.0, 0.0, 1.0);
                 double d = to.length();
-                if (d < CONQUEST_LANDS) {
+                if (d < (this.called ? Config.COPPER_PYRAMID_DISTANCE.get() : CONQUEST_LANDS)) {
                     arriveAtVillage(level);
                     next(Flight.LAND);
                     break;
@@ -3367,9 +3374,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private BlockPos village;
     @Nullable
     private String villageName;
-    /** How long he waits before he looks for it (ticks); and how many buildings stood there when he came. */
+    /** How long he waits before he looks for it (ticks). */
     private int leavesAfter = 40;
-    private int stoodThere;
     private boolean atVillage;
     private boolean alarmed;
     private int conquestTicks;
@@ -3382,19 +3388,51 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Off to the nearest village, to destroy it: its villagers and its buildings (kingGhidorahDestroysNearestVillage). */
     public void seekVillage() {
-        if (Config.KING_GHIDORAH_RAZES_VILLAGE.get()) {
-            this.conquering = true;
-            this.conquestTicks = 0;
-            this.village = null;
-            this.villageName = null;
-            this.atVillage = false;
-            this.alarmed = false;
-            this.toRaze = null;
-            this.razing = null;
-            this.sideTrip = false;
-            this.looking = 0;
-            this.leavesAfter = 40;
+        if (Config.KING_GHIDORAH_RAZES_VILLAGE.get() && !this.called) {
+            setOutAfresh();
         }
+    }
+
+    private void setOutAfresh() {
+        this.conquering = true;
+        this.conquestTicks = 0;
+        this.village = null;
+        this.villageName = null;
+        this.atVillage = false;
+        this.alarmed = false;
+        this.toRaze = null;
+        this.razing = null;
+        this.sideTrip = false;
+        this.looking = 0;
+        this.leavesAfter = 40;
+    }
+
+    /** It's a copper pyramid he's making for, not a village: he only comes down by it. (Saved.) */
+    private boolean called;
+
+    /** A copper pyramid's calling him: there he goes, from wherever he is (whoever he's fighting first). */
+    public void comeTo(ServerLevel level, BlockPos pyramid) {
+        setOutAfresh();
+        this.village = pyramid;
+        this.called = true;
+        if (this.raiding) {
+            next(Flight.LAND);
+        }
+        this.storm.redirect(level, pyramid);
+    }
+
+    public boolean isCalled() {
+        return this.called;
+    }
+
+    /** ...the same, of one who's out of the world: {@code king} as he was saved. */
+    public static void comeTo(CompoundTag king, BlockPos pyramid) {
+        king.putBoolean("Called", true);
+        king.putBoolean("Conquering", true);
+        king.putBoolean("AtVillage", false);
+        king.putBoolean("SideTrip", false);
+        king.putLong("Village", pyramid.asLong());
+        king.remove("VillageName");
     }
 
     /** ...or to a village there (game tests). */
@@ -3522,6 +3560,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private void endConquest() {
         this.conquering = false;
         this.sideTrip = false;
+        this.called = false;
         this.toRaze = null;
         this.razing = null;
     }
@@ -3556,7 +3595,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 || this.beatenRival != null || isToMaul() || !Config.KING_GHIDORAH_DESTROYS_STRUCTURES.get() || !breaksBlocks(level)) {
             return;
         }
-        BlockPos at = Structures.nearest(level, blockPosition(), 0.0, SEES_BUILDINGS, this::leavesStanding);
+        BlockPos at = Structures.nearest(level, blockPosition(), 0.0, SEES_BUILDINGS, p -> leavesStanding(p) || isRazed(p));
         if (at != null) {
             this.conquering = true;
             this.sideTrip = true;
@@ -3582,6 +3621,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 chooseVillage(level);
             }
             return;
+        }
+        if (this.called) {
+            if (position().subtract(Vec3.atBottomCenterOf(this.village)).horizontalDistance() < Config.COPPER_PYRAMID_DISTANCE.get() + 40.0) {
+                endConquest();              // (here he is; and after a while, the next village)
+                seekVillage();
+                this.leavesAfter = Math.max(40, this.storm.delay(level));
+                return;
+            }
+            this.atVillage = false;         // (he'd been on his way down somewhere else)
         }
         lookOutForPlayers(level);
         LivingEntity target = getTarget();
@@ -3619,7 +3667,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (!busyWithSomebody && !this.sideTrip && this.conquestTicks >= this.raidAt && startRaid(level)) {
             return;
         }
-        if (target == null && this.conquestTicks % 10 == 0) {
+        if (target != null) {
+            this.emptyChecks = 0;
+        } else if (this.conquestTicks % 10 == 0) {
             this.toRaze.removeIf(p -> isDown(level, p));
             // (its villagers, and the iron golems that guard them)
             LivingEntity nearest = null;
@@ -3630,10 +3680,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
             if (nearest != null) {
+                this.emptyChecks = 0;
                 setTarget(nearest);
-            } else if (!this.byHeart && !this.toRaze.isEmpty() && !this.sideTrip
-                    && this.toRaze.size() <= this.stoodThere * (1.0 - Config.VILLAGE_DESTROYED_SHARE.get() / 100.0)) {
-                villageDestroyed();         // (as good as gone, and nobody left in it)
+            } else if (!this.sideTrip && ++this.emptyChecks >= EMPTY_CHECKS && (this.liftedHere || this.conquestTicks > 400)) {
+                villageDestroyed();         // (his beams have been at it, and there's no villager left: on to the next)
             } else if (this.toRaze.isEmpty()) {
                 List<BlockPos> more = buildingsOf(level);
                 if (more.isEmpty()) {
@@ -3647,6 +3697,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             villageDestroyed();
         }
     }
+
+    /** Looked for villagers this many times running, every half second, and found none (time to see a player who's there first). */
+    private static final int EMPTY_CHECKS = 4;
+    private int emptyChecks;
 
     /** How far off he notices a player as he destroys something (blocks), and how long out of his sight till he goes back to it (ticks). */
     private static final double NOTICES_PLAYERS = 96.0;
@@ -3803,6 +3857,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.razeCooldown = 0;          // (his anti-gravity beams at once)
         this.streetLifted = false;
         this.liftedHere = false;
+        this.emptyChecks = 0;
         this.sawPlayer = false;
         this.atVillage = true;
         this.conquestTicks = 1;
@@ -3818,7 +3873,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Its sirens, its villagers running for shelter (once as he comes, and now and then while he's there). */
     void alarmVillage(ServerLevel level) {
-        if (this.alarmed || this.village == null) {
+        if (this.alarmed || this.village == null || this.called) {
             return;
         }
         this.alarmed = true;
@@ -3831,7 +3886,6 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** What there is to knock down: every building of it; or, with nothing standing, its beds, bells and places of work, or all about it. */
     private void surveyVillage(ServerLevel level) {
         this.toRaze = buildingsOf(level);
-        this.stoodThere = this.toRaze.size();
         if (!this.toRaze.isEmpty() || this.sideTrip) {
             return;
         }
@@ -4594,6 +4648,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.putInt("BeamsAtGodzilla", this.beamsAtGodzilla);
         tag.putLongArray("Razed", this.razed.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("SideTrip", this.sideTrip);
+        tag.putBoolean("Called", this.called);
         tag.putBoolean("Conquering", this.conquering);
         tag.putInt("LeavesAfter", this.leavesAfter);
         this.storm.save(tag);
@@ -4631,6 +4686,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.razed.add(BlockPos.of(at));
         }
         this.sideTrip = tag.getBoolean("SideTrip");
+        this.called = tag.getBoolean("Called");
         this.conquering = tag.getBoolean("Conquering");
         this.conquestTicks = tag.getInt("ConquestTicks");
         this.atVillage = tag.getBoolean("AtVillage");

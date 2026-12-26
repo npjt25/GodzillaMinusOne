@@ -121,6 +121,8 @@ public class StormGameTests {
     private static void clean(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         none(level);
+        with(helper, Config.STORM_FORMATION, 15.0);         // (not 25, for what's timed below)
+        with(helper, Config.STORM_DISSIPATION, 15.0);
         MobGriefing.whenOver(helper, () -> {
             none(level);
             Destruction.stopBlasts(level);
@@ -235,6 +237,37 @@ public class StormGameTests {
         });
     }
 
+    /** With a King Ghidorah about already, 300 blocks off, a pyramid calls him, in his storm, and no other: down he comes 70 blocks from it. */
+    @GameTest(template = FLOOR, batch = "gmo_storm_pyramid_existing", timeoutTicks = 2400)
+    public static void aCopperPyramidCallsTheKingGhidorahThereIs(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        with(helper, Config.STORM_PERSISTENT, true);
+        with(helper, Config.STORM_VILLAGE_TRAVEL, true);
+        with(helper, Config.COPPER_PYRAMID_DELAY, 1);
+        BlockPos foot = middle(helper).offset(0, 0, 300);
+        Ground here = new Ground(helper, middle(helper), 48);
+        Ground there = new Ground(helper, foot, 96);
+        UUID[] id = {null};
+        helper.onEachTick(() -> {
+            if (id[0] == null && here.ready() && there.ready()) {
+                KingGhidorahEntity k = king(level, here.feet(), false);
+                id[0] = k.getUUID();
+                storm(level, k);
+                helper.assertTrue(CopperPyramid.finished(level, pyramid(level, foot, Blocks.CUT_COPPER, 0, 6, 4, 2)), "it's one");
+            }
+            helper.assertTrue(kings(level).size() <= 1, "never another of him");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(id[0] != null, "the ground isn't all ticking yet");
+            List<? extends KingGhidorahEntity> kings = kings(level);
+            helper.assertTrue(kings.size() == 1 && kings.get(0).getUUID().equals(id[0]), "the same King Ghidorah, in the world");
+            KingGhidorahEntity k = kings.get(0);
+            double off = k.position().subtract(Vec3.atBottomCenterOf(foot)).horizontalDistance();
+            helper.assertTrue(!k.isCalled() && !k.stormScript().active() && near(off, 70.0, 12.0), "down 70 blocks from it, not " + off + state(k));
+        });
+    }
+
     /** (He's up in the clouds as far as 160 blocks off at first, which may be beyond what's running here: the world there's loaded for him, and he's there then.) */
     private static void called(GameTestHelper helper, ServerLevel level, BlockPos rod, long t) {
         helper.assertTrue(rod != null, "the ground isn't all ticking yet");
@@ -258,6 +291,7 @@ public class StormGameTests {
      */
     @GameTest(template = FLOOR, batch = "gmo_storm_plan", timeoutTicks = 20)
     public static void theStormsPlanIsWhatItsSettingsSay(GameTestHelper helper) {
+        helper.assertTrue(Config.STORM_FORMATION.getDefault() == 25.0 && Config.STORM_DISSIPATION.getDefault() == 25.0, "25 seconds, unless it's set otherwise");
         helper.assertTrue(StormPlan.gathering(0.0, 300.0) == 0.0 && near(StormPlan.gathering(150.0, 300.0), 0.5, 1.0E-6) && StormPlan.gathering(300.0, 300.0) == 1.0,
                 "solid in fifteen seconds");
         for (int t = 0; t <= 300; t += 5) {
@@ -639,7 +673,8 @@ public class StormGameTests {
             double off = Math.hypot(s.x - k.getX(), s.z - k.getZ());
             if (t <= 240) {
                 k.setPos(k.getX() + 0.5, k.getY(), k.getZ());
-                helper.assertTrue(off < 25.0, "never far behind him: " + off);
+                helper.assertTrue(off < 40.0, "never far behind him: " + off);
+                helper.assertTrue(t < 200 || off > 20.0, "drifting after him, not fixed to him: " + off);
             } else if (t == 480) {
                 helper.assertTrue(off < 1.5, "over him again: " + off + " off");
                 float health = k.getHealth();

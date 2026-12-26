@@ -38,7 +38,7 @@ public final class KingGhidorahConquest extends SavedData {
         private double x;
         private double z;
         private final double speed;
-        private final BlockPos village;
+        private BlockPos village;
         private final CompoundTag king;
 
         private Flier(ResourceLocation dimension, double x, double z, double speed, BlockPos village, CompoundTag king) {
@@ -90,6 +90,19 @@ public final class KingGhidorahConquest extends SavedData {
     /** How many of them are being carried (game tests). */
     public int carried() {
         return this.fliers.size();
+    }
+
+    /** One of them who's flying on in {@code level}, called to a copper pyramid: that's where he's going now. False: there's none. */
+    public boolean call(ServerLevel level, BlockPos pyramid) {
+        for (Flier f : this.fliers) {
+            if (f.dimension.equals(level.dimension().location())) {
+                f.village = pyramid;
+                KingGhidorahEntity.comeTo(f.king, pyramid);
+                setDirty();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Nobody's being carried any more (game tests). */

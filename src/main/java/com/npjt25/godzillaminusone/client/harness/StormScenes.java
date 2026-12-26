@@ -327,6 +327,10 @@ final class StormScenes {
     private static void entrance() {
         int action = KingGhidorahEntity.ACTION_STORM_ENTRANCE;
         int[] began = {0};
+        server("storm: as long gathering as these pictures are timed for", level -> {
+            com.npjt25.godzillaminusone.Config.STORM_FORMATION.set(15.0);
+            com.npjt25.godzillaminusone.Config.STORM_DISSIPATION.set(15.0);
+        });
         server("storm: he's called", level -> level.getServer().getCommands().performPrefixedCommand(
                 level.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(level).withPosition(AT), "godzilla ghidorah entrance"));
         once("storm: mark", () -> began[0] = now());

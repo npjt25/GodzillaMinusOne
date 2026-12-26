@@ -18,8 +18,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
@@ -35,7 +35,8 @@ import java.util.Map;
  * What calls King Ghidorah down: a pyramid of copper built as a beacon's is, square upon smaller square, with a lightning rod on top where the
  * beacon would be. Any copper will do (cut or not, waxed or not, however weathered); its lowest square is five wide or more, with one or more
  * narrower ones on it, and there may be a few blocks of copper one upon another between those and the rod. 20 seconds after it's finished
- * (copperPyramidDelay), if it's still standing, his storm begins to gather over it, and he comes down 70 blocks off (copperPyramidDistance).
+ * (copperPyramidDelay), if it's still standing, his storm begins to gather over it, and he comes down 70 blocks off (copperPyramidDistance). If
+ * there's a King Ghidorah in this world already, it's he who comes, from wherever he is, and no other.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID)
 public final class CopperPyramid extends SavedData {
@@ -44,7 +45,7 @@ public final class CopperPyramid extends SavedData {
     private static final int LEAST_WIDE = 5;
     private static final int MOST_WIDE = 15;
     private static final int MOST_HIGH = 12;
-    /** One of him this near already: no other's called. */
+    /** A G-Ghidorah this near already: nobody's called. */
     private static final double ONE_WITHIN = 400.0;
 
     /** Those that are finished, by their rods, and when he's to be called (the level's game time). */
@@ -182,28 +183,61 @@ public final class CopperPyramid extends SavedData {
             if (now % 20 == 0 && !under(level, rod)) {
                 this.waiting.remove(rod);       // (taken down again: he isn't called)
                 setDirty();
-            } else if (now >= one.getValue()) {
+            } else if (now >= one.getValue() && (!Config.COPPER_PYRAMID.get() || !under(level, rod) || call(level, rod))) {
                 this.waiting.remove(rod);
                 setDirty();
-                if (Config.COPPER_PYRAMID.get() && under(level, rod)) {
-                    call(level, rod);
-                }
             }
         }
     }
 
-    private static void call(ServerLevel level, BlockPos rod) {
-        java.util.List<KingGhidorahEntity> here = level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(rod).inflate(ONE_WITHIN), KingGhidorahEntity::isAlive);
-        if (!here.isEmpty()) {
-            GodzillaMinusOne.LOGGER.info("The copper pyramid at {} calls nobody: King Ghidorah's here already, at {}", rod.toShortString(), here.get(0).blockPosition().toShortString());
-            return;
+    /**
+     * The King Ghidorah there is comes to it, from wherever in this world he is; with none anywhere, one's summoned. False: he's
+     * where nothing's loaded, and that's only being loaded now.
+     * shortcut: one who's unloaded and has no storm (enablePersistentKingGhidorahStorm off) isn't known of; keep a record of him if that matters.
+     */
+    private static boolean call(ServerLevel level, BlockPos rod) {
+        Vec3 at = Vec3.atBottomCenterOf(rod);
+        KingGhidorahEntity nearest = null;
+        for (KingGhidorahEntity k : level.getEntities(EntityTypeTest.forClass(KingGhidorahEntity.class), e -> e.isAlive() && !e.isNoAi())) {
+            if (k instanceof GGhidorahEntity) {
+                if (k.distanceToSqr(at) < ONE_WITHIN * ONE_WITHIN) {
+                    GodzillaMinusOne.LOGGER.info("The copper pyramid at {} calls nobody: G-Ghidorah's here", rod.toShortString());
+                    return true;
+                }
+            } else if (nearest == null || k.distanceToSqr(at) < nearest.distanceToSqr(at)) {
+                nearest = k;
+            }
+        }
+        if (nearest != null) {
+            nearest.comeTo(level, rod);
+            GodzillaMinusOne.LOGGER.info("The copper pyramid at {} calls King Ghidorah from {}", rod.toShortString(), nearest.blockPosition().toShortString());
+            return true;
+        }
+        if (KingGhidorahConquest.get(level.getServer()).call(level, rod)) {
+            return true;
+        }
+        for (Storm s : KingGhidorahStormController.get(level).all()) {
+            if (s.owner == null || s.isGoing()) {
+                continue;
+            }
+            if (s.carried != null) {
+                KingGhidorahEntity.comeTo(s.carried, rod);
+                s.redirect(rod, level.getGameTime());
+                return true;
+            }
+            if (s.lastSeen != null && level.getEntity(s.owner) == null) {
+                if (level.getGameTime() % 10 == 0) {
+                    KingGhidorahEntity.keepLoaded(level, s.lastSeen);
+                }
+                return false;           // (if he turns out not to be there, his storm finds that out, and goes)
+            }
         }
         KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
         if (king != null) {
-            double off = Config.COPPER_PYRAMID_DISTANCE.get();
-            KingGhidorahStormScript.summon(level, king, Vec3.atBottomCenterOf(rod), off);
+            KingGhidorahStormScript.summon(level, king, at, Config.COPPER_PYRAMID_DISTANCE.get());
             GodzillaMinusOne.LOGGER.info("The copper pyramid at {} has called King Ghidorah", rod.toShortString());
         }
+        return true;
     }
 
     // ------------------------------------------------------------------ kept with the world

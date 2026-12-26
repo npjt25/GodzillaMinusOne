@@ -855,6 +855,7 @@ public final class EmilyChaseController {
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.0)) {
             sound(ModSounds.EMILY_CHASE_BREACH.get(), "crown", 15.0F, 1.0F);
+            sound(ModSounds.GODZILLA_MINE_SNARL.get(), "snout", 15.0F, 1.0F);
             shake("crown", 170.0, 1.0F, 1.4F);
         }
         if (now(EmilyChaseState.SURFACE_BREACH, 0.35)) {

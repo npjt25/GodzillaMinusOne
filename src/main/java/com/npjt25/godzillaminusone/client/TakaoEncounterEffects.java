@@ -356,9 +356,8 @@ public final class TakaoEncounterEffects {
         at(1584.0, now -> heard(now, "chest", ModSounds.EMILY_CHASE_CASCADE.get(), 9.0F, 0.6F));
         // the last roar, the longest
         at(1621.0, now -> {
-            double seconds = Config.ENCOUNTER_FINAL_ROAR.get();
-            double range = Config.ENCOUNTER_ROAR_RANGE.get();
-            roar(now, ModSounds.GODZILLA_ROAR_AFTER_TAKAO.get(), pitch(6.03, seconds), range, 1785.0);
+            // (as it was recorded, never slowed to fill the time he takes over it)
+            roar(now, ModSounds.GODZILLA_ROAR_AFTER_TAKAO.get(), 1.0F, Config.ENCOUNTER_ROAR_RANGE.get(), 1785.0);
         });
         for (int n = 1634; n < 1760; n += 18) {
             at(n, now -> {

@@ -3,6 +3,16 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Nineteenth round: King Ghidorah, village after village
+
+- **A village with no villagers left** is done with once his blue beams have been at it: he goes on to another. He never goes back to one he's
+  done with, not even for a building of it that he can still see. `villageDestroyedPercent` is gone.
+- **His clouds** take 25 seconds to gather and 25 to disperse (`stormFadeInSeconds`, `stormFadeOutSeconds`, in place of
+  `stormFormationSeconds` and `stormDissipationSeconds`), and drift along behind him, slowly catching up.
+- **A copper pyramid** calls the King Ghidorah there is, from wherever he is; a new one comes only if there's none.
+- **Sounds:** his blue beams' older sound is back, with the newer one; so is the sound of G-Ghidorah's dorsal fins growing. Minus One's roar
+  after the Takao plays as it was recorded, not slowed. Minus Zero snarls as he breaches at the start of the Emily chase.
+
 ## Eighteenth round: clouds that gather, and new sounds
 
 - **King Ghidorah's storm gathers**: its clouds fade in from nothing, drifting in from all round and growing as they come together, over

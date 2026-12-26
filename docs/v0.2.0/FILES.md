@@ -441,3 +441,10 @@ how Minus Zero's drawn is the same).
   `GhidorahEntity.java`, `PlayerGhidorah.java`, `GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `PlayerGodzilla.java`, `KnockedBack.java`,
   `TailWhip.java`, `Blasts.java`, `EmilyChaseController.java`, `client/TakaoEncounterEffects.java`, both Godzillas' animations (sound keyframes only).
 - **Tests:** `StormGameTests.java`, `ModGameTests.java`, `client/harness/StormScenes.java`.
+
+## Nineteenth round (village after village, slower clouds, the pyramid calls the one there is)
+
+- **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahStormScript.java`, `KingGhidorahConquest.java`, `PlayerGhidorah.java`,
+  `EmilyChaseController.java`, `storm/CopperPyramid.java`, `Storm.java`, `KingGhidorahStormController.java`,
+  `client/TakaoEncounterEffects.java`, `Config.java`.
+- **Tests:** `StormGameTests.java`, `RampageGameTests.java`, `client/harness/StormScenes.java`.

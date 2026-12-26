@@ -161,6 +161,12 @@ public final class Storm {
         this.told = false;
     }
 
+    /** On its way somewhere: it goes to {@code at} instead, from where it's got to, as fast. */
+    public void redirect(BlockPos at, long now) {
+        this.village = at;
+        setOff(at.getX() + 0.5, at.getZ() + 0.5, this.tripSpeed, this.tripUp, this.tripDown, now);
+    }
+
     /** Its journey's over, wherever it's got to: it goes on a little with the speed it had. */
     public void stopTrip(double now) {
         if (this.trip != null) {

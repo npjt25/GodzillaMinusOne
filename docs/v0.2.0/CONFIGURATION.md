@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (411 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (410 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -373,11 +373,11 @@ Sections:
 | takao_encounter | `finalRoarAudibleRange` | `500.0` | 64.0 to 1000.0 |  | How far off his last roar is heard. |
 | takao_encounter | `wreckageLifetime` | `120.0` | 10.0 to 600.0 |  | How long what's left of her burns on the water before it's gone. |
 | takao_encounter | `godzillaRetreatCooldown` | `120.0` | 0.0 to 3600.0 |  | How long he keeps away afterwards, out at sea and after nobody, his burns healing. |
-| king_ghidorah_storm | `enableCopperPyramidSummoning` | `true` |  |  | A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top, calls King Ghidorah down out of his storm. |
+| king_ghidorah_storm | `enableCopperPyramidSummoning` | `true` |  |  | A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top, calls King Ghidorah down out of his storm: the one there is, from wherever he is, or a new one if there's none. |
 | king_ghidorah_storm | `copperPyramidDelay` | `20` | 0 to 600 |  | How long after it's finished his storm begins to gather over it (seconds). |
 | king_ghidorah_storm | `copperPyramidDistance` | `70` | 24 to 200 |  | How far from it he lands (blocks). |
-| king_ghidorah_storm | `enableKingGhidorahStormEntrance` | `true` |  |  | Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him: 15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.) |
-| king_ghidorah_storm | `enablePersistentKingGhidorahStorm` | `true` |  |  | The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is the same, then the storm fades away over stormDissipationSeconds and doesn't come back, and he flies in plain sight from village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.) |
+| king_ghidorah_storm | `enableKingGhidorahStormEntrance` | `true` |  |  | Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him: 25 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.) |
+| king_ghidorah_storm | `enablePersistentKingGhidorahStorm` | `true` |  |  | The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is the same, then the storm fades away over stormFadeOutSeconds and doesn't come back, and he flies in plain sight from village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.) |
 | king_ghidorah_storm | `enableVillageStormTravel` | `true` |  |  | With his storm staying, he goes from village to village hidden inside it. Off: he flies there in plain sight under it. |
 | king_ghidorah_storm | `enableVillageDestruction` | `true` |  |  | With nobody to fight, King Ghidorah looks for the nearest village and destroys it, then the next. Off: he wanders. (One who rose from Ghidorah also needs kingGhidorahDestroysNearestVillage. What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |
 | king_ghidorah_storm | `stormAfterGhidorahTransformation` | `true` |  |  | One who rose from Ghidorah gets a storm too once he's up (enablePersistentKingGhidorahStorm), gathering over him without the entrance. Off: he has none. |
@@ -388,9 +388,9 @@ Sections:
 | king_ghidorah_storm | `stormThickness` | `50.0` | 20.0 to 120.0 |  | How thick it is, from its underside to its top (blocks). Under 45 he sticks out of it as he travels. |
 | king_ghidorah_storm | `stormLayerCount` | `3` | 1 to 3 |  | How many layers of cloud it has. |
 | king_ghidorah_storm | `stormMaximumOpacity` | `1.0` | 0.1 to 1.0 |  | How solid it gets. |
-| king_ghidorah_storm | `stormFormationSeconds` | `15.0` | 1.0 to 120.0 |  | How long it takes to fade in (all of it at once; it never grows). |
+| king_ghidorah_storm | `stormFadeInSeconds` | `25.0` | 1.0 to 120.0 |  | How long it takes to fade in (all of it at once; it never grows). |
 | king_ghidorah_storm | `stormHoldSeconds` | `7.0` | 0.0 to 120.0 |  | How long it then hangs there, at his entrance, before he comes down through it. |
-| king_ghidorah_storm | `stormDissipationSeconds` | `15.0` | 1.0 to 120.0 |  | How long it takes to fade away. |
+| king_ghidorah_storm | `stormFadeOutSeconds` | `25.0` | 1.0 to 120.0 |  | How long it takes to fade away. |
 | king_ghidorah_storm | `stormFollowsKingGhidorah` | `true` |  |  | It goes where he goes. Off: it stays where it gathered (but for his journeys inside it). |
 | king_ghidorah_storm | `stormLowerLayerRotationSpeed` | `0.034` | -0.5 to 0.5 |  | How fast its lowest layer turns (radians a second; under 0: the other way). |
 | king_ghidorah_storm | `stormMiddleLayerRotationSpeed` | `-0.024` | -0.5 to 0.5 |  | ...its middle layer. |
@@ -398,7 +398,7 @@ Sections:
 | king_ghidorah_storm | `stormTravelSpeed` | `25.0` | 5.0 to 80.0 |  | How fast it travels to a village with him inside (blocks a second). |
 | king_ghidorah_storm | `stormAccelerationSeconds` | `4.0` | 0.5 to 30.0 |  | How long it takes to get up to that (less on a short trip). |
 | king_ghidorah_storm | `stormDecelerationSeconds` | `4.0` | 0.5 to 30.0 |  | ...and to slow down to a stop over the village. |
-| king_ghidorah_storm | `stormSmoothMovement` | `true` |  |  | Following him about, it trails after him, gathering speed and losing it gently. Off: it's always right over him. |
+| king_ghidorah_storm | `stormSmoothMovement` | `true` |  |  | Following him about, it drifts after him, slowly catching up. Off: it's always right over him. |
 | king_ghidorah_storm | `stormSmoothAltitude` | `true` |  |  | It rises and sinks gently as the ground under it does. Off: at once. |
 | king_ghidorah_storm | `entranceDescentSeconds` | `8.0` | 4.0 to 30.0 |  | His entrance: how long he takes to come down, from the clouds to the ground. |
 | king_ghidorah_storm | `landingRecoverySeconds` | `3.0` | 1.0 to 15.0 |  | ...to get up from his landing. |
@@ -433,8 +433,7 @@ Sections:
 | king_ghidorah_storm | `rememberDestroyedVillages` | `true` |  |  | He doesn't go back to a village he's destroyed. |
 | king_ghidorah_storm | `villageDepartureDelayMinSeconds` | `10.0` | 0.0 to 600.0 |  | Done with a village, how long he waits before he leaves for the next, at the least. |
 | king_ghidorah_storm | `villageDepartureDelayMaxSeconds` | `20.0` | 0.0 to 600.0 |  | ...and at the most. |
-| king_ghidorah_storm | `villageDestroyedPercent` | `90` | 10 to 100 |  | He's done with a village once this much of its buildings is down (percent) and nobody's left there to go for. |
-| king_ghidorah_storm | `villageAttackMaxSeconds` | `600` | 30 to 7200 |  | ...or after this long, whatever's left of it. |
+| king_ghidorah_storm | `villageAttackMaxSeconds` | `600` | 30 to 7200 |  | He's done with a village once his beams have been at it and it has no villagers left; or after this long, whatever's left of it. |
 | king_ghidorah_storm | `villageAerialPasses` | `2` | 0 to 8 |  | Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many times, his golden beams raking it, before he comes down and goes on on foot. 0: he doesn't. |
 
 ## This computer (client) (`config/godzillaminusone-client.toml`)

@@ -464,7 +464,7 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   **`ghidorahGetsUp`** on, **he gets up again**, all three heads back and his health whole. Both are on the in-game
   config screen too ("Ghidorah's Corpse Lies", "Then Ghidorah: Gets Up / Disintegrates").
 - **His entrance**: spawned (his egg, `/summon`), **he comes down out of a storm** ([pictures, commands and
-  settings](docs/v0.2.0/storm/README.md)), 38 seconds: dark clouds gather over you for 15 seconds, all at once and 300 blocks each
+  settings](docs/v0.2.0/storm/README.md)), 48 seconds: dark clouds gather over you for 25 seconds, all at once and 300 blocks each
   way, and hang there for 7; he comes down through them, lands hard 40 to 70 blocks from you, gets up slowly, and roars with all three
   heads as lightning strikes round him. **The storm stays over him** and follows him, two bolts of lightning every 3 to 20 seconds
   (`enablePersistentKingGhidorahStorm`; off, it fades away after his entrance). With nobody to fight, **he goes up into it and travels

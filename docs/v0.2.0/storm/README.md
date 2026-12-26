@@ -34,7 +34,10 @@ finished the storm begins to gather over it, and he lands **70 blocks** away.
 - Its lowest square is **five or more blocks wide** (6 by 6, 4 by 4, 2 by 2; or 7, 5, 3), solid, with at least one narrower square on it.
 - A single block or two between the squares and the rod are fine.
 - Any copper will do: blocks or cut copper, however weathered, waxed or not.
-- Break it within the twenty seconds and he doesn't come. If there's a King Ghidorah within 400 blocks already, another doesn't.
+- Break it within the twenty seconds and he doesn't come. 
+- **If there's a King Ghidorah in the world already, he's the one who comes**, from wherever he is, inside his storm; there's never a second.
+  He finishes with Godzilla first, if he's fighting him. (With `enablePersistentKingGhidorahStorm` off, one who's far from every player isn't
+  known of, and a new one's called.)
 - `enableCopperPyramidSummoning`, `copperPyramidDelay`, `copperPyramidDistance` in the common config.
 
 ## Its clouds
@@ -59,9 +62,9 @@ Storm…**), or with `/godzilla ghidorah storm persistent true|false`. It takes 
 
 - **On:** the storm stays over him till he's gone. Lightning strikes under it, two bolts every 3 to 20 seconds. It never hurts him,
   and starts no fires unless you set it to.
-- **Off:** his entrance is the same, then the storm fades away over 15 seconds, and he flies between villages in plain sight.
+- **Off:** his entrance is the same, then the storm fades away over 25 seconds, and he flies between villages in plain sight.
 
-It fades away over 15 seconds when he dies or is removed, too. Your world's own weather and time are left alone: the darkness is
+It fades away over 25 seconds when he dies or is removed, too. Your world's own weather and time are left alone: the darkness is
 only on the screen of whoever's under it.
 
 ## Village to village
@@ -115,7 +118,7 @@ All for operators; each is about the nearest King Ghidorah within 512 blocks.
 | `/godzilla ghidorah entrance` | His entrance, over where you stand: the nearest King Ghidorah's, or a new one's. |
 | `/godzilla ghidorah replay` | The same from the very start, as often as you like, even half way through one. |
 | `/godzilla ghidorah storm start` / `stop` | A storm over him at once, or gone at once. |
-| `/godzilla ghidorah storm fadein` / `fadeout` | The same, over 15 seconds. |
+| `/godzilla ghidorah storm fadein` / `fadeout` | The same, over 25 seconds. |
 | `/godzilla ghidorah storm persistent true\|false` | Whether it stays after his entrance (saved in the config). |
 | `/godzilla ghidorah lightning` | Two bolts, now. |
 | `/godzilla ghidorah village search` | Tells you the nearest village he hasn't destroyed. |
@@ -126,7 +129,12 @@ All for operators; each is about the nearest King Ghidorah within 512 blocks.
 | `/godzilla ghidorah debug` | A readout in the corner of your screen: phase, storm, flight, where, how big, how solid, how high, speeds, where to and how far, the next lightning, his animation, whether it stays. The same again: off. |
 
 **Gathering:** each of its clouds drifts in from 70 to 180 blocks further out, round and in, haze at first and thickening as it comes, one after another over
-`stormFormationSeconds`; the whole fades in over the first two thirds. Going (he's dead, or it isn't to stay), the same backwards.
+`stormFadeInSeconds` (25); the whole fades in over the first two thirds. Going (he's dead, or it isn't to stay), the same backwards.
+
+**Following him**, it drifts along behind, slowly catching up, and settles over him again once he stops.
+
+**At a village** his blue beams come first; then its villagers. Once it has none left he goes on to another, and never back to one he's done with
+(`rememberDestroyedVillages`).
 
 **His landing** leaves a crater (`landingCrater`, on; `landingCraterRadius`, 14 blocks), where he may break blocks at all.
 

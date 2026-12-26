@@ -594,8 +594,11 @@ public final class PlayerGhidorah {
         Vec3 aim = lift && state.lifted != null && state.lifted.isAlive() ? state.lifted.getBoundingBox().getCenter() : aim(player);
         if (t == KingGhidorahEntity.Head.MIDDLE.fireAt || !lift && t == KingGhidorahEntity.Head.MIDDLE.fireAt + KingGhidorahEntity.BEAM_EXTRA_TICKS) {
             Vec3 m = at(player, KingGhidorahEntity.Head.MIDDLE.beamMouth);
-            level.playSound(null, m.x, m.y, m.z, (lift ? ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM : ModSounds.KING_GHIDORAH_GRAVITY_BEAM).get(),
-                    SoundSource.PLAYERS, 25.0F, 1.0F);
+            level.playSound(null, m.x, m.y, m.z, ModSounds.KING_GHIDORAH_GRAVITY_BEAM.get(), SoundSource.PLAYERS, 25.0F,
+                    lift ? KingGhidorahEntity.ANTI_GRAVITY_PITCH : 1.0F);
+            if (lift) {
+                level.playSound(null, m.x, m.y, m.z, ModSounds.KING_GHIDORAH_ANTI_GRAVITY_BEAM.get(), SoundSource.PLAYERS, 25.0F, 1.0F);
+            }
         }
         int end = KingGhidorahEntity.beamEndAt(action);
         if (!lift) {

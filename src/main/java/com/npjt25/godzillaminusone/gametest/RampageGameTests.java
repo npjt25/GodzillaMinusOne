@@ -372,8 +372,8 @@ public class RampageGameTests {
     // ------------------------------------------------------------------ King Ghidorah, village after village
 
     /**
-     * Risen, he makes for a village: his anti-gravity beams before anything else, the moment he's there; and with nothing
-     * of it left standing, he's off to the next (one's registered far off).
+     * Risen, he makes for a village: his anti-gravity beams before anything else, the moment he's there; and with no
+     * villagers in it, he's off to the next (one's registered far off), whatever's left standing.
      */
     @GameTest(template = FLOOR, batch = "gmo_rampage_villages", timeoutTicks = 6000)
     public static void kingGhidorahLiftsAVillageAndGoesOnToTheNext(GameTestHelper helper) {
@@ -413,9 +413,7 @@ public class RampageGameTests {
             String state = " (" + king[0].conquestState() + "; " + king[0].flightState() + ", action " + king[0].getAction() + ", " + lifts[0] + " lifts)";
             helper.assertTrue(first[0] == 0 || first[0] == KingGhidorahEntity.ACTION_LIFT, "his anti-gravity beams are to come first, not " + first[0] + state);
             helper.assertTrue(lifts[0] > 0, "he should have used his anti-gravity beams on it" + state);
-            for (BlockPos corner : corners) {
-                helper.assertTrue(!Structures.standing(level, corner.offset(4, 7, 4)), "every house is to come down" + state);
-            }
+            helper.assertTrue(java.util.Arrays.stream(corners).anyMatch(c -> !Structures.standing(level, c.offset(4, 7, 4))), "with houses of it down" + state);
             // (the nearest: the one registered, or one of the world's own that's nearer still)
             BlockPos to = king[0].conquestVillage();
             helper.assertTrue(king[0].razedVillages().size() == 1 && to != null && !to.equals(king[0].razedVillages().get(0))

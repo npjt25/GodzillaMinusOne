@@ -452,7 +452,6 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue STORM_REMEMBERS;
     public static final ForgeConfigSpec.DoubleValue VILLAGE_DELAY_MIN;
     public static final ForgeConfigSpec.DoubleValue VILLAGE_DELAY_MAX;
-    public static final ForgeConfigSpec.IntValue VILLAGE_DESTROYED_SHARE;
     public static final ForgeConfigSpec.IntValue VILLAGE_MAX_SECONDS;
     public static final ForgeConfigSpec.IntValue VILLAGE_AERIAL_PASSES;
 
@@ -1673,7 +1672,7 @@ public final class Config {
                 .push("king_ghidorah_storm");
         COPPER_PYRAMID = BUILDER
                 .comment("A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top,",
-                        "calls King Ghidorah down out of his storm.")
+                        "calls King Ghidorah down out of his storm: the one there is, from wherever he is, or a new one if there's none.")
                 .define("enableCopperPyramidSummoning", true);
         COPPER_PYRAMID_DELAY = BUILDER
                 .comment("How long after it's finished his storm begins to gather over it (seconds).")
@@ -1683,12 +1682,12 @@ public final class Config {
                 .defineInRange("copperPyramidDistance", 70, 24, 200);
         STORM_ENTRANCE = BUILDER
                 .comment("Spawned (his egg, /summon, a script), King Ghidorah comes down out of a storm that gathers over whoever spawned him:",
-                        "15 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out",
+                        "25 seconds of cloud, 7 of waiting, his descent, a heavy landing, a roar with lightning, and he fights. Off: he rises out",
                         "of the ground, as he did before. (Turned into from Ghidorah, he gets up from its corpse either way.)")
                 .define("enableKingGhidorahStormEntrance", true);
         STORM_PERSISTENT = BUILDER
                 .comment("The storm stays over him after his entrance, goes where he goes, and only clears once he's gone. Off: the entrance is",
-                        "the same, then the storm fades away over stormDissipationSeconds and doesn't come back, and he flies in plain sight from",
+                        "the same, then the storm fades away over stormFadeOutSeconds and doesn't come back, and he flies in plain sight from",
                         "village to village. Changed while he's alive it takes hold at once, either way. (Comes before enableVillageStormTravel.)")
                 .define("enablePersistentKingGhidorahStorm", true);
         STORM_VILLAGE_TRAVEL = BUILDER
@@ -1727,13 +1726,13 @@ public final class Config {
                 .defineInRange("stormMaximumOpacity", 1.0, 0.1, 1.0);
         STORM_FORMATION = BUILDER
                 .comment("How long it takes to fade in (all of it at once; it never grows).")
-                .defineInRange("stormFormationSeconds", 15.0, 1.0, 120.0);
+                .defineInRange("stormFadeInSeconds", 25.0, 1.0, 120.0);
         STORM_HOLD = BUILDER
                 .comment("How long it then hangs there, at his entrance, before he comes down through it.")
                 .defineInRange("stormHoldSeconds", 7.0, 0.0, 120.0);
         STORM_DISSIPATION = BUILDER
                 .comment("How long it takes to fade away.")
-                .defineInRange("stormDissipationSeconds", 15.0, 1.0, 120.0);
+                .defineInRange("stormFadeOutSeconds", 25.0, 1.0, 120.0);
         STORM_FOLLOWS = BUILDER
                 .comment("It goes where he goes. Off: it stays where it gathered (but for his journeys inside it).")
                 .define("stormFollowsKingGhidorah", true);
@@ -1756,7 +1755,7 @@ public final class Config {
                 .comment("...and to slow down to a stop over the village.")
                 .defineInRange("stormDecelerationSeconds", 4.0, 0.5, 30.0);
         STORM_SMOOTH_MOVES = BUILDER
-                .comment("Following him about, it trails after him, gathering speed and losing it gently. Off: it's always right over him.")
+                .comment("Following him about, it drifts after him, slowly catching up. Off: it's always right over him.")
                 .define("stormSmoothMovement", true);
         STORM_SMOOTH_HEIGHT = BUILDER
                 .comment("It rises and sinks gently as the ground under it does. Off: at once.")
@@ -1860,11 +1859,8 @@ public final class Config {
         VILLAGE_DELAY_MAX = BUILDER
                 .comment("...and at the most.")
                 .defineInRange("villageDepartureDelayMaxSeconds", 20.0, 0.0, 600.0);
-        VILLAGE_DESTROYED_SHARE = BUILDER
-                .comment("He's done with a village once this much of its buildings is down (percent) and nobody's left there to go for.")
-                .defineInRange("villageDestroyedPercent", 90, 10, 100);
         VILLAGE_MAX_SECONDS = BUILDER
-                .comment("...or after this long, whatever's left of it.")
+                .comment("He's done with a village once his beams have been at it and it has no villagers left; or after this long, whatever's left of it.")
                 .defineInRange("villageAttackMaxSeconds", 600, 30, 7200);
         VILLAGE_AERIAL_PASSES = BUILDER
                 .comment("Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many",

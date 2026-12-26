@@ -531,6 +531,20 @@ public final class KingGhidorahStormScript {
         this.k.setNoGravity(true);
     }
 
+    /** Called to {@code at}: wherever he was going in it, that's where he's going now; and he's kept running till he's off, nobody being near him. */
+    void redirect(ServerLevel level, BlockPos at) {
+        Storm storm = KingGhidorahStormController.of(this.k);
+        if (storm == null || storm.isGoing() || this.k.inEntrance()) {
+            return;
+        }
+        storm.keep(this.k.position(), this.k.position(), level.getGameTime() + 600L);
+        if (storm.trip != null) {
+            storm.redirect(at, level.getGameTime());
+        } else if (this.k.getAction() == KingGhidorahEntity.ACTION_STORM_DEPART) {
+            storm.village = at;
+        }
+    }
+
     /** Up in it: it sets off for the village, and he with it. */
     private void setOff(ServerLevel level, Storm storm, BlockPos village) {
         long now = level.getGameTime();
@@ -570,7 +584,8 @@ public final class KingGhidorahStormScript {
         this.down = ticks(Config.VILLAGE_DESCENT.get());
         this.rise = ticks(Config.VILLAGE_RECOVERY.get());
         this.roar = ticks(Config.VILLAGE_ROAR.get());
-        Vec3 land = StormLanding.find(level, middle, 24.0, 60.0, this.k);
+        double off = Config.COPPER_PYRAMID_DISTANCE.get();
+        Vec3 land = this.k.isCalled() ? StormLanding.find(level, middle, off, off, this.k) : StormLanding.find(level, middle, 24.0, 60.0, this.k);
         Vec3 here = this.k.position();
         this.to = land;
         this.from = new Vec3(here.x, storm.base + LIES_AT, here.z);

@@ -117,7 +117,7 @@ public final class KingGhidorahStormController extends SavedData {
     // ------------------------------------------------------------------ coming and going
 
     /**
-     * A storm begins to gather over ({@code x}, {@code z}), {@code king}'s: all of it at once, over stormFormationSeconds. He's
+     * A storm begins to gather over ({@code x}, {@code z}), {@code king}'s: all of it at once, over stormFadeInSeconds. He's
      * only ever the one: if he has one already that comes back instead, from however much of it's left.
      */
     public Storm gather(ServerLevel level, KingGhidorahEntity king, double x, double z) {
@@ -151,7 +151,7 @@ public final class KingGhidorahStormController extends SavedData {
         return s;
     }
 
-    /** His storm's to go, over stormDissipationSeconds, wherever it is. */
+    /** His storm's to go, over stormFadeOutSeconds, wherever it is. */
     public void dismiss(ServerLevel level, UUID owner) {
         Storm s = of(owner);
         if (s != null) {
@@ -326,9 +326,9 @@ public final class KingGhidorahStormController extends SavedData {
             return;
         } else if (king != null && Config.STORM_FOLLOWS.get() && !king.stormScript().holdsStorm()) {
             if (Config.STORM_SMOOTH_MOVES.get()) {
-                // (after him as if on a slack rope: gathering way as he goes, overshooting nothing as he stops)
-                s.vx += (king.getX() - s.x) * 0.01 - s.vx * 0.2;
-                s.vz += (king.getZ() - s.z) * 0.01 - s.vz * 0.2;
+                // (drifting after him, some three seconds behind, and slowly over him again once he stops: critically damped, so it never overshoots)
+                s.vx += (king.getX() - s.x) * 0.0009 - s.vx * 0.06;
+                s.vz += (king.getZ() - s.z) * 0.0009 - s.vz * 0.06;
             } else {
                 s.vx = king.getX() - s.x;
                 s.vz = king.getZ() - s.z;
