@@ -174,8 +174,8 @@ final class TakaoBattleScenes {
         check("battle: the sea's coming off him", () -> TakaoEncounterEffects.thrown() > 10 ? null : TakaoEncounterEffects.thrown() + " particles");
         him("he_stands", 112.0, new Vec3(14.0, 7.0, 62.0), new Vec3(0.0, 26.0, 0.0));
         him("first_roar", 206.0, new Vec3(-26.0, 14.0, 52.0), new Vec3(0.0, 34.0, 0.0));
-        check("battle: he's roaring", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar").size() == 1 ? null
-                : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar").size() + " roars heard");
+        check("battle: he's roaring", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar_before_takao").size() == 1 ? null
+                : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar_before_takao").size() + " roars heard");
         him("shell_on_his_neck", 218.0, new Vec3(-26.0, 14.0, 52.0), new Vec3(0.0, 34.0, 0.0));
         check("battle: the shell's cut his roar off", () -> TakaoEncounterEffects.roaring() ? "he's roaring yet, at " + n() : null);
         him("smoke_round_his_neck", 234.0, new Vec3(-26.0, 14.0, 52.0), new Vec3(0.0, 34.0, 0.0));
@@ -246,8 +246,8 @@ final class TakaoBattleScenes {
         her("wreckage", 1510.0, new Vec3(-60.0, 24.0, 80.0), new Vec3(0.0, 6.0, 0.0));
         him("charred_head", 1590.0, new Vec3(-20.0, 10.0, 46.0), new Vec3(0.0, 16.0, 0.0));
         him("last_roar", 1666.0, new Vec3(-28.0, 12.0, 52.0), new Vec3(0.0, 32.0, 0.0));
-        check("battle: his last roar", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar").size() == 2 ? null
-                : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar").size() + " heard");
+        check("battle: his last roar", () -> TakaoEncounterEffects.roaring() && heard(since[0], "godzilla.roar_after_takao").size() == 1 ? null
+                : "roaring " + TakaoEncounterEffects.roaring() + ", " + heard(since[0], "godzilla.roar_after_takao").size() + " heard");
         him("last_roar_close", 1700.0, new Vec3(-20.0, 30.0, 32.0), new Vec3(0.0, 29.0, 4.0));
         him("smoke_off_his_back", 1736.0, new Vec3(56.0, 22.0, -18.0), new Vec3(0.0, 24.0, -6.0));
         him("last_roar_still", 1766.0, new Vec3(28.0, 10.0, 56.0), new Vec3(0.0, 32.0, 0.0));

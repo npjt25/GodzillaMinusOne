@@ -525,7 +525,7 @@ public final class StormClouds {
     private static void plain(StormClient.Seen seen, StormShape shape, PoseStack.Pose pose, Vec3 eye, double[] turns, double drift, double churn, float high,
                               float opacity, float[][] lamps, float apart, float pt) {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        boolean whole = opacity > 0.985F && !seen.holdsHim();
+        boolean whole = opacity > 0.985F && apart <= 0.0F && !seen.holdsHim();
         RenderType type = whole ? RenderType.entityCutoutNoCull(FLECKS) : RenderType.entityTranslucent(FLECKS);
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f at = pose.pose();
@@ -632,7 +632,7 @@ public final class StormClouds {
     private static void puffs(StormClient.Seen seen, StormBillows billows, PoseStack.Pose pose, Vec3 eye, Vec3 look, double[] turns, double drift, double churn,
                               float high, float opacity, float[][] lamps, float apart, double clock, float pt) {
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        boolean whole = opacity > 0.985F && !seen.holdsHim();
+        boolean whole = opacity > 0.985F && apart <= 0.0F && !seen.holdsHim();
         RenderType type = whole ? RenderType.entityCutoutNoCull(PUFFS_SOLID) : RenderType.entityTranslucent(PUFFS_SOLID);
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f at = pose.pose();
@@ -649,6 +649,7 @@ public final class StormClouds {
             double y = b[1];
             double z = b[2];
             double radius = b[3];
+            double there = 1.0;
             if (apart > 0.0F) {
                 double whose = fraction(billows.own(i) * 0.377);
                 double come = StormPlan.come(1.0 - apart, whose);
@@ -659,7 +660,8 @@ public final class StormClouds {
                 x = in[0];
                 z = in[1];
                 y += (1.0 - come) * (fraction(whose * 3.7) - 0.3) * 40.0;
-                radius *= come;
+                radius *= 0.45 + 0.55 * come;
+                there = come;
             }
             if (k != null) {
                 double wide = open * StormPlan.smooth(Mth.clamp(1.0 - Math.abs(y - k.y) / 60.0, 0.0, 1.0) / 0.6);
@@ -703,7 +705,7 @@ public final class StormClouds {
                 }
             }
             double gold = Mth.clamp(lit, 0.0, 1.0);
-            float alpha = whole ? 1.0F : opacity * (float) (1.0 - 0.34 * Mth.clamp(lit * 1.4 - 0.12, 0.0, 1.0));
+            float alpha = whole ? 1.0F : opacity * (float) (there * (1.0 - 0.34 * Mth.clamp(lit * 1.4 - 0.12, 0.0, 1.0)));
             int glow = LightTexture.pack((int) Math.min(15.0, lit * 12.0), 15);
             int which = (int) b[6];
             double height = Mth.clamp(y / (62.0 * high), 0.0, 1.0);

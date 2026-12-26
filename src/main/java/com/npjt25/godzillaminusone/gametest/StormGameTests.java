@@ -1041,7 +1041,6 @@ public class StormGameTests {
                     BlockPos.betweenClosed(under, to).forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
                     king[0] = king(level, ground.feet(), false);
                     king[0].setDigs(true);
-                    king[0].setWalkFloorY(UP - 9);
                     king[0].stormScript().startEntrance(level, ground.feet());
                     land[0] = BlockPos.containing(king[0].stormScript().landsAt());
                     helper.assertTrue(land[0].distSqr(ground.middle) < 100, "over the floor: " + land[0]);
