@@ -203,6 +203,10 @@ final class StormScenes {
     }
 
     static void script() {
+        server("storm: as long gathering as these pictures are timed for", level -> {
+            com.npjt25.godzillaminusone.Config.STORM_FORMATION.set(15.0);
+            com.npjt25.godzillaminusone.Config.STORM_DISSIPATION.set(15.0);
+        });
         commands("gamerule doMobSpawning false", "gamerule mobGriefing true", "time set 6000", "weather clear");
         once("storm: how far's drawn", () -> Minecraft.getInstance().options.renderDistance().set(12));
         camera("storm: under it", AT.add(0.0, 2.0, 0.0), AT.add(0.0, 40.0, 100.0), 75);
@@ -327,10 +331,6 @@ final class StormScenes {
     private static void entrance() {
         int action = KingGhidorahEntity.ACTION_STORM_ENTRANCE;
         int[] began = {0};
-        server("storm: as long gathering as these pictures are timed for", level -> {
-            com.npjt25.godzillaminusone.Config.STORM_FORMATION.set(15.0);
-            com.npjt25.godzillaminusone.Config.STORM_DISSIPATION.set(15.0);
-        });
         server("storm: he's called", level -> level.getServer().getCommands().performPrefixedCommand(
                 level.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(level).withPosition(AT), "godzilla ghidorah entrance"));
         once("storm: mark", () -> began[0] = now());
