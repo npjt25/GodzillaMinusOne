@@ -125,7 +125,7 @@ All for operators; each is about the nearest King Ghidorah within 512 blocks.
 | `/godzilla ghidorah phase <phase>` | Straight to a part of it: `storm_forming`, `storm_hold`, `cloud_descent`, `landing_preparation`, `landing_impact`, `landing_recovery`, `entrance_roar`, `battle_stance`, `active`, `village_departure`, `storm_ascent`, `storm_travel`, `visible_village_travel`, `village_arrival`, `village_descent`, `village_destruction`, `emergency_descent`, `storm_dissipating`. The village ones put him, and the storm, at the village. |
 | `/godzilla ghidorah debug` | A readout in the corner of your screen: phase, storm, flight, where, how big, how solid, how high, speeds, where to and how far, the next lightning, his animation, whether it stays. The same again: off. |
 
-**Gathering:** each of its clouds drifts in from 70 to 180 blocks further out, round and in, growing as it comes, one after another over
+**Gathering:** each of its clouds drifts in from 70 to 180 blocks further out, round and in, haze at first and thickening as it comes, one after another over
 `stormFormationSeconds`; the whole fades in over the first two thirds. Going (he's dead, or it isn't to stay), the same backwards.
 
 **His landing** leaves a crater (`landingCrater`, on; `landingCraterRadius`, 14 blocks), where he may break blocks at all.

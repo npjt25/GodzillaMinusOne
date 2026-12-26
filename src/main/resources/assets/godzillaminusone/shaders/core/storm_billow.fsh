@@ -56,8 +56,8 @@ void main() {
     float ragged = soft(grain_at * 0.21);
     float a = puff.a - 0.22 * ragged * (1.0 - puff.a * 0.6);
     bool edges = Clock.w > 0.5;
-    // (still on its way in, or off: only the thick of it holds together, the rest is haze)
-    float body = 0.42 + 0.34 * thin;
+    // (still on its way in, or off: nothing of it's solid, it's a drift of haze, thicker and thicker the nearer it is to its place)
+    float body = mix(0.42, 1.4, smoothstep(0.0, 0.35, thin));
     if (edges ? a < 0.03 || a >= body : a < body) {
         discard;
     }
@@ -79,7 +79,7 @@ void main() {
     colour += mix(vec3(0.85, 0.36, 0.05), vec3(1.0, 0.74, 0.30), clamp(lit, 0.0, 1.0)) * lit * shows * 1.25;
     float alpha = ColorModulator.a * (1.0 - 0.34 * clamp(lit * 1.4 - 0.12, 0.0, 1.0));
     if (edges) {
-        alpha *= smoothstep(0.03, body, a) * 0.9;
+        alpha *= smoothstep(0.03, body, a) * 0.9 * (1.0 - smoothstep(0.35, 1.0, thin));
     }
     fragColor = vec4(min(colour, vec3(1.0)), alpha);
 }

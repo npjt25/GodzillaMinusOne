@@ -57,7 +57,7 @@ void main() {
         vec2 out_to = middle + (length(middle) > 0.01 ? normalize(middle) : vec2(1.0, 0.0)) * left * (70.0 + 110.0 * fract(whose * 7.3));
         middle = mat2(cos(round_by), sin(round_by), -sin(round_by), cos(round_by)) * out_to;
     }
-    radius *= come;
+    radius *= 0.45 + 0.55 * come;
     if (Opening.z > 0.0) {
         vec2 from = middle - Opening.xy;
         float away = length(from);
