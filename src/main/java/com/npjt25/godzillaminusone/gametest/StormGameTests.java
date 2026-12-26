@@ -803,7 +803,7 @@ public class StormGameTests {
                     king[0] = king(level, ground.feet(), false);
                     its[0] = storm(level, king[0]);
                     golem[0] = EntityType.IRON_GOLEM.create(level);
-                    golem[0].moveTo(ground.feet().add(50.0, 0.0, -20.0));
+                    golem[0].moveTo(ground.feet().add(12.0, 0.0, -8.0));       // (he lands up to 75 blocks from it: on the floor, wherever that is)
                     golem[0].setNoAi(true);
                     golem[0].setInvulnerable(true);
                     king[0].seekVillage(ground.middle.offset(0, 0, 900));
