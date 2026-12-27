@@ -3349,12 +3349,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.liftCooldown = Math.max(this.liftCooldown, GREETING);
         this.beamCooldown = Math.max(this.beamCooldown, GREETING);
         this.grabCooldown = Math.max(this.grabCooldown, GREETING);
+        this.razeCooldown = Math.max(this.razeCooldown, GREETING);     // (nor a building thrown at him)
         godzilla.roarBackAt(this);
     }
 
     /** Whether they're still roaring at each other on meeting: nobody's attacked yet. */
     private boolean isGreeting(GodzillaEntity godzilla) {
-        return this.tickCount - this.greetedAt < GREETING && (this.greetingOwed || godzilla.isRoaring());
+        // (not greeted yet: his goals tick before customServerAiStep, which does it)
+        return !godzilla.getUUID().equals(this.greeted)
+                || this.tickCount - this.greetedAt < GREETING && (this.greetingOwed || godzilla.isRoaring());
     }
 
     /** How long he puts up with Minus Zero neither roaring at him nor charging, waiting for his first breath: 45 s. */
