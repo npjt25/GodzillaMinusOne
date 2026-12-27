@@ -127,6 +127,8 @@ final class ReplayScenes {
             mc.createWorldOpenFlows().loadLevel(new TitleScreen(), world);
         });
         until("replay fight: the world's open", ReplayScenes::playing, 1800);
+        // (he may come down on the far side of Minus Zero: 8 chunks don't reach him there)
+        once("seeing 14 chunks", () -> Minecraft.getInstance().options.renderDistance().set(14));
         waitTicks(60);
         commands("kill @e[type=!player]", "time set 6000");
         camera("the fight", new Vec3(0.5, -20.0, -110.5), new Vec3(0.0, -35.0, 0.0), 80);
@@ -185,6 +187,7 @@ final class ReplayScenes {
         check("replay fight: still playing, both of them in it", () -> find(KingGhidorahEntity.class) == null || find(GodzillaMinusZeroEntity.class) == null
                 ? "only " + there() : null);
         endReplay();
+        once("seeing 8 chunks again", () -> Minecraft.getInstance().options.renderDistance().set(8));
     }
 
     private static <T extends Entity> T find(Class<T> type) {
