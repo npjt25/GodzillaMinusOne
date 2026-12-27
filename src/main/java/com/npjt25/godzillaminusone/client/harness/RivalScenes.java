@@ -178,11 +178,11 @@ final class RivalScenes {
         seen("0765_watching_it_go_by", 765, new Vec3(-66, 70, -58), new Vec3(0, 76, -90));
         seen("0792_into_the_clouds", 792, new Vec3(90, 40, -90), new Vec3(0, 140, -230));
         seen("0812_the_hole", 812, new Vec3(0, 20, -190), new Vec3(0, 170, -285));
-        seen("0826_goes_off", 826, new Vec3(130, 20, 30), new Vec3(0, 130, -230));
+        seen("0824_goes_off", 824, new Vec3(130, 20, 30), new Vec3(0, 130, -230));
         seen("0840_fireball", 840, new Vec3(130, 20, 30), new Vec3(0, 130, -230));
         seen("0852_from_under_it", 852, new Vec3(0, 20, -190), new Vec3(0, 170, -285));
         seen("0872_coming_down", 872, new Vec3(80, 30, -30), new Vec3(0, 36, -92));
-        seen("0887_lands", 887, new Vec3(80, 30, -30), new Vec3(0, 30, -98));
+        seen("0890_lands", 890, new Vec3(80, 30, -30), new Vec3(0, 30, -98));
         seen("0902_burnt", 902, new Vec3(26, 42, -56), new Vec3(0, 50, -14));
         seen("0922_staring", 922, new Vec3(76, 34, -56), new Vec3(0, 36, -30));
         over("they're at each other, both of them whole", zero -> zero.isActive() && zero.getHealth() > zero.getMaxHealth() * 0.9F);
@@ -209,7 +209,7 @@ final class RivalScenes {
         seen("r353_second_beam", 353, new Vec3(-52, 42, -56), new Vec3(0, 46, 0));
         seen("r400_let_go", 400, new Vec3(76, 34, -40), new Vec3(0, 34, 4));
         seen("r452_falling", 452, new Vec3(76, 26, -46), new Vec3(0, 24, -8));
-        seen("r464_down", 464, new Vec3(76, 26, -46), new Vec3(0, 14, -16));
+        seen("r468_down", 468, new Vec3(76, 26, -46), new Vec3(0, 14, -16));
         seen("r525_over_him", 525, new Vec3(70, 30, -64), new Vec3(0, 26, 0));
         over("he's down, for his minute, and King Ghidorah isn't", GodzillaMinusZeroEntity::liesBeaten);
         allHeard(Kind.ROUND_ONE);

@@ -48,7 +48,7 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
     /** How wide each is, as many times Minus One's (Minus Zero's: 1.5). */
     private static final float COLUMN_WIDTH = 1.25F;
     /** Half a side of the column's cube (blocks) at a scale of 1: a pixel, as big as Godzilla's drawn. */
-    private static final float COLUMN_HALF = GodzillaRenderer.SCALE / 16.0F;
+    static final float COLUMN_HALF = GodzillaRenderer.SCALE / 16.0F;
 
     private enum Pass { NONE, PLATES, CRACKS }
 

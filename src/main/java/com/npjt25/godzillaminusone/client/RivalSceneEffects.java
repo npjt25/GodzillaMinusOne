@@ -251,7 +251,7 @@ public final class RivalSceneEffects {
             Vec3 feet = ground(now, now.scene.place(now.n, false));
             gust(now, feet, 1.8F);
             if (now.much > 0.0) {
-                light(mouth, 46.0F, 0xE0D8F4FF, 9);
+                light(mouth, 30.0F, 0xC0B8E8FF, 9);
                 for (int i = count(now, 34.0); i > 0; i--) {
                     // (the air thrown off his mouth, all round the beam)
                     Vec3 off = across(now.scene.script().beamWay, now.random).scale(0.55 + 0.5 * now.random.nextDouble());
@@ -272,8 +272,8 @@ public final class RivalSceneEffects {
             sound(ModSounds.STORM_STRIKE.get(), by, 10.0F, 1.4F);
             shake(now, by, 200.0, 0.9F, 0.6F);
             if (flashes()) {
-                light(by, 34.0F, 0xFFE8F8FF, 7);
-                light(by, 78.0F, 0xA060B8FF, 11);
+                light(by, 26.0F, 0xE0E8F8FF, 7);
+                light(by, 52.0F, 0x4060B8FF, 11);
             }
         });
         first(RivalSceneScript.CLOUDS, now -> {
@@ -367,8 +367,8 @@ public final class RivalSceneEffects {
         sound(ModSounds.TAKAO_AMMO_EXPLOSION.get(), at, 14.0F, 0.75F / hard);
         shake(now, at, 220.0, 1.5F * hard, 1.0F);
         if (flashes()) {
-            light(at, 30.0F * hard, 0xFFFFF4C8, 8);
-            light(at, 70.0F * hard, 0x90FFC030, 13);
+            light(at, 19.0F * hard, 0xD0FFF4C8, 8);
+            light(at, 40.0F * hard, 0x38FFC030, 13);
         }
         if (now.much <= 0.0) {
             return;
@@ -423,7 +423,7 @@ public final class RivalSceneEffects {
                 }
             }
             if (beat(now, 9)) {
-                Fx.dust(ground(now, now.scene.place(n, false)).add(TakaoEffects.spread(random, 9.0, 0.0, 9.0)), count(now, 2.0 + 5.0 * charge), (float) (0.7 + 0.8 * charge));
+                billow(now, ground(now, now.scene.place(n, false)).add(TakaoEffects.spread(random, 7.0, 0.0, 7.0)), (float) (0.2 + 0.35 * charge));
             }
         }
         double throat = during(n, 612.0, 648.0, RivalSceneScript.FIRE, RivalSceneScript.FIRE + 4);
@@ -436,8 +436,10 @@ public final class RivalSceneEffects {
             double strong = 1.0 - 0.8 * ramp(n, RivalSceneScript.THIN, RivalSceneScript.SPENT);
             Vec3 mouth = now.zero("throat");
             if (beat(now, 3)) {
-                light(ground(now, mouth.lerp(end, 0.1)).add(0.0, 2.0, 0.0), (float) (70.0 * strong), (int) (0x38 * strong) << 24 | 0x48A8FF, 8);
-                light(mouth, (float) (26.0 * strong), (int) (0x70 * strong) << 24 | 0x9CD8FF, 6);
+                int blue = (int) (0x30 * strong) << 24 | 0x48A8FF;
+                Fx.of(ModParticles.BLAZE).at(ground(now, mouth.lerp(end, 0.1)).add(0.0, 0.4, 0.0)).life(8).size(55.0F, 60.0F).flat().additive()
+                        .colors(0.0F, blue, 0.4F, blue, 1.0F, blue & 0xFFFFFF).spawn();
+                light(mouth, (float) (17.0 * strong), (int) (0x60 * strong) << 24 | 0x9CD8FF, 6);
             }
             double length = Math.min(200.0, end.distanceTo(mouth));
             Vec3 way = end.subtract(mouth).normalize();
@@ -457,7 +459,7 @@ public final class RivalSceneEffects {
         }
         if (n > 700.0 && n < RivalSceneScript.DESCENT && beat(now, 7)) {
             Vec3 under = ground(now, now.scene.place(n, true));
-            Fx.dust(under.add(TakaoEffects.spread(random, 16.0, 0.0, 16.0)), count(now, 4.0), 0.9F);
+            billow(now, under.add(TakaoEffects.spread(random, 14.0, 0.0, 14.0)), 0.45F);
         }
         if (n > RivalSceneScript.SPENT) {
             smouldering(now, 1.6 * ramp(n, RivalSceneScript.SPENT, RivalSceneScript.DESCENT));
@@ -485,7 +487,7 @@ public final class RivalSceneEffects {
             }
         }
         if (n > RivalSceneScript.SURGE && n < RivalSceneScript.HOLD && beat(now, 2)) {
-            Fx.dust(ground(now, now.scene.place(n, true)).add(TakaoEffects.spread(now.random, 8.0, 0.0, 8.0)), count(now, 5.0), 1.1F);
+            billow(now, ground(now, now.scene.place(n, true)).add(TakaoEffects.spread(now.random, 6.0, 0.0, 6.0)), 0.5F);
         }
         for (int beam : new int[] {RivalSceneScript.FIRST_BEAM, RivalSceneScript.SECOND_BEAM}) {
             if (n >= beam && n < beam + RivalSceneScript.BEAM_FOR) {
@@ -605,7 +607,7 @@ public final class RivalSceneEffects {
         Vec3 at = pierced.at;
         NuclearCloud.spawn(at, false, 1.0F);
         Fx.atomicBlast(at, false);
-        Fx.of(ModParticles.SHOCKWAVE).at(at).life(44).size(8.0F, 330.0F).fullBright().colors(0.0F, 0xB0FFFFFF, 0.3F, 0x70FFF0D0, 1.0F, 0x00FFFFFF).spawn();
+        Fx.of(ModParticles.SHOCKWAVE).at(at).life(36).size(8.0F, 210.0F).fullBright().colors(0.0F, 0x90FFFFFF, 0.3F, 0x38FFF0D0, 1.0F, 0x00FFFFFF).spawn();
         int late = (int) Math.min(60.0, eye().distanceTo(at) / SOUND_SPEED);
         ClientLevel level = now.level;
         Vec3 under = ground(now, now.scene.place(now.n, false).add(now.scene.place(now.n, true)).scale(0.5));
@@ -621,7 +623,7 @@ public final class RivalSceneEffects {
                     // (the wave of it over the ground)
                     Fx.groundRing(under, 170.0F, 34, 0x70FFFFFF);
                     for (int i = count(now, 26.0); i > 0; i--) {
-                        Fx.dust(ground(now, under.add(TakaoEffects.spread(now.random, 60.0, 0.0, 60.0))), 3, 1.7F);
+                        billow(now, ground(now, under.add(TakaoEffects.spread(now.random, 60.0, 0.0, 60.0))), 0.35F);
                     }
                 }
             }
@@ -647,7 +649,7 @@ public final class RivalSceneEffects {
     }
 
     private static void light(Vec3 at, float size, int colour, int life) {
-        Fx.of(ModParticles.LIGHT).at(at).life(life).size(size, size * 1.15F).additive().colors(0.0F, colour, 0.4F, colour, 1.0F, colour & 0xFFFFFF).spawn();
+        Fx.of(ModParticles.BLAZE).at(at).life(life).size(size, size * 1.15F).additive().colors(0.0F, colour, 0.4F, colour, 1.0F, colour & 0xFFFFFF).spawn();
     }
 
     private static void vapour(Vec3 at, double size, RandomSource random) {
@@ -672,7 +674,21 @@ public final class RivalSceneEffects {
     private static void gust(Now now, Vec3 at, float size) {
         if (now.much > 0.0) {
             Fx.groundRing(at, 34.0F * size, 14, 0x90FFFFFF);
-            Fx.dust(at, count(now, 26.0 * size), 1.1F * size);
+            billow(now, at, size);
+        }
+    }
+
+    /** Dust rolling out over the ground from a place, and up. */
+    private static void billow(Now now, Vec3 at, float size) {
+        RandomSource random = now.random;
+        for (int i = count(now, 30.0 * size); i > 0; i--) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            Vec3 way = new Vec3(Math.cos(angle), 0.0, Math.sin(angle));
+            double fast = (0.35 + 0.85 * random.nextDouble()) * size;
+            Fx.of(ModParticles.HEAVY_SMOKE).soft().at(at.add(way.scale(5.0 * size * random.nextDouble())).add(0.0, 1.8 * size, 0.0))
+                    .velocity(way.x * fast, 0.05 + 0.16 * random.nextDouble() * size, way.z * fast).life(50 + random.nextInt(45)).friction(0.9F)
+                    .size(2.2F * size, (float) (5.0 + 3.0 * random.nextDouble()) * size).spin((random.nextFloat() - 0.5F) * 0.05F)
+                    .colors(0.0F, 0xB0A08A68, 0.25F, 0x98B29C7A, 0.65F, 0x50B8A88C, 1.0F, 0x00B8A88C).spawn();
         }
     }
 

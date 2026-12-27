@@ -3,6 +3,7 @@
 orange to begin with: made blue, and laid over itself, it comes out white with rainbows round it).
 
   textures/particle/light.png                 64x64: a soft round glow
+  textures/particle/blaze.png                 the same, fading to black, for adding only
   textures/particle/sea_light_0.png and _1    128x128: the same as it comes up through water, broken by the waves
 
     python3 tools/make_battle_light.py
@@ -23,6 +24,7 @@ def disc(size):
 def light(size=64):
     a = disc(size) ** 1.4
     save(np.full((size, size, 3), 255.0), np.round(a * 40) / 40, "particle", "light.png")
+    save(np.repeat(np.round(a * 255)[..., None], 3, 2), np.ones((size, size)), "particle", "blaze.png")
 
 
 def sea_light(rng, which, size=128):

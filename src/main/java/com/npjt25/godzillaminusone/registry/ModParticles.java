@@ -32,6 +32,8 @@ public final class ModParticles {
     /** Light with no colour of its own (GLOW's is orange), and the same come up through water, broken by the waves. */
     public static final RegistryObject<SimpleParticleType> LIGHT = register("light");
     public static final RegistryObject<SimpleParticleType> SEA_LIGHT = register("sea_light");
+    /** LIGHT for adding only, fading to black, not to see-through (the game leaves out whatever's under a tenth there: a rim, on a big one). */
+    public static final RegistryObject<SimpleParticleType> BLAZE = register("blaze");
     /** What flies off her: torn plates, girders, pipes, railing, planks. */
     public static final RegistryObject<SimpleParticleType> WRECKAGE = register("wreckage");
 

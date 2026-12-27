@@ -363,6 +363,11 @@ final class EnergyBeams {
         this.lines.clear();
     }
 
+    /** Only the electric blue light round a beam, from a to b. */
+    void glow(Vec3 a, Vec3 b, float half) {
+        strip(light(LIGHT), true, a, b, half, BLUE_GLOW);
+    }
+
     private void strip(VertexConsumer vc, boolean bothWays, Vec3 a, Vec3 b, float half, float[] c) {
         strips(vc, bothWays, along(a, b), half, c);
     }

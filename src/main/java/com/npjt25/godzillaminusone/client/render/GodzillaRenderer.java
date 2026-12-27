@@ -257,6 +257,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         net.minecraft.world.phys.Vec3 mouth = zero.scene().at("upper", partialTick).add(zero.scene().at("lower", partialTick)).scale(0.5).subtract(at);
         float width = SCENE_BEAM * (float) (1.0 - 0.85 * TakaoBattle.ramp(n, RivalSceneScript.THIN, RivalSceneScript.SPENT));
         GGhidorahRenderer.column(poseStack, buffers, mouth, end.subtract(at), width, (float) (n % 100000.0));
+        new EnergyBeams(poseStack, buffers, at).glow(mouth, end.subtract(at), (float) (3.4 * GGhidorahRenderer.COLUMN_HALF * width));
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, end.subtract(at), 4.0F * width, 1.0F);
         GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 5.5F * width, 1.0F);
     }
 
