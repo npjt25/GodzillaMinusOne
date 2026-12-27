@@ -452,6 +452,8 @@ how Minus Zero's drawn is the same).
   `encounter/EncounterCommands.java`, `client/StormClient.java`, `client/render/GodzillaModel.java`, `GodzillaMinusZeroModel.java`,
   `KingGhidorahModel.java`, `GodzillaRenderer.java`, `KingGhidorahRenderer.java`, `StormClouds.java`, the shaders `storm_cloud` and
   `storm_billow`, `godzilla_minus_zero.animation.json` (the double breath only).
+- **Their light:** `particles/blaze.json`, `textures/particle/blaze.png` (new), `registry/ModParticles.java`, `client/ClientSetup.java`,
+  `client/render/EnergyBeams.java` (changed).
 - **Tests:** `gametest/RivalSceneGameTests.java`, `client/harness/RivalScenes.java`, CI's `rivals` job.
 
 ## Twentieth round (fairer fights with King Ghidorah)
