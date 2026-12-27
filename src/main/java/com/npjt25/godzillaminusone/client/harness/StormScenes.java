@@ -554,7 +554,8 @@ final class StormScenes {
                     return;
                 }
                 float partial = Minecraft.getInstance().getFrameTime();
-                double t = Minecraft.getInstance().level.getGameTime() + partial;
+                // (the client's own ticks, which it's moved by: the world's clock is put right by the server now and then)
+                double t = Minecraft.getInstance().gui.getGuiTicks() + partial;
                 if (Double.isNaN(MOVES[0]) || t > MOVES[0] + 0.5) {
                     double z = s.z(partial);
                     if (!Double.isNaN(MOVES[0])) {
