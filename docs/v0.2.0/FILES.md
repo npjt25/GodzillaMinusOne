@@ -446,7 +446,7 @@ how Minus Zero's drawn is the same).
 
 - **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GodzillaEntity.java`, `GhidorahEntity.java`, `Rivals.java`,
   `AntiGravityFieldEntity.java`.
-- **Tests:** `RivalFightGameTests.java`, `GhidorahGameTests.java`.
+- **Tests:** `RivalFightGameTests.java`, `GhidorahGameTests.java`, `AntiGravityGameTests.java`.
 
 ## Nineteenth round (village after village, slower clouds, the pyramid calls the one there is)
 

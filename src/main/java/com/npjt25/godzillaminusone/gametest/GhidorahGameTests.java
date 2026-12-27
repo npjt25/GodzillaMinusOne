@@ -736,7 +736,11 @@ public class GhidorahGameTests {
         BlockPos low = wall.offset(-30, 0, 0);
         BlockPos high = wall.offset(30, 45, 0);
         BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
-        Pig pig = pig(level, at.add(g.local(new Vec3(0.0, 0.0, 55.0))));
+        Vec3 there = at.add(g.local(new Vec3(0.0, 0.0, 55.0)));
+        BlockPos under = BlockPos.containing(there).below();        // (past the platform's end)
+        BlockPos.betweenClosed(under.offset(-3, 0, -3), under.offset(3, 0, 3)).forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
+        Pig pig = pig(level, there);
+        pig.setNoAi(true);
         net.minecraft.world.entity.animal.IronGolem golem = EntityType.IRON_GOLEM.create(level);
         Vec3 by = at.add(g.local(new Vec3(3.0, 0.0, 16.0)));
         golem.moveTo(by.x, by.y, by.z);
@@ -748,6 +752,7 @@ public class GhidorahGameTests {
             g.setTarget(pig);
             helper.assertTrue(!golem.isAlive(), "stuck, it should have struck the golem dead: " + g.phase() + " at " + g.position().subtract(at)
                     + ", its health " + golem.getHealth());
+            BlockPos.betweenClosed(under.offset(-3, 0, -3), under.offset(3, 0, 3)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
             BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
             done(helper, at, 5, g, pig, golem);
         });

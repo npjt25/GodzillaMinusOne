@@ -250,7 +250,8 @@ public class AntiGravityGameTests {
                 helper.assertTrue(field[0] != null && field[0].torn() == 0 && street.pieces().isEmpty(), "no blocks torn loose");
                 helper.assertTrue(street.bricks() == bricks[0] && street.holes() == 0, "the street as it was");
                 helper.assertTrue(other.getY() > SKY + 8.0, "the other pig floating, " + (other.getY() - SKY));
-                helper.assertTrue(godzilla.getY() > SKY + 12.0 && godzilla.isHeldAloft(), "Godzilla floating, " + (godzilla.getY() - SKY));
+                // (it was for the pig: Godzilla, standing by, isn't caught in it. He may be up on the house: it's 7 high)
+                helper.assertTrue(godzilla.getY() < SKY + 9.0 && !godzilla.isHeldAloft(), "Godzilla left on the ground, " + (godzilla.getY() - SKY));
                 g.discard();
             }
             if (t == 84) {
@@ -258,8 +259,6 @@ public class AntiGravityGameTests {
             }
             if (t == 200) {
                 helper.assertTrue(field[0].isRemoved() && other.getY() < SKY + 2.0, "it's over, and the pig's down");
-                // (on the ground, or on the house he came down on: it's 7 high, and still there)
-                helper.assertTrue(godzilla.getY() < SKY + 7.5 && godzilla.onGround() && !godzilla.isHeldAloft(), "and Godzilla: " + (godzilla.getY() - SKY));
                 godzilla.discard();
                 pig.discard();
                 other.discard();
