@@ -3502,15 +3502,27 @@ public final class ModGameTests {
         zombie.setNoAi(true);
         zombie.setInvulnerable(true);
         KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        // (up on open ground of their own: in the rock round the test, different every time, he isn't sure of his footing)
+        BlockPos base = ShinseiMaruGameTests.base(helper);
+        Runnable let = ShinseiMaruGameTests.keep(helper, 5);
+        java.util.function.Consumer<Block> lay = block -> BlockPos.betweenClosed(base.offset(-24, 0, -24), base.offset(24, 0, 69))
+                .forEach(p -> level.setBlock(p, block.defaultBlockState(), 2));
+        lay.accept(Blocks.BEDROCK);
+        MobGriefing.whenOver(helper, () -> {
+            remove(ghidorah, zero, zombie);
+            lay.accept(Blocks.AIR);
+            let.run();
+        });
+        zero.moveTo(Vec3.atBottomCenterOf(base.above()));
+        zombie.moveTo(zero.position().add(0.0, 0.0, 2.0));
         Vec3 off = zero.position().add(0.0, 0.0, 45.0);
-        BlockPos at = BlockPos.containing(off);
-        level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
         ghidorah.moveTo(off.x, zero.getY(), off.z, 180.0F, 0.0F);
         ghidorah.setWalkFloorY(Integer.MIN_VALUE);
         boolean[] started = {false};
         int[] roarEnded = {-1};
         int[] charged = {-1};
         boolean[] roared = {false};
+        String[] then = {""};
         helper.onEachTick(() -> {
             if (!started[0]) {
                 // (once both can be found where they stand: Ghidorah's chunk only just loaded)
@@ -3529,6 +3541,7 @@ public final class ModGameTests {
             roared[0] |= roaring;
             if (roared[0] && !roaring && roarEnded[0] < 0) {
                 roarEnded[0] = (int) helper.getTick();
+                then[0] = "on the ground " + zero.onGround() + ", moving " + zero.getDeltaMovement() + ", at " + zero.position();
             }
             if (charged[0] < 0 && zero.getChargeTicks() >= 0) {
                 charged[0] = (int) helper.getTick();
@@ -3540,9 +3553,7 @@ public final class ModGameTests {
             helper.assertTrue(ghidorah.getTarget() == zero, "King Ghidorah should be after Minus Zero, not " + ghidorah.getTarget());
             helper.assertTrue(roared[0], "Minus Zero should have roared at the sight of him");
             helper.assertTrue(charged[0] >= 0, "Minus Zero should be charging his breath after his roar");
-            helper.assertTrue(charged[0] - roarEnded[0] <= 3, "his charge should follow his roar at once: " + (charged[0] - roarEnded[0]) + " ticks after");
-            level.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
-            remove(ghidorah, zero, zombie);
+            helper.assertTrue(charged[0] - roarEnded[0] <= 3, "his charge should follow his roar at once: " + (charged[0] - roarEnded[0]) + " ticks after (" + then[0] + ")");
         });
     }
 
