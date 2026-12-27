@@ -442,6 +442,18 @@ how Minus Zero's drawn is the same).
   `TailWhip.java`, `Blasts.java`, `EmilyChaseController.java`, `client/TakaoEncounterEffects.java`, both Godzillas' animations (sound keyframes only).
 - **Tests:** `StormGameTests.java`, `ModGameTests.java`, `client/harness/StormScenes.java`.
 
+## Twenty-second round (two scenes with King Ghidorah, Minus Zero's second breath)
+
+- **New:** `entity/RivalSceneController.java` (when, who, the server's side of it), `RivalSceneScript.java`, `RivalScene.java`, `RivalPart.java`,
+  `RivalSceneData.java` (who's had it, saved with the world), `ModelPoses.java`, `client/RivalSceneEffects.java` (what's seen and heard);
+  `animations/entity/godzilla_minus_zero_rivals.animation.json`, `king_ghidorah_rivals.animation.json`, `rival_scenes/*.json`, all
+  by `tools/make_rival_scenes.py` (with `rival_first_contact.py` and the rest of `tools/rival_*.py`); `tools/make_double_breath.py`.
+- **Changed:** `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`, `Rivals.java`, `Config.java`,
+  `encounter/EncounterCommands.java`, `client/StormClient.java`, `client/render/GodzillaModel.java`, `GodzillaMinusZeroModel.java`,
+  `KingGhidorahModel.java`, `GodzillaRenderer.java`, `KingGhidorahRenderer.java`, `StormClouds.java`, the shaders `storm_cloud` and
+  `storm_billow`, `godzilla_minus_zero.animation.json` (the double breath only).
+- **Tests:** `gametest/RivalSceneGameTests.java`, `client/harness/RivalScenes.java`, CI's `rivals` job.
+
 ## Twentieth round (fairer fights with King Ghidorah)
 
 - **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GodzillaEntity.java`, `GhidorahEntity.java`, `Rivals.java`,

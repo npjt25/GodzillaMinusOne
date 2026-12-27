@@ -3,6 +3,23 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-second round: two scenes with King Ghidorah, and a better second breath
+
+(The twenty-first round was taken back whole.)
+
+- **Godzilla Minus Zero and King Ghidorah meet for the first time** (46.35 seconds). It begins by itself the first time a pair of them see
+  each other, and never again for that pair, whatever happens to the world in between. They stare each other down and roar; Godzilla charges
+  up plate by plate from the tip of his tail; King Ghidorah takes off, and twists his necks out of the way of the breath; it goes on through the
+  storm's clouds, opens them, and goes off high above. King Ghidorah drops back to the ground, Godzilla is burnt by his own breath, and they fight.
+- **The end of round one** (26.65 seconds). Down to a tenth of his health in his first fight with King Ghidorah, Godzilla is shoved off his
+  stride and held from behind, and two of the heads finish him with a gravity beam each at point-blank range: 5 % left after the first, none
+  after the second. He falls on his face, and his minute on the ground, as before, begins then.
+- **Neither takes your camera.** Both are settings (`first_contact`, `king_ghidorah_round_one`), and both can be started, stopped and
+  had again by command: see [COMMANDS.md](COMMANDS.md#godzilla-minus-zeros-scenes-with-king-ghidorah).
+- **Minus Zero's double breath:** between his two beams he used to rear back as if he were beginning again. Now he keeps his head on
+  what he's firing at and his mouth open from first to last; as the second lot of plates light he braces, and it drives his head and neck forward
+  and kicks him back. Its damage, timing, reach and cooldown are as they were.
+
 ## Twentieth round: fairer fights with King Ghidorah
 
 - **His blue anti-gravity beams** take a third of what they did from Godzilla (1/15 of his health, not 1/5), and he uses them on him twice a

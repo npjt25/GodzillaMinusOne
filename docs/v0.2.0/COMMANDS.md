@@ -193,6 +193,17 @@ The phases: `emerging`, `interrupted_roar`, `takao_bombardment`, `forced_submerg
 `underwater_atomic_charge`, `underwater_atomic_fire`, `takao_destruction`, `smoke_aftermath`, `charred_emergence`,
 `final_roar`, `retreat`.
 
+## Godzilla Minus Zero's scenes with King Ghidorah
+
+`firstcontact` is their first meeting, `roundone` the end of their first round. Each is for the nearest pair of them.
+
+| Command | What it does |
+|---|---|
+| `/godzilla firstcontact start`, `/godzilla roundone start` | Begins it, whether or not they've had it (`roundone` takes Minus Zero's health down to where it begins). |
+| `… stop` | Breaks it off: both are their own masters again. After the second beam of `roundone`, he's down all the same. |
+| `… reset` | That pair can have it again by itself. |
+| `… debug` | Tells you about it every second, till you give it again: tick, phase, animations, places, health. |
+
 ## Moves while playing as a monster (any player)
 
 These are the same moves as the keys, with the same waits and recharge.

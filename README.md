@@ -845,6 +845,20 @@ whole time. Neither he nor she can be brought down before the end of it, though 
   pieces of her, `explosionDebrisPieces`. If the smoke's too much for your computer, turn `particleDensity` down.
 - **Pictures** from the game: [docs/v0.2.0/takao_battle](docs/v0.2.0/takao_battle/README.md).
 
+### Godzilla Minus Zero and King Ghidorah
+
+Two scenes, both in the world itself: you can walk, fly and film round them as you like.
+
+- **The first time they meet** (46 seconds): roars, Godzilla's whole charge from his tail to his neck, King Ghidorah's dodge in the
+  air, and the breath going off above the clouds. It begins by itself when they're within 256 blocks of each other on open, fairly level
+  ground, both done with their entrances: once for each pair.
+- **The end of round one** (27 seconds): Godzilla down to 10 % of his health, King Ghidorah holds him from behind and finishes him with
+  two beams. Then he lies there for his minute, and gets up again as before.
+- **To film them:** `/godzilla firstcontact start` and `/godzilla roundone start`; `reset` to have them again
+  ([COMMANDS.md](docs/v0.2.0/COMMANDS.md#godzilla-minus-zeros-scenes-with-king-ghidorah)). A storm (`/godzilla ghidorah storm start`)
+  gives the breath clouds to go through.
+- **Settings:** `first_contact` and `king_ghidorah_round_one` in the common config.
+
 ### Naval Mine
 
 - Floats on water; can be leashed and towed.
@@ -1611,6 +1625,8 @@ python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
 python3 tools/make_emily_assets.py      # the Emily's sounds and her propellers' blur (her model is the owner's)
 python3 tools/make_takao_encounter.py   # his 25 clips for the battle with the Takao, and how she moves in it (--sheet: pictures)
+python3 tools/make_rival_scenes.py      # Minus Zero's two scenes with King Ghidorah (--check: only whether they hold)
+python3 tools/make_double_breath.py     # his double breath's body, from his first beam to the end of his second
 python3 tools/make_charred.py           # his skin burnt black after it, and its embers
 python3 tools/make_takao.py             # the Takao's item, and the shape her decks and guns go by (her model is the owner's)
 python3 tools/make_props.py             # the searchlight, nuclear bomb and Shinsei Maru models
