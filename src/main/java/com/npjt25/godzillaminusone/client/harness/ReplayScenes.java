@@ -175,7 +175,7 @@ final class ReplayScenes {
         shot("replay_5_fight_four_times_as_fast");
         // (not on past the end of it: nothing's ticked there, this neither)
         once("as fast as it was", () -> sender("setReplaySpeed", double.class, 1.0));
-        for (int to : new int[]{20000, 70000, 45000, 5000, 100000, 30000}) {
+        for (int to : new int[]{20000, 70000, 45000, 5000, 30000, 100000}) {
             once("to " + to / 1000 + " s", () -> {
                 jump(to);
                 sender("setReplaySpeed", double.class, 1.0);        // (it stands still where it's jumped to, else)
