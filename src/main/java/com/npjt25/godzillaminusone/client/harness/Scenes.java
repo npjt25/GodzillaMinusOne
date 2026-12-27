@@ -1500,9 +1500,9 @@ final class Scenes {
         commands("gamerule mobGriefing true", "weather clear", "kill @e[type=godzillaminusone:king_ghidorah]", "kill @e[type=minecraft:pig]");
         camera("ghidorah ground: his hole", new Vec3(DIG_AT.x + 72.0, -8.0, DIG_AT.z + 72.0), new Vec3(DIG_AT.x, -58.0, DIG_AT.z), 80);
         waitTicks(20);
-        server("ghidorah ground: up out of the ground, not down out of a storm (StormScenes has that)",
-                level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(false));
-        commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:king_ghidorah %.1f -60 %.1f", DIG_AT.x, DIG_AT.z));
+        commands(String.format(java.util.Locale.ROOT, "summon godzillaminusone:king_ghidorah %.1f -60 %.1f {NoAI:0b}", DIG_AT.x, DIG_AT.z));
+        // (summoned with NBT, he makes no entrance of his own: this one's up out of the ground, whatever the settings say just then)
+        server("ghidorah ground: up out of the ground, not down out of a storm (StormScenes has that)", level -> digGhidorah(level).startEntrance());
         untilServer("ghidorah ground: rising", level -> {
             KingGhidorahEntity g = digGhidorah(level);
             if (g != null && g.walkFloorY() != Integer.MIN_VALUE) {
@@ -1510,7 +1510,6 @@ final class Scenes {
             }
             return g != null && g.inEntrance();
         }, 60);
-        server("ghidorah ground: (the setting put back)", level -> com.npjt25.godzillaminusone.Config.STORM_ENTRANCE.set(true));
         untilServer("ghidorah ground: his entrance over", level -> {
             KingGhidorahEntity g = digGhidorah(level);
             return g != null && !g.inEntrance();
