@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (410 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (424 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -21,6 +21,8 @@ Sections:
 - `takao`: The IJN Takao, the heavy cruiser. Speeds are in blocks a second.
 - `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
 - `takao_encounter`: The battle of Godzilla Minus One and the Takao. A player shoots a naval mine off in his mouth out at sea; once his jaw has grown back, the Takao comes to their rescue: about a minute and a half, all of it as it goes on around whoever's there. Distances in blocks, speeds in blocks a second, times in seconds. Nothing here touches either of them outside it.
+- `first_contact`: Godzilla Minus Zero and King Ghidorah meeting for the first time (46.35 seconds): they stare each other down and roar, Godzilla charges up from the tip of his tail, King Ghidorah takes off and dodges his breath, and it goes off up in the clouds.
+- `king_ghidorah_round_one`: King Ghidorah finishing Godzilla Minus Zero off at the end of their first round (26.65 seconds): from behind, two of his heads holding him, two gravity beams point blank. Then Godzilla lies there his minute, as ever he's brought down, and gets up.
 - `king_ghidorah_storm`: King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these are the server's (or the world's, playing alone); how it looks and sounds to you is in the client settings.
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
@@ -373,6 +375,20 @@ Sections:
 | takao_encounter | `finalRoarAudibleRange` | `500.0` | 64.0 to 1000.0 |  | How far off his last roar is heard. |
 | takao_encounter | `wreckageLifetime` | `120.0` | 10.0 to 600.0 |  | How long what's left of her burns on the water before it's gone. |
 | takao_encounter | `godzillaRetreatCooldown` | `120.0` | 0.0 to 3600.0 |  | How long he keeps away afterwards, out at sea and after nobody, his burns healing. |
+| first_contact | `enabled` | `true` |  |  | Whether it happens, once to each pair of them (/godzilla firstcontact start works all the same). Off: they roar, and he breathes at him, as before. |
+| first_contact | `detection_range` | `256.0` | 64.0 to 400.0 |  | How near they have to be to notice each other (blocks). |
+| first_contact | `preferred_separation` | `125.0` | 100.0 to 150.0 |  | How far apart they stand for it (blocks): already between 95 and 160 on good ground, King Ghidorah stays where he is; else he flies there first. |
+| first_contact | `cinematic_particles` | `true` |  |  | Its vapour, dust, smoke and embers. |
+| first_contact | `cinematic_screen_shake` | `true` |  |  | The camera shaking with it. |
+| first_contact | `atmospheric_explosion` | `true` |  |  | The explosion up in the sky at the end of it (it harms nobody and nothing). |
+| first_contact | `storm_cloud_penetration` | `true` |  |  | His beam opening the storm's clouds, if there's a storm over them. |
+| first_contact | `cinematic_terrain_destruction` | `false` |  |  | Whether King Ghidorah's landing leaves a crater. |
+| king_ghidorah_round_one | `enabled` | `true` |  |  | Whether it happens (/godzilla roundone start works all the same). Off: he's brought down like any other time. |
+| king_ghidorah_round_one | `activation_health_percentage` | `0.10` | 0.02 to 0.5 |  | The share of his health he's to be down to for it. |
+| king_ghidorah_round_one | `cinematic_particles` | `true` |  |  | Its dust, smoke, embers and sparks. |
+| king_ghidorah_round_one | `cinematic_screen_shake` | `true` |  |  | The camera shaking with it. |
+| king_ghidorah_round_one | `cinematic_terrain_destruction` | `true` |  |  | Whether what's built where they go, and where he falls, goes (godzillaBreaksBlocks and the mobGriefing rule allowing). |
+| king_ghidorah_round_one | `play_once_per_pair` | `true` |  |  | Only once to each pair of them. |
 | king_ghidorah_storm | `enableCopperPyramidSummoning` | `true` |  |  | A pyramid of copper blocks, built as a beacon's is (five or more wide at the bottom), with a lightning rod on top, calls King Ghidorah down out of his storm: the one there is, from wherever he is, or a new one if there's none. |
 | king_ghidorah_storm | `copperPyramidDelay` | `20` | 0 to 600 |  | How long after it's finished his storm begins to gather over it (seconds). |
 | king_ghidorah_storm | `copperPyramidDistance` | `70` | 24 to 200 |  | How far from it he lands (blocks). |

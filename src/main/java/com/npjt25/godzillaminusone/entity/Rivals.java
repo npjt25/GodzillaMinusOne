@@ -71,9 +71,9 @@ public final class Rivals {
             return false;
         }
         if (e instanceof GodzillaEntity godzilla) {
-            return godzilla.isActive() && !godzilla.inChase();
+            return godzilla.isActive() && !godzilla.inChase() && !godzilla.heldForScene();
         }
-        return !(e instanceof KingGhidorahEntity ghidorah) || !ghidorah.inEntrance() && !ghidorah.stormScript().hidden();
+        return !(e instanceof KingGhidorahEntity ghidorah) || !ghidorah.inEntrance() && !ghidorah.stormScript().hidden() && !ghidorah.inScene();
     }
 
     /** The nearest rival of {@code self} that's in the fight within {@link #RANGE}, or null (none: or he has no rival). */

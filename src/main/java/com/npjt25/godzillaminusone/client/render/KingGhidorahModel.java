@@ -47,10 +47,21 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         float follow = calm > 0.0F ? 1.0F : 0.0F;
         float lookYaw = data != null ? Mth.clamp(data.netHeadYaw(), -60.0F, 60.0F) * follow : 0.0F;
         float lookPitch = data != null ? Mth.clamp(data.headPitch(), -30.0F, 30.0F) * follow : 0.0F;
+        float scene = (float) entity.scene().much(state.getPartialTick());
+        if (scene > 0.0F) {
+            // (in one of his scenes with Godzilla Minus Zero: every joint of his as it has him, his heads too)
+            GodzillaModel.pose(this, entity.scene().pose(state.getPartialTick()), scene);
+            calm *= 1.0F - scene;
+            follow *= 1.0F - scene;
+            lookYaw *= follow;
+            lookPitch *= follow;
+        }
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             float grown = entity.isSevered(head) ? entity.headGrowth(head, state.getPartialTick()) : 1.0F;
             getBone("neck_" + head.bone + "_8").ifPresent(b -> b.setHidden(grown <= 0.0F));
-            regrow(head.bone, grown, t);
+            if (scene <= 0.0F || grown < 1.0F) {       // (whole, it's the size the scene has it)
+                regrow(head.bone, grown, t);
+            }
         }
         // curious about a player: his left head bent down to him, looking him over (KingGhidorahEntity.curiousOf), its
         // look coming on and going off smoothly

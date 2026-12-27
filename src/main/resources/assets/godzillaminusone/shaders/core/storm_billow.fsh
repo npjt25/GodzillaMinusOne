@@ -8,6 +8,7 @@ uniform vec4 Lamp0;             // lightning inside it: where (x, height, z), ho
 uniform vec4 Lamp1;
 uniform vec4 Lamp2;
 uniform vec4 Lamp3;
+uniform vec4 Tint;              // that light's colour, when it isn't lightning's; (a) how much of it is
 uniform vec4 Clock;             // (y) how dark it is, (z) how light the day is, (w) 0: what's solid of it, 1: its soft edges, over that
 
 in vec2 corner;
@@ -76,7 +77,7 @@ void main() {
     // lightning in it: gold where it is, amber further off, its creases still dark
     float lit = lamp(Lamp0) + lamp(Lamp1) + lamp(Lamp2) + lamp(Lamp3);
     float shows = (0.25 + 1.0 * puff.r * fine + 0.35 * fine) * (1.35 - 0.85 * lobe);
-    colour += mix(vec3(0.85, 0.36, 0.05), vec3(1.0, 0.74, 0.30), clamp(lit, 0.0, 1.0)) * lit * shows * 1.25;
+    colour += mix(mix(vec3(0.85, 0.36, 0.05), vec3(1.0, 0.74, 0.30), clamp(lit, 0.0, 1.0)), Tint.rgb, Tint.a) * lit * shows * 1.25;
     float alpha = ColorModulator.a * (1.0 - 0.34 * clamp(lit * 1.4 - 0.12, 0.0, 1.0));
     if (edges) {
         alpha *= smoothstep(0.03, body, a) * 0.9 * (1.0 - smoothstep(0.35, 1.0, thin));

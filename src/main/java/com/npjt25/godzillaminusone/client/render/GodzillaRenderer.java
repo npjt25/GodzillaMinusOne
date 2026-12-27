@@ -5,6 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.RivalScene;
+import com.npjt25.godzillaminusone.entity.RivalSceneScript;
+import com.npjt25.godzillaminusone.entity.TakaoBattle;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
 import net.minecraft.client.renderer.LightTexture;
@@ -99,6 +102,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     }
 
     private Pass pass = Pass.MODEL;
+    /** The PLATES pass, in his first meeting with King Ghidorah: its tick (each plate lit from its own: RivalSceneScript#lit); NaN: any other time. */
+    private double sceneTick = Double.NaN;
     /** How much of his upper jaw is drawn this frame (1: whole; GodzillaEntity#upperJaw). */
     private float upperJaw = 1.0F;
     private final Map<GeoCube, Boolean> upperJawCubes = new java.util.IdentityHashMap<>();
@@ -203,6 +208,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         if (battle != null) {
             renderBreathUnderHer(battle, poseStack, bufferSource, (float) (now % 100000.0));
         }
+        if (entity instanceof GodzillaMinusZeroEntity zero && zero.scene().scene() != null) {
+            renderSceneBeam(zero, zero.scene().scene(), poseStack, bufferSource, partialTick);
+        }
         poseStack.popPose();
         this.drawYaw = Float.NaN;
         this.upperJaw = 1.0F;
@@ -230,6 +238,33 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         float width = 1.9F * (float) Mth.clamp((BREATH_TILL - n) / 8.0, 0.0, 1.0);
         GGhidorahRenderer.column(poseStack, buffers, mouth, mouth.add(0.0, far, 0.0), width, time);
         GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 7.0F * width, 1.0F);
+    }
+
+    /** How wide his beam is as he and King Ghidorah first meet (as many times Minus One's breath). */
+    private static final float SCENE_BEAM = 1.9F;
+
+    /**
+     * His one breath as he and King Ghidorah first meet: from his mouth, wherever that is, along the line it's had since he let it
+     * go (King Ghidorah dodges it: it doesn't go after him), ever thinner at its end.
+     */
+    private void renderSceneBeam(GodzillaMinusZeroEntity zero, RivalScene scene, PoseStack poseStack, MultiBufferSource buffers, float partialTick) {
+        double n = scene.n(zero.level(), partialTick);
+        net.minecraft.world.phys.Vec3 end = scene.beamEnd(n);
+        if (end == null) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 at = zero.getPosition(partialTick);
+        net.minecraft.world.phys.Vec3 mouth = zero.scene().at("upper", partialTick).add(zero.scene().at("lower", partialTick)).scale(0.5).subtract(at);
+        float width = SCENE_BEAM * (float) (1.0 - 0.85 * TakaoBattle.ramp(n, RivalSceneScript.THIN, RivalSceneScript.SPENT));
+        GGhidorahRenderer.column(poseStack, buffers, mouth, end.subtract(at), width, (float) (n % 100000.0));
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 5.5F * width, 1.0F);
+    }
+
+    /** His breath as he and King Ghidorah first meet is drawn whichever of it's in view, not only he. */
+    @Override
+    public boolean shouldRender(GodzillaEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double camX, double camY, double camZ) {
+        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity instanceof GodzillaMinusZeroEntity zero && zero.scene().scene() != null
+                && zero.scene().scene().beamEnd(zero.scene().scene().n(zero.level())) != null;
     }
 
     /** In his tail whip, turned as it turns him (entity.TailWhip), between ticks too. */
@@ -310,7 +345,13 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             case PLATES -> {
                 Float time = plateTimes().get(name);
-                if (time != null) {
+                if (!Double.isNaN(this.sceneTick)) {
+                    float glow = (float) TakaoBattle.ramp(this.sceneTick - RivalSceneScript.of(RivalSceneScript.Kind.FIRST_CONTACT).lit(name), 0.0, 8.0)
+                            * (0.88F + 0.12F * Mth.sin((float) this.sceneTick * 0.33F));
+                    if (glow > 0.01F) {
+                        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, glow * red, glow * green, glow * blue, 1.0F);
+                    }
+                } else if (time != null) {
                     float glow = plateGlow(time);
                     if (glow > 0.01F) {
                         super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, glow * red, glow * green, glow * blue, 1.0F);
@@ -591,6 +632,62 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         }
     }
 
+    /**
+     * Charging up at King Ghidorah the first time they meet: each plate from its own tick, from the tip of his tail to his neck,
+     * bluer at first and nearly white by the time they snap back; his throat, as he throws his head up; all of it out as his
+     * breath gives out.
+     */
+    private void renderSceneGlow(double n, PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
+        float out = 1.0F - (float) TakaoBattle.ramp(n, RivalSceneScript.THIN, RivalSceneScript.SPENT + 4);
+        if (n < RivalSceneScript.IGNITION || out <= 0.0F) {
+            return;
+        }
+        RenderType plates = RenderType.eyes(plateGlow());
+        float hot = (float) TakaoBattle.ramp(n, 540.0, RivalSceneScript.RETRACT);
+        float white = (float) (TakaoBattle.ramp(n, RivalSceneScript.RETRACT - 6, RivalSceneScript.RETRACT + 4) * (1.0 - 0.6 * TakaoBattle.ramp(n, RivalSceneScript.FIRE, RivalSceneScript.FIRE + 16)));
+        this.sceneTick = n;
+        try {
+            renderPass(Pass.PLATES, poseStack, entity, model, buffers, plates, partialTick, out * Mth.lerp(hot, 0.7F, 1.0F), out * Mth.lerp(hot, 0.85F, 1.0F), out);
+            if (hot > 0.01F) {
+                renderPass(Pass.PLATES, poseStack, entity, model, buffers, plates, partialTick, 0.35F * hot * out, 0.75F * hot * out, hot * out);
+            }
+            if (white > 0.01F) {
+                renderPass(Pass.PLATES, poseStack, entity, model, buffers, plates, partialTick, white * out, white * out, white * out);
+            }
+        } finally {
+            this.sceneTick = Double.NaN;
+        }
+        float mouth = (float) Math.pow(TakaoBattle.ramp(n, 604.0, 650.0), 1.6) * out * (0.94F + 0.06F * Mth.sin((float) n * 0.9F));
+        for (float left = 2.4F * mouth; left > 0.01F; left -= 1.0F) {
+            float k = Math.min(1.0F, left);
+            renderPass(Pass.MOUTH, poseStack, entity, model, buffers, RenderType.eyes(MOUTH_GLOW), partialTick, k, k, k);
+        }
+    }
+
+    private boolean renderFullBurns(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource buffers, float partialTick, int packedLight) {
+        float full = entity.getFullBurns(partialTick);
+        ResourceLocation fullBurns = fullPowerBurns();
+        if (full <= 0.0F || fullBurns == null) {
+            return false;
+        }
+        {
+            // Minus Zero's Full Power breath: raw burns and scars over his mouth, lips, round his eyes, his head and
+            // chest; all there for its first 6 s, then healing slowly, from their edges in (the texture's alpha)
+            float time = entity.tickCount + partialTick;
+            float heal = (float) Math.pow(full, 0.45) * (0.95F + 0.05F * Mth.sin(time * 0.9F));
+            renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.entityTranslucent(fullBurns), partialTick,
+                    packedLight, 1.0F, 1.0F, 1.0F, heal);
+            float seconds = (GodzillaEntity.FULL_BURN_HOLD + GodzillaEntity.FULL_BURN_HEAL - entity.getFullBurnTicks() + partialTick) / 20.0F;
+            float heat = Mth.clamp(1.0F - seconds / BURN_HEAT_SECONDS, 0.0F, 1.0F);
+            if (heat > 0.0F) {
+                heat = heat * heat * (0.85F + 0.15F * Mth.sin(time * 1.7F));
+                renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.eyes(fullPowerBurnsGlow()),
+                        partialTick, heat, heat, heat);
+            }
+        }
+        return true;
+    }
+
     private static class GlowLayer extends GeoRenderLayer<GodzillaEntity> {
         private final GodzillaRenderer godzilla;
 
@@ -610,6 +707,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             GodzillaEntity.Phase phase = entity.getPhase();
             if (phase == GodzillaEntity.Phase.COLLAPSING || phase == GodzillaEntity.Phase.DEAD) {
+                this.godzilla.renderFullBurns(poseStack, entity, model, buffers, partialTick, packedLight);
                 return;
             }
             if (this.godzilla.hasEyeGlow()) {
@@ -634,22 +732,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                             glow, glow, glow);
                 }
             }
-            float full = entity.getFullBurns(partialTick);
-            ResourceLocation fullBurns = this.godzilla.fullPowerBurns();
-            if (full > 0.0F && fullBurns != null) {
-                // Minus Zero's Full Power breath: raw burns and scars over his mouth, lips, round his eyes, his head and
-                // chest; all there for its first 6 s, then healing slowly, from their edges in (the texture's alpha)
-                float time = entity.tickCount + partialTick;
-                float heal = (float) Math.pow(full, 0.45) * (0.95F + 0.05F * Mth.sin(time * 0.9F));
-                this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.entityTranslucent(fullBurns), partialTick,
-                        packedLight, 1.0F, 1.0F, 1.0F, heal);
-                float seconds = (GodzillaEntity.FULL_BURN_HOLD + GodzillaEntity.FULL_BURN_HEAL - entity.getFullBurnTicks() + partialTick) / 20.0F;
-                float heat = Mth.clamp(1.0F - seconds / BURN_HEAT_SECONDS, 0.0F, 1.0F);
-                if (heat > 0.0F) {
-                    heat = heat * heat * (0.85F + 0.15F * Mth.sin(time * 1.7F));
-                    this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.fullPowerBurnsGlow()),
-                            partialTick, heat, heat, heat);
-                }
+            if (this.godzilla.renderFullBurns(poseStack, entity, model, buffers, partialTick, packedLight)) {
                 burns = 0.0F;   // (his ordinary burns' texture not drawn over them)
             }
             if (burns > 0.0F) {
@@ -665,6 +748,13 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                     this.godzilla.renderPass(Pass.BURNS, poseStack, entity, model, buffers, RenderType.eyes(this.godzilla.burnsGlow()), partialTick,
                             heat, heat, heat);
                 }
+            }
+            RivalScene scene = entity instanceof GodzillaMinusZeroEntity zero ? zero.scene().scene() : null;
+            if (scene != null) {
+                if (scene.kind() == RivalSceneScript.Kind.FIRST_CONTACT) {
+                    this.godzilla.renderSceneGlow(scene.n(entity.level(), partialTick), poseStack, entity, model, buffers, partialTick);
+                }
+                return;
             }
             if (entity.isTailGlowing()) {
                 // Minus Zero's tail strike wound up: the plate at the tip of his tail blazing blue-white, its glow spilling

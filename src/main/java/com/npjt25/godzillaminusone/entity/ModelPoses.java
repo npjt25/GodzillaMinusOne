@@ -25,7 +25,7 @@ import java.util.Map;
  * How one of the Godzillas holds himself at any moment of a clip of his: worked out from the clips he's animated by and his
  * model's own joints, with nothing of GeckoLib's or the client's in it, so that the server and every client have the same
  * pose from the same clock. What's done with it: {@link EmilyChasePose} (Minus Zero after an Emily) and {@link
- * TakaoEncounterScript} (Minus One and the Takao).
+ * TakaoEncounterScript} (Minus One and the Takao), and {@link RivalSceneScript} (Minus Zero and King Ghidorah).
  */
 public abstract class ModelPoses {
     /** Blocks a model unit, at Minus One's size (GodzillaRenderer: 7.83 / 16). */
@@ -36,7 +36,7 @@ public abstract class ModelPoses {
     }
 
     /** What one bone does in a clip: null, or one value (times null), or keys. */
-    private record Channel(double[] times, double[][] values) {
+    private record Channel(double[] times, double[][] values, boolean linear) {
         void at(double t, double[] out) {
             int n = this.values.length;
             if (this.times == null || t <= this.times[0]) {
@@ -58,6 +58,12 @@ public abstract class ModelPoses {
                 }
             }
             double f = (t - this.times[i]) / (this.times[i + 1] - this.times[i]);
+            if (this.linear) {
+                for (int c = 0; c < 3; c++) {
+                    out[c] = Mth.lerp(f, this.values[i][c], this.values[i + 1][c]);
+                }
+                return;
+            }
             for (int c = 0; c < 3; c++) {
                 double a = this.values[i][c];
                 double b = this.values[i + 1][c];
@@ -70,7 +76,7 @@ public abstract class ModelPoses {
         }
     }
 
-    private record Clip(double length, boolean loop, Channel[] turns, Channel[] moves, double[] rise) {
+    private record Clip(double length, boolean loop, Channel[] turns, Channel[] moves, Channel[] sizes, double[] rise) {
         double time(double seconds) {
             return this.loop ? seconds - Math.floor(seconds / this.length) * this.length : Mth.clamp(seconds, 0.0, this.length);
         }
@@ -97,7 +103,7 @@ public abstract class ModelPoses {
             this.index.put(name, this.bones.size());
             this.bones.add(new Bone(name, parent, three(bone.get("pivot")), three(bone.get("rotation"))));
         }
-        this.jaw = this.index.get("Jew");
+        this.jaw = this.index.getOrDefault("Jew", -1);       // (King Ghidorah has three, none of them this)
         this.across = new int[this.bones.size()];
         for (int i = 0; i < this.across.length; i++) {
             this.across[i] = i;
@@ -118,16 +124,25 @@ public abstract class ModelPoses {
 
     /** Reads clip {@code name}, {@code from} the animation file's own, with how far his origin is above the water each tick of it (null: not told). */
     protected final void clip(String name, JsonObject from, double[] rise) {
+        clip(name, from, rise, false);
+    }
+
+    /** ...straight from key to key ({@code linear}: a clip with a key every tick or two), or in the curves GeckoLib makes of Catmull-Rom ones. */
+    protected final void clip(String name, JsonObject from, double[] rise, boolean linear) {
         Channel[] turns = new Channel[this.bones.size()];
         Channel[] moves = new Channel[this.bones.size()];
+        Channel[] sizes = new Channel[this.bones.size()];
         JsonObject moved = from.getAsJsonObject("bones");
         for (String bone : moved.keySet()) {
             int i = this.index.get(bone);
-            turns[i] = channel(moved.getAsJsonObject(bone).get("rotation"));
-            moves[i] = channel(moved.getAsJsonObject(bone).get("position"));
+            turns[i] = channel(moved.getAsJsonObject(bone).get("rotation"), linear);
+            moves[i] = channel(moved.getAsJsonObject(bone).get("position"), linear);
+            if (linear) {
+                sizes[i] = channel(moved.getAsJsonObject(bone).get("scale"), true);        // (the others' clips were made with none told of here)
+            }
         }
         boolean loop = from.has("loop") && from.get("loop").getAsString().equals("true");
-        this.clips.put(name, new Clip(from.get("animation_length").getAsDouble(), loop, turns, moves, rise));
+        this.clips.put(name, new Clip(from.get("animation_length").getAsDouble(), loop, turns, moves, sizes, rise));
     }
 
     /** Reads the named places on him. */
@@ -170,12 +185,12 @@ public abstract class ModelPoses {
         return out;
     }
 
-    private static Channel channel(JsonElement e) {
+    private static Channel channel(JsonElement e, boolean linear) {
         if (e == null) {
             return null;
         }
         if (e.isJsonArray()) {
-            return new Channel(null, new double[][] {three(e)});
+            return new Channel(null, new double[][] {three(e)}, linear);
         }
         JsonObject keys = e.getAsJsonObject();
         double[] times = new double[keys.size()];
@@ -186,7 +201,7 @@ public abstract class ModelPoses {
             JsonElement value = keys.get(key);
             values[i++] = three(value.isJsonObject() ? value.getAsJsonObject().get("post") : value);
         }
-        return new Channel(times, values);
+        return new Channel(times, values, linear);
     }
 
     // ------------------------------------------------------------------ a pose
@@ -195,6 +210,8 @@ public abstract class ModelPoses {
     public final class Pose {
         final double[][] turn = new double[ModelPoses.this.bones.size()][3];
         final double[][] move = new double[ModelPoses.this.bones.size()][3];
+        /** How big each is, of its own size (null: that size). */
+        double[][] size;
         /** How far his model's origin is above the water (blocks, at his size). */
         public double rise;
         private final Matrix4d[] placed = new Matrix4d[ModelPoses.this.bones.size()];
@@ -230,6 +247,12 @@ public abstract class ModelPoses {
             return i == null ? null : this.move[i];
         }
 
+        /** ...and how big it is, of its own size: 1, all but ever. */
+        public double size(String name, int axis) {
+            Integer i = ModelPoses.this.index.get(name);
+            return i == null || this.size == null || this.size[i] == null ? 1.0 : this.size[i][axis];
+        }
+
         /** Jaws no further shut than this (degrees): something's between them. */
         public Pose jawsHeld(double open) {
             double[] j = this.turn[ModelPoses.this.jaw];
@@ -255,6 +278,7 @@ public abstract class ModelPoses {
                 }
             }
             out.rise = Mth.lerp(k, this.rise, to.rise);
+            out.size = to.size;
             return out;
         }
 
@@ -270,6 +294,9 @@ public abstract class ModelPoses {
                 m.rotateZ(Math.toRadians(b.turn[2] + r[2]));
                 m.rotateY(Math.toRadians(-(b.turn[1] + r[1])));
                 m.rotateX(Math.toRadians(-(b.turn[0] + r[0])));
+                if (this.size != null && this.size[i] != null) {
+                    m.scale(this.size[i][0], this.size[i][1], this.size[i][2]);
+                }
                 m.translate(b.pivot[0], -b.pivot[1], -b.pivot[2]);
                 this.placed[i] = m;
             }
@@ -328,6 +355,12 @@ public abstract class ModelPoses {
             }
             if (clip.moves[i] != null) {
                 clip.moves[i].at(t, out.move[i]);
+            }
+            if (clip.sizes[i] != null) {
+                if (out.size == null) {
+                    out.size = new double[out.turn.length][];
+                }
+                clip.sizes[i].at(t, out.size[i] = new double[3]);
             }
         }
         out.rise = clip.rise == null ? 0.0 : rise(clip, t);

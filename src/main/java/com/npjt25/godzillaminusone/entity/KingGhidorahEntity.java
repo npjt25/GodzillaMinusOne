@@ -550,6 +550,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_GROWING, 0);
         this.entityData.define(DATA_CURIOUS, -1);
         this.entityData.define(DATA_STORM_PLAN, new CompoundTag());
+        this.entityData.define(DATA_SCENE, new CompoundTag());
     }
 
     @Override
@@ -557,6 +558,109 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         super.onSyncedDataUpdated(key);
         if (DATA_STORM_PLAN.equals(key) && this.storm != null) {
             this.storm.read(this.entityData.get(DATA_STORM_PLAN));
+        } else if (DATA_SCENE.equals(key) && this.scene != null) {
+            this.scene.take(this.entityData.get(DATA_SCENE));
+            this.lerpSteps = 0;
+        }
+    }
+
+    // ------------------------------------------------------------------ his scenes with Godzilla Minus Zero (RivalSceneController)
+
+    private static final EntityDataAccessor<CompoundTag> DATA_SCENE = SynchedEntityData.defineId(KingGhidorahEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private final RivalPart scene = new RivalPart(this);
+    /** (Server) held for one that's being got ready: he flies to his place in it, and stands there. */
+    private boolean heldForScene;
+
+    /** His part in the scene he's in with Godzilla Minus Zero, or was last. */
+    public RivalPart scene() {
+        return this.scene;
+    }
+
+    void setScene(@Nullable RivalScene scene) {
+        for (Head head : Head.values()) {
+            if (scene != null && isSevered(head) && growingTicks(head) == 0) {
+                growBackNow(head);      // (he's to have the use of all three)
+            }
+        }
+        this.entityData.set(DATA_SCENE, scene == null ? new CompoundTag() : scene.save());
+    }
+
+    /** In one, or (server) being got ready for one. */
+    boolean inScene() {
+        return this.heldForScene || this.scene != null && this.scene.on();
+    }
+
+    void holdForScene(boolean held) {
+        this.heldForScene = held;
+    }
+
+    /** (Server) whether one can have him: at nothing that can't be cut short. */
+    boolean freeForScene() {
+        return isAlive() && !isShape() && !isNoAi() && !inEntrance() && !this.storm.active() && !isTransformingToG() && !this.scene.on() && !isFiringAny()
+                && this.lifted == null && this.mauling == null && this.knocked == null && getPassengers().isEmpty() && !isInWater()
+                && getAction() != ACTION_BEAM && getAction() != ACTION_LIFT;
+    }
+
+    /** (Server) whatever he was at is over; up in the air, he's still up there. */
+    void dropForScene() {
+        stopEverything();
+        endAction();
+    }
+
+    /** (Server) he's met {@code godzilla}, roared at him and had his breath: no more of that. */
+    void hasMet(GodzillaEntity godzilla) {
+        this.greeted = godzilla.getUUID();
+        this.greetingOwed = false;
+        this.openingOver = godzilla.getUUID();
+        this.lastTarget = godzilla;
+    }
+
+    /** (Server) off to {@code to}, facing {@code foe} all the way, there to land and stand. */
+    void flyOff(LivingEntity foe, Vec3 to) {
+        Vec3 way = to.subtract(position()).multiply(1.0, 0.0, 1.0);
+        boolean up = isFlying();
+        this.gFlyBackFoe = foe;
+        this.gFlyBackFrom = position();
+        this.gFlyBackFor = way.length();
+        this.gFlyBackAlong = this.gFlyBackFor > 0.5 ? way.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+        this.flyBackOnly = true;
+        beginFlight(ACTION_G_FLY_BACK);
+        if (up) {
+            next(Flight.FLY_BACK);
+        }
+    }
+
+    /** (Server) driven into the ground he's come down hard on. */
+    void crushUnderLanding(ServerLevel level) {
+        dig(level, LANDING_DITCH_FLOOR, LANDING_DITCH_RADIUS, LANDING_DITCH_DEPTH, 1.2);
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || inScene();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (this.scene.on()) {
+            calculateEntityAnimation(false);
+        } else {
+            super.travel(input);
+        }
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!this.scene.on()) {
+            super.pushEntities();
+        }
+    }
+
+    /** (In one, every client has him where it does by its own clock.) */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
+        if (!this.scene.on()) {
+            super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
         }
     }
 
@@ -817,7 +921,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     public boolean isBusy() {
-        return getAction() != ACTION_NONE;
+        return getAction() != ACTION_NONE || inScene();
     }
 
     /** Whether any of his heads is firing. */
@@ -990,6 +1094,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             setDeltaMovement(0.0, Math.min(0.0, getDeltaMovement().y), 0.0);
         }
         super.tick();
+        this.scene.place();
         if (level().isClientSide) {
             if (this.dead && !isDeadOrDying()) {
                 this.dead = false;      // (his corpse got up again: ghidorahGetsUp)
@@ -1015,6 +1120,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             lightBeams(level);
         }
         if (isDeadOrDying()) {
+            return;
+        }
+        if (inScene()) {
+            RivalScene scene = this.scene.scene();
+            if (scene == null && getAction() != ACTION_NONE) {
+                tickAction(level, getAction(), getActionTicks(), null);
+            } else if (scene != null && scene.kind() == RivalSceneScript.Kind.ROUND_ONE && Config.ROUND_ONE_DESTRUCTION.get() && this.tickCount % 4 == 0) {
+                smashBlocks(level, getDeltaMovement().horizontalDistanceSqr() > 1.0E-4 ? getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize() : Vec3.ZERO);
+            }
+            regrowTick(level);
+            this.storm.idle(level);
             return;
         }
         if (isTransformingToG() && !isNoAi() && this.tickCount % 10 == 0) {
@@ -1672,8 +1788,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Whether he's flying back from whoever he's fighting, to turn into G-Ghidorah there. */
     public boolean isFlyingBackToTransform() {
-        return getAction() == ACTION_G_FLY_BACK;
+        return getAction() == ACTION_G_FLY_BACK && !this.flyBackOnly;
     }
+
+    /** (Server) ...or he's only flying to his place in a scene ({@link #flyOff}), and nothing's to come of it once he's down. */
+    private boolean flyBackOnly;
 
     /** Whoever he's flying back from (Godzilla Minus Zero, or whoever struck him), from where, which way and how far. */
     @Nullable
@@ -1759,6 +1878,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         endAction();
         if (plansToFlyBack(level, struckBy)) {
             sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_HURT.get(), 16.0F, 0.7F);
+            this.flyBackOnly = false;
             beginFlight(ACTION_G_FLY_BACK);
             keepLoaded(level, position());
             keepLoaded(level, position().add(this.gFlyBackAlong.scale(this.gFlyBackFor)));
@@ -3168,6 +3288,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     sound(level, position(), ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), 18.0F, 1.0F);
                     stopFlyingSound(level);
                     ModNetwork.shake(level, position(), 90.0, 1.2F, 1.0F);
+                    if (action == ACTION_G_FLY_BACK && this.flyBackOnly) {
+                        endAction();
+                        return;
+                    }
                     if (action == ACTION_G_FLY_BACK) {
                         // (far enough back: on his feet, and it begins)
                         endAction();
@@ -4287,8 +4411,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
-        if (inEntrance() || source.getEntity() instanceof KingGhidorahEntity || isTransformingToG()) {
-            return false;       // (rising out of the ground, or turning into G-Ghidorah: nothing hurts him)
+        if (inEntrance() || source.getEntity() instanceof KingGhidorahEntity || isTransformingToG() || this.scene.on()) {
+            return false;       // (rising out of the ground, or turning into G-Ghidorah, or in a scene with Godzilla: nothing hurts him)
         }
         if (!level().isClientSide && canTransformToG()) {
             // (0.2.0) brought down to his threshold: he turns into G-Ghidorah. However hard the blow, it takes him no

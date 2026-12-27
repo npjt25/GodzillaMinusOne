@@ -173,6 +173,20 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_ROAR_RANGE;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_WRECK_TIME;
     public static final ForgeConfigSpec.DoubleValue ENCOUNTER_COOLDOWN;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT;
+    public static final ForgeConfigSpec.DoubleValue FIRST_CONTACT_RANGE;
+    public static final ForgeConfigSpec.DoubleValue FIRST_CONTACT_SEPARATION;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT_EXPLOSION;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT_CLOUDS;
+    public static final ForgeConfigSpec.BooleanValue FIRST_CONTACT_DESTRUCTION;
+    public static final ForgeConfigSpec.BooleanValue ROUND_ONE;
+    public static final ForgeConfigSpec.DoubleValue ROUND_ONE_HEALTH;
+    public static final ForgeConfigSpec.BooleanValue ROUND_ONE_PARTICLES;
+    public static final ForgeConfigSpec.BooleanValue ROUND_ONE_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue ROUND_ONE_DESTRUCTION;
+    public static final ForgeConfigSpec.BooleanValue ROUND_ONE_ONCE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_ENABLE;
     public static final ForgeConfigSpec.BooleanValue EMILY_CHASE_REQUIRES_RADAR;
     public static final ForgeConfigSpec.DoubleValue EMILY_CHASE_START_GAP;
@@ -1665,6 +1679,56 @@ public final class Config {
         ENCOUNTER_COOLDOWN = BUILDER
                 .comment("How long he keeps away afterwards, out at sea and after nobody, his burns healing.")
                 .defineInRange("godzillaRetreatCooldown", 120.0, 0.0, 3600.0);
+        BUILDER.pop();
+
+        BUILDER.comment("Godzilla Minus Zero and King Ghidorah meeting for the first time (46.35 seconds): they stare each other down and roar, Godzilla",
+                "charges up from the tip of his tail, King Ghidorah takes off and dodges his breath, and it goes off up in the clouds.").push("first_contact");
+        FIRST_CONTACT = BUILDER
+                .comment("Whether it happens, once to each pair of them (/godzilla firstcontact start works all the same). Off: they roar, and he breathes at him, as before.")
+                .define("enabled", true);
+        FIRST_CONTACT_RANGE = BUILDER
+                .comment("How near they have to be to notice each other (blocks).")
+                .defineInRange("detection_range", 256.0, 64.0, 400.0);
+        FIRST_CONTACT_SEPARATION = BUILDER
+                .comment("How far apart they stand for it (blocks): already between 95 and 160 on good ground, King Ghidorah stays where he is; else he flies there first.")
+                .defineInRange("preferred_separation", 125.0, 100.0, 150.0);
+        FIRST_CONTACT_PARTICLES = BUILDER
+                .comment("Its vapour, dust, smoke and embers.")
+                .define("cinematic_particles", true);
+        FIRST_CONTACT_SHAKE = BUILDER
+                .comment("The camera shaking with it.")
+                .define("cinematic_screen_shake", true);
+        FIRST_CONTACT_EXPLOSION = BUILDER
+                .comment("The explosion up in the sky at the end of it (it harms nobody and nothing).")
+                .define("atmospheric_explosion", true);
+        FIRST_CONTACT_CLOUDS = BUILDER
+                .comment("His beam opening the storm's clouds, if there's a storm over them.")
+                .define("storm_cloud_penetration", true);
+        FIRST_CONTACT_DESTRUCTION = BUILDER
+                .comment("Whether King Ghidorah's landing leaves a crater.")
+                .define("cinematic_terrain_destruction", false);
+        BUILDER.pop();
+
+        BUILDER.comment("King Ghidorah finishing Godzilla Minus Zero off at the end of their first round (26.65 seconds): from behind, two of his heads holding",
+                "him, two gravity beams point blank. Then Godzilla lies there his minute, as ever he's brought down, and gets up.").push("king_ghidorah_round_one");
+        ROUND_ONE = BUILDER
+                .comment("Whether it happens (/godzilla roundone start works all the same). Off: he's brought down like any other time.")
+                .define("enabled", true);
+        ROUND_ONE_HEALTH = BUILDER
+                .comment("The share of his health he's to be down to for it.")
+                .defineInRange("activation_health_percentage", 0.10, 0.02, 0.5);
+        ROUND_ONE_PARTICLES = BUILDER
+                .comment("Its dust, smoke, embers and sparks.")
+                .define("cinematic_particles", true);
+        ROUND_ONE_SHAKE = BUILDER
+                .comment("The camera shaking with it.")
+                .define("cinematic_screen_shake", true);
+        ROUND_ONE_DESTRUCTION = BUILDER
+                .comment("Whether what's built where they go, and where he falls, goes (godzillaBreaksBlocks and the mobGriefing rule allowing).")
+                .define("cinematic_terrain_destruction", true);
+        ROUND_ONE_ONCE = BUILDER
+                .comment("Only once to each pair of them.")
+                .define("play_once_per_pair", true);
         BUILDER.pop();
 
         BUILDER.comment("King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these",

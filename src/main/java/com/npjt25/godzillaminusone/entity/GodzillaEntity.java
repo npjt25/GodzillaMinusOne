@@ -1204,7 +1204,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     protected boolean isImmobile() {
         boolean rootedByAttack = this.pendingHitTicks >= 0 && this.pendingAttack != Attack.SWIM_BITE;
-        return super.isImmobile() || inChase() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
+        return super.isImmobile() || inChase() || heldForScene() || !isActive() || isCharging() || this.stunTicks > 0 || rootedByAttack || this.roaringTicks > 0
                 || this.rearTicks >= 0 || this.knocked != null || this.hurledDown;
     }
 
@@ -1319,7 +1319,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 }
             }
             case ACTIVE -> {
-                if (!inChase()) {
+                if (!inChase() && !heldForScene()) {
                     activeTick(level);
                 }
             }
@@ -1607,6 +1607,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * him, however near or far, whatever the cooldown).
      */
     private void seeRival(LivingEntity rival) {
+        if (this instanceof GodzillaMinusZeroEntity zero && rival instanceof KingGhidorahEntity king && level() instanceof ServerLevel level
+                && RivalSceneController.meet(level, zero, king)) {
+            return;
+        }
         if (rival.getUUID().equals(this.rivalSeen) || isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0
                 || isSwimmingAtSurface()) {
             return;
@@ -4386,6 +4390,79 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    // ------------------------------------------------------------------ his scenes with King Ghidorah (Minus Zero's: RivalSceneController)
+
+    /** (Server) held where he stands while one's got ready: at nothing, but standing there as he ever does. */
+    protected boolean heldForScene() {
+        return false;
+    }
+
+    /** (Server) whether one can have him: up on his feet, and at nothing that can't be cut short (a roar can, and a breath he's not let out). */
+    boolean freeForScene() {
+        return isAlive() && isActive() && !isNoAi() && !isPassenger() && !inChase() && !isIntimidating() && !isBeamFiring() && getChargeState() != CHARGE_COOLING
+                && this.stunTicks <= 0 && this.knocked == null && !isHeldAloft() && !this.hurledDown && this.rearTicks < 0 && this.pendingHitTicks < 0
+                && this.whip == null && !holdsMine() && getJawTicks() <= 0 && !isSwimmingAtSurface() && !offTheGround();
+    }
+
+    /** (Server) whatever he was at is over. */
+    void dropForScene() {
+        dropEverything();
+        cancelBreath();
+        this.roaringTicks = 0;
+        this.delayedRoar = null;
+        this.breathAfterRoar = false;
+        this.pendingAttack = null;
+        this.closingInTicks = 0;
+        this.peekAge = -1;
+        this.huntedBoat = null;
+        this.warship.forget();
+    }
+
+    /** (Server) burnt as his Full Power breath burns him, with {@code ticks} of it to go (FULL_BURN_HEAL or more: all of it). */
+    void burnByBreath(int ticks) {
+        this.entityData.set(DATA_FULL_BURNS, Math.max(getFullBurnTicks(), ticks));
+    }
+
+    /** (Server) he's had his breath at him: as long till the next as after any. */
+    void breathSpent() {
+        this.breathCooldown = Config.ATOMIC_BREATH_COOLDOWN.get() * 20;
+    }
+
+    /** (Server) as if he'd never met {@code king}. */
+    void neverMet(KingGhidorahEntity king) {
+        this.breathedAt.remove(king.getUUID());
+        if (king.getUUID().equals(this.rivalSeen)) {
+            this.rivalSeen = null;
+        }
+    }
+
+    /**
+     * (Server) finished off by {@code king} (null: he's gone since), and lying there already: down as he ever is brought down by
+     * him, his minute from now, but nothing of his falling over again.
+     */
+    void fellTo(@Nullable KingGhidorahEntity king) {
+        this.ghidorahDowns = Math.max(this.ghidorahDowns, 1);
+        this.defeat = Defeat.RECOVER;
+        this.finalBlow = king == null ? damageSources().generic() : damageSources().mobAttack(king);
+        if (king != null) {
+            this.foe = king.getUUID();
+        }
+        this.hunted = null;
+        setHealth(1.0F);
+        setPhase(Phase.COLLAPSING);     // (all he was at, over)
+        setPhase(Phase.DEAD);
+    }
+
+    /** (Server) how long he's yet to lie there, brought down by King Ghidorah (ticks). */
+    public int recoversIn() {
+        return this.defeat == Defeat.RECOVER && getPhase() == Phase.DEAD ? Math.max(0, recoverTicks() - this.phaseTicks) : 0;
+    }
+
+    /** (Server) what's built where he's driven, or falls, goes. */
+    void smashInScene(ServerLevel level) {
+        smashBlocks(level, getDeltaMovement().multiply(1.0, 0.0, 1.0).lengthSqr() > 1.0E-4 ? getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize() : Vec3.ZERO);
     }
 
     @Override

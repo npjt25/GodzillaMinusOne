@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.model.GeoModel;
 
 /** geo/entity/godzilla.geo.json + animations/entity/godzilla.animation.json; the scorched skin once he collapses. */
 public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
@@ -74,7 +75,12 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
 
     /** Every joint of his put {@code k} of the way (1: all of it) from how it is to {@code pose}. */
     protected final void pose(ModelPoses.Pose pose, float k) {
-        for (CoreGeoBone bone : getAnimationProcessor().getRegisteredBones()) {
+        pose(this, pose, k);
+    }
+
+    /** ({@code model}'s: his, or King Ghidorah's in the scenes the two of them have.) */
+    static void pose(GeoModel<?> model, ModelPoses.Pose pose, float k) {
+        for (CoreGeoBone bone : model.getAnimationProcessor().getRegisteredBones()) {
             double[] turn = pose.turn(bone.getName());
             double[] move = pose.move(bone.getName());
             if (turn == null || move == null || bone.getInitialSnapshot() == null) {
@@ -87,9 +93,9 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
             bone.setPosX(Mth.lerp(k, bone.getPosX(), (float) move[0]));
             bone.setPosY(Mth.lerp(k, bone.getPosY(), (float) move[1]));
             bone.setPosZ(Mth.lerp(k, bone.getPosZ(), (float) move[2]));
-            bone.setScaleX(Mth.lerp(k, bone.getScaleX(), 1.0F));
-            bone.setScaleY(Mth.lerp(k, bone.getScaleY(), 1.0F));
-            bone.setScaleZ(Mth.lerp(k, bone.getScaleZ(), 1.0F));
+            bone.setScaleX(Mth.lerp(k, bone.getScaleX(), (float) pose.size(bone.getName(), 0)));
+            bone.setScaleY(Mth.lerp(k, bone.getScaleY(), (float) pose.size(bone.getName(), 1)));
+            bone.setScaleZ(Mth.lerp(k, bone.getScaleZ(), (float) pose.size(bone.getName(), 2)));
             bone.resetStateChanges();       // (not GeckoLib's doing: next frame it puts back what no clip moves, as ever)
         }
     }

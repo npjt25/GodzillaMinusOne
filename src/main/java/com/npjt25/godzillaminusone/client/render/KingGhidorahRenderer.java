@@ -4,6 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.npjt25.godzillaminusone.entity.BeamPath;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.RivalScene;
+import com.npjt25.godzillaminusone.entity.RivalSceneScript;
+import com.npjt25.godzillaminusone.entity.TakaoBattle;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -111,7 +114,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
     @Override
     protected void applyRotations(KingGhidorahEntity entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTick) {
         super.applyRotations(entity, poseStack, ageInTicks, rotationYaw, partialTick);
-        float roll = entity.flightBank(partialTick);
+        float roll = entity.scene().on() ? 0.0F : entity.flightBank(partialTick);
         if (roll != 0.0F) {
             // banked into his turn, flying (the model faces -z here, his right along +x: a negative turn about z drops
             // his right wing), about his middle
@@ -155,6 +158,9 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             });
             Vec3 gape = gape(model, entity, head, mouth, 0.55);
             entity.drawnGapes[head.ordinal()] = gape;
+            if (entity.scene().scene() != null) {
+                renderSceneBeam(entity, entity.scene().scene(), head, gape, origin, poseStack, bufferSource, partialTick);
+            }
             if (!entity.isFiring(head)) {
                 continue;
             }
@@ -179,6 +185,26 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                 beams.goldStrike(to, 9.0F * fade * (0.88F + 0.12F * Mth.sin(time * 2.3F + head.ordinal() * 1.7F)), seed);
             }
         }
+    }
+
+    /** Point blank, holding Godzilla Minus Zero at the end of their first round: his right head's gravity beam into his chest, then his middle one's into his throat. */
+    private void renderSceneBeam(KingGhidorahEntity entity, RivalScene scene, KingGhidorahEntity.Head head, Vec3 gape, Vec3 origin, PoseStack poseStack,
+                                 MultiBufferSource buffers, float partialTick) {
+        boolean first = head == KingGhidorahEntity.Head.RIGHT;
+        if (scene.kind() != RivalSceneScript.Kind.ROUND_ONE || head == KingGhidorahEntity.Head.LEFT) {
+            return;
+        }
+        double n = scene.n(entity.level(), partialTick);
+        double t = n - (first ? RivalSceneScript.FIRST_BEAM : RivalSceneScript.SECOND_BEAM);
+        if (t < 0.0 || t >= RivalSceneScript.BEAM_FOR) {
+            return;
+        }
+        Vec3 to = scene.on(n, false, first ? "chest" : "throat").subtract(origin);
+        float fade = (float) (1.0 - 0.8 * TakaoBattle.ramp(t, RivalSceneScript.BEAM_FOR - 5, RivalSceneScript.BEAM_FOR));
+        long seed = entity.getId() * 31L + head.ordinal() * 7919L + (long) n / 2L;
+        EnergyBeams beams = new EnergyBeams(poseStack, buffers, origin);
+        beams.gold(gape, to, 1.5F * fade, (float) n, seed);
+        beams.goldStrike(to, 11.0F * fade, seed);
     }
 
     /** From where his jaws hinge to the tip of his snout (jaw_* to mouth_* in his model). */
@@ -294,6 +320,18 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
             if (entity.isDeadOrDying()) {
                 return;
+            }
+            RivalScene scene = entity.scene().scene();
+            if (scene != null && scene.kind() == RivalSceneScript.Kind.FIRST_CONTACT) {
+                // (Godzilla's breath going by him: its light on his scales, brightest as it's nearest)
+                double n = scene.n(entity.level(), partialTick);
+                float lit = (float) (TakaoBattle.ramp(n, RivalSceneScript.FIRE, RivalSceneScript.NEAR_MISS) * (1.0 - TakaoBattle.ramp(n, RivalSceneScript.THIN, RivalSceneScript.SPENT))
+                        * (0.45 + 0.55 * Math.exp(-Math.abs(n - RivalSceneScript.NEAR_MISS) / 7.0)));
+                if (lit > 0.01F) {
+                    RenderType blue = RenderType.eyes(this.king.getTextureLocation(entity));
+                    getRenderer().reRender(model, poseStack, buffers, entity, blue, buffers.getBuffer(blue), partialTick,
+                            LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.10F * lit, 0.42F * lit, 0.95F * lit, 1.0F);
+                }
             }
             float k = entity.isFiringAny() ? 1.0F : 0.8F;
             RenderType eyes = RenderType.eyes(this.king.eyesTexture());

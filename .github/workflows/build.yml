@@ -208,6 +208,10 @@ jobs:
           - with: battle
             mods: ''
             scene: battle
+          # (Godzilla Minus Zero's two scenes with King Ghidorah: their first meeting, and the end of round one)
+          - with: rivals
+            mods: ''
+            scene: rivals
           # (King Ghidorah's storm, from his entrance to its going; and his entrance again with the shader pack on)
           - with: storm
             mods: ''
@@ -368,7 +372,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|battle\|replay\|storm\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

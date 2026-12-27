@@ -363,6 +363,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         this.entityData.define(DATA_INTIM_SEQ, 0);
         this.entityData.define(DATA_INTIM_ENDING, true);
         this.entityData.define(DATA_CHASE, 0);
+        this.entityData.define(DATA_SCENE, new CompoundTag());
         this.entityData.define(DATA_CHASE_START, 0);
         this.entityData.define(DATA_CHASE_TICKS, 1);
         this.entityData.define(DATA_CHASE_SPEED, 0.0F);
@@ -616,10 +617,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     @Override
     public void tick() {
         super.tick();
+        this.scene.place();
         if (level() instanceof ServerLevel level) {
             if (this.chaseCooldown > 0) {
                 this.chaseCooldown--;
             }
+            sceneTick(level);
             intimidationTick(level);
             upAgain();
             if (this.quarry != null && this.chase == null && this.tickCount % 10 == 0) {
@@ -687,6 +690,17 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         }
         if (!level().isClientSide && intimidationOn() && source.getEntity() != null) {
             cancelIntimidation();
+        }
+        if (!level().isClientSide && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (this.scene.on() || source.getEntity() instanceof KingGhidorahEntity && RivalSceneController.isDue(this)) {
+                return false;       // (the scene has him; or it's about to)
+            }
+            KingGhidorahEntity king = RivalSceneController.finisher(this);
+            boolean hit = super.hurt(source, amount);
+            if (hit && king != null && isActive() && getHealth() <= RivalSceneController.finishedAt(this)) {
+                heldUpFor(king);
+            }
+            return hit;
         }
         return super.hurt(source, amount);
     }
@@ -820,14 +834,101 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         return EmilyChaseState.of(this.entityData.get(DATA_CHASE) & (CUT - 1));
     }
 
+    /** (Or a scene with King Ghidorah has him: either way none of what he does is his own.) */
     @Override
     public boolean inChase() {
-        return chaseState().engaged();
+        return chaseState().engaged() || this.scene != null && this.scene.on();
     }
 
     @Override
     protected boolean chasePosed() {
-        return inChase() && chaseIn(0.0F) >= 1.0;
+        return this.scene != null && this.scene.on() ? this.scene.much(0.0F) >= 1.0 : inChase() && chaseIn(0.0F) >= 1.0;
+    }
+
+    // ------------------------------------------------------------------ his scenes with King Ghidorah (RivalSceneController)
+
+    private static final EntityDataAccessor<CompoundTag> DATA_SCENE = SynchedEntityData.defineId(GodzillaMinusZeroEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private final RivalPart scene = new RivalPart(this);
+    private boolean heldForScene;
+    /** Saved after the last of King Ghidorah's beams, before he was down: he's down. */
+    private boolean sceneBeaten;
+
+    /** His part in the scene he's in with King Ghidorah, or was last. */
+    public RivalPart scene() {
+        return this.scene;
+    }
+
+    void setScene(@Nullable RivalScene scene) {
+        this.entityData.set(DATA_SCENE, scene == null ? new CompoundTag() : scene.save());
+        refreshDimensions();
+    }
+
+    void holdForScene(boolean held) {
+        this.heldForScene = held;
+    }
+
+    @Override
+    protected boolean heldForScene() {
+        return this.heldForScene;
+    }
+
+    /** (Server) one's been broken off, or came to nothing: no other for a minute, the two of them doing as they'd do without till then. */
+    private long sceneOffTill;
+
+    void putOffScenes() {
+        this.sceneOffTill = level().getGameTime() + 60 * 20;
+    }
+
+    boolean sceneOff() {
+        return level().getGameTime() < this.sceneOffTill;
+    }
+
+    private void sceneTick(ServerLevel level) {
+        if (this.sceneBeaten) {
+            this.sceneBeaten = false;
+            fellTo(null);
+            return;
+        }
+        RivalScene scene = this.scene.scene();
+        if (scene == null) {
+            if (this.tickCount % 10 == 0) {
+                RivalSceneController.lookOut(level, this);
+                KingGhidorahEntity king = getHealth() <= RivalSceneController.finishedAt(this) ? RivalSceneController.finisher(this) : null;
+                if (king != null) {
+                    RivalSceneController.due(this, king);
+                }
+            }
+            return;
+        }
+        double n = scene.n(level);
+        boolean first = scene.kind() == RivalSceneScript.Kind.FIRST_CONTACT;
+        // (what his breath's done to him, there by the time the smoke's off him; and by the end of the round, all he's been through)
+        double burnt = first ? TakaoBattle.ramp(n, RivalSceneScript.SPENT, RivalSceneScript.DESCENT) : TakaoBattle.ramp(n, 0.0, 40.0);
+        burnByBreath((int) (burnt * (scene.script().length - n + FULL_BURN_HOLD + FULL_BURN_HEAL)));
+        if (!first && Config.ROUND_ONE_DESTRUCTION.get() && this.tickCount % 4 == 0 && scene.n(level) < RivalSceneScript.HOLD) {
+            smashInScene(level);
+        }
+    }
+
+    /**
+     * King Ghidorah's to finish him off himself (KingGhidorahRoundOneFinisher): nothing before that takes him any lower than where
+     * it begins.
+     */
+    private boolean heldUpFor(@Nullable KingGhidorahEntity king) {
+        if (king == null) {
+            return false;
+        }
+        setHealth(Math.max(1.0F, Math.min(getHealth() <= 0.0F ? Float.MAX_VALUE : getHealth(), RivalSceneController.finishedAt(this))));
+        RivalSceneController.due(this, king);
+        return true;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && heldUpFor(RivalSceneController.finisher(this))) {
+            return;
+        }
+        super.die(source);
     }
 
     @Override
@@ -1019,7 +1120,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     void endChase(int cooldown) {
         this.chase = null;
         this.chaseCooldown = Math.max(this.chaseCooldown, cooldown);
-        if (!inChase()) {
+        if (!chaseState().engaged()) {
             return;
         }
         this.noPhysics = false;
@@ -1038,6 +1139,15 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         super.onSyncedDataUpdated(accessor);
         if (DATA_CHASE.equals(accessor)) {
             refreshDimensions();
+        } else if (DATA_SCENE.equals(accessor) && this.scene != null) {
+            this.scene.take(this.entityData.get(DATA_SCENE));
+            if (level().isClientSide && this.scene.on()) {
+                if (actionController() != null) {
+                    actionController().cut();
+                }
+            } else {
+                this.lerpSteps = 0;
+            }
         }
     }
 
@@ -1100,7 +1210,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
-        if (inChase()) {
+        if (this.scene.on()) {
+            this.lerpSteps = 0;         // (every client has him where the scene does by its own clock)
+        } else if (inChase()) {
             this.lerpSteps = 0;
             this.chaseServerPos = new Vec3(x, y, z);
             this.chaseMoved = true;
@@ -1286,6 +1398,8 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         tag.putInt("IntimidationCooldown", Math.max(this.intimidationCooldown,
                 intimidationOn() ? Config.INTIMIDATION_COOLDOWN.get() : 0));     // (a display isn't picked up again: its wait is)
         tag.putInt("Scars", scars());
+        RivalScene scene = this.scene.scene();
+        tag.putBoolean("RoundOneLost", scene != null && scene.kind() == RivalSceneScript.Kind.ROUND_ONE && scene.n(level()) >= RivalSceneScript.SECOND_BEAM);
         tag.putBoolean("Mauled", this.mauledThisTime);
         tag.putInt("EmilyChaseCooldown", this.chaseCooldown);        // (a chase isn't picked up again: he's himself when he's back)
     }
@@ -1295,6 +1409,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         super.readAdditionalSaveData(tag);
         this.intimidationCooldown = tag.getInt("IntimidationCooldown");
         setScars(tag.getInt("Scars"));
+        this.sceneBeaten = tag.getBoolean("RoundOneLost");
         this.mauledThisTime = tag.getBoolean("Mauled");
         this.chaseCooldown = tag.getInt("EmilyChaseCooldown");
     }

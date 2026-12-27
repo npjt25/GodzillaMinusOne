@@ -12,10 +12,14 @@ import com.npjt25.godzillaminusone.entity.EmilyChaseController;
 import com.npjt25.godzillaminusone.entity.EmilyChasePlan;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
 import com.npjt25.godzillaminusone.entity.EmilyFlight;
+import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GhidorahMeteor;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
+import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.RivalSceneController;
+import com.npjt25.godzillaminusone.entity.RivalSceneScript;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterPhase;
 import com.npjt25.godzillaminusone.item.MonsterRadarItem;
@@ -29,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -141,6 +146,8 @@ public final class EncounterCommands {
                         .then(Commands.literal("disable").executes(c -> meteorCinematic(c, false)))));
         root.then(emily());
         root.then(takao());
+        root.then(rivals("firstcontact", RivalSceneScript.Kind.FIRST_CONTACT));
+        root.then(rivals("roundone", RivalSceneScript.Kind.ROUND_ONE));
         event.getDispatcher().register(root);
     }
 
@@ -510,6 +517,67 @@ public final class EncounterCommands {
                     GhidorahMeteor.get(c.getSource().getServer()).reset();
                     return reply(c, true, "Ghidorah's meteors forgotten (their rock stays where it is).");
                 }));
+    }
+
+    // ------------------------------------------------------------------ Godzilla Minus Zero and King Ghidorah's scenes
+
+    /**
+     * {@code start} (the nearest Minus Zero and the King Ghidorah nearest him, whether or not they've had it), {@code stop} (each his
+     * own master again), {@code reset} (they can have it again) and {@code debug} (how it stands, every second, till it's given again).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> rivals(String word, RivalSceneScript.Kind kind) {
+        return admin(word)
+                .then(Commands.literal("start").executes(c -> pair(c, (zero, king) -> {
+                    List<String> why = new ArrayList<>();
+                    return RivalSceneController.start(c.getSource().getLevel(), kind, zero, king, why) != null
+                            ? reply(c, true, "It's begun (" + kind.id() + "): " + Math.round(zero.distanceTo(king)) + " blocks apart.") : reply(c, false, String.join(" ", why));
+                })))
+                .then(Commands.literal("stop").executes(c -> pair(c, (zero, king) -> {
+                    RivalSceneController now = RivalSceneController.of(zero);
+                    if (now == null || now.kind() != kind) {
+                        return reply(c, false, "They're not in it.");
+                    }
+                    now.stop("stopped by a command");
+                    return reply(c, true, "Stopped: they're themselves again.");
+                })))
+                .then(Commands.literal("reset").executes(c -> pair(c, (zero, king) -> {
+                    RivalSceneController.reset(kind, zero, king);
+                    return reply(c, true, "They can have it again.");
+                })))
+                .then(Commands.literal("debug").executes(c -> pair(c, (zero, king) -> {
+                    RivalSceneController now = RivalSceneController.of(zero);
+                    if (now == null || now.kind() != kind) {
+                        return reply(c, false, "They're not in it.");
+                    }
+                    now.status().forEach(line -> reply(c, true, line));
+                    return reply(c, true, now.debug(c.getSource().getPlayerOrException()) ? "You'll be told all about it every second." : "No more of that.");
+                })));
+    }
+
+    private interface Pair {
+        int with(GodzillaMinusZeroEntity zero, KingGhidorahEntity king) throws CommandSyntaxException;
+    }
+
+    /** The nearest Minus Zero to whoever's asking, and the King Ghidorah nearest him (not G-Ghidorah). */
+    private static int pair(CommandContext<CommandSourceStack> c, Pair then) throws CommandSyntaxException {
+        Vec3 at = c.getSource().getPosition();
+        GodzillaMinusZeroEntity zero = null;
+        for (GodzillaMinusZeroEntity z : c.getSource().getLevel().getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(at, at).inflate(NEAR), LivingEntity::isAlive)) {
+            if (zero == null || z.distanceToSqr(at) < zero.distanceToSqr(at)) {
+                zero = z;
+            }
+        }
+        if (zero == null) {
+            return reply(c, false, "No Godzilla Minus Zero near.");
+        }
+        KingGhidorahEntity king = null;
+        for (KingGhidorahEntity k : c.getSource().getLevel().getEntitiesOfClass(KingGhidorahEntity.class, zero.getBoundingBox().inflate(400.0),
+                k -> k.isAlive() && !(k instanceof GGhidorahEntity))) {
+            if (king == null || k.distanceToSqr(zero) < king.distanceToSqr(zero)) {
+                king = k;
+            }
+        }
+        return king == null ? reply(c, false, "No King Ghidorah near him.") : then.with(zero, king);
     }
 
     // ------------------------------------------------------------------ Godzilla Minus One and the Takao

@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client;
 import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.particle.Fx;
+import com.npjt25.godzillaminusone.client.render.StormClouds;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.ScriptClock;
 import com.npjt25.godzillaminusone.network.StormPacket;
@@ -88,6 +89,10 @@ public final class StormClient {
         }
     }
 
+    /** An opening in one: its middle (in the world), and how far it is from there to its edge (blocks). */
+    public record Hole(Vec3 at, float wide) {
+    }
+
     /** One of them, as it's drawn here. */
     public static final class Seen {
         public final Storm storm;
@@ -135,6 +140,20 @@ public final class StormClient {
 
         public float open(float partialTick) {
             return Mth.lerp(partialTick, this.openO, this.open);
+        }
+
+        /** Where it's open, and how wide: round him on his way through it, or where Godzilla's breath's gone up through it; null: nowhere. */
+        @Nullable
+        public Hole hole(float partialTick) {
+            Hole beam = RivalSceneEffects.hole(this, partialTick);
+            float open = open(partialTick);
+            return beam != null ? beam : this.king == null || open <= 0.0F ? null
+                    : new Hole(this.king.getPosition(partialTick).add(0.0, StormClouds.MIDDLE, 0.0), StormClouds.OPENS * (float) StormPlan.smooth(open));
+        }
+
+        /** The colour the light in it is, and how much of it's that rather than its own lightning's gold. */
+        public float[] tint(float partialTick) {
+            return RivalSceneEffects.tint(this, partialTick);
         }
 
         /** Whether he's in it, or on his way through it: it's drawn after him then, so what's of him shows. */
@@ -194,6 +213,9 @@ public final class StormClient {
          */
         public float[][] lamps(float partialTick) {
             float[][] lamps = new float[4][4];
+            if (RivalSceneEffects.lights(this, lamps, partialTick)) {
+                return lamps;
+            }
             if (!ClientConfig.STORM_INNER_LIGHTNING.get() || ClientConfig.NO_FLASHING.get()) {
                 return lamps;
             }

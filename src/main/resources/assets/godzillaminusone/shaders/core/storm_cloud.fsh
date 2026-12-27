@@ -8,6 +8,7 @@ uniform vec4 Lamp0;             // lightning inside it: where (x, height, z), ho
 uniform vec4 Lamp1;
 uniform vec4 Lamp2;
 uniform vec4 Lamp3;
+uniform vec4 Tint;              // that light's colour, when it isn't lightning's; (a) how much of it is
 uniform vec4 Fading;            // (z) how far whoever's looking is from being under it: 0 there, 1 well outside it; (w) 1: only what's inside its billows, all as dark as their creases
 
 in vec3 local;
@@ -56,7 +57,7 @@ void main() {
     vec3 colour = mix(Dark.rgb, Pale.rgb, clamp(tone, -0.6, 2.2));
     colour = mix(colour, Haze.rgb, smoothstep(0.2, 1.0, deep / Haze.a) * 0.8);
     float lit = lamp(Lamp0) + lamp(Lamp1) + lamp(Lamp2) + lamp(Lamp3);
-    colour += vec3(1.0, 0.62, 0.20) * lit * (0.5 + 0.5 * clamp(tone, 0.0, 1.0));
+    colour += mix(vec3(1.0, 0.62, 0.20), Tint.rgb, Tint.a) * lit * (0.5 + 0.5 * clamp(tone, 0.0, 1.0));
     // (lit from inside it thins: whatever's in there shows through, darkly)
     float alpha = ColorModulator.a * (1.0 - 0.34 * clamp(lit * 1.4 - 0.12, 0.0, 1.0));
     fragColor = vec4(min(colour, vec3(1.0)), alpha);

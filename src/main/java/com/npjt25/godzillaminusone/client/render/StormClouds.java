@@ -70,8 +70,8 @@ public final class StormClouds {
     /** How fast its undersides heave (radians a second of its turning). */
     private static final double HEAVES = 0.22;
     /** How wide it opens round him on his way through (blocks either side), and how far up him that's about. */
-    private static final float OPENS = 46.0F;
-    private static final double MIDDLE = 34.0;
+    public static final float OPENS = 46.0F;
+    public static final double MIDDLE = 34.0;
     /** The darkest and the lightest of the sky over whoever's under it, with its billows on. */
     private static final Vec3 SKY_DARK = new Vec3(0.085, 0.102, 0.130);
     private static final Vec3 SKY_PALE = new Vec3(0.235, 0.262, 0.300);
@@ -279,6 +279,8 @@ public final class StormClouds {
                 shader.safeGetUniform("Fading").set((float) storm.apart(now), (float) churn, (float) StormPlan.smooth((off + 30.0) / 90.0),
                         hidden ? 1.0F : 0.0F);
                 opening(seen, pt, shader);
+                float[] tint = seen.tint(pt);
+                shader.safeGetUniform("Tint").set(tint[0], tint[1], tint[2], tint[3]);
                 colour(shader, "Dark", hidden ? CREASE : DARK, light, 1.0F);
                 colour(shader, "Pale", PALE, light, 1.0F);
                 colour(shader, "Haze", StormClient.HAZE, light, 620.0F + 880.0F * (float) StormPlan.smooth(off / 200.0));
@@ -346,15 +348,12 @@ public final class StormClouds {
     }
 
     private static void opening(StormClient.Seen seen, float pt, ShaderInstance shader) {
-        KingGhidorahEntity king = seen.king;
-        float open = seen.open(pt);
-        if (king == null || open <= 0.0F) {
+        StormClient.Hole hole = seen.hole(pt);
+        if (hole == null) {
             shader.safeGetUniform("Opening").set(0.0F, 0.0F, 0.0F, 0.0F);
             return;
         }
-        Vec3 at = king.getPosition(pt);
-        shader.safeGetUniform("Opening").set((float) (at.x - seen.x(pt)), (float) (at.z - seen.z(pt)), OPENS * (float) StormPlan.smooth(open),
-                (float) (at.y + MIDDLE - seen.base(pt)));
+        shader.safeGetUniform("Opening").set((float) (hole.at().x - seen.x(pt)), (float) (hole.at().z - seen.z(pt)), hole.wide(), (float) (hole.at().y - seen.base(pt)));
     }
 
     // ------------------------------------------------------------------ by its own program
@@ -530,9 +529,10 @@ public final class StormClouds {
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f at = pose.pose();
         Matrix3f normal = pose.normal();
-        KingGhidorahEntity king = seen.king;
-        float open = OPENS * (float) StormPlan.smooth(seen.open(pt));
-        Vec3 k = king == null || open <= 0.0F ? null : king.getPosition(pt).subtract(seen.x(pt), seen.base(pt) - MIDDLE, seen.z(pt));
+        StormClient.Hole hole = seen.hole(pt);
+        float open = hole == null ? 0.0F : hole.wide();
+        Vec3 k = hole == null ? null : hole.at().subtract(seen.x(pt), seen.base(pt), seen.z(pt));
+        float[] tint = seen.tint(pt);
         float[] cells = shape.cells();
         for (int i = 0; i < shape.count(); i++) {
             double[] b = shape.box(i, turns, drift, churn, high);
@@ -578,9 +578,9 @@ public final class StormClouds {
                 }
             }
             double tone = Mth.clamp(0.24 + 0.52 * (b[5] - 0.1), 0.0, 1.0);
-            float red = (float) Math.min(1.0, Mth.lerp(tone, DARK.x, PALE.x) + lit * 0.5);
-            float green = (float) Math.min(1.0, Mth.lerp(tone, DARK.y, PALE.y) + lit * 0.32);
-            float blue = (float) Math.min(1.0, Mth.lerp(tone, DARK.z, PALE.z) + lit * 0.10);
+            float red = (float) Math.min(1.0, Mth.lerp(tone, DARK.x, PALE.x) + lit * Mth.lerp(tint[3], 0.5, 0.6 * tint[0]));
+            float green = (float) Math.min(1.0, Mth.lerp(tone, DARK.y, PALE.y) + lit * Mth.lerp(tint[3], 0.32, 0.6 * tint[1]));
+            float blue = (float) Math.min(1.0, Mth.lerp(tone, DARK.z, PALE.z) + lit * Mth.lerp(tint[3], 0.10, 0.6 * tint[2]));
             float alpha = whole ? 1.0F : opacity * (float) (1.0 - 0.34 * Mth.clamp(lit * 1.4 - 0.12, 0.0, 1.0));
             int glow = LightTexture.pack((int) Math.min(15.0, lit * 12.0), 15);
             double c = Math.cos(b[6]);
@@ -637,9 +637,10 @@ public final class StormClouds {
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f at = pose.pose();
         Matrix3f normal = pose.normal();
-        KingGhidorahEntity king = seen.king;
-        float open = OPENS * (float) StormPlan.smooth(seen.open(pt));
-        Vec3 k = king == null || open <= 0.0F ? null : king.getPosition(pt).subtract(seen.x(pt), seen.base(pt) - MIDDLE, seen.z(pt));
+        StormClient.Hole hole = seen.hole(pt);
+        float open = hole == null ? 0.0F : hole.wide();
+        Vec3 k = hole == null ? null : hole.at().subtract(seen.x(pt), seen.base(pt), seen.z(pt));
+        float[] tint = seen.tint(pt);
         double darkness = ClientConfig.STORM_BILLOW_DARKNESS.get();
         float[] all = billows.all();
         for (int i = 0; i < billows.count(); i++) {
@@ -717,9 +718,9 @@ public final class StormClouds {
                 double t = Math.pow(Mth.clamp(0.31 + 0.29 * height + 0.10 * oy + 0.42 * (b[5] - 0.42), 0.0, 1.0), darkness) * 6.0;
                 int step = (int) Math.min(5.0, t);
                 float f = (float) (t - step);
-                float red = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][0], SMOKE[step + 1][0]) + lit * Mth.lerp(gold, 0.85, 1.0));
-                float green = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][1], SMOKE[step + 1][1]) + lit * Mth.lerp(gold, 0.36, 0.74));
-                float blue = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][2], SMOKE[step + 1][2]) + lit * Mth.lerp(gold, 0.05, 0.30));
+                float red = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][0], SMOKE[step + 1][0]) + lit * Mth.lerp(tint[3], Mth.lerp(gold, 0.85, 1.0), tint[0]));
+                float green = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][1], SMOKE[step + 1][1]) + lit * Mth.lerp(tint[3], Mth.lerp(gold, 0.36, 0.74), tint[1]));
+                float blue = (float) Math.min(1.0, 1.5 * Mth.lerp(f, SMOKE[step][2], SMOKE[step + 1][2]) + lit * Mth.lerp(tint[3], Mth.lerp(gold, 0.05, 0.30), tint[2]));
                 double nx = ox * 0.6 - tx * 0.5;
                 double ny = oy * 0.6 - ty * 0.5;
                 double nz = oz * 0.6 - tz * 0.5;

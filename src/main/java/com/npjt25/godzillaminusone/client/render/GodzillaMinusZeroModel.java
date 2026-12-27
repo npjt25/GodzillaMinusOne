@@ -32,6 +32,16 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
     public void setCustomAnimations(GodzillaEntity entity, long instanceId, AnimationState<GodzillaEntity> animationState) {
         float partialTick = animationState.getPartialTick();
         GodzillaMinusZeroEntity zero = entity instanceof GodzillaMinusZeroEntity z ? z : null;
+        float scene = zero == null ? 0.0F : (float) zero.scene().much(partialTick);
+        if (scene > 0.0F) {
+            // in one of his scenes with King Ghidorah: every joint of his as it has him (taken up out of what he was at, and let go into what he's at after)
+            entity.actionPose.clear();
+            if (scene < 1.0F) {
+                super.setCustomAnimations(entity, instanceId, animationState);
+            }
+            pose(zero.scene().pose(partialTick), scene);
+            return;
+        }
         GodzillaMinusZeroEntity.ChaseView chase = zero == null ? null : zero.chaseView(partialTick);
         if (chase != null) {
             // after an Emily: exactly as the server has him (his jaws where it looks for them), and none of what's below:
