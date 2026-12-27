@@ -5829,7 +5829,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     @Nullable
-    private ActionController actionController() {
+    ActionController actionController() {
         Object controller = getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action");
         return controller instanceof ActionController c ? c : null;
     }
