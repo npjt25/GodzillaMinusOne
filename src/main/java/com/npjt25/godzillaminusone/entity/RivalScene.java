@@ -60,12 +60,12 @@ public record RivalScene(RivalSceneScript.Kind kind, long start, int zero, int k
 
     /** Its tick, now. */
     public double n(Level level) {
-        return Mth.clamp(ScriptClock.now(level) - this.start, 0.0, script().length);
+        return Mth.clamp(RivalSceneScript.tick(this.kind, ScriptClock.now(level) - this.start), 0.0, script().length);
     }
 
     /** (Client) its tick, this frame. */
     public double n(Level level, float partialTick) {
-        return Mth.clamp(ScriptClock.now(level, partialTick) - this.start, 0.0, script().length);
+        return Mth.clamp(RivalSceneScript.tick(this.kind, ScriptClock.now(level, partialTick) - this.start), 0.0, script().length);
     }
 
     /** A place of its own, in the world. */

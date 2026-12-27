@@ -945,10 +945,48 @@ public class RivalFightGameTests {
         });
     }
 
+    // ------------------------------------------------------------------ Minus Zero up again after he's brought him down
+
+    /**
+     * Brought down by King Ghidorah and up again, Minus Zero wins: that one has no beams for him any more, and however many
+     * blows he lands, never brings him down again. Another King Ghidorah's a new fight.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_fight_round_two", timeoutTicks = 1000)
+    public static void upAgainMinusZeroCannotLoseToHim(GameTestHelper helper) {
+        clear(helper);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity king = ghidorah(helper, 40.0, 180.0F);
+        KingGhidorahEntity other = ghidorah(helper, -90.0, 0.0F);
+        zero.setDownedTicks(20);
+        helper.assertTrue(!zero.winsAgainst(king) && king.hasBeamsFor(zero), "the first round: he has his beams");
+        zero.setHealth(1.0F);
+        Rivals.forget(zero);
+        zero.hurt(king.damageSources().mobAttack(king), 5.0F);
+        helper.assertTrue(zero.ghidorahDowns() == 1 && !zero.isActive(), "brought down: " + zero.getPhase());
+        helper.onEachTick(() -> {
+            if (!zero.isActive()) {
+                return;
+            }
+            helper.assertTrue(zero.winsAgainst(king) && !king.hasBeamsFor(zero), "up again: no more beams from him");
+            helper.assertTrue(!zero.winsAgainst(other) && other.hasBeamsFor(zero), "another one's a new fight");
+            float before = zero.getHealth();
+            for (int i = 0; i < 60; i++) {
+                Rivals.forget(zero);
+                zero.hurt(king.damageSources().mobAttack(king), 40.0F);
+            }
+            float left = zero.getHealth() / zero.getMaxHealth();
+            helper.assertTrue(zero.isActive() && zero.getHealth() < before && left > 0.09F && left < 0.5F, "hurt, never brought down: " + left);
+            zero.discard();
+            king.discard();
+            other.discard();
+            helper.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ turning into G-Ghidorah
 
     /**
-     * Struck down to a quarter of his health by Minus Zero, King Ghidorah flies 60 blocks back from him, facing him,
+     * Struck down to a quarter of his health by Minus Zero, King Ghidorah flies 110 blocks back from him, facing him,
      * lands, and transforms there; Minus Zero, who could walk at him or strike him, waits where he stands till it's done.
      * And at once it's their clash: both of them charging their breaths.
      */
@@ -1018,9 +1056,9 @@ public class RivalFightGameTests {
                 landed[0] = now;
                 double back = apart(zero, king) - was[0];
                 double asked = com.npjt25.godzillaminusone.Config.G_FLY_BACK_DISTANCE.get();
-                helper.assertTrue(asked == 60.0 && flew[0] && highest[0] > 12.0, "(the config's default, 60) off the ground, " + highest[0] + " blocks up");
-                helper.assertTrue(Math.abs(back - 60.0) < 4.0, "flown 60 blocks back from him, was " + back);
-                helper.assertTrue(now - from[0] < 160, "without taking for ever over it: " + (now - from[0]) + " ticks");
+                helper.assertTrue(asked == 110.0 && flew[0] && highest[0] > 12.0, "(the config's default, 110) off the ground, " + highest[0] + " blocks up");
+                helper.assertTrue(Math.abs(back - 110.0) < 4.0, "flown 110 blocks back from him, was " + back);
+                helper.assertTrue(now - from[0] < 240, "without taking for ever over it: " + (now - from[0]) + " ticks");
             }
             if (transforming[0] < 0) {
                 helper.assertTrue(now - landed[0] < 10, "down, he should start to transform at once, action " + king.getAction());

@@ -156,10 +156,10 @@ public final class RivalSceneController {
         if (now != null) {
             return now.kind == Kind.ROUND_ONE ? now.king : null;
         }
-        if (!(zero.level() instanceof ServerLevel level) || !Config.ROUND_ONE.get() || !wanted(zero) || zero.ghidorahDowns() > 0 || zero.sceneOff() || !zero.isActive() || zero.isNoAi()) {
+        if (!(zero.level() instanceof ServerLevel level) || !Config.ROUND_ONE.get() || !wanted(zero) || zero.sceneOff() || !zero.isActive() || zero.isNoAi()) {
             return null;
         }
-        if (!(Rivals.nearest(level, zero) instanceof KingGhidorahEntity king) || king instanceof GGhidorahEntity || king.isNoAi() || king.isTransformingToG() || of(king) != null
+        if (!(Rivals.nearest(level, zero) instanceof KingGhidorahEntity king) || king instanceof GGhidorahEntity || zero.winsAgainst(king) || king.isNoAi() || king.isTransformingToG() || of(king) != null
                 || zero.getTarget() != king && king.getTarget() != zero || Config.ROUND_ONE_ONCE.get() && done(Kind.ROUND_ONE, zero, king)) {
             return null;
         }

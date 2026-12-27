@@ -515,6 +515,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public static final int GHIDORAH_DOWNED_TICKS = 1200;
     /** How many times King Ghidorah has brought him down (the second time, he doesn't get up). */
     private int ghidorahDowns;
+    /** ...and which one it was, the last time. (Saved.) */
+    @Nullable
+    private UUID downedBy;
     /**
      * The King Ghidorahs he's fired his breath at: he does so the once at each, when they first face off (his roar, then
      * his breath); meeting him again after that, he doesn't breathe at him: they just fight.
@@ -4364,6 +4367,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 return false;
             }
             this.invulnerableTime = 0;
+            if (source.getEntity() instanceof KingGhidorahEntity king && winsAgainst(king)) {
+                // (his blows still land, and count, but the last tenth of him's not theirs to take)
+                rival = Math.min(rival, Math.max(0.01F, getHealth() - getMaxHealth() * 0.1F));
+            }
             boolean hit = super.hurt(Rivals.damage(this, source), rival);
             if (hit) {
                 Rivals.landed(this, source);
@@ -4444,6 +4451,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     void fellTo(@Nullable KingGhidorahEntity king) {
         this.ghidorahDowns = Math.max(this.ghidorahDowns, 1);
+        this.downedBy = king == null ? null : king.getUUID();
         this.defeat = Defeat.RECOVER;
         this.finalBlow = king == null ? damageSources().generic() : damageSources().mobAttack(king);
         if (king != null) {
@@ -4476,7 +4484,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             Shapes.creditDefeat(player, this); // (ReMorphed: bringing him down unlocks his shape)
         }
         Defeat outcome = kill || level().isClientSide ? Defeat.NONE
-                : source.getEntity() instanceof KingGhidorahEntity ? downedByGhidorah()
+                : source.getEntity() instanceof KingGhidorahEntity king ? downedByGhidorah(king)
                 : defeatOutcome();
         if (outcome != Defeat.NONE) {
             // gojira -> gojira_dead: collapse, lie dead, then whatever comes next (see tick())
@@ -4496,10 +4504,24 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /**
      * Brought down by King Ghidorah (Minus One or Minus Zero): the first time he lies there a minute
      * (GHIDORAH_DOWNED_TICKS) and gets up again, whatever evolvesIntoMinusZero, regenerates (or Minus Zero's falling
-     * for good) say; the next time, he's dead.
+     * for good) say; the next time, he's dead. (Minus Zero: that one doesn't bring him down again, {@link #winsAgainst},
+     * and another starts from the first round with him.)
      */
-    private Defeat downedByGhidorah() {
+    private Defeat downedByGhidorah(KingGhidorahEntity king) {
+        if (this instanceof GodzillaMinusZeroEntity && this.downedBy != null && !this.downedBy.equals(king.getUUID())) {
+            this.ghidorahDowns = 0;
+        }
+        this.downedBy = king.getUUID();
         return this.ghidorahDowns++ == 0 ? Defeat.RECOVER : Defeat.FALL;
+    }
+
+    /**
+     * Whether this fight's Minus Zero's to win: {@code king} has brought him down, and he's got up again. King Ghidorah has no
+     * beams for him from there on, and never gets him down a second time. (G-Ghidorah: it's the same one, turned.)
+     */
+    public boolean winsAgainst(KingGhidorahEntity king) {
+        return this instanceof GodzillaMinusZeroEntity && this.ghidorahDowns > 0
+                && (this.downedBy == null || king instanceof GGhidorahEntity || this.downedBy.equals(king.getUUID()));
     }
 
     /** How many times King Ghidorah has brought him down. */
@@ -5265,6 +5287,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         tag.putInt("Burns", getBurnTicks());
         tag.putString("Defeat", this.defeat.name());
         tag.putInt("GhidorahDowns", this.ghidorahDowns);
+        if (this.downedBy != null) {
+            tag.putUUID("DownedBy", this.downedBy);
+        }
         tag.putInt("StrikeOwed", this.strikeOwed);
         ListTag breathed = new ListTag();
         this.breathedAt.forEach(id -> breathed.add(NbtUtils.createUUID(id)));
@@ -5336,6 +5361,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.hunted = tag.hasUUID("Hunted") ? tag.getUUID("Hunted") : null;
         this.huntedAt = this.hunted != null ? new Vec3(tag.getDouble("HuntedX"), 0.0, tag.getDouble("HuntedZ")) : null;
         this.ghidorahDowns = tag.getInt("GhidorahDowns");
+        this.downedBy = tag.hasUUID("DownedBy") ? tag.getUUID("DownedBy") : null;
         this.strikeOwed = tag.getInt("StrikeOwed");
         this.breathedAt.clear();
         for (Tag id : tag.getList("BreathedAt", Tag.TAG_INT_ARRAY)) {

@@ -1803,14 +1803,14 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** How high he flies, back from him (blocks above the ground), and how fast (a share of his own speed). */
     private static final double FLY_BACK_ALTITUDE = 26.0;
     private static final double FLY_BACK_PACE = 0.7;
-    /** He comes down no further than this from Minus Zero: they put each other first within 160 blocks (Rivals). */
-    private static final double FLY_BACK_FURTHEST = 145.0;
+    /** He comes down no further than this from Minus Zero: they put each other first within 240 blocks by then (Rivals). */
+    private static final double FLY_BACK_FURTHEST = 195.0;
     /** With no room to fly back further than this, he doesn't: he transforms where he is. */
     private static final double FLY_BACK_LEAST = 12.0;
 
     /**
      * Whether he flies back first, before he transforms, and if so from whom, which way and how far
-     * (gGhidorahFlyBackDistance: 60 blocks): Godzilla Minus Zero near him, or his target, or whoever struck him.
+     * (gGhidorahTransformDistance: 110 blocks): Godzilla Minus Zero near him, or his target, or whoever struck him.
      */
     private boolean plansToFlyBack(ServerLevel level, @Nullable Entity struckBy) {
         double distance = Config.G_FLY_BACK_DISTANCE.get();
@@ -2494,7 +2494,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /** Whether he may fire his gravity beams at {@code target}: at a Godzilla only so many times a fight; at anyone else, as he likes. */
     public boolean hasBeamsFor(LivingEntity target) {
-        return !(target instanceof GodzillaEntity) || this.beamsAtGodzilla < Config.KING_GHIDORAH_BEAMS_PER_FIGHT.get();
+        return !(target instanceof GodzillaEntity godzilla) || !godzilla.winsAgainst(this) && this.beamsAtGodzilla < Config.KING_GHIDORAH_BEAMS_PER_FIGHT.get();
     }
 
     /** How many times he's fired them at Godzilla in this fight (the game tests). */
@@ -2508,7 +2508,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private boolean owesLift(LivingEntity target) {
-        return target instanceof GodzillaEntity && this.liftCooldown <= 0 && this.liftsAtGodzilla < LIFTS_PER_FIGHT;
+        return target instanceof GodzillaEntity godzilla && !godzilla.winsAgainst(this) && this.liftCooldown <= 0 && this.liftsAtGodzilla < LIFTS_PER_FIGHT;
     }
 
     /**
@@ -5368,7 +5368,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (g.liftsBuildings() && g.razeCooldown <= 0 && !g.isNoAi() && g.level() instanceof ServerLevel level && g.breaksBlocks(level)) {
                     if (target instanceof GodzillaEntity godzilla) {
                         // (once a fight, with a building about: up it goes, and into Godzilla's face)
-                        if (!g.threwBuilding && d > THROWS_AT && g.random.nextInt(2) == 0) {
+                        if (!g.threwBuilding && !godzilla.winsAgainst(g) && d > THROWS_AT && g.random.nextInt(2) == 0) {
                             BlockPos building = g.buildingToThrow(level, godzilla);
                             if (building != null) {
                                 g.startThrow(godzilla, building);
@@ -5384,7 +5384,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                         }
                     }
                 }
-                if (g.grabCooldown <= 0 && d > 20.0 && d < 90.0 && g.random.nextInt(3) == 0) {
+                // (Godzilla up again after he brought him down: no beams, so it's all teeth, feet and hauling him up in the air)
+                boolean noBeams = target instanceof GodzillaEntity up && up.winsAgainst(g);
+                if (g.grabCooldown <= 0 && d > 20.0 && d < 90.0 && (noBeams || g.random.nextInt(3) == 0)) {
                     g.startGrab(target);
                     return;
                 }

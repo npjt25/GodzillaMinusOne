@@ -191,9 +191,9 @@ public final class RivalSceneEffects {
 
     static {
         // ---- the first time they meet
-        first(24.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 0.8F));
-        first(70.0, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), 10.0F, 0.6F));
-        first(122.0, now -> king(now, "mouth_l", ModSounds.KING_GHIDORAH_IDLE.get(), 11.0F, 0.95F));
+        first(24.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 1.0F));
+        first(70.0, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), 10.0F, 1.0F));
+        first(122.0, now -> king(now, "mouth_l", ModSounds.KING_GHIDORAH_IDLE.get(), 11.0F, 1.0F));
         first(176.0, now -> {
             play(now, ModSounds.KING_GHIDORAH_ROAR_2.get(), 1.0F, 420.0, true, "mouth_c", n -> 1.6);
             rings(now, true, "mouth_c", 24);
@@ -205,8 +205,7 @@ public final class RivalSceneEffects {
             play(now, ModSounds.GODZILLA_ROAR2.get(), 1.0F, 420.0, false, "throat", n -> 1.8 * (1.0 - ramp(n, 272.0, 300.0)));
             rings(now, false, "throat", 42);
         });
-        first(270.0, now -> zero(now, "tail", ModSounds.KING_GHIDORAH_RUMBLE.get(), 9.0F, 0.7F));
-        // (each plate of his middle row as it's punched up and lights)
+        // (each plate of his middle row as it's punched up and lights: all that's heard of his charge)
         for (Map.Entry<String, Integer> plate : RivalSceneScript.of(Kind.FIRST_CONTACT).plates().entrySet()) {
             if (plate.getKey().length() <= 3 && !List.of("T2", "T3", "T5", "T6", "T8", "T9", "T13", "T14", "T11").contains(plate.getKey())) {
                 int at = plate.getValue();
@@ -224,13 +223,10 @@ public final class RivalSceneEffects {
                 });
             }
         }
-        first(300.0, now -> play(now, ModSounds.GODZILLA_FULL_CHARGE.get(), 0.6F, 300.0, false, "back", n -> 0.35 + 0.65 * ramp(n, 300.0, 520.0)));
-        first(392.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 0.7F));
-        first(430.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 0.9F));
-        first(546.0, now -> play(now, ModSounds.GODZILLA_FULL_CHARGE.get(), 1.0F, 340.0, false, "chest", n -> 1.5 * (1.0 - ramp(n, 690.0, 700.0))));
-        first(610.0, now -> play(now, ModSounds.GODZILLA_INHALE.get(), 1.0F, 300.0, false, "throat", n -> 1.3));
+        first(392.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 1.0F));
+        first(430.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 1.0F));
         first(650.0, now -> {
-            king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 15.0F, 0.8F);
+            king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 15.0F, 1.0F);
             Vec3 at = ground(now, now.scene.place(now.n, true));
             shake(now, at, 160.0, 0.7F, 0.8F);
             gust(now, at, 1.7F);
@@ -240,7 +236,7 @@ public final class RivalSceneEffects {
             gust(now, ground(now, now.scene.place(now.n, true)), 1.2F);
         });
         first(RivalSceneScript.RETRACT, now -> {
-            zero(now, "back", ModSounds.MINUS_ZERO_CHARGED_2ND_TIME.get(), 18.0F, 1.0F);
+            zero(now, "back", ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), 18.0F, 1.0F);
             shake(now, now.zero("back"), 200.0, 0.9F, 0.6F);
         });
         first(RivalSceneScript.FIRE, now -> {
@@ -261,9 +257,6 @@ public final class RivalSceneEffects {
                 }
             }
         });
-        for (int n : new int[] {746, 786}) {
-            first(n, now -> zero(now, "throat", ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), n == 746 ? 20.0F : 13.0F, n == 746 ? 0.97F : 0.9F));
-        }
         // the dodge
         first(718.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 14.0F, 1.35F));
         first(RivalSceneScript.NEAR_MISS, now -> {
@@ -282,22 +275,22 @@ public final class RivalSceneEffects {
             }
         });
         first(RivalSceneScript.SPENT, RivalSceneEffects::goesOff);
-        first(858.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_KNOCKBACK_HURT.get(), 14.0F, 0.85F));
-        first(868.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 0.75F));
+        first(858.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_KNOCKBACK_HURT.get(), 14.0F, 1.0F));
+        first(868.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 1.0F));
         first(RivalSceneScript.LAND, now -> {
             Vec3 at = ground(now, now.scene.place(now.n, true));
             sound(ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), at, 20.0F, 1.0F);
             shake(now, at, 240.0, 1.9F, 1.4F);
             landed(now, at, 2.4F, 60);
         });
-        first(898.0, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), 12.0F, 0.55F));
+        first(898.0, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), 12.0F, 1.0F));
 
         // ---- the end of round one
         round(2.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 1.2F));
         round(RivalSceneScript.SHOVE, now -> {
             Vec3 at = now.zero("chest");
             sound(ModSounds.GODZILLA_STOMP.get(), at, 16.0F, 0.75F);
-            zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 13.0F, 0.7F);
+            zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 13.0F, 1.0F);
             shake(now, at, 180.0, 1.4F, 0.9F);
             gust(now, ground(now, now.scene.place(now.n, false)), 1.6F);
         });
@@ -305,11 +298,11 @@ public final class RivalSceneEffects {
             round(n, now -> step(now, false, n % 3 == 2 ? "foot_r" : "foot_l", 1.1F));
         }
         for (int n : new int[] {54, 96, 214, 310, 488}) {
-            round(n, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), n > 480 ? 6.0F : 11.0F, n > 300 ? 0.5F : 0.6F));
+            round(n, now -> zero(now, "throat", ModSounds.EMILY_CHASE_RECOVERY.get(), n > 480 ? 6.0F : 11.0F, 1.0F));
         }
-        round(58.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 0.8F));
+        round(58.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 1.0F));
         round(RivalSceneScript.SURGE, now -> {
-            king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 15.0F, 0.95F);
+            king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 15.0F, 1.0F);
             gust(now, ground(now, now.scene.place(now.n, true)), 1.8F);
         });
         for (int n : new int[] {84, 94, 104, 114, 124}) {
@@ -319,19 +312,17 @@ public final class RivalSceneEffects {
             sound(ModSounds.GODZILLA_STOMP.get(), now.zero("chest"), 14.0F, 0.9F);
             shake(now, now.zero("chest"), 150.0, 1.0F, 0.8F);
         });
-        round(138.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_BITE.get(), 13.0F, 0.75F));
-        round(143.0, now -> zero(now, "throat", ModSounds.GODZILLA_MINE_SNARL.get(), 12.0F, 0.8F));
-        round(170.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 0.8F));
-        round(186.0, now -> zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 9.0F, 0.6F));
-        round(212.0, now -> king(now, "mouth_r", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 0.75F));
-        round(258.0, now -> king(now, "mouth_r", ModSounds.GODZILLA_CHARGE.get(), 9.0F, 1.5F));
+        round(138.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_BITE.get(), 13.0F, 1.0F));
+        round(143.0, now -> zero(now, "throat", ModSounds.GODZILLA_MINE_SNARL.get(), 12.0F, 1.0F));
+        round(170.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 13.0F, 1.0F));
+        round(186.0, now -> zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 9.0F, 1.0F));
+        round(212.0, now -> king(now, "mouth_r", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 1.0F));
         round(RivalSceneScript.FIRST_BEAM, now -> struck(now, "mouth_r", "chest", 1.0F));
-        round(273.0, now -> zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 14.0F, 0.62F));
-        round(318.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 0.68F));
-        round(338.0, now -> king(now, "mouth_c", ModSounds.GODZILLA_CHARGE.get(), 11.0F, 1.35F));
+        round(273.0, now -> zero(now, "throat", ModSounds.GODZILLA_HURT.get(), 14.0F, 1.0F));
+        round(318.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 13.0F, 1.0F));
         round(RivalSceneScript.SECOND_BEAM, now -> struck(now, "mouth_c", "throat", 1.35F));
-        round(354.0, now -> play(now, ModSounds.GODZILLA_DEATH.get(), 0.9F, 300.0, false, "throat", n -> 1.0 - 0.5 * ramp(n, 400.0, 450.0)));
-        round(RivalSceneScript.RELEASE, now -> king(now, "mouth_l", ModSounds.KING_GHIDORAH_BITE.get(), 9.0F, 0.6F));
+        round(354.0, now -> play(now, ModSounds.GODZILLA_DEATH.get(), 1.0F, 300.0, false, "throat", n -> 1.0 - 0.5 * ramp(n, 400.0, 450.0)));
+        round(RivalSceneScript.RELEASE, now -> king(now, "mouth_l", ModSounds.KING_GHIDORAH_BITE.get(), 9.0F, 1.0F));
         round(RivalSceneScript.IMPACT, now -> {
             Vec3 at = ground(now, now.zero("chest"));
             sound(ModSounds.KING_GHIDORAH_HEAVY_LANDING.get(), at, 20.0F, 0.75F);
@@ -341,8 +332,8 @@ public final class RivalSceneEffects {
             landed(now, ground(now, now.zero("head")), 1.8F, 40);
         });
         round(470.0, now -> sound(ModSounds.KING_GHIDORAH_RUMBLE.get(), ground(now, now.zero("chest")), 9.0F, 0.8F));
-        round(506.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 11.0F, 0.7F));
-        round(516.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 0.72F));
+        round(506.0, now -> king(now, "chest", ModSounds.KING_GHIDORAH_WING_SPREAD.get(), 11.0F, 1.0F));
+        round(516.0, now -> king(now, "mouth_c", ModSounds.KING_GHIDORAH_IDLE.get(), 12.0F, 1.0F));
     }
 
     /** Whereabouts a plate is: his tail's by how late it lights, his back's up to his neck. */
@@ -521,10 +512,13 @@ public final class RivalSceneEffects {
     private record Pierced(ClientLevel level, RivalScene scene, Vec3 at) {
         /** Ticks since. (The scene's clock stops with it; the clouds are a while longer closing.) */
         double since(float partialTick) {
-            return ScriptClock.now(this.level, partialTick) - this.scene.start() - RivalSceneScript.CLOUDS;
+            return ScriptClock.now(this.level, partialTick) - this.scene.start() - PIERCED;
         }
     }
 
+    /** When his breath reaches the clouds, and how long after that it goes off (the game's own ticks, not the script's). */
+    private static final double PIERCED = RivalSceneScript.when(Kind.FIRST_CONTACT, RivalSceneScript.CLOUDS);
+    private static final double BLAST = RivalSceneScript.when(Kind.FIRST_CONTACT, RivalSceneScript.SPENT) - PIERCED;
     /** How long after his breath reached the clouds they've closed again (ticks). */
     private static final double CLOSED = 520.0;
 
@@ -555,7 +549,7 @@ public final class RivalSceneEffects {
             return null;
         }
         double t = pierced.since(partialTick);
-        double blast = RivalSceneScript.SPENT - RivalSceneScript.CLOUDS;
+        double blast = BLAST;
         double wide = 44.0 * ramp(t, 0.0, blast) + (Config.FIRST_CONTACT_EXPLOSION.get() ? 62.0 : 0.0) * ramp(t, blast, blast + 26.0);
         wide *= 1.0 - ramp(t, blast + 90.0, CLOSED);
         return wide <= 0.1 ? null : new StormClient.Hole(pierced.at, (float) wide);
@@ -579,7 +573,7 @@ public final class RivalSceneEffects {
             return false;
         }
         double t = pierced.since(partialTick);
-        double blast = RivalSceneScript.SPENT - RivalSceneScript.CLOUDS;
+        double blast = BLAST;
         double bright = 1.3 * ramp(t, 0.0, 10.0);
         if (Config.FIRST_CONTACT_EXPLOSION.get()) {
             double burst = Math.max(0.0, t - blast);

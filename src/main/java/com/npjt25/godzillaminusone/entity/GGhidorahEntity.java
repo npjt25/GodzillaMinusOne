@@ -62,7 +62,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     public static final int ACTION_G_RECOVER = 19;
     public static final int ACTION_G_DEATH = 20;
     /** How far off he fires his beams at what he's after (blocks: they reach {@link BeamPath#REACH}). */
-    public static final double BEAM_RANGE = 160.0;
+    public static final double BEAM_RANGE = 240.0;
     /** How wide each beam burns (blocks round its line, times gGhidorahAtomicBeamWidth). */
     public static final double BEAM_RADIUS = 3.0;
     /** Ticks for his recoil to come on fully once his beams are out. */
@@ -362,6 +362,12 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             this.breathCooldown = 0;
             startAtomicBreath(at);
         }
+    }
+
+    /** (Their scenes are King Ghidorah's, who he was till now: to Godzilla he's nobody new to meet.) */
+    @Override
+    boolean freeForScene() {
+        return false;
     }
 
     /** Not as their clash runs its course. */

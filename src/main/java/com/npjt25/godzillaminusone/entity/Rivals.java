@@ -25,6 +25,8 @@ import java.util.WeakHashMap;
 public final class Rivals {
     /** How close they have to be for each to put the other first. */
     public static final double RANGE = 160.0;
+    /** ...and King Ghidorah turning into G-Ghidorah, or turned: he goes further off for it, and it's the end of one of them. */
+    public static final double LAST_STAND_RANGE = 240.0;
     /** What an attack of one takes from the other: a twentieth of his health... */
     public static final float SHARE = 1.0F / 20.0F;
     /** ...and a heavy one four times that. */
@@ -85,15 +87,20 @@ public final class Rivals {
             return null;
         }
         LivingEntity best = null;
-        double nearest = RANGE * RANGE;
-        for (LivingEntity e : level.getEntitiesOfClass(rival, self.getBoundingBox().inflate(RANGE), Rivals::fighting)) {
+        double nearest = Double.MAX_VALUE;
+        for (LivingEntity e : level.getEntitiesOfClass(rival, self.getBoundingBox().inflate(LAST_STAND_RANGE), Rivals::fighting)) {
             double d = e.distanceToSqr(self);
-            if (d <= nearest) {
+            double range = lastStand(self) || lastStand(e) ? LAST_STAND_RANGE : RANGE;
+            if (d <= range * range && d < nearest) {
                 nearest = d;
                 best = e;
             }
         }
         return best;
+    }
+
+    private static boolean lastStand(LivingEntity e) {
+        return e instanceof GGhidorahEntity || e instanceof KingGhidorahEntity king && king.isTransformingToG();
     }
 
     /**

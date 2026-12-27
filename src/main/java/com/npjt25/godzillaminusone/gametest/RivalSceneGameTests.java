@@ -74,6 +74,9 @@ public class RivalSceneGameTests {
             }
         }
 
+        /** Who he meets: King Ghidorah, or him turned into G-Ghidorah. */
+        private EntityType<? extends KingGhidorahEntity> who = ModEntities.KING_GHIDORAH.get();
+
         private <T extends Entity> T put(EntityType<T> type, double ahead, float yaw) {
             T e = type.create(this.level);
             Vec3 at = this.helper.absoluteVec(new Vec3(4.5, 0.0, 4.5 + ahead));
@@ -92,7 +95,7 @@ public class RivalSceneGameTests {
                 this.zero = put(ModEntities.GODZILLA_MINUS_ZERO.get(), 0.0, 0.0F);
                 this.zero.skipIntro();
                 this.zero.addTag(RivalSceneController.WANTED);
-                this.king = put(ModEntities.KING_GHIDORAH.get(), this.apart, 180.0F);
+                this.king = put(this.who, this.apart, 180.0F);
                 this.king.setDigs(false);
                 this.level.addFreshEntity(this.zero);
                 this.level.addFreshEntity(this.king);
@@ -216,6 +219,36 @@ public class RivalSceneGameTests {
                 it.close();
             }
         });
+    }
+
+    /** King Ghidorah, turned into G-Ghidorah, is no one new to Minus Zero: they don't meet for the first time all over again. */
+    @GameTest(template = FLOOR, batch = "gmo_rivals_g_ghidorah", timeoutTicks = 400)
+    public static void gGhidorahIsNobodyNewToMeet(GameTestHelper helper) {
+        Stage it = new Stage(helper, 4, 10, 122.0);
+        it.who = ModEntities.G_GHIDORAH.get();
+        helper.onEachTick(() -> {
+            long t = it.since();
+            helper.assertTrue(t < 0 || it.now() == null, "he's met him before, as King Ghidorah");
+            if (t > 120) {
+                it.close();
+            }
+        });
+    }
+
+    /** Told quicker in the middle, it goes through every tick of the script in order, none twice, and is over sooner. */
+    @GameTest(template = FLOOR, batch = "gmo_rivals_pace", timeoutTicks = 20)
+    public static void theFirstMeetingsPaceNeverRunsBack(GameTestHelper helper) {
+        int length = RivalSceneScript.of(Kind.FIRST_CONTACT).length;
+        for (int n = 0; n <= length; n++) {
+            double when = RivalSceneScript.when(Kind.FIRST_CONTACT, n);
+            double next = RivalSceneScript.when(Kind.FIRST_CONTACT, n + 1) - when;
+            helper.assertTrue(next > 0.49 && next < 1.01, "the script's tick " + n + " takes " + next + " of the game's");
+            helper.assertTrue(Math.abs(RivalSceneScript.tick(Kind.FIRST_CONTACT, when) - n) < 1.0E-6, "there and back: " + n);
+        }
+        double all = RivalSceneScript.when(Kind.FIRST_CONTACT, length);
+        helper.assertTrue(all > 840.0 && all < 855.0, "42.4 seconds of it: " + all + " ticks");
+        helper.assertTrue(RivalSceneScript.tick(Kind.ROUND_ONE, 300.0) == 300.0, "round one's end is as it's laid out");
+        helper.succeed();
     }
 
     @GameTest(template = FLOOR, batch = "gmo_rivals_round_one", timeoutTicks = 1500)

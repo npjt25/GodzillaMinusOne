@@ -16,7 +16,7 @@ import java.util.Map;
  * animations/entity/*_rivals.animation.json). Its space: Godzilla at the origin facing -z, x to his right, blocks.
  */
 public final class RivalSceneScript {
-    /** Their first meeting (46.35 s), and King Ghidorah finishing him off at the end of round one (26.65 s). */
+    /** Their first meeting (42.4 s), and King Ghidorah finishing him off at the end of round one (26.65 s). */
     public enum Kind {
         FIRST_CONTACT, ROUND_ONE;
 
@@ -48,6 +48,34 @@ public final class RivalSceneScript {
     public static final int BEAM_FOR = 13;
     public static final int RELEASE = 384;
     public static final int IMPACT = 462;
+
+    /**
+     * Parts of the first told quicker than they're laid out, for them to be at their own pace as they're seen: from, till, how many of
+     * the script's ticks go by in one of the game's. (Laid out as the film has it, his beam crawls out and King Ghidorah hangs beside it.)
+     */
+    private static final double[][] QUICKER = {{TAKEOFF, FIRE, 1.5}, {FIRE, SPENT, 2.0}};
+
+    /** The script's tick, {@code ticks} of the game's into it. */
+    public static double tick(Kind kind, double ticks) {
+        double n = ticks;
+        if (kind == Kind.FIRST_CONTACT) {
+            for (double[] part : QUICKER) {
+                n += Mth.clamp((n - part[0]) * (part[2] - 1.0), 0.0, (part[1] - part[0]) * (1.0 - 1.0 / part[2]));
+            }
+        }
+        return n;
+    }
+
+    /** How many of the game's ticks into it the script's {@code n} comes. */
+    public static double when(Kind kind, double n) {
+        double ticks = n;
+        if (kind == Kind.FIRST_CONTACT) {
+            for (double[] part : QUICKER) {
+                ticks -= Mth.clamp(n - part[0], 0.0, part[1] - part[0]) * (1.0 - 1.0 / part[2]);
+            }
+        }
+        return ticks;
+    }
 
     /** A phase of one, by the tick it begins at. */
     private record Phase(int from, String name) {

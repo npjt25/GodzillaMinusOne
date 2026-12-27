@@ -3,6 +3,21 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-third round: the fight with King Ghidorah, put right
+
+- **G-Ghidorah is no one new to Godzilla:** their first meeting no longer plays again once King Ghidorah has transformed.
+- **While Godzilla charges in that scene, all you hear is his plates punching up.** His beam isn't heard until it's fired; nor are King
+  Ghidorah's, at the end of round one.
+- **No more slow motion:** King Ghidorah's takeoff goes half as quick again, and Godzilla's beam and the dodging of it twice as quick, so the
+  scene is 42.4 seconds instead of 46.35. Voices and wingbeats in both scenes play at their own pitch, not slowed down.
+- **Round two is Godzilla's.** Up again after King Ghidorah has brought him down, Minus Zero can't be brought down by that one again. King Ghidorah
+  has no beams for him any more, gold or blue, and no building to throw: he bites, stomps, whips, and hauls him up into the air more often.
+  Another King Ghidorah is a new fight, from round one. (Minus One is as he was: up once, and dead the second time.)
+- **King Ghidorah flies 110 blocks back to transform**, not 60, and the one-beam kill begins from there. The setting is now
+  `gGhidorahTransformDistance` (`gGhidorahFlyBackDistance` is no longer read). They keep sight of each other out to 240 blocks for it.
+- **The end of round one:** King Ghidorah's middle head no longer turns right round on its neck for the second beam. It draws back off
+  Godzilla's throat to beside his head, and fires from there.
+
 ## Twenty-second round: two scenes with King Ghidorah, and a better second breath
 
 (The twenty-first round was taken back whole.)

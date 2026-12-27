@@ -275,9 +275,10 @@ def ghidorah_pose(n):
             wings.mix(K.lib(clip, t), k, ('wing_',))
     to('takeoff_crouch', 2.2, ramp(n, 392, 470))
     to('powerful_takeoff', max(0.0, (n - 655) / 20.0) * 1.25, ramp(n, 650, 656))
-    to('fly_flap', ((n - 676) / 20.0 * 2.1 + 3.4) % 4.0, ramp(n, 672, 682))
+    # (the game tells this part up to twice as quick: RivalSceneScript.QUICKER)
+    to('fly_flap', ((n - 676) / 20.0 * 1.4 + 3.4) % 4.0, ramp(n, 672, 682))
     to('fly_glide', 1.0, 0.85 * ramp(n, 714, 724))
-    to('fly_hover', ((n - 736) / 20.0 * 1.15) % 2.25, ramp(n, 740, 762))
+    to('fly_hover', ((n - 736) / 20.0 * 0.65) % 2.25, ramp(n, 740, 762))
     to('fly_glide', 2.0, 0.9 * ramp(n, 842, 850))
     to('emergency_descent', 3.0, 0.35 * ramp(n, 854, 862))
     to('heavy_landing', max(0.0, (n - LAND + 2) / 20.0) * 0.9, ramp(n, 876, 886))
@@ -403,7 +404,7 @@ def ghidorah(n):
     plates = K_space(np.array([0.0, 66.0, 14.0]), at)
     m = beam_from()
     t_near = (at[2] - m[2]) / BEAM[2]
-    watching = window(n, 716, 724, 852, 860)
+    watching = window(n, 710, 727, 852, 860)
     # (the place on it they follow: just before him, then on and up after it)
     for h in 'crl':
         x, y, z, jaw = HEAD[h](n)
@@ -428,7 +429,7 @@ def ghidorah(n):
         yaw, pitch = (a + (b - a) * watching for a, b in zip(*looks))
         roll = {'c': 0.0, 'r': 5.0, 'l': -5.0}[h] * math.sin(n * mind[0] * 1.7) * loose
         roll += window(n, 718, 728, 744, 770) * {'c': 8.0, 'r': -22.0, 'l': 18.0}[h]
-        dodge = window(n, 715, 725, 752, 790)
+        dodge = window(n, 711, 726, 752, 790)
         # (low before he strikes, in an arch; reared; in the dodge each its own way)
         start = np.array([0.0, 0.75, -0.65])
         lay = 0.55

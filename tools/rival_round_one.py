@@ -229,7 +229,7 @@ FREE = {    # his heads when they're not on him: (x, y, z) his own space, units
     'r': Track({0: (20, 80, -26), 7: (22, 80, -22), 13: (16, 58, -46), 22: (20, 64, -47), 40: (24, 64, -54), 50: (22, 58, -58), 72: (22, 60, -57), 80: (26, 66, -36), 92: (28, 66, -46), 140: (28, 72, -44)}),
     'l': Track({0: (-20, 82, -25), 8: (-24, 80, -22), 14: (-18, 62, -44), 24: (-22, 72, -44), 42: (-30, 78, -40), 50: (-34, 80, -36), 72: (-32, 76, -40), 80: (-30, 74, -30), 92: (-14, 64, -46), 116: (2, 62, -52), 140: (0, 60, -54)})}
 AFTER = {   # let go of him, and standing over him
-    'c': Track({384: (8, 88, -44), 400: (12, 97, -40), 424: (4, 102, -26), 470: (0, 98, -30), 504: (0, 100, -26), 533: (0, 101, -25)}),
+    'c': Track({384: (14, 90, -24), 400: (13, 97, -26), 424: (4, 102, -26), 470: (0, 98, -30), 504: (0, 100, -26), 533: (0, 101, -25)}),
     'r': Track({384: (30, 60, -46), 412: (44, 70, -30), 440: (34, 82, -26), 470: (24, 80, -38), 504: (22, 72, -46), 533: (22, 70, -48)}),
     'l': Track({384: (-4, 54, -56), 406: (10, 58, -54), 426: (6, 72, -44), 450: (-24, 82, -32), 470: (-34, 84, -26), 504: (-34, 88, -20), 533: (-35, 89, -19)})}
 
@@ -313,18 +313,26 @@ def ghidorah(n):
     return p
 
 
+BESIDE = (17.0, 2.0, 5.0)     # where his middle head fires from, off Godzilla's face
+ROUND = (9.0, 0.0, -5.0)      # and how far out it goes round his jaw to get there
+OUT = 7.0
+
+
 def hold(h, n, g):
     """(the places a neck of his goes through round Godzilla, the scene's; what its head looks at; its roll)."""
     pull = 0.5 * math.sin(n * 0.21 + 0.6) * window(n, 140, 148, 200, 226)
     if h == 'l':        # the low one: across his belly, its head past his left side
         return [g['right_low'] + (5.0, 1.0, -4.0), g['belly'] + (4.0, -3.5, -7.0 + pull), g['belly'] + (-9.0, -3.0, -7.0 + pull)], g['belly'] + (-24.0, 1.0, 8.0), -20.0
-    if h == 'c':        # the high one: over his right shoulder and across his throat; then its head turned back at his face
+    if h == 'c':        # the high one: over his right shoulder and across his throat; then back off it, out to his right, to beside his head
+        # (it never comes round in front to look back at him: that had it turned right round on its own neck)
         ready = ramp(n, 294, 336)
         fire = jolt(n, SECOND_BEAM, 1.2)
-        end = (1 - ready) * (g['throat'] + (-9.0, -3.0, -8.0 + pull)) + ready * (g['face'] + (-13.0, 1.0, -15.0 - fire))
-        mid = g['throat'] + np.array([3.5, -7.0, -9.5 + pull]) + ready * np.array([1.0, -1.5, -5.0])
-        eye = (1 - ready) * (g['throat'] + (-26.0, 4.0, 2.0)) + ready * (g['face'] + (0.0, -2.0, 0.0))
-        return [g['right'] + (4.0, 8.5, -3.5), mid, end], eye, 15.0 - 15.0 * ready
+        across = g['throat'] + (-9.0, -3.0, -8.0 + pull)
+        beside = g['face'] + (BESIDE[0] + fire, BESIDE[1], BESIDE[2])
+        end = (1 - ready) * across + ready * beside + math.sin(math.pi * ready) * np.array(ROUND)
+        mid = (1 - ready) * (g['throat'] + (3.5, -7.0, -9.5 + pull)) + ready * (0.5 * (g['right'] + beside) + (OUT, 3.0, 11.0)) + math.sin(math.pi * ready) * np.array(ROUND) * 0.5
+        eye = (1 - ready) * (end + (-17.0, 7.0, 10.0)) + ready * g['face']
+        return [g['right'] + (4.0 + 4.0 * ready, 8.5 - 2.5 * ready, -3.5 + 16.0 * ready), mid, end], eye, 15.0 - 15.0 * ready
     # the third: free; then slowly up to what's left of his chest
     near = ramp(n, 208, 262)
     away = ramp(n, 292, 330)

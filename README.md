@@ -522,7 +522,8 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   nobody.)
   - **Godzilla Minus One and King Ghidorah hurt each other the same way** (1/20 of his health a blow, the heavy ones
     four times that). **Brought down by King Ghidorah, either Godzilla (Minus One or Minus Zero) lies there a minute
-    and gets back up, once**; brought down by him a second time, **he's dead**. (Brought down by anything else, he does
+    and gets back up, once**; brought down by him a second time, **he's dead**, if he's Minus One. **Minus Zero wins the second round:** that King Ghidorah can't bring him down again, and has
+    no beams for him any more, only his teeth, feet, tail and talons. (Brought down by anything else, he does
     as before: Minus One evolves or regenerates, Minus Zero falls for good.)
   - **A Godzilla breathes at each King Ghidorah the once**: when they first face off (Minus Zero's roar, then his breath,
     then his roar again). Meeting that one again after that, he doesn't fire his breath at him: **they just fight**. (Kept
@@ -617,7 +618,7 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
 
 *King Ghidorah and G-Ghidorah (offline render).*
 
-- **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **60 blocks back** from whoever he's
+- **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **110 blocks back** from whoever he's
   fighting, facing him, lands, and over **20 seconds** mutates (Minus Zero roars after him and waits): the dark skin spreads from his chest out, crystalline plates break out of his back, then his
   three faces change one after another. **A head Minus Zero has torn off grows back slowly** out of its stump as he
   changes, already one of G-Ghidorah's. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
