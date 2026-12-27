@@ -460,60 +460,6 @@ public class RivalFightGameTests {
         });
     }
 
-    /** Under his storm, he carries Minus Zero up over the top of his clouds and lets him fall, all the way to the ground. */
-    @GameTest(template = FLOOR, batch = "gmo_fight_over_the_clouds", timeoutTicks = 900)
-    public static void underHisStormHeDropsMinusZeroFromOverTheClouds(GameTestHelper helper) {
-        clear(helper);
-        Ground ground = new Ground(helper, 3, 5, 9);
-        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
-        GodzillaMinusZeroEntity zero = zero(helper, 34.0, 180.0F);
-        var storms = com.npjt25.godzillaminusone.storm.KingGhidorahStormController.get(helper.getLevel());
-        double[] top = {Double.NaN};
-        double[] letGoAt = {Double.NaN};
-        float[] health = {0.0F};
-        boolean[] down = {false};
-        helper.onEachTick(() -> {
-            if (Double.isNaN(top[0])) {
-                if (ground.ready()) {
-                    top[0] = storms.gather(helper.getLevel(), g, g.getX(), g.getZ()).top();
-                    g.setNoAi(false);
-                    g.startGrab(zero);
-                }
-                return;
-            }
-            if (zero.getVehicle() == g) {
-                zero.setNoAi(false);
-                health[0] = zero.getHealth();
-                top[0] = Math.max(top[0], storms.of(g.getUUID()).top());
-                return;
-            }
-            if (!g.hasSlammed()) {
-                helper.assertTrue(g.isFlying(), "he landed again without him: " + g.flightState());
-                return;
-            }
-            if (Double.isNaN(letGoAt[0])) {
-                letGoAt[0] = zero.getY();
-                helper.assertTrue(letGoAt[0] >= top[0], "he should let go of him over his clouds (their top at " + top[0] + "), not at " + letGoAt[0]);
-            }
-            helper.assertTrue(helper.getTick() < 880, "they should both be down by now: Minus Zero at " + zero.position() + ", felled " + down[0]
-                    + ", let go of at " + letGoAt[0] + "; King Ghidorah " + g.flightState());
-            if (!down[0] && zero.isFelled()) {
-                down[0] = true;
-                helper.assertTrue(zero.getY() < SKY + 3.0, "down on the ground, not at " + zero.getY());
-                helper.assertTrue(zero.getHealth() < health[0], "the fall should hurt him");
-            }
-            // (he may be up again by the time King Ghidorah, with as far to come, is down)
-            if (down[0] && !g.isFlying()) {
-                helper.assertTrue(apart(zero, g) > 15.0, "King Ghidorah should come down clear of him, " + apart(zero, g) + " blocks off");
-                storms.clear();
-                g.discard();
-                zero.discard();
-                ground.close();
-                helper.succeed();
-            }
-        });
-    }
-
     /** Minus Zero standing 8 blocks higher than the ground King Ghidorah flies over: he still gets above him, seizes him and slams him. */
     @GameTest(template = FLOOR, batch = "gmo_fight_grab_high", timeoutTicks = 700)
     public static void kingGhidorahGetsAboveHimToSeizeHim(GameTestHelper helper) {
@@ -1002,14 +948,14 @@ public class RivalFightGameTests {
     // ------------------------------------------------------------------ turning into G-Ghidorah
 
     /**
-     * Struck down to a quarter of his health by Minus Zero, King Ghidorah flies 110 blocks back from him, facing him,
-     * lands, and transforms there; Minus Zero waits where he stands till it's done, letting out his third roar once he's down.
+     * Struck down to a quarter of his health by Minus Zero, King Ghidorah flies 60 blocks back from him, facing him,
+     * lands, and transforms there; Minus Zero, who could walk at him or strike him, waits where he stands till it's done.
      * And at once it's their clash: both of them charging their breaths.
      */
     @GameTest(template = FLOOR, batch = "gmo_fight_fly_back", timeoutTicks = 1100)
     public static void kingGhidorahFliesBackToTransformAndMinusZeroWaits(GameTestHelper helper) {
         clear(helper);
-        Ground ground = new Ground(helper, 5, 5, 14);
+        Ground ground = new Ground(helper, 5, 5, 11);
         GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
         KingGhidorahEntity king = ghidorah(helper, 34.0, 180.0F);
         long[] from = {-1};
@@ -1066,23 +1012,20 @@ public class RivalFightGameTests {
                 flew[0] = true;
                 highest[0] = Math.max(highest[0], king.getY() - SKY);
                 helper.assertTrue(king.isFlyingBackToTransform(), "flying back: " + king.flightState());
-                helper.assertFalse(zero.isRoaring(), "he should wait till King Ghidorah's down before he roars");
                 return;
             }
             if (landed[0] < 0) {
                 landed[0] = now;
                 double back = apart(zero, king) - was[0];
                 double asked = com.npjt25.godzillaminusone.Config.G_FLY_BACK_DISTANCE.get();
-                helper.assertTrue(asked == 110.0 && flew[0] && highest[0] > 12.0, "(the config's default, 110) off the ground, " + highest[0] + " blocks up");
-                helper.assertTrue(Math.abs(back - 110.0) < 4.0, "flown 110 blocks back from him, was " + back);
-                helper.assertTrue(now - from[0] < 220, "without taking for ever over it: " + (now - from[0]) + " ticks");
+                helper.assertTrue(asked == 60.0 && flew[0] && highest[0] > 12.0, "(the config's default, 60) off the ground, " + highest[0] + " blocks up");
+                helper.assertTrue(Math.abs(back - 60.0) < 4.0, "flown 60 blocks back from him, was " + back);
+                helper.assertTrue(now - from[0] < 160, "without taking for ever over it: " + (now - from[0]) + " ticks");
             }
             if (transforming[0] < 0) {
                 helper.assertTrue(now - landed[0] < 10, "down, he should start to transform at once, action " + king.getAction());
                 if (king.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM) {
                     transforming[0] = now;
-                    helper.assertTrue(zero.isRoaring() && zero.lastRoar() == 2, "Minus Zero should let out his third roar at him: roaring "
-                            + zero.isRoaring() + ", roar " + (zero.lastRoar() + 1));
                     Vec3 to = zero.position().subtract(king.position()).multiply(1.0, 0.0, 1.0).normalize();
                     double facing = Vec3.directionFromRotation(0.0F, king.yBodyRot).dot(to);
                     helper.assertTrue(facing > 0.97, "facing Minus Zero as he does: " + facing);
@@ -1092,10 +1035,10 @@ public class RivalFightGameTests {
     }
 
     /** Saved as he flies back, he's loaded coming down to transform (not a King Ghidorah who never will again). */
-    @GameTest(template = FLOOR, batch = "gmo_fight_fly_back_saved", timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "gmo_fight_fly_back_saved", timeoutTicks = 300)
     public static void savedFlyingBackHeStillTransforms(GameTestHelper helper) {
         clear(helper);
-        Ground ground = new Ground(helper, 4, 4, 12);
+        Ground ground = new Ground(helper, 4, 4, 9);
         KingGhidorahEntity king = ghidorah(helper, 30.0, 180.0F);
         long[] from = {-1};
         KingGhidorahEntity[] loaded = {null};
@@ -1121,7 +1064,7 @@ public class RivalFightGameTests {
                 }
                 return;
             }
-            helper.assertTrue(now - from[0] < 260, "he should have come down and begun to transform: " + loaded[0].flightState());
+            helper.assertTrue(now - from[0] < 200, "he should have come down and begun to transform: " + loaded[0].flightState());
             if (loaded[0].getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM) {
                 helper.assertTrue(loaded[0].onGround(), "on the ground");
                 loaded[0].discard();

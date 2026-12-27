@@ -1040,14 +1040,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         triggerAnim("action", "hurled");        // (his body swinging level: it's what hits the ground)
     }
 
-    /** King Ghidorah, if he let go of him over his clouds: the fall hurts him as he lands. */
-    @Nullable
-    private KingGhidorahEntity droppedBy;
-
-    void droppedBy(KingGhidorahEntity by) {
-        this.droppedBy = by;
-    }
-
     /** Whether he's lying on the ground, slammed down or knocked out by King Ghidorah, to get up in a moment. */
     public boolean isFelled() {
         return this.knocked != null && this.knocked.lying();
@@ -1095,10 +1087,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         this.hurledDown = false;
         KnockedBack.crash(level, this);
-        if (this.droppedBy != null) {
-            hurt(damageSources().mobAttack(this.droppedBy), (float) this.droppedBy.getAttributeValue(Attributes.ATTACK_DAMAGE));
-            this.droppedBy = null;
-        }
         LivingEntity by = getTarget() != null ? getTarget() : this;
         // (on dry land his whole body hits it: he lies there 2 s, and gets up. Into the sea, he's only jolted)
         stagger(by, isInWater() || isSwimmingAtSurface() ? KnockedBack.Kind.JOLTED : KnockedBack.Kind.SLAMMED);
@@ -1632,10 +1620,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /**
      * King Ghidorah, struck down to a quarter of his health, flies back from him to turn into G-Ghidorah
-     * ({@link KingGhidorahEntity#startGTransform}): he stands where he is, whatever he was about cut short, and waits. (A
-     * beam of his that's out already isn't.)
+     * ({@link KingGhidorahEntity#startGTransform}): he stands where he is and roars after him, whatever he was about cut
+     * short, and waits. (A beam of his that's out already isn't.)
      */
-    void waitFor(KingGhidorahEntity g) {
+    void roarAfter(KingGhidorahEntity g) {
         this.rivalSeen = g.getUUID();
         if (!isActive() || isNoAi() || isBeamFiring() || this.stunTicks > 0 || isSwimmingAtSurface() || isPassenger() || isIntimidating()) {
             return;
@@ -1651,17 +1639,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.breathAfterRoar = false;
         setTarget(g);
         getNavigation().stop();
-    }
-
-    /** King Ghidorah's as far back as he goes, and begins to change: he roars at him (Minus Zero his third roar). */
-    void roarAfter(KingGhidorahEntity g) {
-        waitFor(g);
-        if (getTarget() != g || !isActive() || isNoAi() || isBeamFiring() || this.stunTicks > 0 || this.knocked != null
-                || isSwimmingAtSurface() || isPassenger() || isIntimidating()) {
-            return;
-        }
-        this.roaringTicks = victoryRoar();
-        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, this.roaringTicks);
+        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+        this.roaringTicks = roarFor(RoarMood.AGGRESSIVE);
     }
 
     /** Minus One: King Ghidorah, met for the first time, roars at him, and he roars back (Minus Zero roars of himself: seeRival). */

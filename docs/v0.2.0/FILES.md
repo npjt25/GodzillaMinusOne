@@ -442,13 +442,6 @@ how Minus Zero's drawn is the same).
   `TailWhip.java`, `Blasts.java`, `EmilyChaseController.java`, `client/TakaoEncounterEffects.java`, both Godzillas' animations (sound keyframes only).
 - **Tests:** `StormGameTests.java`, `ModGameTests.java`, `client/harness/StormScenes.java`.
 
-## Twenty-first round (feet on the ground)
-
-- **New:** `tools/plant_feet.py`.
-- **Changed:** `animations/entity/godzilla.animation.json`, `godzilla_minus_zero.animation.json` (his legs in his stomps, roars and charges),
-  `entity/KingGhidorahEntity.java`, `GodzillaEntity.java`, `Config.java`, `client/harness/Scenes.java`.
-- **Tests:** `RivalFightGameTests.java`.
-
 ## Twentieth round (fairer fights with King Ghidorah)
 
 - **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GodzillaEntity.java`, `GhidorahEntity.java`, `Rivals.java`,

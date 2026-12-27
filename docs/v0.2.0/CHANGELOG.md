@@ -3,15 +3,6 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
-## Twenty-first round: feet on the ground
-
-- **Minus Zero's roars, stomps and breath:** his feet were tipped up and hung over the ground. His soles are flat on it now, and stay put; in a
-  stomp one foot lifts, comes down flat and steps back. His body moves as it did. Minus One's stomps too. (`tools/plant_feet.py`)
-- **Seized in King Ghidorah's talons under his storm,** Godzilla is carried up over the top of the clouds and dropped, all the way down. With no
-  storm he's slammed down, as before.
-- **Before he turns into G-Ghidorah** King Ghidorah flies 110 blocks back, not 60 (`gGhidorahFlyBackBlocks`, in place of
-  `gGhidorahFlyBackDistance`), and never further than 145 from Godzilla. Godzilla waits till he's down, and then lets out his third roar.
-
 ## Twentieth round: fairer fights with King Ghidorah
 
 - **His blue anti-gravity beams** take a third of what they did from Godzilla (1/15 of his health, not 1/5), and he uses them on him twice a
