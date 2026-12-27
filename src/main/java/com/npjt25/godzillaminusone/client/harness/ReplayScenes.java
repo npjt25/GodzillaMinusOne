@@ -135,6 +135,7 @@ final class ReplayScenes {
             zero.moveTo(-45.0, -60.0, 0.0, -90.0F, 0.0F);
             zero.setPersistenceRequired();
             zero.skipIntro();
+            zero.setNoAi(true);         // (till King Ghidorah's down: he'd wander off out of view)
             level.addFreshEntity(zero);
             KingGhidorahEntity king = ModEntities.KING_GHIDORAH.get().create(level);
             king.setPersistenceRequired();
@@ -144,6 +145,13 @@ final class ReplayScenes {
         for (int i = 0; i < 16; i++) {
             waitTicks(200);
             once("how it goes", ReplayScenes::howItGoes);
+            if (i == 3) {
+                server("Minus Zero, at him", level -> level.getAllEntities().forEach(e -> {
+                    if (e instanceof GodzillaMinusZeroEntity zero) {
+                        zero.setNoAi(false);
+                    }
+                }));
+            }
             if (i % 4 == 1) {
                 shot("replay_3_fight_as_played_" + i);
             }
