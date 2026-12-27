@@ -363,6 +363,7 @@ public class StormGameTests {
                 return;
             }
             KingGhidorahEntity k = king[0];
+            ChunkWaits.notTicking(level, List.of(k.blockPosition()));     // (he starts beyond the ground: these ticks are too quick for his chunk)
             KingGhidorahStormScript script = k.stormScript();
             if (began[0] < 0L) {
                 helper.assertTrue(script.heldBack() || script.entering(), "till it begins he shouldn't be there to be seen" + state(k));
