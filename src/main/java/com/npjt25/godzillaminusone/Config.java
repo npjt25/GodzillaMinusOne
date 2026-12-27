@@ -797,10 +797,10 @@ public final class Config {
                 .define("gGhidorahPushBackRipsTerrain", true);
         G_FLY_BACK_DISTANCE = BUILDER
                 .comment("King Ghidorah, struck down to his transformation's threshold, flies this many blocks back from whoever he's",
-                        "fighting, lands and turns into G-Ghidorah there (Godzilla waiting for him); then they charge their breaths at",
-                        "each other. 0: he transforms where he stands. (It replaces gGhidorahWithdrawDistance, which had him fly 150",
-                        "blocks off after it: that's no longer read.)")
-                .defineInRange("gGhidorahFlyBackDistance", 60.0, 0.0, 120.0);
+                        "fighting, lands and turns into G-Ghidorah there (Godzilla waiting for him, then roaring at him); then they",
+                        "charge their breaths at each other. 0: he transforms where he stands. (It replaces gGhidorahFlyBackDistance,",
+                        "60 blocks: that's no longer read.)")
+                .defineInRange("gGhidorahFlyBackBlocks", 110.0, 0.0, 140.0);
         G_DEATH_TICKS = BUILDER
                 .comment("How long that death takes (ticks), before he blows apart: by a player's breath as Minus Zero, or a blow.",
                         "(By Godzilla Minus Zero's own two beams it goes by them: 160 from the first, blowing apart with the second.)")

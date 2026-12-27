@@ -1,6 +1,8 @@
 package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.storm.KingGhidorahStormController;
+import com.npjt25.godzillaminusone.storm.Storm;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import com.npjt25.godzillaminusone.encounter.Settlements;
@@ -1691,7 +1693,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * Whether he flies back first, before he transforms, and if so from whom, which way and how far
-     * (gGhidorahFlyBackDistance: 60 blocks): Godzilla Minus Zero near him, or his target, or whoever struck him.
+     * (gGhidorahFlyBackBlocks: 110 blocks): Godzilla Minus Zero near him, or his target, or whoever struck him.
      */
     private boolean plansToFlyBack(ServerLevel level, @Nullable Entity struckBy) {
         double distance = Config.G_FLY_BACK_DISTANCE.get();
@@ -1733,8 +1735,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Server side: his transformation begins: first he flies back from whoever he's fighting (Godzilla roaring after
-     * him, and waiting for him there: {@link GodzillaEntity#roarAfter}), and there he transforms. With nobody to fly
+     * Server side: his transformation begins: first he flies back from whoever he's fighting (Godzilla waiting for
+     * him where he is, then roaring at him: {@link GodzillaEntity#roarAfter}), and there he transforms. With nobody to fly
      * back from, or his AI off, he transforms where he is (on the ground: in the air, he comes down first).
      */
     public void startGTransform(@Nullable Entity struckBy) {
@@ -1763,7 +1765,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             keepLoaded(level, position());
             keepLoaded(level, position().add(this.gFlyBackAlong.scale(this.gFlyBackFor)));
             if (this.gFlyBackFoe instanceof GodzillaEntity godzilla) {
-                godzilla.roarAfter(this);
+                godzilla.waitFor(this);
             }
             return;
         }
@@ -1791,6 +1793,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.gTransformYaw = this.yBodyRot;
         getNavigation().stop();
         startAction(ACTION_G_TRANSFORM);
+        if (this.gFlyBackFoe instanceof GodzillaEntity godzilla && godzilla.isAlive()) {
+            godzilla.roarAfter(this);
+        }
         sound(level, position().add(0.0, 40.0, 0.0), ModSounds.KING_GHIDORAH_TRANSFORM_G.get(), 24.0F, 1.0F);
         if (Config.G_SHAKE.get()) {
             ModNetwork.shake(level, position(), 220.0, 1.0F, 2.0F);
@@ -3021,6 +3026,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 LivingEntity p = this.prey;
                 regrip(p);
                 double carried = p != null ? p.getBbHeight() : 0.0;
+                Storm storm = p instanceof GodzillaEntity ? KingGhidorahStormController.of(this) : null;
+                if (storm != null && !storm.isGoing()) {
+                    // (up through his clouds, faster and faster, till all of Godzilla's over them, and there he lets go)
+                    v = new Vec3(0.0, Mth.clamp(0.85 + (this.flightTicks - 20) * 0.04, 0.85, 3.0), 0.0);
+                    boolean held = p.isAlive() && p.getVehicle() == this;
+                    if (!held || getY() - carried >= storm.top() + ABOVE_CLOUDS || this.flightTicks > 300) {
+                        if (held) {
+                            drop((GodzillaEntity) p);
+                        }
+                        next(Flight.LAND);
+                    }
+                    break;
+                }
                 v = new Vec3(0.0, 0.85, 0.0).add(Vec3.directionFromRotation(0.0F, getYRot()).scale(0.3));
                 if (getY() - ground >= GRAB_ALTITUDE + carried || this.flightTicks > 100 || p == null || !p.isAlive()) {
                     next(Flight.DIVE);
@@ -3151,8 +3169,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             case PASS -> v = pass(level, action, ground);
             case CROSS -> v = cross(level, ground);
             case LAND -> {
-                v = new Vec3(0.0, getY() - ground > 6.0 ? -1.4 : -0.5, 0.0);
-                if (this.droppedOff && getY() - ground > 6.0) {
+                double up = getY() - ground;
+                // (from over his clouds, faster, the higher he is)
+                v = new Vec3(0.0, up > 6.0 ? -Mth.clamp(1.4 + (up - 60.0) * 0.06, 1.4, 4.0) : -0.5, 0.0);
+                if (this.droppedOff && up > 6.0 && up < 60.0) {
                     // (what he slammed lies right below: he beats back, clear of it, as he comes down, still facing it)
                     v = v.subtract(Vec3.directionFromRotation(0.0F, getYRot()).scale(SLAM_BACK_OFF));
                 }
@@ -3229,6 +3249,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         double floor = isFlying() ? groundBelow() : getY();
         return new Vec3(passenger.getX(), Math.max(passenger.getY(), floor), passenger.getZ());
+    }
+
+    /** How far over the top of his clouds Godzilla's feet are when he lets go of him (blocks). */
+    private static final double ABOVE_CLOUDS = 5.0;
+
+    /** Over his clouds he lets go: Godzilla falls back through them, all the way to the ground, and it's that which hurts him. */
+    private void drop(GodzillaEntity godzilla) {
+        godzilla.stopRiding();
+        godzilla.hurlDown();
+        godzilla.droppedBy(this);
+        godzilla.hurtMarked = true;
+        this.droppedOff = true;
+        this.slammed = true;
+        this.entityData.set(DATA_CARRYING, false);
     }
 
     /** At the bottom of his dive he lets go: what he carried is dashed into the ground. */

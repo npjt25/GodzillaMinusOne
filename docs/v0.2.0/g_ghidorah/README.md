@@ -124,7 +124,7 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
    he's held through. `/kill` still kills him outright, with no transformation.
 3. Watch the 20 seconds: greying, plates erupting, faces changing. G-Ghidorah takes over and charges his triple
    atomic breath at once.
-4. With Godzilla Minus Zero there, King Ghidorah flies 60 blocks back from him first, facing him, lands, and transforms
+4. With Godzilla Minus Zero there, King Ghidorah flies 110 blocks back from him first, facing him, lands, and transforms
    there. Minus Zero roars after him and waits. The moment it's done their clash begins. (To see it alone,
    `/summon godzillaminusone:godzilla_minus_zero` facing him.) Both charge; Minus Zero breathes in first. G-Ghidorah
    breathes in after him, his jaws wide open and glowing blue, and fires an instant before Minus Zero's beam lands. It's
@@ -133,7 +133,7 @@ The in-game screenshots (`g_ghidorah_*`) are taken by CI's client job (`client/h
 5. His egg (in the mod's creative tab) and `/summon godzillaminusone:g_ghidorah` give him finished.
 
 Settings to try: `gGhidorahUnstableBreath false` (steady beams), `gGhidorahAtomicBlastRadiusMultiplier` (0 for no
-blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`, `gGhidorahFlyBackDistance` (0:
+blasts), `gGhidorahCinematicDeath false`, `gGhidorahTransformationDurationTicks`, `gGhidorahFlyBackBlocks` (0:
 King Ghidorah transforms where he stands), `gGhidorahPushBackSpeed`, `gGhidorahSecondPushBackSpeed`, `gGhidorahPushBackRipsTerrain`.
 
 ## Playing as him (Walkers / ReMorphed)

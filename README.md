@@ -436,7 +436,7 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   - **A building thrown at Godzilla's head**, once a fight: his anti-gravity beams tear a whole one off the ground, hold it up,
     and fling it. It drives him 50 blocks back and knocks him out for 4 seconds.
   - **Grab**: he takes off, flies at his target, **seizes it in his talons** (a player, Godzilla, anything), carries
-    it high (48 blocks), and **dives, slamming it into the ground**. A player can't wriggle free.
+    it high (48 blocks), and **dives, slamming it into the ground**. Godzilla, when his storm's over them, he carries up **over the top of the clouds** and drops. A player can't wriggle free.
   - **A Shinden up in the air: he flies after it** (faster than it can fly, for up to 30 s), his body below it and
     his heads up level with it, until one of his heads catches it in its jaws and it blows up there (its pilot bails
     out; the blast hurts him as a naval mine would). Then he comes down. **If Godzilla Minus Zero is near, he leaves
@@ -617,8 +617,8 @@ renders, testing steps and what isn't verified, is [docs/v0.2.0/g_ghidorah](docs
 
 *King Ghidorah and G-Ghidorah (offline render).*
 
-- **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **60 blocks back** from whoever he's
-  fighting, facing him, lands, and over **20 seconds** mutates (Minus Zero roars after him and waits): the dark skin spreads from his chest out, crystalline plates break out of his back, then his
+- **How he comes about:** King Ghidorah brought to **a quarter of his health** flies **110 blocks back** from whoever he's
+  fighting, facing him, lands, and over **20 seconds** mutates (Minus Zero waits, then lets out his third roar at him): the dark skin spreads from his chest out, crystalline plates break out of his back, then his
   three faces change one after another. **A head Minus Zero has torn off grows back slowly** out of its stump as he
   changes, already one of G-Ghidorah's. Nothing hurts him meanwhile, and no blow, however hard, can kill him first.
   G-Ghidorah stands where he stood, **a quarter of his health** left (`gGhidorahHealthLeftAfterTransformation`). His egg and `/summon godzillaminusone:g_ghidorah` give him finished.

@@ -790,6 +790,17 @@ final class Scenes {
             waitTicks(GodzillaMinusZeroEntity.ROAR_LENGTHS[i]);
         }
         shot("minus_zero_jaw_shut_after");
+        camera("minus zero: his feet, from in front", new Vec3(778.0, -44.0, 78.0), new Vec3(760.5, -42.0, 0.0), 40);
+        for (String clip : new String[]{"roar_1", "roar_3", "stomp_1"}) {
+            server("minus zero: " + clip, level -> {
+                for (GodzillaMinusZeroEntity z : level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, new AABB(ZERO_AT, ZERO_AT).inflate(20.0))) {
+                    z.triggerAnim("action", clip);
+                }
+            });
+            waitTicks(GodzillaEntity.STOMP_HIT + 12);
+            shot("minus_zero_feet_" + clip);
+            waitTicks(130);
+        }
 
         // Minus One brought down: one Minus Zero gets up where he lay, and Minus One is gone
         commands("kill @e[type=godzillaminusone:godzilla_minus_zero]");
