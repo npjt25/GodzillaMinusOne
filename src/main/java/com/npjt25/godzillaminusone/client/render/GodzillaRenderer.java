@@ -445,6 +445,11 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         return 0.0F;
     }
 
+    /** How strongly his beam shines {@code seconds} into his charge: 1; less as it dies down (Minus Zero's first, before his second). */
+    protected float beamStrength(float seconds) {
+        return 1.0F;
+    }
+
     /** How strong the second laser is (Minus Zero's: 0 to 1; a second, brighter layer of the beam). */
     protected float secondLaser(float seconds) {
         return 0.0F;
@@ -727,15 +732,19 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             float t = entity.tickCount + partialTick;
             this.godzilla.fullPower = entity.isFullPower();
-            this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.eyes(BEAM_CORE), partialTick, 1.0F, 1.0F, 1.0F);
-            float second = entity.getChargeState() == GodzillaEntity.CHARGE_GLOWING ? this.godzilla.secondLaser(entity.getChargeSeconds(partialTick)) : 0.0F;
+            boolean firing = entity.getChargeState() == GodzillaEntity.CHARGE_GLOWING;
+            float strength = firing ? this.godzilla.beamStrength(entity.getChargeSeconds(partialTick)) : 1.0F;
+            this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.eyes(BEAM_CORE), partialTick,
+                    0.6F + 0.4F * strength, 0.75F + 0.25F * strength, 1.0F);
+            float second = firing ? this.godzilla.secondLaser(entity.getChargeSeconds(partialTick)) : 0.0F;
             if (second > 0.01F) {
                 // Minus Zero's second laser joining the first: the beam's core twice as bright
                 this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.eyes(BEAM_CORE), partialTick,
                         0.6F * second, 0.85F * second, 1.0F * second);
             }
             this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers,
-                    RenderType.energySwirl(BEAM_SWIRL, (t * 0.03F) % 1.0F, (t * 0.02F) % 1.0F), partialTick, 0.3F, 0.7F, 1.0F);
+                    RenderType.energySwirl(BEAM_SWIRL, (t * 0.03F) % 1.0F, (t * 0.02F) % 1.0F), partialTick,
+                    0.3F * strength, 0.7F * strength, strength);
             // (and how near it is, which light laid on leaves no mark of: the sea and the clouds, drawn after him, were laid over
             // the beam wherever they were behind it, and washed it out)
             this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.waterMask(), partialTick, 1.0F, 1.0F, 1.0F);

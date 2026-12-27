@@ -230,6 +230,16 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         return x * x * (3.0F - 2.0F * x);
     }
 
+    /** His first beam dying down to a thread between its blast and his second (as his clip thins it: tools/make_double_breath.py). */
+    @Override
+    protected float beamStrength(float seconds) {
+        if (this.fullPower || seconds < FIRST_BLAST || seconds >= SURGE) {
+            return 1.0F;
+        }
+        float x = Mth.clamp((seconds - FIRST_BLAST) / (19.9F - FIRST_BLAST), 0.0F, 1.0F);
+        return 1.0F - 0.7F * x * x * (3.0F - 2.0F * x);
+    }
+
     @Override
     protected float secondLaser(float seconds) {
         // (his Full Power beam: as bright as his two lasers together, from the moment he fires)
