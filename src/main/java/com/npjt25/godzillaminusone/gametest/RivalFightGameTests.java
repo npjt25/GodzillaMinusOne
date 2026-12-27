@@ -471,6 +471,7 @@ public class RivalFightGameTests {
         double[] top = {Double.NaN};
         double[] letGoAt = {Double.NaN};
         float[] health = {0.0F};
+        boolean[] down = {false};
         helper.onEachTick(() -> {
             if (Double.isNaN(top[0])) {
                 if (ground.ready()) {
@@ -494,9 +495,15 @@ public class RivalFightGameTests {
                 letGoAt[0] = zero.getY();
                 helper.assertTrue(letGoAt[0] >= top[0], "he should let go of him over his clouds (their top at " + top[0] + "), not at " + letGoAt[0]);
             }
-            if (zero.isFelled() && !g.isFlying()) {
+            helper.assertTrue(helper.getTick() < 880, "they should both be down by now: Minus Zero at " + zero.position() + ", felled " + down[0]
+                    + ", let go of at " + letGoAt[0] + "; King Ghidorah " + g.flightState());
+            if (!down[0] && zero.isFelled()) {
+                down[0] = true;
                 helper.assertTrue(zero.getY() < SKY + 3.0, "down on the ground, not at " + zero.getY());
                 helper.assertTrue(zero.getHealth() < health[0], "the fall should hurt him");
+            }
+            // (he may be up again by the time King Ghidorah, with as far to come, is down)
+            if (down[0] && !g.isFlying()) {
                 helper.assertTrue(apart(zero, g) > 15.0, "King Ghidorah should come down clear of him, " + apart(zero, g) + " blocks off");
                 storms.clear();
                 g.discard();
