@@ -1116,11 +1116,6 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return Peace.endsHim(this);
-    }
-
-    @Override
     public boolean canBeLeashed(Player player) {
         return false;
     }

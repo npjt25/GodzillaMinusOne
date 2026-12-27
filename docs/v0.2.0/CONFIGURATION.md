@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (424 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (423 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -44,7 +44,6 @@ Sections:
 | godzilla | `footprints` | `true` |  |  | Each step crushes what he walks on into a footprint of rubble (also needs breaksBlocks and mobGriefing). |
 | godzilla | `walkBreaksFromY` | `60` | -2048 to 2048 |  | Walking (Godzilla, Minus Zero, and a player playing as either), he destroys whatever's built in his path, wherever it stands, and trees; and at this Y level or above all else in his way too, and stamps footprints there (his blows and his breath are another matter). Hills and mountains he climbs. Also needs breaksBlocks and mobGriefing. |
 | godzilla | `destroysVillages` | `true` |  |  | With nothing to hunt, Godzilla (Minus One and Minus Zero) goes for whatever's built within 128 blocks of him, a village's houses, yours, or another mod's structures, and flattens it, building after building (also needs breaksBlocks and mobGriefing). What's in his way as he walks he destroys whether this is on or not. |
-| godzilla | `monstersStayOnPeaceful` | `true` |  |  | On Peaceful the game does away with every monster the moment it's spawned. With this on, the mod's own stay if you spawn them (an egg, /summon); they leave players alone there, and none come by themselves. Off: they vanish as any other. |
 | godzilla | `knocksDownTallBuildings` | `true` |  |  | When there's nothing for him to kill and he sees a building (or anything else built) standing demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight, then leaves it alone (also needs breaksBlocks and mobGriefing). |
 | godzilla | `demolishFromHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) a building must be for him to go and knock it down. -1 = half his real height (he stands ~45 blocks tall: 23). |
 | godzilla | `demolishDownToHeight` | `-1` | -1 to 256 |  | How tall (in blocks above the ground) he leaves a building he knocks down. -1 = a quarter of his real height (11). Always kept below demolishFromHeight. |

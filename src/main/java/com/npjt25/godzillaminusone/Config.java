@@ -379,7 +379,6 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue CINEMATIC_STAGE_TIME;
     public static final ForgeConfigSpec.LongValue CINEMATIC_SEED;
     // Ghidorah's meteor
-    public static final ForgeConfigSpec.BooleanValue MONSTERS_STAY_ON_PEACEFUL;
     public static final ForgeConfigSpec.BooleanValue METEOR_ENTRANCE;
     public static final ForgeConfigSpec.DoubleValue METEOR_SCALE;
     public static final ForgeConfigSpec.IntValue METEOR_ENTRY_SECONDS;
@@ -535,10 +534,6 @@ public final class Config {
                         "a village's houses, yours, or another mod's structures, and flattens it, building after building (also needs",
                         "breaksBlocks and mobGriefing). What's in his way as he walks he destroys whether this is on or not.")
                 .define("destroysVillages", true);
-        MONSTERS_STAY_ON_PEACEFUL = BUILDER
-                .comment("On Peaceful the game does away with every monster the moment it's spawned. With this on, the mod's own stay if you",
-                        "spawn them (an egg, /summon); they leave players alone there, and none come by themselves. Off: they vanish as any other.")
-                .define("monstersStayOnPeaceful", true);
         KNOCKS_DOWN_TALL_BUILDINGS = BUILDER
                 .comment("When there's nothing for him to kill and he sees a building (or anything else built) standing",
                         "demolishFromHeight blocks or more above the ground, he goes over and smashes it down to demolishDownToHeight,",

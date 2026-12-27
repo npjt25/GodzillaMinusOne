@@ -16,6 +16,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
@@ -185,7 +186,7 @@ public final class CopperPyramid extends SavedData {
             if (now % 20 == 0 && !under(level, rod)) {
                 this.waiting.remove(rod);       // (taken down again: he isn't called)
                 setDirty();
-            } else if (now >= one.getValue() && (!Config.COPPER_PYRAMID.get() || !under(level, rod) || call(level, rod))) {
+            } else if (now >= one.getValue() && level.getDifficulty() != Difficulty.PEACEFUL && (!Config.COPPER_PYRAMID.get() || !under(level, rod) || call(level, rod))) {
                 this.waiting.remove(rod);
                 setDirty();
             }

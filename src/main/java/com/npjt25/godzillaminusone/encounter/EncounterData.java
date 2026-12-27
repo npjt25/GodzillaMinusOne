@@ -269,6 +269,41 @@ public final class EncounterData extends SavedData {
         }
     }
 
+    /**
+     * A Godzilla gone back to the sea, as he was (his wounds, his health, his scars), to come again once {@code due} (game
+     * time; Long.MAX_VALUE: whenever a natural encounter brings one).
+     */
+    public record Away(ResourceLocation dimension, long due, CompoundTag him) {
+    }
+
+    private final List<Away> away = new ArrayList<>();
+
+    public List<Away> away() {
+        return this.away;
+    }
+
+    /** {@code g} is kept as he is now, for the next time; whoever's calling takes him out of the world. */
+    public void putAway(com.npjt25.godzillaminusone.entity.GodzillaEntity g, long due) {
+        g.ejectPassengers();
+        CompoundTag him = g.saveWithoutId(new CompoundTag());
+        him.remove("Encounter");
+        him.remove("GoesHome");
+        this.away.add(new Away(g.level().dimension().location(), due, him));
+        setDirty();
+    }
+
+    /** He who's to come again soonest in {@code dimension}, no longer away; null: there's none. */
+    @Nullable
+    public CompoundTag takeAway(ResourceLocation dimension) {
+        Away next = this.away.stream().filter(w -> w.dimension.equals(dimension)).min(java.util.Comparator.comparingLong(Away::due)).orElse(null);
+        if (next == null) {
+            return null;
+        }
+        this.away.remove(next);
+        setDirty();
+        return next.him;
+    }
+
     private final Map<UUID, Active> active = new java.util.LinkedHashMap<>();
     private final List<Entry> history = new ArrayList<>();
     /** Game time before which no natural encounter comes (0: none yet: the world's age rule alone). */
@@ -353,6 +388,10 @@ public final class EncounterData extends SavedData {
         for (Tag t : tag.getList("History", Tag.TAG_COMPOUND)) {
             d.history.add(Entry.load((CompoundTag) t));
         }
+        for (Tag t : tag.getList("Away", Tag.TAG_COMPOUND)) {
+            CompoundTag w = (CompoundTag) t;
+            d.away.add(new Away(new ResourceLocation(w.getString("Dimension")), w.getLong("Due"), w.getCompound("Him")));
+        }
         d.nextNatural = tag.getLong("NextNatural");
         d.nextOcean = tag.getLong("NextOcean");
         d.cinematic = tag.getBoolean("Cinematic");
@@ -372,6 +411,15 @@ public final class EncounterData extends SavedData {
             hist.add(e.save());
         }
         tag.put("History", hist);
+        ListTag gone = new ListTag();
+        for (Away w : this.away) {
+            CompoundTag t = new CompoundTag();
+            t.putString("Dimension", w.dimension.toString());
+            t.putLong("Due", w.due);
+            t.put("Him", w.him);
+            gone.add(t);
+        }
+        tag.put("Away", gone);
         tag.putLong("NextNatural", this.nextNatural);
         tag.putLong("NextOcean", this.nextOcean);
         tag.putBoolean("Cinematic", this.cinematic);

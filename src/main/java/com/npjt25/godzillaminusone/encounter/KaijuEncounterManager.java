@@ -12,6 +12,8 @@ import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -104,6 +106,7 @@ public final class KaijuEncounterManager {
         if (level == server.overworld()) {
             int every = Math.max(5, Config.ENCOUNTER_CHECK_SECONDS.get()) * 20;
             if (level.getGameTime() % every == 0) {
+                comeBack(server, data);
                 natural(server, data);
             }
         }
@@ -151,16 +154,6 @@ public final class KaijuEncounterManager {
         }
         com.npjt25.godzillaminusone.entity.GhidorahMeteor.signals(level, list);
         return list;
-    }
-
-    /** Whether {@code id} is a Godzilla who came of his own accord (a natural encounter's, under way). */
-    public static boolean cameByHimself(ServerLevel level, UUID id) {
-        for (EncounterData.Active a : EncounterData.get(level.getServer()).active(level.dimension().location())) {
-            if (a.natural && id.equals(a.kaiju)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Whether an encounter under way has its Godzilla {@code id} (false: none does, or it's over). */
@@ -223,6 +216,53 @@ public final class KaijuEncounterManager {
             data.nextNatural = now + days(random, Config.ENCOUNTER_COOLDOWN_MIN_DAYS.get(), Config.ENCOUNTER_COOLDOWN_MAX_DAYS.get());
             data.setDirty();
         }
+    }
+
+    /** Whoever's gone back to the sea for another time (EncounterData.Away), once it's come: for a player he can come for. */
+    public static void comeBack(MinecraftServer server, EncounterData data) {
+        long now = server.overworld().getGameTime();
+        if (!Config.NATURAL_ENCOUNTERS.get() || cinematic(data) || server.overworld().getDifficulty() == Difficulty.PEACEFUL) {
+            return;
+        }
+        for (EncounterData.Away one : List.copyOf(data.away())) {
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, one.dimension()));
+            if (now < one.due() || level == null || !allowed(level)
+                    || data.active(one.dimension()).size() >= Config.ENCOUNTER_MAX_PER_DIMENSION.get()) {
+                continue;
+            }
+            for (ServerPlayer p : level.players()) {
+                EncounterData.Type type = !eligible(p) || nearSpawn(level, p.blockPosition()) ? null : typeFor(level, p, data);
+                if (type != null && start(level, type, p, null, true, false) != null) {
+                    // (he's away till he's there, appear; if it comes to nothing before that, he's to try again another day)
+                    data.away().remove(one);
+                    data.away().add(new EncounterData.Away(one.dimension(), now + days(level.getRandom(), 1, 2), one.him()));
+                    data.nextNatural = Math.max(data.nextNatural, now + days(level.getRandom(), Config.ENCOUNTER_COOLDOWN_MIN_DAYS.get(),
+                            Config.ENCOUNTER_COOLDOWN_MAX_DAYS.get()));
+                    data.setDirty();
+                    return;
+                }
+            }
+        }
+    }
+
+    /**
+     * {@code g} is back in the sea, and under it (WayHome): out of the world, his encounter over if he was in one. {@code
+     * again}: he's to come back in a day or two, as he is now.
+     */
+    public static void wentHome(ServerLevel level, GodzillaEntity g, boolean again) {
+        EncounterData data = EncounterData.get(level.getServer());
+        EncounterData.Active a = g.encounterId() == null ? null : data.byId(g.encounterId());
+        if (again) {
+            data.putAway(g, level.getGameTime() + days(level.getRandom(), 1, 2));
+        }
+        g.discard();
+        if (a != null) {
+            a.vx = g.getX();
+            a.vz = g.getZ();
+            a.kaiju = null;
+            a.enter(EncounterData.Stage.AFTERMATH, scaled(AFTERMATH_TICKS));
+        }
+        data.setDirty();
     }
 
     private static long days(RandomSource random, int min, int max) {
@@ -752,12 +792,21 @@ public final class KaijuEncounterManager {
         if (g == null) {
             return null;
         }
+        // (one who's been before, if there is one: as he went, his wounds and all)
+        CompoundTag before = a.natural && !a.minusZero ? EncounterData.get(level.getServer()).takeAway(a.dimension) : null;
+        if (before != null) {
+            before.putInt("Phase", GodzillaEntity.Phase.EMERGING.ordinal());
+            before.putInt("PhaseTicks", 0);
+            g.load(before);
+        }
         Vec3 target = Vec3.atCenterOf(a.center);
         float yaw = (float) (Mth.atan2(target.z - (spot.getZ() + 0.5), target.x - (spot.getX() + 0.5)) * Mth.RAD_TO_DEG) - 90.0F;
         g.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, yaw, 0.0F);
         g.setYBodyRot(yaw);
         g.setYHeadRot(yaw);
-        g.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null, null);
+        if (before == null) {
+            g.finalizeSpawn(level, level.getCurrentDifficultyAt(spot), MobSpawnType.EVENT, null, null);
+        }
         g.setEncounter(a.id);
         if (water) {
             // (at sea, he's there already, under it: no rising out of the ground)
@@ -1007,6 +1056,9 @@ public final class KaijuEncounterManager {
     private static void departed(ServerLevel level, EncounterData.Active a, RandomSource random, @Nullable GodzillaEntity g) {
         Vec3 last = g != null ? g.position() : a.virtual();
         if (g != null) {
+            if (a.natural && !a.minusZero && g.isActive()) {
+                EncounterData.get(level.getServer()).putAway(g, Long.MAX_VALUE);
+            }
             g.discard();
         }
         a.kaiju = null;

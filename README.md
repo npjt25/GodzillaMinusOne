@@ -93,9 +93,12 @@ the blue one a player.*
 | *(new)* | **Godzilla statues** in five poses, `/summon` only; **King Ghidorah statues**: his airborne attack, and the grapple with Minus Zero (Minus Zero's pose, King Ghidorah's, and both together) |
 | *(new, the mod's own model)* | **Ghidorah** (`godzillaminusone:ghidorah`), a one-headed wyvern boss that arrives in a meteor, and the **Lightning Rod Spear** that finishes it |
 
-**Which difficulty?** Spawn eggs and `/summon` work on Easy, Normal and Hard. **On Peaceful** Minecraft itself removes every monster
-the moment it's spawned; the mod's own stay if you spawn them, but they don't hunt players there (`monstersStayOnPeaceful`), and
-none come by themselves. For a fight, set Options > Difficulty to Easy or higher.
+**Which difficulty?** Spawn eggs and `/summon` work on Easy, Normal and Hard. **On Peaceful** all the mod's monsters despawn, as
+Minecraft's own do. To spawn them, set Options > Difficulty to Easy or higher.
+
+**They go back to the sea.** After an atomic breath near a village or a town, Godzilla Minus One makes for the nearest water deep enough
+to swim in, goes under and is gone; a Minecraft day or two later he can come for a player again, with the health he left with. Godzilla Minus
+Zero does the same once King Ghidorah is dead, but doesn't come back. With no such water within 2,048 blocks, they stay.
 
 ### Godzilla
 

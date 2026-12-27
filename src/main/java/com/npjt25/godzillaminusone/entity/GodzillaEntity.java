@@ -887,6 +887,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private void beginCharge(boolean fullPower) {
+        // (looked for before it, not after: his breath may leave nothing of it)
+        this.breathNearCity = !(this instanceof GodzillaMinusZeroEntity) && level() instanceof ServerLevel level && isAddedToWorld()
+                && WayHome.nearCity(level, blockPosition());
         this.chargeTicks = 0;
         this.breathVictim = null;
         setStyle(STYLE_LEGACY_CHARGE, legacyCharge());
@@ -1345,6 +1348,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             preferPlanes(level);
         }
         this.warship.tick(level);
+        this.wayHome.tick(level);
+        if (isRemoved()) {
+            return;
+        }
         LivingEntity target = getTarget();
         if (target != null && (!target.isAlive() || !isValidTarget(target))) {
             setTarget(null);
@@ -1373,7 +1380,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (target == null) {
             this.angryTicks = 0;
-            if (this.tickCount % REGEN_INTERVAL == 0 && getHealth() < getMaxHealth()) {
+            // (going back to the sea he keeps his wounds, to come back with)
+            if (this.tickCount % REGEN_INTERVAL == 0 && getHealth() < getMaxHealth() && !this.wayHome.owed()) {
                 heal((float) (getMaxHealth() * Config.CALM_REGEN_PERCENT.get() / 100.0));
             }
         } else {
@@ -2049,6 +2057,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             getNavigation().stop();
             setChargeState(CHARGE_NONE);
             this.entityData.set(DATA_FULL_POWER, false);
+            if (this.breathNearCity) {
+                this.wayHome.owe();
+            }
             if (overTheDead) {
                 this.roaringTicks = victoryRoar();
                 this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, this.roaringTicks);
@@ -3580,8 +3591,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         refreshDimensions();
     }
 
-    /** (Server) making off after his battle with the Takao: after nobody till it's over. */
+    /** (Server) his way back to the sea, once he's done here. */
+    final WayHome wayHome = new WayHome(this);
+    /** Whether there was a city or a village about as he began this breath. */
+    private boolean breathNearCity;
+
+    /** For the game tests and the encounters: his way back to the sea. */
+    public WayHome wayHome() {
+        return this.wayHome;
+    }
+
+    /** (Server) making off, after his battle with the Takao or back to the sea: after nobody till it's over. */
     public boolean isKeepingAway() {
+        return this.wayHome.to() != null || keepsAwayFromTakao();
+    }
+
+    private boolean keepsAwayFromTakao() {
         return this.keepsAwayAt != null && level().getGameTime() < this.keepsAwayTill;
     }
 
@@ -4732,11 +4757,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return Peace.endsHim(this);
-    }
-
-    @Override
     public boolean canChangeDimensions() {
         return false;
     }
@@ -5321,7 +5341,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             tag.putInt("Charred", (int) (this.entityData.get(DATA_CHARRED) - now));
             tag.putInt("CharredTicks", this.entityData.get(DATA_CHARRED_TICKS));
         }
-        if (isKeepingAway()) {
+        this.wayHome.save(tag);
+        if (keepsAwayFromTakao()) {
             tag.putInt("KeepsAway", (int) (this.keepsAwayTill - now));
             tag.putDouble("KeepsAwayX", this.keepsAwayAt.x);
             tag.putDouble("KeepsAwayY", this.keepsAwayAt.y);
@@ -5336,6 +5357,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.personality = KaijuPersonality.load(tag.getCompound("Personality"), this instanceof GodzillaMinusZeroEntity
                     ? KaijuPersonality.Profile.MINUS_ZERO : KaijuPersonality.Profile.MINUS_ONE);
         }
+        this.wayHome.load(tag);
         this.encounterId = tag.hasUUID("Encounter") ? tag.getUUID("Encounter") : null;
         if (tag.contains("Phase")) {
             int phase = Mth.clamp(tag.getInt("Phase"), 0, Phase.values().length - 1);
@@ -5464,7 +5486,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Nullable
     EncounterOrder currentOrder() {
         if (isKeepingAway() && !isNoAi()) {
-            return EncounterOrder.withdraw(this.keepsAwayAt);
+            return EncounterOrder.withdraw(this.wayHome.to() != null ? this.wayHome.to() : this.keepsAwayAt);
         }
         if (!steeredByPersonality()) {
             return null;

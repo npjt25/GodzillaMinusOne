@@ -468,3 +468,10 @@ how Minus Zero's drawn is the same).
   `EmilyChaseController.java`, `storm/CopperPyramid.java`, `Storm.java`, `KingGhidorahStormController.java`,
   `client/TakaoEncounterEffects.java`, `Config.java`.
 - **Tests:** `StormGameTests.java`, `RampageGameTests.java`, `client/harness/StormScenes.java`.
+
+## Twenty-fourth round
+
+- **New:** `entity/WayHome.java` (what sends a Godzilla back to the sea, the water he finds, and his going), `gametest/WayHomeGameTests.java`.
+- **Changed:** `encounter/EncounterData.java` (whoever's away, saved with the world), `encounter/KaijuEncounterManager.java` (his going and coming
+  back), `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `Rivals.java`, `KingGhidorahEntity.java`, `GGhidorahEntity.java`,
+  `GhidorahEntity.java`, `OdoIslandMonsterEntity.java`, `Peace.java`, `storm/CopperPyramid.java`, `Config.java`.

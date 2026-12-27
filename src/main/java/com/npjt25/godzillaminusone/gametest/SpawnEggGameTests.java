@@ -2,9 +2,6 @@ package com.npjt25.godzillaminusone.gametest;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
-import com.npjt25.godzillaminusone.encounter.EncounterData;
-import com.npjt25.godzillaminusone.entity.GhidorahEntity;
-import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.registry.ModEntities;
 import com.npjt25.godzillaminusone.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -16,6 +13,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,10 +28,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Supplier;
 
-/** Every monster's spawn egg, on every difficulty: what comes out of it is there, and still there after. */
+/** Every monster's spawn egg, on Easy and Hard: what comes out of it is there, and still there after. On Peaceful, none stay. */
 @GameTestHolder(GodzillaMinusOne.MODID)
 @PrefixGameTestTemplate(false)
 public class SpawnEggGameTests {
@@ -60,11 +57,6 @@ public class SpawnEggGameTests {
     @GameTest(template = "test_floor", batch = "gmo_eggs_hard", timeoutTicks = 200)
     public static void everyMonstersEggWorksOnHard(GameTestHelper helper) {
         everyEgg(helper, Difficulty.HARD);
-    }
-
-    @GameTest(template = "test_floor", batch = "gmo_eggs_peaceful", timeoutTicks = 200)
-    public static void everyMonstersEggWorksOnPeaceful(GameTestHelper helper) {
-        everyEgg(helper, Difficulty.PEACEFUL);
     }
 
     private static void everyEgg(GameTestHelper helper, Difficulty difficulty) {
@@ -115,46 +107,35 @@ public class SpawnEggGameTests {
         });
     }
 
-    /** On Peaceful: one that came by himself goes, one somebody spawned stays; and players and villagers are not all the same to them. */
+    /** On Peaceful the mod's monsters go as the game's own do, whoever brought them; on Easy they stay. */
     @GameTest(template = "test_floor", batch = "gmo_peaceful", timeoutTicks = 100)
-    public static void onPeacefulOnlyWhatsSpawnedStaysAndPlayersAreLeftAlone(GameTestHelper helper) {
+    public static void onPeacefulEveryMonsterDespawns(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Difficulty was = level.getDifficulty();
-        EncounterData data = EncounterData.get(level.getServer());
-        EncounterData.Active a = new EncounterData.Active();
-        a.id = UUID.randomUUID();
-        a.type = EncounterData.Type.INVESTIGATION;
-        a.dimension = level.dimension().location();
-        a.center = helper.absolutePos(new BlockPos(4, 2, 4));
-        a.natural = true;
-        a.paused = true;
+        List<Mob> all = new ArrayList<>();
         MobGriefing.whenOver(helper, () -> {
             level.getServer().setDifficulty(was, true);
-            data.end(a.id);
-            clear(level, ModEntities.GODZILLA.get());
+            all.forEach(Entity::discard);
         });
-        clear(level, ModEntities.GODZILLA.get());
-        Player player = GhidorahGameTests.survivalPlayer(helper);
         level.getServer().setDifficulty(Difficulty.EASY, true);
-        helper.assertTrue(GhidorahEntity.isPrey(player), "on Easy, a player isn't his prey");
-        level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
-        helper.assertTrue(!GhidorahEntity.isPrey(player), "on Peaceful, a player's still his prey");
-        Vec3 at = Vec3.atBottomCenterOf(a.center);
-        GodzillaEntity[] two = new GodzillaEntity[2];
-        for (int i = 0; i < 2; i++) {
-            two[i] = ModEntities.GODZILLA.get().create(level);
-            two[i].moveTo(at.x + i * 3.0, at.y, at.z, 0.0F, 0.0F);
-            two[i].skipIntro();
-            two[i].setNoAi(true);
-            if (i == 0) {
-                a.kaiju = two[i].getUUID();
-                data.begin(a);
-            }
-            level.addFreshEntity(two[i]);
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 2, 4)));
+        for (Supplier<? extends EntityType<?>> type : eggs().keySet()) {
+            Mob monster = (Mob) type.get().create(level);
+            monster.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            monster.setNoAi(true);
+            level.addFreshEntity(monster);
+            all.add(monster);
         }
         helper.runAfterDelay(6, () -> {
-            helper.assertTrue(two[0].isRemoved(), "on Peaceful, a Godzilla who came by himself is still there");
-            helper.assertTrue(two[1].isAlive() && !two[1].isRemoved(), "on Peaceful, the Godzilla somebody spawned is gone");
+            for (Mob monster : all) {
+                helper.assertTrue(!monster.isRemoved(), "on Easy, " + monster.getType().toShortString() + " is gone");
+            }
+            level.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+        });
+        helper.runAfterDelay(12, () -> {
+            for (Mob monster : all) {
+                helper.assertTrue(monster.isRemoved(), "on Peaceful, " + monster.getType().toShortString() + " is still there");
+            }
             helper.succeed();
         });
     }

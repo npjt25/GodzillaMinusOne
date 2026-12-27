@@ -136,13 +136,15 @@ final class SpawnScenes {
             commands("difficulty " + difficulty);
             for (Map.Entry<String, Supplier<? extends Item>> egg : eggs().entrySet()) {
                 String name = egg.getKey();
-                if (name.equals("husk") && difficulty.equals("peaceful")) {
-                    continue;       // (the game's own monsters go, on Peaceful: that's what it's for)
-                }
                 EntityType<?> type = type(name);
                 server("spawn: put back", level -> serverPlayer(level).teleportTo(level, LAND.x, LAND.y, LAND.z, 0.0F, 40.0F));
                 hold(name, egg.getValue());
                 rightClick();
+                if (difficulty.equals("peaceful")) {
+                    waitTicks(20);
+                    check("spawn: on peaceful, " + name + " is gone", () -> here(type) ? "still there" : null);
+                    continue;
+                }
                 until("spawn: on " + difficulty + ", " + name + " comes out of its egg", () -> here(type), 40);
                 waitTicks(15);
                 check("spawn: on " + difficulty + ", " + name + " is still there", () -> here(type) ? null : "gone");

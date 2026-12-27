@@ -3,6 +3,19 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-fourth round: Peaceful, and back to the sea
+
+- **On Peaceful, every monster of the mod despawns,** whoever spawned it, and you're told why. The setting `monstersStayOnPeaceful` is gone. A
+  copper pyramid finished on Peaceful waits for another difficulty.
+- **Godzilla Minus One leaves after a breath near a city.** Near is within 160 blocks of a village, a registered settlement, or four or more
+  buildings of any kind. He makes for the nearest water he can swim in (up to 2,048 blocks away), after nobody on the way, goes under, and is
+  gone after five seconds down there. If he's fighting King Ghidorah or the Takao, he finishes that first.
+- **He comes back as he was.** A Minecraft day or two later he comes for a player as a natural encounter does, with the health, wounds and scars
+  he left with: he doesn't heal while he's away, or on his way to the water. (`naturalEncountersEnabled` off: he doesn't come.) A Minus One who
+  leaves at the end of a natural encounter is kept the same way for the next one.
+- **Godzilla Minus Zero leaves once King Ghidorah is dead,** or G-Ghidorah, after looking down and roaring over him. He goes under wherever he can
+  swim, and doesn't come back.
+
 ## Twenty-third round: the fight with King Ghidorah, put right
 
 - **G-Ghidorah is no one new to Godzilla:** their first meeting no longer plays again once King Ghidorah has transformed.

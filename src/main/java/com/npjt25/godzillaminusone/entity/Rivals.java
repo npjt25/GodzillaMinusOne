@@ -99,6 +99,18 @@ public final class Rivals {
         return best;
     }
 
+    /** (Server) {@code king} is dead: Godzilla Minus Zero, if it's him he was fighting, is done here, and goes back to the sea. */
+    static void over(KingGhidorahEntity king, DamageSource source) {
+        if (!(king.level() instanceof ServerLevel level)) {
+            return;
+        }
+        for (GodzillaMinusZeroEntity zero : level.getEntitiesOfClass(GodzillaMinusZeroEntity.class, king.getBoundingBox().inflate(LAST_STAND_RANGE))) {
+            if (zero.getTarget() == king || source.getEntity() == zero || king.getUUID().equals(zero.getHunted())) {
+                zero.wayHome.owe();
+            }
+        }
+    }
+
     private static boolean lastStand(LivingEntity e) {
         return e instanceof GGhidorahEntity || e instanceof KingGhidorahEntity king && king.isTransformingToG();
     }

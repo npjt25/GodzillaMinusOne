@@ -2080,11 +2080,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return Peace.endsHim(this);
-    }
-
-    @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < 600.0 * 600.0;
     }

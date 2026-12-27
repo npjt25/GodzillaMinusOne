@@ -4532,6 +4532,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             setFlying(false);
             setNoGravity(false);
         }
+        Rivals.over(this, source);
         super.die(source);
     }
 
@@ -4619,11 +4620,6 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     @Override
     public boolean removeWhenFarAway(double distance) {
         return false;
-    }
-
-    @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return Peace.endsHim(this);
     }
 
     @Override

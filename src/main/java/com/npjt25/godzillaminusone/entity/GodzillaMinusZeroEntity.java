@@ -474,6 +474,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
      */
     @Override
     protected boolean swimsUnder(double depth) {
+        if (this.wayHome.to() != null) {
+            return keepsUnder();        // (gone back to the sea, he's to go under wherever he can swim at all)
+        }
         int least = Config.MINUS_ZERO_DIVE_DEPTH.get();
         if (depth <= (least > 0 ? least : REAL_HEIGHT * bodyScale()) || isCharging() || isReared() || isStunned() || getJawTicks() > 0) {
             return false;

@@ -820,6 +820,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             return;
         }
         this.doomed = true;
+        Rivals.over(this, source);
         this.killer = zero;
         this.deathSource = source;
         boolean firing = isFiringAtomic();
