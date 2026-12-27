@@ -16,7 +16,7 @@ import render_preview as rp
 from retarget_bedrock import Target, g, minrot, to_anim, reduce_keys, key
 
 STOMPS = {'stomp_1': 'Foot', 'stomp_2': 'Foot2'}
-CLIPS = {'godzilla': list(STOMPS), 'godzilla_minus_zero': list(STOMPS) + ['roar_1', 'roar_2', 'roar_3', 'charge_zero', 'charge_zero_full', 'roar', 'roar2', 'spawn']}
+CLIPS = {'godzilla': list(STOMPS), 'godzilla_minus_zero': list(STOMPS) + ['roar_1', 'roar_2', 'roar_3', 'charge_zero', 'charge_zero_full']}
 LEGS = {'Foot': ('Leg', 'Leg_bone', 'Foot'), 'Foot2': ('Leg2', 'Leg_bone2', 'Foot2')}
 FPS = 20
 LIFT, LAND = (0.1, 0.4), (1.45, 1.6)       # a stomp's foot: off the ground, and on it again (GodzillaEntity.STOMP_HIT: 1.6 s)

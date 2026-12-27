@@ -6,8 +6,7 @@ starts at its defaults, and no preset is applied until you choose one.
 ## Twenty-first round: feet on the ground
 
 - **Minus Zero's roars, stomps and breath:** his feet were tipped up and hung over the ground. His soles are flat on it now, and stay put; in a
-  stomp one foot lifts, comes down flat and steps back. His body moves as it did. Every roar
-  of Minus Zero's, his older ones and the one he appears with included; Minus One's stomps too. (`tools/plant_feet.py`)
+  stomp one foot lifts, comes down flat and steps back. His body moves as it did. Minus One's stomps too. (`tools/plant_feet.py`)
 - **Seized in King Ghidorah's talons under his storm,** Godzilla is carried up over the top of the clouds and dropped, all the way down. With no
   storm he's slammed down, as before.
 - **Before he turns into G-Ghidorah** King Ghidorah flies 110 blocks back, not 60 (`gGhidorahFlyBackBlocks`, in place of
