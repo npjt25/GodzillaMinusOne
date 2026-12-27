@@ -216,6 +216,44 @@ final class RivalScenes {
         waitTicks(6);
         shot("rivals_r540_lies_there");
         slow(1);
+        doubleBreath();
         once("rivals: done", () -> view(null, null));
+    }
+
+    /** His ordinary breath, both beams of it, by himself: as his first dies down, his plates light again, and his second goes off. */
+    private static void doubleBreath() {
+        server("rivals: his ordinary double breath", level -> {
+            of(level, GodzillaMinusZeroEntity.class).discard();
+            of(level, KingGhidorahEntity.class).discard();
+            put(level, ModEntities.GODZILLA_MINUS_ZERO.get(), 0.0, 0.0F);
+        });
+        waitTicks(60);
+        server("rivals: he charges", level -> of(level, GodzillaMinusZeroEntity.class).startCharging());
+        until("rivals: his first beam", () -> chargedFor() > 17.0, 2400);
+        slow(PACE);
+        breath("first_beam", 17.9, 70.0, 0.0);
+        breath("dying_down", 19.0, 70.0, 0.0);
+        breath("plates_again", 20.0, 70.0, 0.0);
+        breath("braced", 20.7, 70.0, 0.0);
+        breath("second_goes_off", 20.95, 70.0, 0.0);
+        breath("recoil", 21.1, 70.0, 0.0);
+        breath("second_beam", 22.5, 70.0, 0.0);
+        breath("second_beam_from_ahead", 23.4, 42.0, 34.0);
+        breath("over", 25.6, 70.0, 0.0);
+        slow(1);
+    }
+
+    private static double chargedFor() {
+        GodzillaMinusZeroEntity zero = find(GodzillaMinusZeroEntity.class);
+        return zero == null ? 0.0 : zero.getChargeSeconds(0.0F);
+    }
+
+    /** At {@code at} seconds of it, from {@code left} of him and {@code ahead}. */
+    private static void breath(String name, double at, double left, double ahead) {
+        until("rivals: breath, " + name, () -> {
+            view(AT.add(left, 34.0, 22.0 + ahead), AT.add(0.0, 32.0, 22.0));
+            return chargedFor() >= at;
+        }, 2400);
+        shot(String.format(Locale.ROOT, "rivals_s%04d_%s", Math.round(at * 100.0), name));
     }
 }

@@ -918,7 +918,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         if (king == null) {
             return false;
         }
-        setHealth(Math.max(1.0F, Math.min(getHealth() <= 0.0F ? Float.MAX_VALUE : getHealth(), RivalSceneController.finishedAt(this))));
+        setHealth(RivalSceneController.finishedAt(this));
         RivalSceneController.due(this, king);
         return true;
     }
