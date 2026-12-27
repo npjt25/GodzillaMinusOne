@@ -442,6 +442,12 @@ how Minus Zero's drawn is the same).
   `TailWhip.java`, `Blasts.java`, `EmilyChaseController.java`, `client/TakaoEncounterEffects.java`, both Godzillas' animations (sound keyframes only).
 - **Tests:** `StormGameTests.java`, `ModGameTests.java`, `client/harness/StormScenes.java`.
 
+## Twentieth round (fairer fights with King Ghidorah)
+
+- **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahConquest.java`, `GodzillaEntity.java`, `GhidorahEntity.java`, `Rivals.java`,
+  `AntiGravityFieldEntity.java`.
+- **Tests:** `RivalFightGameTests.java`, `GhidorahGameTests.java`.
+
 ## Nineteenth round (village after village, slower clouds, the pyramid calls the one there is)
 
 - **Changed:** `entity/KingGhidorahEntity.java`, `KingGhidorahStormScript.java`, `KingGhidorahConquest.java`, `PlayerGhidorah.java`,

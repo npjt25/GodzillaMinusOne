@@ -460,6 +460,123 @@ public class RivalFightGameTests {
         });
     }
 
+    /** Minus Zero standing 8 blocks higher than the ground King Ghidorah flies over: he still gets above him, seizes him and slams him. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_grab_high", timeoutTicks = 700)
+    public static void kingGhidorahGetsAboveHimToSeizeHim(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 2, 3, 9);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaMinusZeroEntity zero = zero(helper, 34.0, 180.0F);
+        zero.setPos(zero.getX(), SKY + 8.0, zero.getZ());
+        boolean[] started = {false};
+        helper.onEachTick(() -> {
+            if (!started[0]) {
+                if (ground.ready()) {
+                    started[0] = true;
+                    g.setNoAi(false);
+                    g.startGrab(zero);
+                }
+                return;
+            }
+            helper.assertTrue(g.isFlying() || g.hasSlammed(), "he landed again without him: " + g.flightState());
+            if (g.hasSlammed()) {
+                g.discard();
+                zero.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** His lift takes a third of what a heavy blow does (it was one). */
+    @GameTest(template = FLOOR, batch = "gmo_fight_lift_share")
+    public static void hisLiftTakesAThirdOfAHeavyBlow(GameTestHelper helper) {
+        clear(helper);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaMinusZeroEntity zero = zero(helper, 60.0, 180.0F);
+        g.startLift(zero);
+        float was = zero.getHealth();
+        zero.hurt(g.damageSources().indirectMagic(g, g), 2.0F);
+        float took = was - zero.getHealth();
+        float third = zero.getMaxHealth() * Rivals.SHARE * Rivals.HEAVY / 3.0F;
+        helper.assertTrue(Math.abs(took - third) < 0.5F, "it should take " + third + ", not " + took);
+        g.discard();
+        zero.discard();
+        helper.succeed();
+    }
+
+    /** Up again after King Ghidorah brought him down, Minus One goes after him from farther off than he'd see anything (128 blocks). */
+    @GameTest(template = FLOOR, batch = "gmo_fight_hunt", timeoutTicks = 700)
+    public static void upAgainMinusOneHuntsKingGhidorahFromFarOff(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 1, 1, 15);
+        GodzillaEntity one = put(helper, ModEntities.GODZILLA.get(), 0.0, 0.0F);
+        one.skipIntro();
+        one.setWalkFloorY(Integer.MIN_VALUE);
+        one.setNoAi(true);
+        KingGhidorahEntity g = ghidorah(helper, 220.0, 180.0F);
+        boolean[] started = {false};
+        helper.onEachTick(() -> {
+            if (!started[0]) {
+                if (ground.ready()) {
+                    started[0] = true;
+                    net.minecraft.nbt.CompoundTag tag = one.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    tag.putUUID("Hunted", g.getUUID());
+                    tag.putDouble("HuntedX", g.getX());
+                    tag.putDouble("HuntedZ", g.getZ());
+                    tag.putBoolean("NoAI", false);
+                    one.load(tag);
+                }
+                return;
+            }
+            if (apart(one, g) < 190.0) {
+                helper.assertTrue(one.getTarget() == g && g.getUUID().equals(one.getHunted()), "it should be King Ghidorah he's after, not " + one.getTarget());
+                g.discard();
+                one.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Met for the first time, he and Minus One roar at each other: no beams, no lift, no talons. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_first_sight", timeoutTicks = 400)
+    public static void meetingMinusOneTheyOnlyRoarAtEachOther(GameTestHelper helper) {
+        clear(helper);
+        Ground ground = new Ground(helper, 2, 2, 7);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaEntity one = put(helper, ModEntities.GODZILLA.get(), 80.0, 180.0F);
+        one.skipIntro();
+        one.setWalkFloorY(Integer.MIN_VALUE);
+        one.setNoAi(true);
+        long[] from = {-1};
+        boolean[] roared = {false, false};
+        helper.onEachTick(() -> {
+            if (from[0] < 0) {
+                if (ground.ready()) {
+                    from[0] = helper.getTick();
+                    set(g, "BeamCooldown", 0, "LiftCooldown", 0, "GrabCooldown", 0);
+                    one.setNoAi(false);
+                    g.setNoAi(false);
+                    g.setTarget(one);
+                }
+                return;
+            }
+            int action = g.getAction();
+            roared[0] |= action == KingGhidorahEntity.ACTION_ROAR || action == KingGhidorahEntity.ACTION_ROAR_2;
+            roared[1] |= one.isRoaring();
+            helper.assertTrue(action != KingGhidorahEntity.ACTION_BEAM && action != KingGhidorahEntity.ACTION_LIFT && action != KingGhidorahEntity.ACTION_GRAB,
+                    "just met, he shouldn't be at him with " + action);
+            if (helper.getTick() - from[0] == 160) {
+                helper.assertTrue(roared[0] && roared[1], "they should have roared at each other: him " + roared[0] + ", Minus One " + roared[1]);
+                g.discard();
+                one.discard();
+                ground.close();
+                helper.succeed();
+            }
+        });
+    }
+
     /** Not knocked down by King Ghidorah, Minus Zero's tail attacks are his ordinary tail whip, every one of them: never his tail strike. */
     @GameTest(template = FLOOR, batch = "gmo_fight_only_whips", timeoutTicks = 700)
     public static void notKnockedDownMinusZeroOnlyWhipsHisTail(GameTestHelper helper) {

@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
  * charges his breath at once.</li>
  * <li>Between them, an attack takes {@link #SHARE} of the other's health (neither is hurt by anything but naval mines
  * otherwise); a heavy one ({@link #HEAVY} times as much): Minus Zero's atomic breath (his first beam and its blast, his
- * second beam and its blast), King Ghidorah's gravity beams, his lift and his flying slam. An attack lands once, however
+ * second beam and its blast), King Ghidorah's gravity beams, his flying slam (his lift: {@link #LIFT}). An attack lands once, however
  * long it burns or however many times it touches him: a beam that sweeps over him for seconds is one blow.</li>
  * </ul>
  */
@@ -29,6 +29,8 @@ public final class Rivals {
     public static final float SHARE = 1.0F / 20.0F;
     /** ...and a heavy one four times that. */
     public static final float HEAVY = 4.0F;
+    /** King Ghidorah's blue anti-gravity beams: a third of a heavy one. */
+    public static final float LIFT = HEAVY / 3.0F;
 
     /** The last attack that landed on each of them (whose, and which). */
     private static final Map<LivingEntity, Landed> LANDED = new WeakHashMap<>();
@@ -107,21 +109,21 @@ public final class Rivals {
             return null;
         }
         long attack;
-        boolean heavy;
+        float times;
         if (attacker instanceof KingGhidorahEntity ghidorah) {
             attack = ghidorah.rivalAttackId();
-            heavy = ghidorah.heavyRivalAttack();
+            times = ghidorah.isLiftBlow() ? LIFT : ghidorah.heavyRivalAttack() ? HEAVY : 1.0F;
         } else {
             GodzillaEntity zero = (GodzillaEntity) attacker;      // (Minus Zero, or Minus One)
             attack = zero.rivalAttackId(source);
-            heavy = zero.heavyRivalAttack(source);
+            times = zero.heavyRivalAttack(source) ? HEAVY : 1.0F;
         }
         Landed landed = new Landed(attacker.getId(), attack);
         if (landed.equals(LANDED.get(victim))) {
             return 0.0F;
         }
         LANDED.put(victim, landed);
-        return victim.getMaxHealth() * SHARE * (heavy ? HEAVY : 1.0F);
+        return victim.getMaxHealth() * SHARE * times;
     }
 
     /** Minus Zero and King Ghidorah: how many blows of the other's land on one before he's knocked back by it. */

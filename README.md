@@ -424,7 +424,8 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
     **vaporize every block 12 blocks round there**, and whatever is caught in it (all but liquids and bedrock;
     `breaksBlocks` and mobGriefing allowing). They blaze for 11.8 s in all and light up the ground and the air round them.
   - **Anti-gravity beams** (blue: they pick things up): thin twisting wisps of bright blue energy you can see through. Where
-    they strike there's **no gravity for 24 blocks round**: creatures, players, Godzilla, planes, tanks, boats and ships
+    they strike there's **no gravity for 24 blocks round**: creatures, players, Godzilla (when they're turned on him, twice a
+    fight), planes, tanks, boats and ships
     with whoever's in them, and the **street and its buildings, torn loose in pieces**, float up into the air, turning
     slowly. Then he **slams it all down**: vehicles are wrecked, buildings break up into rubble, and whoever's under them
     or in them is hurt. Settings: `antiGravityBeamRadius`, `antiGravityBeamLiftsBlocks`, `antiGravityBeamMaxPieces` (no
@@ -516,7 +517,7 @@ none come by themselves. For a fight, set Options > Difficulty to Easy or higher
   them, **every attack takes 1/20 of the other's health** (neither is hurt by anything else but naval mines), and the
   heavy ones **four times that (1/5)**: Minus Zero's **atomic breath** (each of his two beams, with its blast; one beam
   kills G-Ghidorah outright), and King
-  Ghidorah's **gravity beams**, his **anti-gravity beams** and his **flying slam**. An attack lands once, however long it burns on
+  Ghidorah's **gravity beams** and his **flying slam** (his **anti-gravity beams** take a third of that, 1/15). An attack lands once, however long it burns on
   him: a beam sweeping over him for seconds is one blow. (A kaiju with its AI off, standing for a picture, goes for
   nobody.)
   - **Godzilla Minus One and King Ghidorah hurt each other the same way** (1/20 of his health a blow, the heavy ones

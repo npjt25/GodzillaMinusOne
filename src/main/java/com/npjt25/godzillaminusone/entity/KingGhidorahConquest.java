@@ -13,12 +13,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * King Ghidorah on his way to a village (KingGhidorahEntity.seekVillage), flown out of where anything's simulated: he's
@@ -103,6 +105,22 @@ public final class KingGhidorahConquest extends SavedData {
             }
         }
         return false;
+    }
+
+    /** Where the King Ghidorah {@code king} is in {@code level} while he's not loaded: with his storm, or flying on. Null: no record of him. */
+    @Nullable
+    static Vec3 whereabouts(ServerLevel level, UUID king) {
+        for (com.npjt25.godzillaminusone.storm.Storm s : com.npjt25.godzillaminusone.storm.KingGhidorahStormController.get(level).all()) {
+            if (king.equals(s.owner)) {
+                return new Vec3(s.x, 0.0, s.z);
+            }
+        }
+        for (Flier f : get(level.getServer()).fliers) {
+            if (f.dimension.equals(level.dimension().location()) && f.king.hasUUID("UUID") && king.equals(f.king.getUUID("UUID"))) {
+                return new Vec3(f.x, 0.0, f.z);
+            }
+        }
+        return null;
     }
 
     /** Nobody's being carried any more (game tests). */

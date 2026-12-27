@@ -379,6 +379,9 @@ public class AntiGravityFieldEntity extends Entity implements IEntityAdditionalS
                 || e instanceof KingGhidorahEntity || e instanceof GhidorahEntity || e instanceof ArmorStand) {
             return false;
         }
+        if (e instanceof GodzillaEntity && this.owner instanceof KingGhidorahEntity) {
+            return false;       // (Godzilla only when he's the one it's for: not caught in one at a building or a player)
+        }
         if (e instanceof Player player && (player.getAbilities().flying || Shapes.ghidorahOf(player) != null)) {
             return false;
         }

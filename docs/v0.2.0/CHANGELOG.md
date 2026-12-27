@@ -3,6 +3,18 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twentieth round: fairer fights with King Ghidorah
+
+- **His blue anti-gravity beams** take a third of what they did from Godzilla (1/15 of his health, not 1/5), and he uses them on him twice a
+  fight. Turned on a building or a player, they no longer catch a Godzilla standing near.
+- **First sight:** he and either Godzilla roar at each other. No beams, lift or talons for 15 seconds, and beams already out at something else
+  don't swing round onto Godzilla. He still waits for Minus Zero's first breath, as before.
+- **Knocked down by him and up again, Godzilla hunts him** wherever in the world he goes, till one of them is dead, and goes after nobody else.
+- **Seizing Godzilla in his talons:** he was kept too low, under his clouds, to get over Minus Zero's head, and hung inside him. He now climbs
+  clear of him, comes over him and lifts him.
+- **Ghidorah, stuck:** a mob or vehicle holding him up, or a mob at his feet, he kills at one stroke with his lightning breath, recharged or
+  not. Only walls in his way: he takes off and flies over.
+
 ## Nineteenth round: King Ghidorah, village after village
 
 - **A village with no villagers left** is done with once his blue beams have been at it: he goes on to another. He never goes back to one he's

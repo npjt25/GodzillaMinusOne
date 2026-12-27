@@ -308,6 +308,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     static final double WHIP_OUTER = 66.0 * SIZE;
     /** How high over the ground he carries what he's grabbed before he slams it down. */
     public static final double GRAB_ALTITUDE = 48.0;
+    /** How far off Godzilla he climbs, to come over him and take hold of him (blocks, on the level). */
+    private static final double CLIMB_CLEAR = 32.0;
     private static final double FLY_SPEED = 1.6;
     private static final int BEAM_COOLDOWN = 15 * 20;
     private static final int LIFT_COOLDOWN = 20 * 20;
@@ -1086,8 +1088,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (target == null && !isBusy() && this.tickCount % 100 == 0 && getHealth() < getMaxHealth()) {
             heal((float) (getMaxHealth() * Config.CALM_REGEN_PERCENT.get() / 100.0));     // (as Godzilla does)
         }
-        if (target != null && target != this.lastTarget && !isBusy()
-                && !(target instanceof AbstractVillager && this.lastTarget instanceof AbstractVillager)) {     // (one roar for them all)
+        if (target instanceof GodzillaEntity godzilla && !godzilla.getUUID().equals(this.greeted)) {
+            greet(godzilla);
+        }
+        if (target != null && !isBusy() && (this.greetingOwed || target != this.lastTarget
+                && !(target instanceof AbstractVillager && this.lastTarget instanceof AbstractVillager))) {     // (one roar for them all)
+            this.greetingOwed = false;
             standardRoar();                 // (he lets what he's found to hunt know it)
         }
         if (target != null) {
@@ -2281,8 +2287,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void startBeam(Vec3 aim) {
         this.entityData.set(DATA_AIM, aim.toVector3f());
         this.beamCooldown = BEAM_COOLDOWN;
+        this.beamFor = getTarget();
         startAction(ACTION_BEAM);
     }
+
+    /** Whom he was after as he began firing his gravity beams. */
+    @Nullable
+    private LivingEntity beamFor;
 
     /** Seize something with his beams and lift it up high (a game test, the harness, or the hunt). */
     public void startLift(LivingEntity target) {
@@ -2354,6 +2365,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private int sinceFight;
     /** How many times he's fired his gravity beams at a Godzilla in this fight (kingGhidorahGravityBeamsPerFight at most). */
     private int beamsAtGodzilla;
+    /** ...and his blue anti-gravity beams: LIFTS_PER_FIGHT of them. */
+    private int liftsAtGodzilla;
+    public static final int LIFTS_PER_FIGHT = 2;
     /** The Godzilla he's fighting, or fought last. */
     @Nullable
     private GodzillaEntity fought;
@@ -2368,6 +2382,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return this.beamsAtGodzilla;
     }
 
+    /** ...and his blue ones. */
+    public int liftsAtGodzilla() {
+        return this.liftsAtGodzilla;
+    }
+
+    private boolean owesLift(LivingEntity target) {
+        return target instanceof GodzillaEntity && this.liftCooldown <= 0 && this.liftsAtGodzilla < LIFTS_PER_FIGHT;
+    }
+
     /**
      * Whether the fight he's in goes on, and if it's over, his building and his beams are his to use again: with no Godzilla
      * to fight for a minute (one he's knocked down, who'll be up again, is still in it), or up against another after the
@@ -2380,7 +2403,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             }
             this.fought = godzilla;
             this.sinceFight = 0;
-        } else if ((this.threwBuilding || this.beamsAtGodzilla > 0)
+        } else if ((this.threwBuilding || this.beamsAtGodzilla > 0 || this.liftsAtGodzilla > 0)
                 && !(this.fought != null && this.fought.isAlive() && !this.fought.isActive()) && ++this.sinceFight > FIGHT_OVER) {
             newFight();
             this.fought = null;
@@ -2390,6 +2413,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private void newFight() {
         this.threwBuilding = false;
         this.beamsAtGodzilla = 0;
+        this.liftsAtGodzilla = 0;
         this.sinceFight = 0;
     }
     /** (as it bursts in his face: that blow's its own, and a heavy one) */
@@ -2475,7 +2499,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private void beamTick(ServerLevel level, int action, int t, @Nullable LivingEntity target) {
-        LivingEntity follow = action == ACTION_LIFT ? this.lifted : target;
+        // (Godzilla come into sight as he fires at something else: they don't swing round onto him)
+        LivingEntity follow = action == ACTION_LIFT ? this.lifted : target instanceof GodzillaEntity && target != this.beamFor ? null : target;
         if (action == ACTION_LIFT && this.throwAt != null) {
             faceTowards(this.throwAt.position());
         } else if (action == ACTION_LIFT && this.liftAt != null) {
@@ -2977,6 +3002,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 Vec3 d = want.subtract(position());
                 faceTowards(want);
                 v = d.length() > flySpeed() ? d.normalize().scale(flySpeed()) : d;
+                if (p instanceof GodzillaEntity && d.y > 4.0 && d.horizontalDistance() < CLIMB_CLEAR) {
+                    // (beside him, up over his head first: not up through him)
+                    v = new Vec3(-d.x, 0.0, -d.z).normalize().scale(0.4).add(0.0, Math.min(d.y, 1.2), 0.0);
+                }
                 if (d.length() < 3.5) {
                     p.stopRiding();
                     p.startRiding(this, true);
@@ -3156,8 +3185,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        if (this.flight != Flight.ASCEND && this.flight != Flight.DIVE && this.flight != Flight.LAND && v.y > -0.6) {
-            // (no higher than all of him's under the clouds; carrying Godzilla up he has to go as high as he has to)
+        boolean overGodzilla = this.flight == Flight.APPROACH && this.prey instanceof GodzillaEntity;
+        if (this.flight != Flight.ASCEND && this.flight != Flight.DIVE && this.flight != Flight.LAND && !overGodzilla && v.y > -0.6) {
+            // (no higher than all of him's under the clouds; seizing Godzilla, who's taller than that leaves room for, and
+            // carrying him up, he has to go as high as he has to)
             double top = this.storm.ceiling(level, ground);
             v = new Vec3(v.x, Math.min(v.y, Mth.clamp((top - getY()) * 0.2, -0.6, 1.2)), v.z);
         }
@@ -3297,6 +3328,33 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return true;
         }
         return false;
+    }
+
+    /** The Godzilla he's met last; whether his roar at him is still to come; and when he met him (tickCount). */
+    @Nullable
+    private UUID greeted;
+    private boolean greetingOwed;
+    private int greetedAt = -GREETING;
+    /** Having met a Godzilla, no beams, lift or talons for this long (ticks). */
+    private static final int GREETING = 15 * 20;
+
+    /** The first sight of {@code godzilla}: they roar at each other, and that's all for now. */
+    private void greet(GodzillaEntity godzilla) {
+        this.greeted = godzilla.getUUID();
+        if (godzilla.breathedAt(this)) {
+            return;         // (they've met)
+        }
+        this.greetingOwed = true;
+        this.greetedAt = this.tickCount;
+        this.liftCooldown = Math.max(this.liftCooldown, GREETING);
+        this.beamCooldown = Math.max(this.beamCooldown, GREETING);
+        this.grabCooldown = Math.max(this.grabCooldown, GREETING);
+        godzilla.roarBackAt(this);
+    }
+
+    /** Whether they're still roaring at each other on meeting: nobody's attacked yet. */
+    private boolean isGreeting(GodzillaEntity godzilla) {
+        return this.tickCount - this.greetedAt < GREETING && (this.greetingOwed || godzilla.isRoaring());
     }
 
     /** How long he puts up with Minus Zero neither roaring at him nor charging, waiting for his first breath: 45 s. */
@@ -4312,10 +4370,15 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return ((long) getActionStart() << 4) | getAction();
     }
 
-    /** Whether what he's doing is one of his heavy attacks (Rivals.HEAVY): his gravity beams, his lift, his grab's slam. */
+    /** Whether what he's doing is his lift (Rivals.LIFT), not a building thrown. */
+    boolean isLiftBlow() {
+        return !this.buildingLanding && getAction() == ACTION_LIFT;
+    }
+
+    /** Whether what he's doing is one of his heavy attacks (Rivals.HEAVY): his gravity beams, his grab's slam. */
     public boolean heavyRivalAttack() {
         int action = getAction();
-        return this.buildingLanding || action == ACTION_BEAM || action == ACTION_LIFT || action == ACTION_GRAB;
+        return this.buildingLanding || action == ACTION_BEAM || action == ACTION_GRAB;
     }
 
     /** Called by {@link Blasts#navalMine}: as for Minus Zero, a flat share of his max health (mineDamagePercent). */
@@ -4646,6 +4709,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         tag.put("Inspected", seen);
         tag.putBoolean("ThrewBuilding", this.threwBuilding);
         tag.putInt("BeamsAtGodzilla", this.beamsAtGodzilla);
+        tag.putInt("LiftsAtGodzilla", this.liftsAtGodzilla);
+        if (this.greeted != null) {
+            tag.putUUID("Greeted", this.greeted);
+        }
         tag.putLongArray("Razed", this.razed.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putBoolean("SideTrip", this.sideTrip);
         tag.putBoolean("Called", this.called);
@@ -4681,6 +4748,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         this.threwBuilding = tag.getBoolean("ThrewBuilding");
         this.beamsAtGodzilla = tag.getInt("BeamsAtGodzilla");
+        this.liftsAtGodzilla = tag.getInt("LiftsAtGodzilla");
+        this.greeted = tag.hasUUID("Greeted") ? tag.getUUID("Greeted") : null;
         this.razed.clear();
         for (long at : tag.getLongArray("Razed")) {
             this.razed.add(BlockPos.of(at));
@@ -5133,7 +5202,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 g.setCurious(null);
             }
             if (target instanceof GodzillaEntity godzilla
-                    && (g.awaitsFirstBreath(godzilla) | g.waitsOnBreath(godzilla) || godzilla.isRoaringAfterBreath())) {
+                    && (g.awaitsFirstBreath(godzilla) | g.waitsOnBreath(godzilla) || godzilla.isRoaringAfterBreath() || g.isGreeting(godzilla))) {
                 // Minus Zero yet to fire at him, or either Godzilla charging and firing his breath: he holds where he is,
                 // facing him, and waits, and for AFTER_BREATH_WAIT after his beam's done and till his roar after it is over;
                 // then he's at him again. Minus Zero's opening breath at him:
@@ -5193,9 +5262,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     return;
                 }
                 // (toe to toe with his rival, now and then: they'd never be 40 blocks apart again but for a third blow)
-                boolean pointBlank = Rivals.rivals(g, target) && d >= POINT_BLANK && d < BEAM_MIN_RANGE && g.random.nextInt(8) == 0;
+                boolean pointBlank = Rivals.rivals(g, target) && d >= POINT_BLANK && d < BEAM_MIN_RANGE
+                        && g.random.nextInt(g.owesLift(target) ? 3 : 8) == 0;
                 if ((g.canFireBeam(target) || pointBlank) && g.clearLine(g.beamMouth(Head.MIDDLE), target.getBoundingBox().getCenter())) {
-                    if (g.liftCooldown <= 0 && g.random.nextInt(5) < 2) {
+                    if (target instanceof GodzillaEntity ? g.owesLift(target) : g.liftCooldown <= 0 && g.random.nextInt(5) < 2) {
+                        if (target instanceof GodzillaEntity) {
+                            g.liftsAtGodzilla++;
+                        }
                         g.faceTowards(target.position());
                         g.startLift(target);
                         return;

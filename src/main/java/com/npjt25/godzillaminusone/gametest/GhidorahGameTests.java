@@ -725,6 +725,34 @@ public class GhidorahGameTests {
         });
     }
 
+    /** Walking at what it's after and held up by a wall, with a golem up against it: its lightning kills the golem at one stroke. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_stuck", timeoutTicks = 400)
+    public static void stuckGhidorahKillsWhatsUpAgainstItWithItsLightning(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 5, true);
+        BlockPos wall = BlockPos.containing(at.add(g.local(new Vec3(0.0, 0.0, 20.0)))).atY(BlockPos.containing(at).getY());
+        BlockPos low = wall.offset(-30, 0, 0);
+        BlockPos high = wall.offset(30, 45, 0);
+        BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
+        Pig pig = pig(level, at.add(g.local(new Vec3(0.0, 0.0, 55.0))));
+        net.minecraft.world.entity.animal.IronGolem golem = EntityType.IRON_GOLEM.create(level);
+        Vec3 by = at.add(g.local(new Vec3(3.0, 0.0, 16.0)));
+        golem.moveTo(by.x, by.y, by.z);
+        golem.setNoAi(true);
+        level.addFreshEntity(golem);
+        g.setScripted(false);
+        g.setTarget(pig);
+        helper.succeedWhen(() -> {
+            g.setTarget(pig);
+            helper.assertTrue(!golem.isAlive(), "stuck, it should have struck the golem dead: " + g.phase() + " at " + g.position().subtract(at)
+                    + ", its health " + golem.getHealth());
+            BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            done(helper, at, 5, g, pig, golem);
+        });
+    }
+
     /**
      * Its lightning breath: 15 to 20 s to recharge after each (its own attacks wait for it: what it's after in reach,
      * it doesn't fire again meanwhile); at a player, aimed true 40% of the time, otherwise off to one side of them, the

@@ -1310,6 +1310,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     } else {
                         if (this.defeat == Defeat.RECOVER) {
                             this.strikeOwed = STRIKE_OWED_TICKS;        // (King Ghidorah's doing: he'll have his tail for it)
+                            this.hunted = this.foe;
+                            this.huntedAt = position();
                         }
                         this.defeat = Defeat.NONE;
                         setPhase(Phase.EMERGING);
@@ -1493,6 +1495,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     private boolean preferRival(ServerLevel level) {
         LivingEntity rival = isNoAi() ? null : Rivals.nearest(level, this);     // (with no AI, he goes for nothing)
+        if (rival == null && hunt(level)) {
+            return true;
+        }
         if (rival == null) {
             if (!(getTarget() != null && Rivals.rivals(this, getTarget()))) {
                 this.rivalSeen = null;      // (gone: the next time he comes, he's seen anew; his breath at him not owed)
@@ -1502,6 +1507,45 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (getTarget() != rival) {
             setTarget(rival);
+        }
+        return true;
+    }
+
+    /** The King Ghidorah who brought him down, whom he's after wherever in the world he goes, and where he was last. (Saved.) */
+    @Nullable
+    private UUID hunted;
+    @Nullable
+    private Vec3 huntedAt;
+
+    /** The King Ghidorah he's hunting since he got up again, or null (game tests). */
+    @Nullable
+    public UUID getHunted() {
+        return this.hunted;
+    }
+
+    /**
+     * Up again after King Ghidorah brought him down: after him, however far, till one of them's dead. Where he is, loaded
+     * or not, his storm's or his flight's record says. Returns whether he's hunting him.
+     */
+    private boolean hunt(ServerLevel level) {
+        if (this.hunted == null || isNoAi()) {
+            return false;
+        }
+        Entity e = level.getEntity(this.hunted);
+        Vec3 at = e != null ? e.position() : KingGhidorahConquest.whereabouts(level, this.hunted);
+        if (at == null && this.huntedAt != null && !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(BlockPos.containing(this.huntedAt)))) {
+            at = this.huntedAt;         // (where he was last: nobody's near there)
+        }
+        if (at == null || e != null && !e.isAlive()) {
+            this.hunted = null;
+            this.huntedAt = null;
+            return false;
+        }
+        this.huntedAt = at;
+        KingGhidorahEntity.keepLoaded(level, position());       // (on his way with no player about)
+        LivingEntity king = e instanceof KingGhidorahEntity g && Rivals.fighting(g) ? g : null;
+        if (getTarget() != king) {
+            setTarget(king);
         }
         return true;
     }
@@ -1521,6 +1565,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         if (target != null && !level().isClientSide && (this.battle != null || isKeepingAway() && !Rivals.foes(this, target))) {
             return; // (his battle with the Takao, and as he makes off after it: nobody)
+        }
+        if (target != null && !level().isClientSide && this.hunted != null && !Rivals.foes(this, target)) {
+            return; // (hunting King Ghidorah: nobody else)
         }
         if (target != null && !level().isClientSide && distractsFromBoat(target)) {
             return; // (after the Shinsei Maru in the water: nothing else will do until she's gone)
@@ -1590,6 +1637,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.pendingAttack = null;
         this.pendingHitTicks = -1;
         this.breathAfterRoar = false;
+        setTarget(g);
+        getNavigation().stop();
+        this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
+        this.roaringTicks = roarFor(RoarMood.AGGRESSIVE);
+    }
+
+    /** Minus One: King Ghidorah, met for the first time, roars at him, and he roars back (Minus Zero roars of himself: seeRival). */
+    void roarBackAt(KingGhidorahEntity g) {
+        if (this instanceof GodzillaMinusZeroEntity || !isActive() || isNoAi() || isCharging() || this.pendingHitTicks >= 0 || this.stunTicks > 0
+                || this.battle != null || isSwimmingAtSurface() || isPassenger()) {
+            return;
+        }
         setTarget(g);
         getNavigation().stop();
         this.roarTimer = Math.max(Config.ROAR_INTERVAL.get() * 20, 1);
@@ -4349,6 +4408,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     : was != null ? was.getUUID() : null;
             this.finalBlow = source;
             this.defeat = outcome;
+            this.hunted = null;
             setHealth(1.0F);
             setPhase(Phase.COLLAPSING);
             return;
@@ -5138,6 +5198,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.foe != null) {
             tag.putUUID("Foe", this.foe);
         }
+        if (this.hunted != null && this.huntedAt != null) {
+            tag.putUUID("Hunted", this.hunted);
+            tag.putDouble("HuntedX", this.huntedAt.x);
+            tag.putDouble("HuntedZ", this.huntedAt.z);
+        }
         long now = level().getGameTime();
         tag.putBoolean("TakaoBattled", this.battled);
         if (this.battlePending) {
@@ -5191,6 +5256,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.defeat = Defeat.REGENERATE; // (saved by a version from before evolving: he gets up as he would have)
         }
         this.foe = tag.hasUUID("Foe") ? tag.getUUID("Foe") : null;
+        this.hunted = tag.hasUUID("Hunted") ? tag.getUUID("Hunted") : null;
+        this.huntedAt = this.hunted != null ? new Vec3(tag.getDouble("HuntedX"), 0.0, tag.getDouble("HuntedZ")) : null;
         this.ghidorahDowns = tag.getInt("GhidorahDowns");
         this.strikeOwed = tag.getInt("StrikeOwed");
         this.breathedAt.clear();
@@ -5961,7 +6028,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         public boolean canUse() {
             LivingEntity target = this.godzilla.getTarget();
             return this.godzilla.isActive() && !this.godzilla.isIntimidating()
-                    && (target != null && target.isAlive() || this.godzilla.getHuntedBoat() != null);
+                    && (target != null && target.isAlive() || this.godzilla.getHuntedBoat() != null || this.godzilla.hunted != null);
         }
 
         @Override
@@ -5984,6 +6051,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 return;
             }
             if (target == null) {
+                Vec3 at = this.godzilla.huntedAt;
+                if (this.godzilla.hunted != null && at != null) {
+                    this.godzilla.getMoveControl().setWantedPosition(at.x, this.godzilla.getY(), at.z, 1.0);
+                }
                 return;
             }
             this.godzilla.getLookControl().setLookAt(target, 10.0F, 10.0F);

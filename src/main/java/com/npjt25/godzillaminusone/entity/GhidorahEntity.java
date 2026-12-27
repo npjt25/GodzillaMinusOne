@@ -523,6 +523,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private void setAction(int action) {
         this.action = action;
         this.actionTicks = 0;
+        this.inTheWay = null;
         this.entityData.set(DATA_ACTION, action);
         this.entityData.set(DATA_ACTION_START, (int) level().getGameTime());
     }
@@ -700,6 +701,35 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.lightningCooldown = LIGHTNING_RECHARGE + this.random.nextInt(LIGHTNING_RECHARGE_SPREAD + 1);
         sound(ModSounds.GHIDORAH_LIGHTNING_FIRE.get(), mouth(), 15.0F, 1.0F);
         return true;
+    }
+
+    /** This long getting nowhere on the ground, or stood over what it's after (ticks), and it does something about it. */
+    private static final int STUCK_TICKS = 40;
+    private int stuckTicks;
+    /** What its lightning's at, to be rid of it, whether or not it's recharged. */
+    @Nullable
+    private Entity inTheWay;
+
+    /** The nearest creature or vehicle up against it: not a player, nor one of its own size. */
+    @Nullable
+    private Entity upAgainstIt(ServerLevel level) {
+        Entity nearest = null;
+        for (Entity e : level.getEntities(this, getBoundingBox().inflate(8.0), GhidorahEntity::canClear)) {
+            if (nearest == null || distanceToSqr(e) < distanceToSqr(nearest)) {
+                nearest = e;
+            }
+        }
+        return nearest;
+    }
+
+    private static boolean canClear(Entity e) {
+        if (!e.isAlive() || e.isInvulnerable() || e instanceof GodzillaEntity || e instanceof KingGhidorahEntity || e instanceof GhidorahEntity) {
+            return false;
+        }
+        // (other mods' tanks and the like needn't be creatures: anything solid enough to be aimed at that isn't on a wall)
+        return e instanceof Mob || AntiGravityFieldEntity.isVehicle(e) || !(e instanceof LivingEntity) && e.isPickable()
+                && !(e instanceof net.minecraft.world.entity.decoration.HangingEntity)
+                && !GodzillaMinusOne.MODID.equals(EntityType.getKey(e.getType()).getNamespace());
     }
 
     /** Whether its lightning breath has recharged (LIGHTNING_RECHARGE after its last). */
@@ -1028,7 +1058,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.action != ACTION_NONE) {
             Vec3 v = getDeltaMovement();
             setDeltaMovement(0.0, v.y, 0.0);
-            if (target != null && (this.action == ACTION_LIGHTNING && this.actionTicks < LIGHTNING_FIRE_TICK || this.action == ACTION_BITE
+            if (this.inTheWay != null) {
+                faceTowards(this.inTheWay.position(), 8.0F);
+            } else if (target != null && (this.action == ACTION_LIGHTNING && this.actionTicks < LIGHTNING_FIRE_TICK || this.action == ACTION_BITE
                     && this.actionTicks < BITE_TICK - 4)) {
                 faceTowards(target.position(), 4.0F);
             }
@@ -1072,6 +1104,24 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (d > GROUND_CHASE_RANGE || !grounded(target)) {
             takeOff();
             return;
+        }
+        // stuck: something up against it holding it up, or a mob at its feet none of its attacks has got: its lightning, at once;
+        // nothing alive there, only walls: up and over
+        boolean close = d <= 34.0;
+        boolean stuck = close ? target instanceof Mob
+                : this.walkHold > 0 && Math.hypot(getX() - this.xo, getZ() - this.zo) < WALK_SPEED * 0.25;
+        this.stuckTicks = stuck ? this.stuckTicks + 1 : 0;
+        if (this.stuckTicks >= STUCK_TICKS) {
+            this.stuckTicks = 0;
+            Entity e = close && canClear(target) ? target : upAgainstIt(level);
+            if (e != null && startLightning()) {
+                this.inTheWay = e;
+                return;
+            }
+            if (!close) {
+                takeOff();
+                return;
+            }
         }
         // walk up to it (to its bite's reach), turning as it goes
         faceTowards(target.position(), 3.0F);
@@ -1383,16 +1433,20 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      */
     private void fireLightning(ServerLevel level) {
         Vec3 from = mouth();
+        Entity clear = this.inTheWay;
         LivingEntity target = getTarget();
         Vec3 dir = target != null ? aimAt(from, target).subtract(from).normalize()
                 : Vec3.directionFromRotation(this.phase == Phase.AIR ? 30.0F : 15.0F, getYRot());
-        BeamPath.Strike strike = lightningStrike(level, from, dir);
+        BeamPath.Strike strike = clear != null ? new BeamPath.Strike(clear.getBoundingBox().getCenter(), true) : lightningStrike(level, from, dir);
         Vec3 impact = strike.at();
         this.entityData.set(DATA_BEAM_END, impact.toVector3f());
         this.entityData.set(DATA_BEAM_STRUCK, strike.struck());
         sound(SoundEvents.LIGHTNING_BOLT_THUNDER, from, 30.0F, 1.2F);
         if (!strike.struck()) {
             return;             // (nothing in its way: gone into the distance)
+        }
+        if (clear != null) {
+            clear.hurt(damageSources().indirectMagic(this, this), Float.MAX_VALUE);       // (at one stroke)
         }
         level.explode(this, impact.x, impact.y, impact.z, LIGHTNING_POWER, Level.ExplosionInteraction.MOB);
         for (LivingEntity e : Blasts.inBox(level, LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
