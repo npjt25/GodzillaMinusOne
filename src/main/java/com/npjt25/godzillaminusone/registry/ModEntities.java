@@ -113,6 +113,16 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build(GodzillaMinusOne.id("nuclear_bomb").toString()));
 
+    /** A fish dead of Godzilla's radiation, floating (entity.SeaAround). */
+    public static final RegistryObject<EntityType<com.npjt25.godzillaminusone.entity.FishCorpseEntity>> FISH_CORPSE = ENTITIES.register("fish_corpse",
+            () -> EntityType.Builder.<com.npjt25.godzillaminusone.entity.FishCorpseEntity>of(com.npjt25.godzillaminusone.entity.FishCorpseEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.3F)
+                    .fireImmune()
+                    .clientTrackingRange(6)
+                    .updateInterval(4)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .build(GodzillaMinusOne.id("fish_corpse").toString()));
+
     public static final RegistryObject<EntityType<ShinseiMaruEntity>> SHINSEI_MARU = ENTITIES.register("shinsei_maru",
             () -> EntityType.Builder.<ShinseiMaruEntity>of(ShinseiMaruEntity::new, MobCategory.MISC)
                     .sized(16.5F, 6.6F)   // (all of her, whichever way she heads, up to her masthead: see ShinseiMaruEntity's parts)

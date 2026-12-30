@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (424 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (431 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -18,6 +18,7 @@ Sections:
 - `cinematic_controls`: For filming: with cinematic mode on, no natural encounter starts by itself (start them, and move them on, with /godzilla encounter and /godzilla cinematic), and an encounter's stages wait for you.
 - `ghidorah_meteor`: Ghidorah's meteor: it falls burning out of the sky, lands half buried in its crater and lies there, a dark lump of rock, for as long as it takes for someone to come close. Then it wakes: it cracks, glows gold, and he breaks out, roars, takes off and flies to the nearest village. (King Ghidorah's own entrance is unchanged.)
 - `emily`: The Kawanishi H8K2 "Emily", the flying boat. Speeds are in blocks a second. Settings that contradict each other (a top speed under her takeoff speed, say) are brought into line as she flies.
+- `dead_fish`: Fish round a submerged Godzilla: they take fright, die and float up dead, the nearer him the sooner. Which kinds: the entity tags godzillaminusone:dead_fish_affected and godzillaminusone:dead_fish_immune.
 - `shinsei_maru`: The Shinsei Maru, the wooden minesweeper.
 - `takao`: The IJN Takao, the heavy cruiser. Speeds are in blocks a second.
 - `emily_chase`: Godzilla Minus Zero chasing the Emily as she takes off. With one near enough and her parked on the sea with a player aboard, he lies in wait on the sea floor behind her, unseen (radars still find him), and comes after her the moment her pilot opens the throttle. The times are seconds from then, each after the one before it (any that aren't are moved along till they are); how fast he swims is worked out from them and from how she flies, so that he's on her tail the whole way and a clean takeoff just gets away. Once she's up he goes on after her, across the sea, till there's land in his way. Nothing here touches him, or her, outside a chase.
@@ -294,6 +295,13 @@ Sections:
 | emily | `emilyPassengerCapacity` | `4` | 1 to 4 |  | How many she takes: pilot, co-pilot, electronics operator, rear observer. |
 | emily | `emilyHealth` | `200.0` | 1.0 to 10000.0 |  | Her health. |
 | emily | `emilyCollisionDamage` | `1.0` | 0.0 to 10.0 |  | How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off and landing on water never does. |
+| dead_fish | `enableDeadFishPhenomenon` | `true` |  |  | Whether they do. (Off, fish and squid right by him still die at once, as they always have.) |
+| dead_fish | `deadFishRadius` | `200` | 16 to 256 |  | How far from him (blocks, every way). The nearest quarter of it is death almost at once, the furthest 10 to 20 seconds. |
+| dead_fish | `deadFishLifetimeSeconds` | `300` | 5 to 3600 |  | How long the dead fish float at most (seconds; each its own time, from three fifths of it). |
+| dead_fish | `maximumFloatingFishCorpses` | `200` | 0 to 1000 |  | How many at most round one place. Past that, those furthest from any player go. |
+| dead_fish | `enableFishDistress` | `true` |  |  | They thrash about and flee from him first. |
+| dead_fish | `enableFishBubbles` | `true` |  |  | A bubble escapes them now and then as they rise. |
+| dead_fish | `affectModdedFish` | `true` |  |  | Other mods' fish too (whatever's a fish to Minecraft: any more go in the tag). |
 | shinsei_maru | `shinseiMaruWaveMotion` | `1.0` | 0.0 to 2.0 |  | How much she moves with the waves, and everyone standing on her with her: 1 is gentle (up and down a quarter of a block, a degree or two of pitch and roll, more in a storm), 0 none, 2 twice as much. (On a server, the same there and for whoever plays on it.) |
 | takao | `takaoMaximumHealth` | `5000.0` | 1.0 to 1000000.0 |  | Her hull's health. |
 | takao | `takaoTurretHealth` | `350.0` | 1.0 to 100000.0 |  | Each main turret's own: at none left it stops turning and firing (she's repaired by nothing but a new ship). |

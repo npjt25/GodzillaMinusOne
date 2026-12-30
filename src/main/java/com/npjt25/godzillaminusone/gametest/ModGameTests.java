@@ -20,6 +20,8 @@ import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
 import com.npjt25.godzillaminusone.entity.PlayerGodzilla;
 import com.npjt25.godzillaminusone.entity.PlayerOdo;
 import com.npjt25.godzillaminusone.entity.Radiation;
+import com.npjt25.godzillaminusone.entity.SeaAround;
+import com.npjt25.godzillaminusone.entity.FishCorpseEntity;
 import com.npjt25.godzillaminusone.entity.SearchlightEntity;
 import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.entity.ShinseiMaruEntity;
@@ -1489,6 +1491,59 @@ public final class ModGameTests {
         });
     }
 
+    /**
+     * A bomb falls faster and faster: 200 blocks in 16 seconds, at 12.5 blocks a second half way and 23.7 as it lands; 50 in
+  and loaded on the way
+     * down it goes on as it was. (Ticked here by hand, over nothing: what it would blow up is another test's.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_bomb_fall")
+    public static void aNuclearBombGathersSpeedAsItFalls(GameTestHelper helper) {
+        helper.assertTrue(NuclearBombEntity.fallTicks(200.0) == 320, "200 blocks should take 16 s: " + NuclearBombEntity.fallTicks(200.0) + " ticks");
+        ServerLevel level = helper.getLevel();
+        Vec3 target = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 0, 4)).atY(130));
+        BlockPos under = BlockPos.containing(target).below();
+        BlockState was = level.getBlockState(under);
+        for (int y = 130; y < 320; y++) {
+            level.setBlock(under.atY(y), Blocks.AIR.defaultBlockState(), 2);
+        }
+        level.setBlock(under, Blocks.STONE.defaultBlockState(), 2);
+        double[] landed = new double[2];
+        int[] took = new int[2];
+        for (int i = 0; i < 2; i++) {
+            NuclearBombEntity bomb = NuclearBombEntity.drop(level, target, null, 0, i == 0 ? 180.0 : 50.0);
+            took[i] = bomb.getFuse();
+            double fall = i == 0 ? 180.0 : 50.0;
+            double last = bomb.fallSpeed();
+            for (int t = 1; t < took[i] - 1; t++) {
+                bomb.tick();
+                helper.assertTrue(!bomb.isRemoved() && bomb.fallSpeed() > last, "tick " + t + ": it should still be falling, and faster");
+                last = bomb.fallSpeed();
+                if (t == took[i] / 2) {
+                    CompoundTag saved = bomb.saveWithoutId(new CompoundTag());
+                    bomb.discard();
+                    bomb = ModEntities.NUCLEAR_BOMB.get().create(level);
+                    bomb.load(saved);
+                    helper.assertTrue(Math.abs(bomb.fallSpeed() - last) < 1.0E-9, "saved and loaded, it should fall as fast as before");
+                }
+            }
+            landed[i] = last * 20.0;
+            helper.assertTrue(bomb.getY() - target.y > 0.0 && bomb.getY() - target.y < 3.0, "two ticks from landing it should be just over its target, "
+                    + (bomb.getY() - target.y) + " of " + fall);
+            bomb.discard();
+        }
+        helper.assertTrue(took[1] < took[0] && landed[1] < landed[0] - 5.0 && Math.abs(landed[0] - 22.5) < 0.6,
+                String.format("180 blocks: %d ticks, %.1f b/s; 50: %d ticks, %.1f b/s", took[0], landed[0], took[1], landed[1]));
+        // a roof over it: that's what it counts down to
+        level.setBlock(under.atY(180), Blocks.STONE.defaultBlockState(), 2);
+        NuclearBombEntity roofed = NuclearBombEntity.drop(level, target, null, 0, 180.0);
+        int count = roofed.getFuse();
+        roofed.discard();
+        level.setBlock(under.atY(180), Blocks.AIR.defaultBlockState(), 2);
+        helper.assertTrue(count == NuclearBombEntity.fallTicks(180.0 - 51.0), "it should land on the roof, sooner: " + count + " ticks");
+        level.setBlock(under, was, 2);
+        helper.succeed();
+    }
+
     /** A bomb dropped from a few blocks up (it falls from 200 in the game): the monster is burnt, a pig is not so lucky. */
     @GameTest(template = FLOOR, batch = "gmo_bomb", timeoutTicks = 160)
     public static void aNuclearBombBurnsTheOdoMonster(GameTestHelper helper) {
@@ -2614,6 +2669,70 @@ public final class ModGameTests {
             helper.assertTrue(!cod.isAlive() && !squid.isAlive(), "the fish and the squid by him should have died of his radiation");
             remove(godzilla);
             fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /**
+     * The sea round a submerged Godzilla: how long fish have goes by how near he is; a salmon near him is left as one body,
+     * the fish it was (a tropical fish keeps its colours), with nothing dropped, that floats up and lies at the surface
+     * about three quarters under, him there or not; a dolphin takes no harm; and one wading, most of him out of the water,
+     * doesn't count.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_dead_fish", timeoutTicks = 500)
+    public static void fishDieRoundHimAndFloatUpDead(GameTestHelper helper) {
+        double[][] bands = {{30, 0.1, 1}, {80, 2, 5}, {130, 5, 10}, {180, 10, 20}};
+        for (double[] band : bands) {
+            helper.assertTrue(SeaAround.seconds(band[0], 0.0) == band[1] && SeaAround.seconds(band[0], 1.0) == band[2], band[0] + " blocks off");
+        }
+        int depth = 20;
+        int floor = floorY(helper);
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
+        net.minecraft.world.entity.animal.TropicalFish fish = helper.spawn(EntityType.TROPICAL_FISH, new Vec3(1.5, floor + depth - 6, 9.5));
+        fish.setPackedVariant(65536 * 3 + 257);
+        net.minecraft.world.entity.animal.Dolphin dolphin = helper.spawn(EntityType.DOLPHIN, new Vec3(6.5, floor + depth - 3, 9.5));
+        dolphin.setNoAi(true);
+        helper.assertTrue(SeaAround.affects(fish) && !SeaAround.affects(dolphin), "fish, not dolphins");
+        AABB pool = new AABB(helper.absolutePos(new BlockPos(0, floor, 0)), helper.absolutePos(new BlockPos(8, floor + depth + 6, 16))).inflate(2.0);
+        double surface = helper.absolutePos(new BlockPos(0, floor + depth, 0)).getY() + 8.0 / 9.0;
+        boolean[] gone = {false};
+        helper.succeedWhen(() -> {
+            helper.assertFalse(fish.isAlive(), "the fish by him should have died");
+            List<FishCorpseEntity> bodies = helper.getLevel().getEntitiesOfClass(FishCorpseEntity.class, pool);
+            helper.assertTrue(bodies.size() == 1, "one fish, one body: " + bodies.size());
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool).isEmpty(), "nothing dropped");
+            helper.assertTrue(dolphin.isAlive(), "the dolphin should take no harm");
+            FishCorpseEntity body = bodies.get(0);
+            helper.assertTrue(body.fish() instanceof net.minecraft.world.entity.animal.TropicalFish was && was.getPackedVariant() == 65536 * 3 + 257,
+                    "it should be the fish it was, colours and all");
+            if (!gone[0]) {
+                helper.assertTrue(SeaAround.submerged(godzilla), "he's swimming: submerged");
+                gone[0] = true;
+                remove(godzilla);
+            }
+            double under = (surface - body.getY()) / body.getBbHeight();
+            helper.assertTrue(body.age(0.0F) > 160.0F && under > 0.65 && under < 0.85, String.format("it should float %.2f under, about three quarters", under));
+            remove(dolphin);
+            bodies.forEach(Entity::discard);
+            fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /** Wading, the water no higher than his shins, he isn't submerged. */
+    @GameTest(template = FLOOR, batch = "gmo_dead_fish_shallow", timeoutTicks = 60)
+    public static void wadingHeIsNotSubmerged(GameTestHelper helper) {
+        int floor = floorY(helper);
+        fillPool(helper, floor, 6, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
+        helper.runAtTickTime(20, () -> {
+            boolean wading = godzilla.isInWater() && !SeaAround.submerged(godzilla);
+            remove(godzilla);
+            fillPool(helper, floor, 6, true);
+            helper.assertTrue(wading, "in 6 blocks of water he's only wading");
+            helper.succeed();
         });
     }
 

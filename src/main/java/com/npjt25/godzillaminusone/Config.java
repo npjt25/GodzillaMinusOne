@@ -126,6 +126,13 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAKAO_ROLL;
     public static final ForgeConfigSpec.DoubleValue TAKAO_WAVES;
     public static final ForgeConfigSpec.DoubleValue SHINSEI_MARU_WAVES;
+    public static final ForgeConfigSpec.BooleanValue DEAD_FISH;
+    public static final ForgeConfigSpec.IntValue DEAD_FISH_RADIUS;
+    public static final ForgeConfigSpec.IntValue DEAD_FISH_LIFETIME;
+    public static final ForgeConfigSpec.IntValue MAX_FISH_CORPSES;
+    public static final ForgeConfigSpec.BooleanValue FISH_DISTRESS;
+    public static final ForgeConfigSpec.BooleanValue FISH_BUBBLES;
+    public static final ForgeConfigSpec.BooleanValue MODDED_FISH;
     public static final ForgeConfigSpec.IntValue TAKAO_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue TAKAO_TURRET_SPEED;
     public static final ForgeConfigSpec.DoubleValue TAKAO_BARREL_SPEED;
@@ -1409,6 +1416,31 @@ public final class Config {
                 .comment("How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off",
                         "and landing on water never does.")
                 .defineInRange("emilyCollisionDamage", 1.0, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.comment("Fish round a submerged Godzilla: they take fright, die and float up dead, the nearer him the sooner. Which kinds:",
+                "the entity tags godzillaminusone:dead_fish_affected and godzillaminusone:dead_fish_immune.").push("dead_fish");
+        DEAD_FISH = BUILDER
+                .comment("Whether they do. (Off, fish and squid right by him still die at once, as they always have.)")
+                .define("enableDeadFishPhenomenon", true);
+        DEAD_FISH_RADIUS = BUILDER
+                .comment("How far from him (blocks, every way). The nearest quarter of it is death almost at once, the furthest 10 to 20 seconds.")
+                .defineInRange("deadFishRadius", 200, 16, 256);
+        DEAD_FISH_LIFETIME = BUILDER
+                .comment("How long the dead fish float at most (seconds; each its own time, from three fifths of it).")
+                .defineInRange("deadFishLifetimeSeconds", 300, 5, 3600);
+        MAX_FISH_CORPSES = BUILDER
+                .comment("How many at most round one place. Past that, those furthest from any player go.")
+                .defineInRange("maximumFloatingFishCorpses", 200, 0, 1000);
+        FISH_DISTRESS = BUILDER
+                .comment("They thrash about and flee from him first.")
+                .define("enableFishDistress", true);
+        FISH_BUBBLES = BUILDER
+                .comment("A bubble escapes them now and then as they rise.")
+                .define("enableFishBubbles", true);
+        MODDED_FISH = BUILDER
+                .comment("Other mods' fish too (whatever's a fish to Minecraft: any more go in the tag).")
+                .define("affectModdedFish", true);
         BUILDER.pop();
 
         BUILDER.comment("The Shinsei Maru, the wooden minesweeper.").push("shinsei_maru");

@@ -28,7 +28,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
@@ -44,14 +47,18 @@ import java.util.UUID;
 
 /**
  * A nuclear bomb called in with the Nuclear Bomb item: it is dropped from high above its target and falls for
- * exactly {@link #FALL_TICKS} (20 seconds), with a red flare marking where it will land, a countdown for everyone
+ * faster and faster (from {@link #DROP_HEIGHT} up, 16 seconds; from lower, sooner and slower), with a red flare marking where it will land, a countdown for everyone
  * nearby and an air-raid siren wailing for all of them until it lands (the only sound it makes until then). Then it
  * goes off like Godzilla's atomic blast; an Odo Island Monster
  * caught in it is burnt to a crisp instead of killed, and rises again as Godzilla.
  */
 public class NuclearBombEntity extends Entity implements GeoEntity {
-    public static final int FALL_TICKS = 20 * 20;
-    private static final double DROP_HEIGHT = 200.0;
+    public static final double DROP_HEIGHT = 200.0;
+    /** What it's let go at, and gathers every tick (blocks a tick): 1.3 blocks a second and 1.4 more each, so 200 blocks take 16 s and it lands at 23.7. */
+    public static final double START_SPEED = 1.3 / 20.0;
+    public static final double GATHERS = 1.4 / 400.0;
+    /** It passes through whatever it's let go in for this long (ticks). */
+    private static final int CLEAR = 20;
     /** The siren's volume (heard the same by everyone warned: it plays at each of them). */
     private static final float ALARM_VOLUME = 0.55F;
     private static final double WARN_RADIUS = 320.0;
@@ -60,8 +67,9 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private Vec3 target = Vec3.ZERO;
-    private int fuse = FALL_TICKS;
+    private int fuse;
     private double fallSpeed;
+    private double gathers;
     @Nullable
     private UUID ownerId;
     /** Players who have heard the siren start (newcomers in range hear it from when they arrive). */
@@ -73,12 +81,22 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
         this.noCulling = true;
     }
 
-    /** Drops a bomb on {@code target}: it lands 20 seconds from now. */
-    public static void drop(ServerLevel level, Vec3 target, @Nullable Entity owner) {
-        drop(level, target, owner, FALL_TICKS, DROP_HEIGHT);
+    /** Drops a bomb on {@code target}, from as high over it as it goes: it lands when it's fallen that far. */
+    @Nullable
+    public static NuclearBombEntity drop(ServerLevel level, Vec3 target, @Nullable Entity owner) {
+        return drop(level, target, owner, 0, DROP_HEIGHT);
     }
 
-    /** Drops a bomb from {@code height} blocks above {@code target} (at most), to land {@code fallTicks} from now. */
+    /** How long a fall of {@code height} blocks takes (ticks). */
+    public static int fallTicks(double height) {
+        return Math.max(1, (int) Math.round((Math.sqrt(START_SPEED * START_SPEED + 2.0 * GATHERS * height) - START_SPEED) / GATHERS));
+    }
+
+    /**
+     * Drops a bomb from {@code height} blocks above {@code target} (at most), to land {@code fallTicks} from now (0: as
+     * long as the fall takes). What it'll land on, {@code target} or a roof over it, is found now: that's what's marked
+     * and counted down to.
+     */
     @Nullable
     public static NuclearBombEntity drop(ServerLevel level, Vec3 target, @Nullable Entity owner, int fallTicks, double height) {
         NuclearBombEntity bomb = ModEntities.NUCLEAR_BOMB.get().create(level);
@@ -86,15 +104,24 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
             return null;
         }
         double top = Math.max(target.y + Math.min(8.0, height), Math.min(target.y + height, level.getMaxBuildHeight() - 4.0));
-        bomb.target = target;
-        bomb.fuse = fallTicks;
-        bomb.fallSpeed = (top - target.y) / fallTicks;
-        bomb.ownerId = owner != null ? owner.getUUID() : null;
         bomb.moveTo(target.x, top, target.z, owner != null ? owner.getYRot() : 0.0F, 0.0F);
-        bomb.entityData.set(DATA_TARGET_Y, (float) target.y);
+        BlockHitResult landing = bomb.inTheWay(top - START_SPEED * CLEAR, level.getMinBuildHeight());
+        bomb.target = landing.getType() == HitResult.Type.MISS ? target : landing.getLocation();
+        double fall = top - bomb.target.y;
+        bomb.fuse = fallTicks > 0 ? fallTicks : fallTicks(fall);
+        // (exactly there as the count runs out: a hair off GATHERS, or whatever a set time takes)
+        bomb.fallSpeed = Math.min(START_SPEED, fall / bomb.fuse);
+        bomb.gathers = 2.0 * (fall - bomb.fallSpeed * bomb.fuse) / ((double) bomb.fuse * bomb.fuse);
+        bomb.ownerId = owner != null ? owner.getUUID() : null;
+        bomb.entityData.set(DATA_TARGET_Y, (float) bomb.target.y);
         level.addFreshEntity(bomb);
-        GodzillaMinusOne.LOGGER.debug("Nuclear bomb dropped on {} by {}", target, owner);
+        GodzillaMinusOne.LOGGER.debug("Nuclear bomb dropped on {} by {}", bomb.target, owner);
         return bomb;
+    }
+
+    /** The first thing between two heights where it is (blocks, or the surface of water). */
+    private BlockHitResult inTheWay(double from, double to) {
+        return level().clip(new ClipContext(new Vec3(getX(), from, getZ()), new Vec3(getX(), to, getZ()), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
     }
 
     @Override
@@ -115,19 +142,30 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
         }
         ServerLevel level = (ServerLevel) level();
         this.fuse--;
-        setDeltaMovement(0.0, -this.fallSpeed, 0.0);
-        setPos(getX(), getY() - this.fallSpeed, getZ());
+        double from = getY();
+        double to = from - this.fallSpeed - this.gathers * 0.5;
+        this.fallSpeed += this.gathers;
+        setDeltaMovement(0.0, to - from, 0.0);
+        setPos(getX(), to, getZ());
         if (this.fuse % 20 == 0 && this.fuse > 0) {
             warn(level, this.fuse / 20);
         }
         if (this.tickCount % 10 == 1) {
             soundAlarm(level);
         }
-        // it goes off on whatever it hits on the way down (a roof, the ground over a cave) after its first second
-        boolean hitSomething = this.tickCount > 20 && !level.getBlockState(blockPosition()).getCollisionShape(level, blockPosition()).isEmpty();
-        if (this.fuse <= 0 || hitSomething) {
-            detonate(level, this.fuse <= 0 ? this.target : position());
+        // it goes off on whatever it comes to on the way down, however fast; with what it was to land on gone, further down
+        BlockHitResult hit = this.tickCount > CLEAR ? inTheWay(from, to - 0.05) : null;
+        if (hit != null && hit.getType() != HitResult.Type.MISS) {
+            detonate(level, hit.getLocation());
+        } else if (to < level.getMinBuildHeight() - 16.0) {
+            silenceAlarm(level);
+            discard();
         }
+    }
+
+    /** How fast it's falling (blocks a tick). */
+    public double fallSpeed() {
+        return this.fallSpeed;
     }
 
     private void warn(ServerLevel level, int seconds) {
@@ -185,7 +223,11 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
                         getX() + (this.random.nextDouble() - 0.5) * 1.5, targetY + 0.3 + this.random.nextDouble(),
                         getZ() + (this.random.nextDouble() - 0.5) * 1.5, 0.0, 0.05, 0.0);
             }
-            level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 3.2, getZ(), 0.0, 0.02, 0.0);
+        }
+        // (all the way along what it's fallen since the last tick: no gaps, however fast)
+        double fallen = Math.max(0.0, this.yo - getY());
+        for (double up = this.random.nextDouble(); up <= Math.max(0.5, fallen); up++) {
+            level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 3.2 + up, getZ(), 0.0, 0.02, 0.0);
         }
     }
 
@@ -209,6 +251,7 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
         this.target = new Vec3(tag.getDouble("TargetX"), tag.getDouble("TargetY"), tag.getDouble("TargetZ"));
         this.fuse = tag.getInt("Fuse");
         this.fallSpeed = tag.getDouble("FallSpeed");
+        this.gathers = tag.getDouble("Gathers");
         this.ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         this.entityData.set(DATA_TARGET_Y, (float) this.target.y);
     }
@@ -220,6 +263,7 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
         tag.putDouble("TargetZ", this.target.z);
         tag.putInt("Fuse", this.fuse);
         tag.putDouble("FallSpeed", this.fallSpeed);
+        tag.putDouble("Gathers", this.gathers);
         if (this.ownerId != null) {
             tag.putUUID("Owner", this.ownerId);
         }

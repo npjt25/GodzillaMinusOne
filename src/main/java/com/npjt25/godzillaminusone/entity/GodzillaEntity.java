@@ -1230,6 +1230,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.battle != null) {
             fight(this.battle);
         }
+        SeaAround.shoulderBoats(this);
         if (!(level() instanceof ServerLevel level)) {
             this.aimO = this.aimClient;
             this.aimClient = Mth.approach(this.aimClient, this.entityData.get(DATA_AIM), 4.0F);
@@ -4789,26 +4790,31 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** How close (blocks, times his size) fish, squid and the like die of his radiation. */
     public static final double SEA_LIFE_RADIUS = 24.0;
 
-    /** Fish, squid, dolphins, axolotls, turtles, frogs and tadpoles: what he never goes after, and his radiation kills. */
+    /** Fish, squid, dolphins, axolotls, turtles, frogs and tadpoles: what he never goes after. */
     public static boolean isSeaLife(Entity entity) {
         return entity instanceof net.minecraft.world.entity.animal.WaterAnimal || entity instanceof net.minecraft.world.entity.animal.axolotl.Axolotl
                 || entity instanceof net.minecraft.world.entity.animal.Turtle || entity instanceof net.minecraft.world.entity.animal.frog.Frog;
     }
 
     /**
-     * Godzilla's radiation (the mob's, or a player's as him): the sea life within {@code radius} of {@code at} dies at once,
-     * a puff of its last breath rising.
+     * Godzilla's radiation (the mob's, or a player's as him): the fish and squid within {@code radius} of {@code at} die at
+     * once, a puff of their last breath rising; a fish's body's left floating (entity.SeaAround).
      */
     public static void irradiateSeaLife(ServerLevel level, @Nullable Entity source, Vec3 at, double radius) {
         AABB box = new AABB(at, at).inflate(radius);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && isSeaLife(e)
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive()
+                && (SeaAround.affects(e) || e instanceof net.minecraft.world.entity.animal.Squid)
                 && e.position().distanceToSqr(at) <= radius * radius)) {
+            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, e.getX(), e.getY() + 0.3, e.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
+            if (com.npjt25.godzillaminusone.Config.DEAD_FISH.get() && SeaAround.affects(e)) {
+                SeaAround.die(level, e);
+                continue;
+            }
             e.hurt(com.npjt25.godzillaminusone.registry.ModDamageTypes.source(level,
                     com.npjt25.godzillaminusone.registry.ModDamageTypes.RADIATION, source), Float.MAX_VALUE);
             if (e.isAlive()) {
                 e.kill();
             }
-            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, e.getX(), e.getY() + 0.3, e.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
         }
     }
 

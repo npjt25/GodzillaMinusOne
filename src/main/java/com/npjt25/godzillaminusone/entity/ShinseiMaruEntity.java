@@ -235,6 +235,9 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private double way;
     /** How much of the sea's movement she has: all of it on the open sea, less inland, none aground. */
     private double riding;
+    /** A Godzilla swimming by: how much he's stirring the sea about her (0 to 1), and that, eased. */
+    private double stirred;
+    private double wash;
     /** How she lay when everyone aboard was last carried along: what they walk on till they are again (entity.BoatDecks). */
     private TakaoPose deckPose = new TakaoPose(Vec3.ZERO, 0.0F, 0.0, 0.0);
     /** Whom her decks were last laid for (see {@link #layDecks}). */
@@ -488,8 +491,17 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         double way = moved.x * forward.x + moved.z * forward.z;
         double open = !isAfloat() ? 0.0 : level().getBiome(blockPosition()).is(net.minecraft.tags.BiomeTags.IS_OCEAN) ? 1.0 : 0.6;
         this.riding += (open - this.riding) * 0.04;
+        if (this.tickCount % 10 == 0) {
+            // (a Godzilla swimming near her sets the sea going, more the nearer and the faster)
+            this.stirred = 0.0;
+            for (GodzillaEntity him : level().getEntitiesOfClass(GodzillaEntity.class, getBoundingBox().inflate(40.0), GodzillaEntity::isSwimmingAtSurface)) {
+                double pace = Mth.clamp(Math.hypot(him.getX() - him.xo, him.getZ() - him.zo) / 0.3, 0.3, 1.0);
+                this.stirred = Math.max(this.stirred, pace * Mth.clamp(1.3 - him.distanceTo(this) / 50.0, 0.0, 1.0));
+            }
+        }
+        this.wash += (this.stirred - this.wash) * 0.03;
         double waves = this.riding * com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.get()
-                * (1.0 + 0.6 * level().getRainLevel(1.0F) + 0.4 * level().getThunderLevel(1.0F));
+                * (1.0 + 0.6 * level().getRainLevel(1.0F) + 0.4 * level().getThunderLevel(1.0F) + 1.2 * this.wash);
         double t = level().getGameTime();
         double bow = sea(getX() + forward.x * 6.0, getZ() + forward.z * 6.0, t);
         double stern = sea(getX() - forward.x * 6.0, getZ() - forward.z * 6.0, t);

@@ -466,6 +466,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
 
     /** Whatever he's after within this far of him (blocks, on the level) at the surface, he comes up for. */
     private static final double SURFACES_FOR = 60.0;
+    /** Swimming under water with nothing in mind, his fins come up out of it this often, this long (ticks). */
+    private static final int FINS_EVERY = 1800;
+    private static final int FINS_OUT = 200;
 
     /**
      * He swims under the water only where it's deeper than he is tall (minusZeroDiveDepth); anywhere shallower he's at
@@ -490,7 +493,11 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
             return WarshipFight.side(warship, this).subtract(position()).horizontalDistance() > SURFACES_FOR;
         }
         Entity after = getHuntedBoat() != null ? getHuntedBoat() : getTarget();
-        if (after == null || eyesUnderWater(after)) {
+        if (after == null) {
+            // (nothing in mind: now and then his dorsal fins break the surface for a while, and are gone again)
+            return this.tickCount % FINS_EVERY < FINS_EVERY - FINS_OUT;
+        }
+        if (eyesUnderWater(after)) {
             return true;
         }
         return after.position().subtract(position()).horizontalDistance() > SURFACES_FOR;

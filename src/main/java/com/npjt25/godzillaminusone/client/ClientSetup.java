@@ -65,6 +65,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.LIGHTNING_ROD_SPEAR.get(), com.npjt25.godzillaminusone.client.render.LightningRodSpearRenderer::new);
         event.registerEntityRenderer(ModEntities.SEARCHLIGHT.get(), SearchlightRenderer::new);
         event.registerEntityRenderer(ModEntities.NUCLEAR_BOMB.get(), NuclearBombRenderer::new);
+        event.registerEntityRenderer(ModEntities.FISH_CORPSE.get(), com.npjt25.godzillaminusone.client.render.FishCorpseRenderer::new);
         event.registerEntityRenderer(ModEntities.SHINSEI_MARU.get(), ShinseiMaruRenderer::new);
         event.registerEntityRenderer(ModEntities.EMILY.get(), com.npjt25.godzillaminusone.client.render.EmilyRenderer::new);
         event.registerEntityRenderer(ModEntities.TAKAO.get(), com.npjt25.godzillaminusone.client.render.TakaoRenderer::new);
