@@ -69,6 +69,19 @@ public final class PoseBlend<T> {
         }
     }
 
+    /** {@code bone} of {@code model}'s turned further than its clips have it (degrees; +x nose down or a limb back, +y to its right). */
+    static void add(software.bernie.geckolib.model.GeoModel<?> model, String bone, double x, double y, double z) {
+        if (x == 0.0 && y == 0.0 && z == 0.0) {
+            return;
+        }
+        model.getBone(bone).ifPresent(b -> {
+            b.setRotX(b.getRotX() - (float) Math.toRadians(x));
+            b.setRotY(b.getRotY() - (float) Math.toRadians(y));
+            b.setRotZ(b.getRotZ() + (float) Math.toRadians(z));
+            b.resetStateChanges();
+        });
+    }
+
     /** {@code bone} turned {@code k} of the way to {@code to}, the short way round. */
     static void turn(CoreGeoBone bone, Quaternionf to, float k) {
         Vector3f r = new Quaternionf().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX()).slerp(to, k).getEulerAnglesZYX(new Vector3f());

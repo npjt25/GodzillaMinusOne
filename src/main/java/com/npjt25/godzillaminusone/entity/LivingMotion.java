@@ -19,6 +19,7 @@ public final class LivingMotion {
     private final Habit[] habits;
     private final int[] due;
     private final int[] begun;
+    private final int[] times;
     private final float[] body = new float[KEPT];
     private final float[] gazeYaw = new float[KEPT];
     private final float[] gazePitch = new float[KEPT];
@@ -34,6 +35,7 @@ public final class LivingMotion {
         this.habits = habits;
         this.due = new int[habits.length];
         this.begun = new int[habits.length];
+        this.times = new int[habits.length];
         for (int i = 0; i < habits.length; i++) {
             this.due[i] = interval(habits[i]);
             this.begun[i] = Integer.MIN_VALUE / 2;
@@ -74,6 +76,7 @@ public final class LivingMotion {
                 continue;
             }
             this.begun[h] = this.age;
+            this.times[h] = this.random.nextInt(1 << 16);
             this.due[h] = interval(habit);
             busy |= habit.alone;
         }
@@ -116,6 +119,16 @@ public final class LivingMotion {
     public float through(int h, float partial) {
         float t = (this.age - this.begun[h] + partial) / this.habits[h].length;
         return t >= 1.0F ? 0.0F : t;
+    }
+
+    /** Which of {@code n} it's at habit {@code h} with, this time. */
+    public int which(int h, int n) {
+        return this.times[h] % n;
+    }
+
+    /** The habit sooner than it would be: {@code ticks} off the wait for it. */
+    public void hasten(int h, int ticks) {
+        this.due[h] -= ticks;
     }
 
     /** ...and how much of it there is: in, held, and out again. */

@@ -90,6 +90,10 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue G_BLAST_MULTIPLIER;
     public static final ForgeConfigSpec.BooleanValue G_UNSTABLE;
     public static final ForgeConfigSpec.DoubleValue G_RECOIL;
+    public static final ForgeConfigSpec.DoubleValue G_SECOND_BEAM_SHARE;
+    public static final ForgeConfigSpec.DoubleValue G_THIRD_BEAM_SHARE;
+    public static final ForgeConfigSpec.BooleanValue G_DETERIORATION;
+    public static final ForgeConfigSpec.IntValue SETTINGS_VERSION;
     public static final ForgeConfigSpec.DoubleValue G_CENTER_H_DEVIATION;
     public static final ForgeConfigSpec.DoubleValue G_SIDE_H_DEVIATION;
     public static final ForgeConfigSpec.DoubleValue G_CENTER_V_DOWN;
@@ -480,6 +484,9 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue VILLAGE_AERIAL_PASSES;
 
     static {
+        SETTINGS_VERSION = BUILDER
+                .comment("(The mod's own: which version of its defaults this file was last brought up to. Leave it be.)")
+                .defineInRange("settingsVersion", 0, 0, 1000);
         BUILDER.push("godzilla");
         GODZILLA_MAX_HEALTH = BUILDER
                 .comment("Godzilla's max health. Values above 1024 need the AttributeFix mod (the add-on used 2,500,000).",
@@ -745,10 +752,10 @@ public final class Config {
                 .comment("His max health, as many times King Ghidorah's.")
                 .defineInRange("gGhidorahHealthMultiplier", 1.0, 0.1, 20.0);
         G_SPEED_MULTIPLIER = BUILDER
-                .comment("How fast he walks, as many times King Ghidorah.")
+                .comment("How fast he walks, as many times his own pace (nine tenths of King Ghidorah's: he is heavier).")
                 .defineInRange("gGhidorahSpeedMultiplier", 1.0, 0.1, 5.0);
         G_FLIGHT_SPEED_MULTIPLIER = BUILDER
-                .comment("How fast he flies, as many times King Ghidorah.")
+                .comment("How fast he flies, as many times his own speed (0.95 of King Ghidorah's).")
                 .defineInRange("gGhidorahFlightSpeedMultiplier", 1.0, 0.1, 5.0);
         G_CHARGE_TICKS = BUILDER
                 .comment("His triple atomic breath's charge (ticks): his dorsal plates lighting up, front to back.")
@@ -776,26 +783,37 @@ public final class Config {
                         "same on every client. false: the three hold steady on the target.")
                 .define("gGhidorahUnstableBreath", true);
         G_RECOIL = BUILDER
-                .comment("How hard the recoil throws his heads about (1.0: up to the full deviations).")
-                .defineInRange("gGhidorahRecoilStrength", 1.0, 0.0, 2.0);
+                .comment("How hard the recoil throws his heads about, more and more as he goes on firing (1.0: up to the full deviations",
+                        "at the end of it; more: sooner. Never past them).")
+                .defineInRange("gGhidorahRecoilStrength", 1.1, 0.0, 2.0);
         G_CENTER_H_DEVIATION = BUILDER
                 .comment("How far (degrees) his middle head's beam can swing left or right of the target.")
-                .defineInRange("gGhidorahCenterHeadHorizontalDeviation", 20.0, 0.0, 90.0);
+                .defineInRange("gGhidorahCenterHeadHorizontalDeviation", 15.0, 0.0, 90.0);
         G_SIDE_H_DEVIATION = BUILDER
                 .comment("How far (degrees) his outer heads' beams can swing left or right.")
                 .defineInRange("gGhidorahSideHeadHorizontalDeviation", 45.0, 0.0, 120.0);
         G_CENTER_V_DOWN = BUILDER
                 .comment("How far (degrees) his middle head's beam can dip below the target...")
-                .defineInRange("gGhidorahCenterHeadVerticalDownDeviation", 20.0, 0.0, 90.0);
+                .defineInRange("gGhidorahCenterHeadVerticalDownDeviation", 15.0, 0.0, 90.0);
         G_CENTER_V_UP = BUILDER
                 .comment("...and rise above it.")
-                .defineInRange("gGhidorahCenterHeadVerticalUpDeviation", 45.0, 0.0, 90.0);
+                .defineInRange("gGhidorahCenterHeadVerticalUpDeviation", 30.0, 0.0, 90.0);
         G_SIDE_V_DOWN = BUILDER
                 .comment("How far (degrees) his outer heads' beams can dip below the target...")
                 .defineInRange("gGhidorahSideHeadVerticalDownDeviation", 35.0, 0.0, 90.0);
         G_SIDE_V_UP = BUILDER
                 .comment("...and rise above it.")
-                .defineInRange("gGhidorahSideHeadVerticalUpDeviation", 55.0, 0.0, 90.0);
+                .defineInRange("gGhidorahSideHeadVerticalUpDeviation", 60.0, 0.0, 90.0);
+        G_SECOND_BEAM_SHARE = BUILDER
+                .comment("Two of his beams on the same one at once: how much of its damage the second does (0.5: half)...")
+                .defineInRange("gGhidorahSecondBeamDamageShare", 0.5, 0.0, 1.0);
+        G_THIRD_BEAM_SHARE = BUILDER
+                .comment("...and the third.")
+                .defineInRange("gGhidorahThirdBeamDamageShare", 0.25, 0.0, 1.0);
+        G_DETERIORATION = BUILDER
+                .comment("Whether he wears out as his last quarter of health goes: twitching, light leaking from his plates and then",
+                        "cracks of it in him, breathing hard, his recoil worse, his wings unsteady, and at the last biting faster.")
+                .define("gGhidorahDeterioration", true);
         G_IMMEDIATE_BREATH = BUILDER
                 .comment("Straight after his transformation, he charges his triple atomic breath.")
                 .define("gGhidorahImmediateAtomicBreath", true);
@@ -1987,6 +2005,27 @@ public final class Config {
     }
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    /**
+     * A file written before some defaults changed (settingsVersion says which): what's still at its old default goes to the
+     * new one, what the player set stays. Once.
+     */
+    public static void renew() {
+        if (SETTINGS_VERSION.get() < 1) {
+            renew(G_RECOIL, 1.0, 1.1);
+            renew(G_CENTER_H_DEVIATION, 20.0, 15.0);
+            renew(G_CENTER_V_DOWN, 20.0, 15.0);
+            renew(G_CENTER_V_UP, 45.0, 30.0);
+            renew(G_SIDE_V_UP, 55.0, 60.0);
+            SETTINGS_VERSION.set(1);
+        }
+    }
+
+    private static void renew(ForgeConfigSpec.DoubleValue setting, double old, double now) {
+        if (setting.get() == old) {
+            setting.set(now);
+        }
+    }
 
     private Config() {
     }

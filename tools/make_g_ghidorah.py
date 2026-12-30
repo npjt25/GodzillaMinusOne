@@ -64,6 +64,7 @@ G_GLOW = os.path.join(ASSETS, 'textures', 'entity', 'g_ghidorah_glow.png')
 G_CRACKS = os.path.join(ASSETS, 'textures', 'entity', 'g_ghidorah_cracks.png')
 KG_ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'king_ghidorah.animation.json')
 G_ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'g_ghidorah.animation.json')
+G_STRIKES = os.path.join(ASSETS, 'g_ghidorah', 'strikes.json')
 T_ANIMS = os.path.join(ASSETS, 'animations', 'entity', 'king_ghidorah_g_transformation.animation.json')
 TRANSFORM = 'animation.king_ghidorah.transform_g_ghidorah'
 
@@ -663,18 +664,22 @@ def stance_pose(t=0.0, length=mg.IDLE_LEN):
     return mg.idle(t)
 
 
-def stance_still():
-    """His stance at his idle's start, without its tails (each clip sways them its own way from where they are there)."""
+def stance_still(wings=1.0):
+    """His stance at his idle's start, without its tails (each clip sways them its own way from where they are there), his
+    wings planted in front of him (or so much of the way there: the rest is the clip's)."""
     p = Pose()
-    mg.stance(p, 0.0, mg.IDLE_LEN)
+    mg.stance(p, 0.0, mg.IDLE_LEN, wings)
     return p
 
 
 CHARGE_LEN = 8.0        # 160 ticks (GGhidorahEntity.CHARGE_TICKS)
-FIRE_LEN = 10.0         # (held at its end if his beams fire longer: gGhidorahAtomicBreathDurationTicks, 100 by default)
+FIRE_LEN = 5.0          # (stretched over his beams, however long they fire: gGhidorahAtomicBreathDurationTicks, 100 by default)
 RECOVERY_LEN = 4.0      # 80 ticks
 DEATH_LEN = 8.0         # 160 ticks
 SECOND_AT = 6.0         # ...Minus Zero's second beam on him from here (GGhidorahEntity.SECOND_PUSH_TICKS before the end)
+WHIP_DROP = -17.0                          # (degrees his tails drop from their roots as they sweep: a few units over the ground)
+LOW_BITE_LEN = 1.3
+LOW_BITE_SNAP = 0.62     # (his jaws shut as in his other bites: KingGhidorahEntity.BITE_SNAP_AT)
 CLASH_LEN = 15.1        # 302 ticks (GodzillaEntity.BEAM_START_TICK less GGhidorahEntity.FIRES_BEFORE)
 INHALE_AT = 11.7        # ...breathing in from here (GGhidorahEntity.INHALE_TICKS, 68, before the end)
 
@@ -750,49 +755,137 @@ def atomic_charge(t):
     return p
 
 
-def atomic_fire_pose(p, t, length, unstable):
-    """Firing: his heads level and thrust forward, jaws wide, necks braced against the beams; his wings spread out
-    behind him, his chest heaving. (Its unstable kind: the heads jolting harder; the recoil itself is GGhidorahModel's.)"""
-    mg.blend_wings(p, [(mg.SPREAD, 0.9)])
-    k_ = 2.2 if unstable else 1.0
-    p.rot('chest', -3 + 2 * math.sin(TAU * t * 0.8))
+def fire_spread(t):
+    """How far his wings are flung open, firing."""
+    return smooth(t / 0.35) * (1.0 - 0.15 * smooth((t - 4.75) / 0.25))
+
+
+def atomic_fire_pose(p, t, unstable):
+    """Firing (5 s), its recoil more than he can hold: his necks thrown back as the beams burst out, his wings flung open
+    and his tails pressed down to brace him; then (0.75) his chest shaking as he fights it; then (2) losing it, forced
+    back on his heels, his wings shuddering; at the last (4) all of him strained to the limit; and as they go out he
+    lurches forward, the pressure gone. (Where each head points is GGhidorahModel's, by the beams' own recoil. Steady
+    beams, he only braces.)"""
+    k_ = 1.0 if unstable else 0.25
+    kick = window(t, 0.0, 0.12, 0.25, 0.8)
+    fight = smooth((t - 0.6) / 1.2) * k_
+    loss = smooth((t - 2.0) / 1.4) * k_
+    limit = smooth((t - 4.0) / 0.6) * k_
+    lurch = smooth((t - 4.75) / 0.25)
+    held = 1.0 - lurch
+    shake = math.sin(TAU * 6.7 * t) * (0.4 * fight + 0.7 * loss + 0.9 * limit) * held
+    slow = math.sin(TAU * 0.55 * t + 0.6) * (0.5 * fight + 1.2 * loss) * held
+    mg.crouch(p, 0.12 * kick + 0.15 * fight + 0.13 * loss)
+    mg.blend_wings(p, [(mg.SPREAD, fire_spread(t))])
+    p.sym('wing_shoulder', -5 * kick - 6 * loss - 4 * limit, 5 * loss, 5 * kick + 3.5 * shake + 3 * slow)
+    p.sym('wing_fore', 0, 0, -3 * loss + 2.5 * shake)
+    p.rot('torso', -5 * kick - 4 * loss - 3 * limit + 1.2 * slow + 11 * lurch, 1.6 * slow, 0.8 * shake)
+    p.rot('chest', -5 * kick - 3 * loss - 2 * limit + 1.5 * shake + 9 * lurch, 1.2 * slow, 1.1 * shake)
+    level = 5 * kick + 3.5 * loss + 2.5 * limit         # (what his body's thrown back by, off again up his necks)
     for k, h in enumerate(HEADS):
-        jolt = math.sin(TAU * (9 + 2 * k) * t + k) * k_
-        mg.neck_curl(p, h, [3, 3, 2, 1, 0, 2, 3, 3], yaw=-SIDE[h] * 4)
-        mg.head_look(p, h, 6 + 1.2 * jolt, 0.6 * jolt * SIDE[h], 0, jaw=62 + 3 * jolt)
-    mg.tails(p, t, 1.2, 5.0 * k_, 1, low=2.0)
+        own = math.sin(TAU * (0.62 + 0.13 * k) * t + 2.1 * k) * (0.6 * fight + 1.6 * loss + 0.8 * limit) * held
+        jolt = math.sin(TAU * (6.3 + 1.1 * k) * t + k) * (0.35 + 0.65 * k_) * held
+        whip = window(t, 0.03 * k, 0.12 + 0.03 * k, 0.24 + 0.03 * k, 0.75) if h != 'c' else 0.7 * kick
+        out = SIDE[h] * (4 - 9 * loss)
+        mg.neck_curl(p, h, [3 + level * 0.5 - 7 * whip + 4 * lurch, 3 + level * 0.5 - 7 * whip + 5 * lurch, 2 - 4 * whip + 2 * own + 4 * lurch,
+                            1 + 3 * own, 5 * whip - 2 * own, 2 + 7 * whip - 3 * own, 3 + 6 * whip, 3 + 2 * whip - 3 * lurch],
+                     yaw=-out + 7 * own, roll=5 * own)
+        mg.head_look(p, h, 6 + 1.2 * jolt + 6 * lurch, 0.6 * jolt * SIDE[h], 2 * own, jaw=62 + 3 * jolt - 20 * lurch)
+    # (his tails driven down into the ground behind him, their ends lashing at it, each on its own)
+    mg.tails(p, t, FIRE_LEN, 2.5 + 3.5 * loss * held, 4, low=2.0 + 4.0 * smooth(t / 0.3) * (1 - 0.5 * lurch))
     for name in PLATE_ORDER:
         punched(p, name, PUNCH_HELD)
 
 
 def atomic_fire(t):
-    p = stance_still()
-    atomic_fire_pose(p, t, FIRE_LEN, False)
+    p = stance_still(1.0 - fire_spread(t))
+    atomic_fire_pose(p, t, False)
     return p
 
 
 def atomic_fire_unstable(t):
-    p = stance_still()
-    atomic_fire_pose(p, t, FIRE_LEN, True)
+    p = stance_still(1.0 - fire_spread(t))
+    atomic_fire_pose(p, t, True)
     return p
 
 
+def tail_whip_low(t):
+    """King Ghidorah's tail whip, lower: his tails skim the ground, to catch what's on it (they're what strikes: STRIKES)."""
+    p = mg.tail_whip(t)
+    k = window(t, 0.4, 0.62, 0.95, mg.WHIP_LEN)
+    for s_ in ('r', 'l'):
+        p.rot('tail_%s_1' % s_, WHIP_DROP * k, 0, 0)
+    return p
+
+
+def low_bite(head):
+    """A head's bite at something small on the ground (a villager, a tank): reared back over it, struck right down onto
+    it, his chest sunk after it, a shake, and up again (GGhidorahEntity.ACTION_G_BITE)."""
+    def bite(t):
+        p = Pose()
+        side = SIDE[head]
+        draw = window(t, 0.0, 0.36, 0.36, LOW_BITE_SNAP)
+        down = window(t, 0.32, LOW_BITE_SNAP, 0.92, LOW_BITE_LEN - 0.04)
+        worry = window(t, LOW_BITE_SNAP + 0.04, 0.78, 0.9, 1.08) * math.sin(TAU * (t - LOW_BITE_SNAP) / 0.24)
+        mg.crouch(p, 1.0 + 0.5 * down)
+        mg.wing_pose(p, mg.STANCE)
+        p.sym('wing_shoulder', 0, 0, 6 * down)
+        mg.breathe(p, t, LOW_BITE_LEN, 1, 0.4)
+        jaw = window(t, 0.15, 0.45, 0.52, LOW_BITE_SNAP) * 46 + 8 * window(t, 0.7, 0.78, 0.9, 1.1)
+        amounts = [23, 22, 17, 12, 6, 0, -7, -11] if head == 'c' else [25, 24, 19, 13, 7, 0, -7, -11]
+        mg.neck_curl(p, head, [a * down + d * draw for a, d in zip(amounts, [-9, -8, -5, -2, 3, 6, 7, 5])],
+                     yaw=-side * 14 * down + 12 * worry, roll=8 * worry)
+        mg.head_look(p, head, 18 * draw - 30 * down, 5 * worry, 12 * worry, jaw)
+        p.add('pelvis', 'position', [0, 0, -3.0 * down])
+        p.rot('torso', 8 * down)
+        p.rot('chest', 8 * down, -side * 5 * down, 0)
+        for other in HEADS:
+            if other == head:
+                continue
+            mg.wander(p, other, t + 0.7 * HEADS.index(other), LOW_BITE_LEN * 4, 0.5)
+            away = SIDE[other] if other != 'c' else -SIDE[head]
+            mg.neck_curl(p, other, [-7 * down] * 3 + [-2 * down] * 3 + [0, 0], yaw=away * 12 * down)
+            mg.head_look(p, other, 6 * down, away * -10 * down, 0, jaw=12 * window(t, 0.3, 0.6, 0.9, 1.2))
+        mg.tails(p, t, LOW_BITE_LEN, 3.0, 1, lift=7 * down, low=3.0)
+        return p
+    return bite
+
+
 def atomic_recovery(t):
-    """After firing (4 s): his jaws closing, heads sinking and shaking, chest heaving for breath, wings folding back
-    to his stance, his tails settling; at the end his stance again."""
-    p = stance_pose(t)
-    left = 1.0 - smooth(t / RECOVERY_LEN)
-    pant = math.sin(TAU * 1.6 * t) * (0.4 + 0.6 * left)
-    mg.blend_wings(p, [(mg.SPREAD, 0.9 * left)])
-    p.rot('chest', 3 * pant)
+    """After firing (4 s): his necks drop forward, jaws hanging; (1 s) his knees give, his wings sag, his tails drag back
+    under him, his plates slammed back in; (2 s) his middle head comes up first, the outer two still hanging, all of him
+    heaving for breath; (3 s) they steady, his wings come back, and at the end his stance again."""
+    spread = 0.85 - 0.45 * smooth((t - 0.5) / 1.4) - 0.4 * smooth((t - 2.6) / 1.3)
+    p = Pose()
+    mg.stance(p, t, mg.IDLE_LEN, 1.0 - spread)
+    mg.tails(p, t, mg.IDLE_LEN, 3.0, 1, low=4.0)     # (his idle's)
+    spent = 1.0 - smooth((t - 2.6) / 1.35)
+    # (he's lurching forward already as his beams go out: on down from there)
+    fall = (0.8 + 0.2 * smooth(t / 0.45)) * (1.0 - smooth((t - 1.1) / 1.1))
+    knees = window(t, 0.7, 1.4, 2.0, 3.3)
+    pant = math.sin(TAU * 0.85 * t) * window(t, 0.8, 1.6, 2.8, RECOVERY_LEN)
+    drag = window(t, 0.9, 1.6, 2.2, 3.4)
+    mg.crouch(p, 0.38 * knees)
+    mg.blend_wings(p, [(mg.SPREAD, spread)])
+    p.sym('wing_shoulder', 0, 0, -9 * knees)
+    p.rot('torso', 11 * fall + 1.5 * pant)
+    p.rot('chest', 9 * fall + 3 * knees + 3.5 * pant)
+    p.add('chest', 'scale', [1 + 0.035 * pant, 1 + 0.02 * pant, 1 + 0.04 * pant])
     for k, h in enumerate(HEADS):
-        sag = window(t, 0.2 + 0.2 * k, 1.0 + 0.2 * k, 2.4, 3.8)
-        shake = math.sin(TAU * 3.0 * t + k * 1.3) * sag
-        mg.neck_curl(p, h, [2 * sag, 3 * sag, 3 * sag, 3 * sag, 2 * sag, 1, 0, 0], yaw=SIDE[h] * 6 * sag)
-        mg.head_look(p, h, 14 * sag + 2 * pant, 8 * shake, 4 * shake, jaw=40 * left * (1 - smooth(t / 1.2)) + 14 * sag * max(0, pant))
+        up = 2.0 if h == 'c' else 2.75 + 0.12 * k          # (when it begins to come up)
+        hang = (0.5 + 0.5 * smooth((t - 0.05 * k) / 0.6)) * (1.0 - smooth((t - up) / (RECOVERY_LEN - 0.15 - up)))
+        shake = math.sin(TAU * 2.4 * t + k * 1.3) * window(t, up, up + 0.25, up + 0.55, up + 0.9)
+        mg.neck_curl(p, h, [6 * hang, 7 * hang, 7 * hang, 5 * hang, 4 * hang, 2 * hang, 1 * hang, 0],
+                     yaw=SIDE[h] * 7 * hang + 3 * shake)
+        mg.head_look(p, h, -10 * hang + 2.5 * pant, 7 * shake, 4 * shake + 5 * SIDE[h] * hang,
+                     jaw=max(0.0, 26 * hang + 16 * (1 - smooth(t / 0.7)) + 5 * pant * (0.4 + 0.6 * spent)))
+    for s_ in ('r', 'l'):
+        for i in range(mg.TAIL_SEGS):
+            p.rot('tail_%s_%d' % (s_, i + 1), (3 if i < 3 else -1.0) * drag, 0, 0)
     # (his plates slammed back in, all of them, a little deeper than they stand, and out to it)
+    at = 0.9
     for name in PLATE_ORDER:
-        punched(p, name, PUNCH_HELD * (1 - smooth(t / 0.12)) - 0.12 * window(t, 0.06, 0.12, 0.13, 0.3))
+        punched(p, name, PUNCH_HELD * (1 - smooth((t - at) / 0.12)) - 0.12 * window(t, at + 0.06, at + 0.12, at + 0.13, at + 0.3))
     return p
 
 
@@ -839,32 +932,46 @@ def atomic_death(t):
     p = Pose()
     hit = smooth(t / 0.25)
     second = smooth((t - SECOND_AT) / 0.3)
-    mg.crouch(p, 1.0 + 0.35 * hit - 0.8 * second)
+    worse = smooth(t / SECOND_AT)                   # (more than he can stand, more and more)
+    limp = smooth((t - (DEATH_LEN - 0.45)) / 0.3)    # (nothing left holding his wings up, just before he goes)
+    mg.crouch(p, 1.0 + 0.3 * hit + 0.25 * worse * (1.0 - second) - 0.8 * second)
     heave = math.sin(TAU * 1.1 * t) * (1.0 - second)
-    shake = math.sin(TAU * 11 * t) * (0.35 * hit + 0.65 * second)
+    shake = math.sin(TAU * 7.3 * t) * (0.2 * hit + 0.45 * worse + 0.6 * second)
     mg.blend_wings(p, [(mg.STANCE, 1.0 - hit), (mg.SPREAD, hit)])
-    p.sym('wing_shoulder', -8 * hit - 10 * second, 10 * second, 8 * hit + 3 * heave + 4 * shake)
-    torso = -9 * hit - 13 * second + 1.5 * heave + 1.2 * shake
-    chest = -8 * hit - 9 * second + 1.5 * heave + 1.6 * shake
+    p.sym('wing_shoulder', -6 * hit - 9 * worse - 10 * second, 5 * worse + 10 * second, (8 * hit + 3 * heave + 4 * shake) * (1 - limp) - 26 * limp)
+    # (forced back at every joint: further than they're made to go)
+    p.sym('wing_upper', -6 * worse - 7 * second, 0, 3 * shake - 14 * limp)
+    p.sym('wing_fore', -7 * worse - 9 * second, 0, 4 * shake + 24 * limp)
+    p.sym('wing_hand', -5 * worse - 8 * second, 0, 0)
+    torso = -6 * hit - 5 * worse - 11 * second + 1.5 * heave + 1.2 * shake
+    chest = -6 * hit - 4 * worse - 7 * second + 1.5 * heave + 1.6 * shake
     p.rot('torso', torso)
     p.rot('chest', chest)
     p.add('chest', 'scale', [1 + 0.05 * second, 1 + 0.03 * second, 1 + 0.05 * second])
     level = -(torso + chest)       # (what his body's thrown back by, taken off again up his necks)
     for k, h in enumerate(HEADS):
         thrash = math.sin(TAU * (0.9 + 0.2 * k) * t + 1.7 * k) * hit
-        mg.neck_curl(p, h, [level * 0.25 + 3 * thrash, level * 0.25 + 3 * thrash, level * 0.2, level * 0.15, level * 0.15, 0, 0, 0],
+        strain = math.sin(TAU * (5.1 + 0.7 * k) * t + k) * (0.6 * worse + 0.8 * second)
+        mg.neck_curl(p, h, [level * 0.25 + 3 * thrash, level * 0.25 + 3 * thrash, level * 0.2 + 1.5 * strain, level * 0.15 - 2 * strain,
+                            level * 0.15 + 2 * strain, -1.5 * strain, 0, 0],
                      yaw=SIDE[h] * 8 * hit + 5 * thrash, roll=SIDE[h] * 5 * thrash)
         mg.head_look(p, h, 4 * shake, 2 * shake, 3 * thrash, jaw=64 + 4 * shake)
     for name in PLATE_ORDER:
         punched(p, name, PUNCH_HELD)
-    mg.tails(p, t, DEATH_LEN, 6.0 * (1.0 - second) + 1.5 * abs(shake), 6, lift=5.0 * hit + 3.0 * second, low=2.0)
+    # (both tails dug in to anchor him, one letting go and then the other; streaming out ahead of him by the second beam)
+    mg.tails(p, t, DEATH_LEN, 2.0 + 4.0 * worse * (1.0 - second) + 1.5 * abs(shake), 6, lift=8.0 * second, low=6.5 * hit * (1.0 - second))
+    for s_, from_ in (('r', 3.2), ('l', 4.6)):
+        slip = window(t, from_, from_ + 0.25, from_ + 0.5, from_ + 1.0) * (1.0 - second)
+        for i in range(4):
+            p.rot('tail_%s_%d' % (s_, i + 1), 5 * slip, (3 if s_ == 'r' else -3) * slip, 0)
     return p
 
 
 # --- King Ghidorah's transformation into him (20 s)
 TRANSFORM_LEN = 20.0
-FACE_AT = {'c': 12.0, 'l': 12.7, 'r': 13.4}
-FACE_LEN = 3.0
+FACE_AT = {'c': 15.0, 'l': 15.2, 'r': 15.4}
+FACE_LEN = 1.6
+PLATES_FROM, PLATES_PACE = 9.0, 0.55         # (KingGhidorahEntity.G_PLATE_SURGES, GTransformRenderer.plateTime)
 
 
 def growth(t, a, b, over=1.12):
@@ -895,47 +1002,56 @@ def plate_times():
     sides = [n for n in PLATE_ORDER if n.startswith(('gplate_r_', 'gplate_l_'))]
     tails_ = [n for n in PLATE_ORDER if n.startswith('gplate_t')]
     for i, n in enumerate(mid):
-        times[n] = 7.2 + 0.42 * i
+        times[n] = PLATES_FROM + PLATES_PACE * 0.42 * i
     for n in sides:
         i = int(n.rsplit('_', 1)[1]) - 1
-        times[n] = 8.6 + 0.4 * i + (0.15 if n.startswith('gplate_l_') else 0.0)
+        times[n] = PLATES_FROM + PLATES_PACE * (1.4 + 0.4 * i + (0.15 if n.startswith('gplate_l_') else 0.0))
     for n in tails_:
         i = int(n.rsplit('_', 1)[1]) - 1
-        times[n] = 10.4 + 0.25 * i + (0.1 if '_tl_' in n else 0.0)
+        times[n] = PLATES_FROM + PLATES_PACE * (3.2 + 0.25 * i + (0.1 if '_tl_' in n else 0.0))
     return times
 
 
 def transform(t):
+    """(20 s) His muscles seize, all at once, and he's stopped dead (0-3); each head in pain of its own (3-6), his gold
+    going grey (6-9: the renderer's); his plates tearing out of his back (9-12); his wings forced open, his body arched
+    back (12-15); his faces changing (15-17); all three heads thrown up in one strained roar (17-19); and he comes down
+    out of it into his stance, his charge beginning from there (19-20)."""
     p = Pose()
-    end = smooth((t - 17.0) / 2.6)                  # completion: into his stance
-    pain = window(t, 0.0, 0.6, 5.5, 8.0)
-    writhe = window(t, 2.5, 4.0, 15.0, 17.5)
+    end = smooth((t - 18.8) / 1.15)                  # completion: into his stance
+    seize = window(t, 0.0, 0.25, 2.2, 3.3)
+    pain = window(t, 2.6, 3.4, 5.6, 7.0)
+    writhe = window(t, 5.5, 7.0, 11.5, 12.6)
+    burst = window(t, 11.8, 13.2, 14.6, 15.6)
+    roar_ = window(t, 17.0, 17.5, 18.5, 19.2)
     rest = stance_pose(0.0)
     # (his stance, crouched lower in his pain, writhing; at the end his stance exactly)
-    mg.crouch(p, 1.0 + 0.35 * pain * (1 - end))
-    mg.blend_wings(p, [(mg.STANCE, 1.0)])
-    spasm = math.sin(TAU * 2.3 * t) * pain + 0.5 * math.sin(TAU * 1.1 * t + 1.0) * writhe
-    flail = window(t, 0.2, 0.8, 2.6, 3.6)
-    p.sym('wing_shoulder', 8 * flail * math.sin(TAU * 1.7 * t), 0, 18 * flail * math.sin(TAU * 1.3 * t) + 4 * writhe * spasm)
-    p.sym('wing_fore', 0, 0, -10 * flail * math.sin(TAU * 1.9 * t + 0.6))
+    mg.crouch(p, 1.0 + 0.4 * seize + 0.3 * pain - 0.45 * burst - 0.3 * roar_)
+    mg.blend_wings(p, [(mg.STANCE, 1.0 - 0.95 * burst - 0.35 * roar_), (mg.SPREAD, 0.95 * burst + 0.35 * roar_)])
+    clench = math.sin(TAU * 4.3 * t) * seize * 0.5          # (every muscle trembling, going nowhere)
+    spasm = math.sin(TAU * 1.7 * t) * pain + 0.5 * math.sin(TAU * 1.1 * t + 1.0) * writhe + clench
+    p.sym('wing_shoulder', 0, 0, -7 * seize + 2 * clench + 4 * writhe * spasm + 4 * burst * math.sin(TAU * 3.1 * t))
+    p.sym('wing_fore', 0, 0, 5 * seize)
     # each plate's surge arching his back
     arch = 0.0
     for name, at in plate_times().items():
-        arch += math.exp(-((t - at - 0.25) / 0.18) ** 2)
-    arch = min(1.0, arch) * window(t, 7.0, 7.3, 12.0, 12.6)
-    p.rot('torso', 6 * spasm * (1 - end) - 10 * arch)
-    p.rot('chest', 5 * spasm * (1 - end) - 8 * arch)
-    p.rot('pelvis', 2 * spasm * (1 - end))
+        arch += math.exp(-((t - at - 0.2) / 0.14) ** 2)
+    arch = min(1.0, arch) * window(t, 8.8, 9.1, 12.0, 12.6)
+    p.rot('torso', 6 * seize + 5 * spasm - 9 * arch - 17 * burst - 8 * roar_)
+    p.rot('chest', 7 * seize + 4 * spasm - 7 * arch - 13 * burst - 7 * roar_)
+    p.rot('pelvis', 2 * spasm)
     for k, h in enumerate(HEADS):
-        th = math.sin(TAU * (1.6 + 0.35 * k) * t + 2.1 * k)
-        face = window(t, FACE_AT[h] - 0.3, FACE_AT[h] + 0.3, FACE_AT[h] + FACE_LEN - 0.4, FACE_AT[h] + FACE_LEN + 0.6)
-        shake = math.sin(TAU * 6.5 * t + k) * face
-        k_ = (pain * 1.0 + writhe * 0.6) * (1 - end)
-        mg.neck_curl(p, h, [6 * k_ * th, 5 * k_ * th, 3 * k_, 2 * k_ * th, -3 * k_ * th, -4 * k_ * th + 6 * face, 4 * face,
-                            3 * face], yaw=SIDE[h] * 20 * k_ * th + 16 * shake, roll=12 * k_ * th)
-        mg.head_look(p, h, -18 * k_ * abs(th) + 14 * face + 4 * shake, 10 * shake, 8 * shake,
-                     jaw=(40 * pain * abs(th) + 30 * face) * (1 - end))
-    mg.tails(p, t, TRANSFORM_LEN, 4.0 + 8 * (pain + writhe) * (1 - end), 7, lift=3 * arch, low=4.0)
+        th = math.sin(TAU * (0.75 + 0.22 * k) * t + 2.1 * k)
+        face = window(t, FACE_AT[h] - 0.3, FACE_AT[h] + 0.2, FACE_AT[h] + FACE_LEN - 0.3, FACE_AT[h] + FACE_LEN + 0.4)
+        shake = math.sin(TAU * 4.6 * t + k) * face
+        k_ = pain * 1.25 + writhe * 0.55 + burst * 0.4
+        mg.neck_curl(p, h, [7 * seize + 6 * k_ * th - 4 * roar_, 7 * seize + 5 * k_ * th - 5 * roar_, 5 * seize + 3 * k_ - 5 * roar_, 2 * k_ * th - 3 * roar_,
+                            -5 * seize - 3 * k_ * th, -7 * seize - 4 * k_ * th + 6 * face, -6 * seize + 4 * face, -3 * seize + 3 * face],
+                     yaw=SIDE[h] * (20 * k_ * th - 8 * seize + 10 * roar_) + 10 * (1 if h == 'c' else 0) * k_ * th + 14 * shake, roll=12 * k_ * th)
+        mg.head_look(p, h, -8 * seize - 18 * k_ * abs(th) + 14 * face + 4 * shake + 16 * roar_ + 2 * clench,
+                     10 * shake, 8 * shake + 2 * roar_ * math.sin(TAU * 4.1 * t + k),
+                     jaw=max(0.0, 6 * seize + 40 * pain * abs(th) + 20 * burst + 26 * face * (1 - roar_) + 46 * roar_))
+    mg.tails(p, t, TRANSFORM_LEN, 4.0 * (1 - seize) + 8 * (pain + writhe) + 3 * burst, 7, lift=3 * arch + 4 * burst - 3 * seize, low=4.0)
     # (blend the whole of it into his stance as it ends: exactly his stance at 20 s)
     if end > 0.0:
         for b in set(p) | set(rest):
@@ -948,7 +1064,7 @@ def transform(t):
     for name, at in plate_times().items():
         s = growth(t, at, at + 1.1)
         p.setdefault(name, {})['scale'] = [s, s, s]
-    s = shrink(t, 7.0, 9.4)
+    s = shrink(t, 8.8, 10.6)
     for name in KG_ONLY:
         if name.startswith('kgd_') or name == 'back_spikes':
             p.setdefault(name, {})['scale'] = [s, s, s]
@@ -976,6 +1092,10 @@ def transform(t):
 
 
 G_CLIPS = {
+    'tail_whip': (tail_whip_low, mg.WHIP_LEN, False),
+    'bite_low_c': (low_bite('c'), LOW_BITE_LEN, False),
+    'bite_low_r': (low_bite('r'), LOW_BITE_LEN, False),
+    'bite_low_l': (low_bite('l'), LOW_BITE_LEN, False),
     'atomic_charge': (atomic_charge, CHARGE_LEN, False),
     'atomic_clash_charge': (atomic_clash_charge, CLASH_LEN, False),
     'atomic_fire': (atomic_fire, FIRE_LEN, False),
@@ -989,8 +1109,52 @@ def g_animations(bones):
     with open(KG_ANIMS) as f:
         out = json.load(f)
     for name, (fn, length, loop) in G_CLIPS.items():
-        out['animations']['animation.g_ghidorah.' + name] = mg.bake(fn, length, loop, bones, None, mg.FPS)
+        out['animations']['animation.g_ghidorah.' + name] = mg.bake(fn, length, loop, bones, None, 20 if 'fire' in name or 'bite' in name or 'death' in name else mg.FPS)
     return out
+
+
+WHIP_FROM, WHIP_TO = 11, 19                 # (ticks of his whip his tails are sweeping round: GGhidorahStrikes)
+TAIL_JOINTS = ('2', '4', '6', '8', '10', 'tip')
+
+
+def strikes(bones):
+    """Where his jaws and his tails are in his bites and his whip, for the server to strike there (GGhidorahStrikes):
+    {right, up, ahead} units from his feet; his jaws a tick before they snap shut, as they do, and a tick after; every
+    TAIL_JOINTS of his right tail and his left, each tick from WHIP_FROM to WHIP_TO."""
+    pivot = {b['name']: b['pivot'] for b in bones}
+
+    def at(fn, seconds, joints):
+        pose = fn(seconds)
+        mg.solve_webs(bones, pose, {})
+        mats = rp.bone_matrices(bones, pose)
+        out = []
+        for j in joints:
+            x, y, z = pivot[j]
+            v = mats[j] @ np.array([-x, y, z, 1.0])
+            out.append(np.array([v[0], v[1], -v[2]]))
+        return out
+
+    def rounded(v):
+        return [round(float(c), 1) for c in v]
+    jaws = {}
+    for h in HEADS:
+        for name, fn in (('bite_', mg.CLIPS['bite_' + h][0]), ('bite_low_', G_CLIPS['bite_low_' + h][0])):
+            track = []
+            for tick in (11, 12, 13):
+                # (midway between the end of his snout and that of his lower jaw)
+                pose = fn(tick / 20.0)
+                mats = rp.bone_matrices(bones, pose)
+                x, y, z = pivot['mouth_' + h]
+                up, down = (mats[b] @ np.array([-x, y + d, z, 1.0]) for b, d in (('head_' + h, 0.0), ('jaw_' + h, -1.0)))
+                v = (up + down) / 2
+                track.append(rounded((v[0], v[1], -v[2])))
+            jaws[name + h] = track
+    tails = [[[rounded(v) for v in at(tail_whip_low, tick / 20.0, ['tail_%s_%s' % (s_, j) for j in TAIL_JOINTS])] for s_ in ('r', 'l')]
+             for tick in range(WHIP_FROM, WHIP_TO + 1)]
+    # (and where his necks end as he fires, every quarter of a second of it: his beams come from there)
+    necks = [[[rounded(v) for v in at(fn, 0.25 * i, ['head_' + h for h in HEADS])] for i in range(int(FIRE_LEN * 4) + 1)]
+             for fn in (atomic_fire, atomic_fire_unstable)]
+    return {'jaws': jaws, 'tails_from': WHIP_FROM, 'tails': tails, 'fire_necks': necks}
 
 
 def t_animations(bones):
@@ -1022,6 +1186,9 @@ def main():
     if '--models-only' not in sys.argv[1:]:         # (his clips take a minute: they only change if his bones do)
         with open(G_ANIMS, 'w') as f:
             json.dump(g_animations(g_geo['minecraft:geometry'][0]['bones']), f, separators=(',', ':'))
+            f.write('\n')
+        with open(G_STRIKES, 'w') as f:
+            json.dump(strikes(g_geo['minecraft:geometry'][0]['bones']), f, separators=(',', ':'))
             f.write('\n')
         with open(T_ANIMS, 'w') as f:
             json.dump(t_animations(ub), f, separators=(',', ':'))

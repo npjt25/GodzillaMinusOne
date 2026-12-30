@@ -559,7 +559,8 @@ public class ShinseiMaruGameTests {
         clearOver(helper, -44, -44, 44, 44, depth, 10);
         double waves = com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.get();
         com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.set(2.0);
-        ShinseiMaruEntity boat = boat(helper, 12.0, surface(helper, depth) - ShinseiMaruEntity.DRAFT, -12.0, 0.0F);
+        // (her course takes her 67 blocks east and 29 north of where she sets off: from here, all of it's in the pool)
+        ShinseiMaruEntity boat = boat(helper, -33.0, surface(helper, depth) - ShinseiMaruEntity.DRAFT, -12.0, 0.0F);
         Vec3[] places = {
                 new Vec3(0.0, 1.8, 7.1), new Vec3(0.3, ShinseiMaruEntity.FOREDECK, 5.0), new Vec3(1.35, ShinseiMaruEntity.DECK, 1.5),
                 new Vec3(-1.35, ShinseiMaruEntity.DECK, 1.0), new Vec3(0.2, ShinseiMaruEntity.ROOF, 3.0), new Vec3(-0.2, ShinseiMaruEntity.ROOF, -0.5),
@@ -646,7 +647,7 @@ public class ShinseiMaruGameTests {
                 Vec3 ahead = Vec3.directionFromRotation(0.0F, boat.getYRot());
                 Vec3 on = boat.pose().on(others[3].position());
                 helper.assertTrue(on.x > 1.6, "they should be over her side: " + on);
-                helper.assertTrue(v.x * ahead.x + v.z * ahead.z > 0.08, "over her side, they should have the way she had: " + v);
+                helper.assertTrue(v.x * ahead.x + v.z * ahead.z > 0.08, "over her side, they should have the way she had: " + v + ", she's making " + boat.getDeltaMovement());
             }
             if (t == 430) {
                 helper.assertTrue(seen[0] > 0.6 && seen[0] <= 5.0 && seen[1] > 0.6 && seen[1] <= 4.0,

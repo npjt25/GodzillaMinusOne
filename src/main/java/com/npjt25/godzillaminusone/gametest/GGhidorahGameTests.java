@@ -117,7 +117,8 @@ public class GGhidorahGameTests {
         helper.assertTrue(plates >= 20, "his dorsal plates, each on a bone of its own: " + plates);
         helper.assertTrue(cubes(g.get("back_spikes")) == 0, "King Ghidorah's back spikes aren't his");
         JsonObject anims = json("/assets/godzillaminusone/animations/entity/g_ghidorah.animation.json").getAsJsonObject("animations");
-        for (String clip : new String[] {"atomic_charge", "atomic_fire", "atomic_fire_unstable", "atomic_recovery", "atomic_death"}) {
+        for (String clip : new String[] {"atomic_charge", "atomic_fire", "atomic_fire_unstable", "atomic_recovery", "atomic_death",
+                "bite_low_c", "bite_low_r", "bite_low_l", "tail_whip"}) {
             helper.assertTrue(anims.has("animation.g_ghidorah." + clip), "his " + clip + " clip");
         }
         helper.assertTrue(Math.abs(anims.getAsJsonObject("animation.g_ghidorah.atomic_charge").get("animation_length").getAsDouble() - 8.0) < 1e-6,
@@ -276,8 +277,7 @@ public class GGhidorahGameTests {
 
     /**
      * His triple atomic breath: a charge of exactly gGhidorahAtomicChargeDurationTicks (160), then three beams, one from
-     * each head, each thrown about by its recoil within its deviations (the middle head's within 20 degrees each way and
-     * -20 to 45, the outer two's within 45 and -35 to 55); then an atomic blast where each beam ended
+     * each head, each thrown about by its recoil within its deviations; then an atomic blast where each beam ended
      * (gGhidorahAtomicBlastRadiusMultiplier, 0.70 of Minus One's), and his recovery.
      */
     @GameTest(template = FLOOR, batch = "gmo_g_breath", timeoutTicks = 520)
@@ -323,27 +323,273 @@ public class GGhidorahGameTests {
         });
     }
 
-    /** Each head's recoil stays within its deviations, and the three move each its own way. */
+    /**
+     * Each head's recoil stays within its deviations however strong, and the three move each its own way: hardly any of it
+     * for the first three quarters of a second, far more at the end; one outer head thrown up and the other down part way.
+     */
     @GameTest(template = FLOOR, batch = "gmo_g_recoil", timeoutTicks = 20)
     public static void eachHeadsRecoilStaysWithinItsDeviations(GameTestHelper helper) {
+        double early = 0.0;
+        double late = 0.0;
         for (int seed = 0; seed < 20; seed++) {
             for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
                 boolean middle = head == KingGhidorahEntity.Head.MIDDLE;
-                double h = (middle ? Config.G_CENTER_H_DEVIATION.get() : Config.G_SIDE_H_DEVIATION.get()) * Config.G_RECOIL.get();
-                double up = (middle ? Config.G_CENTER_V_UP.get() : Config.G_SIDE_V_UP.get()) * Config.G_RECOIL.get();
-                double down = (middle ? Config.G_CENTER_V_DOWN.get() : Config.G_SIDE_V_DOWN.get()) * Config.G_RECOIL.get();
-                for (int t = 0; t < 200; t++) {
-                    double[] r = GGhidorahEntity.recoil(seed * 7919, head, t, true);
-                    helper.assertTrue(Math.abs(r[0]) <= h + 1e-6 && r[1] <= up + 1e-6 && r[1] >= -down - 1e-6,
-                            head + " out of its deviations at " + t + ": " + r[0] + ", " + r[1]);
+                double h = middle ? Config.G_CENTER_H_DEVIATION.get() : Config.G_SIDE_H_DEVIATION.get();
+                double up = middle ? Config.G_CENTER_V_UP.get() : Config.G_SIDE_V_UP.get();
+                double down = middle ? Config.G_CENTER_V_DOWN.get() : Config.G_SIDE_V_DOWN.get();
+                for (int t = 0; t < 100; t++) {
+                    double[] r = GGhidorahEntity.recoil(seed * 7919, head, t, 100, 1.1);
+                    double[] wild = GGhidorahEntity.recoil(seed * 7919, head, t, 100, 5.0);
+                    for (double[] each : new double[][] {r, wild}) {
+                        helper.assertTrue(Math.abs(each[0]) <= h + 1e-6 && each[1] <= up + 1e-6 && each[1] >= -down - 1e-6,
+                                head + " out of its deviations at " + t + ": " + each[0] + ", " + each[1]);
+                    }
+                    double off = Math.hypot(r[0], r[1]);
+                    if (t < 15) {
+                        early = Math.max(early, off);
+                    } else if (t >= 80) {
+                        late = Math.max(late, off);
+                    }
                 }
             }
-            double[] a = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.RIGHT, 100, true);
-            double[] b = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.LEFT, 100, true);
-            helper.assertTrue(a[0] != b[0] || a[1] != b[1], "each head its own way");
-            double[] still = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.MIDDLE, 100, false);
+            double a = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.RIGHT, 62, 100, 1.1)[1];
+            double b = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.LEFT, 62, 100, 1.1)[1];
+            helper.assertTrue(a * b < 0.0 && Math.max(a, b) > 20.0 && Math.min(a, b) < -10.0, "one outer head up, the other down: " + a + ", " + b);
+            double[] still = GGhidorahEntity.recoil(seed, KingGhidorahEntity.Head.MIDDLE, 100, 100, 0.0);
             helper.assertTrue(still[0] == 0.0 && still[1] == 0.0, "stable beams hold steady");
         }
+        helper.assertTrue(early < 14.0 && late > 35.0, "from hardly any recoil to the most of it: " + early + ", " + late);
+        helper.succeed();
+    }
+
+    /** Up in the air, clear of the tests' own rock: him there, his chunks up. */
+    private static GGhidorahEntity upInTheAir(GameTestHelper helper, List<BlockPos> chunks) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(200);
+        for (int x = -48; x <= 48; x += 16) {
+            for (int z = -48; z <= 48; z += 16) {
+                chunks.add(base.offset(x, 0, z));
+            }
+        }
+        chunks.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true));
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        g.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
+        g.setYBodyRot(0.0F);
+        g.setNoGravity(true);
+        g.setSparesTerrain(true);
+        return g;
+    }
+
+    /** A pig hanging in the air at {@code at}, hard to kill. */
+    private static net.minecraft.world.entity.animal.Pig pig(ServerLevel level, Vec3 at) {
+        net.minecraft.world.entity.animal.Pig pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1024.0);
+        pig.setHealth(1024.0F);
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        pig.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static boolean hurt(net.minecraft.world.entity.LivingEntity e) {
+        return e.getHealth() < e.getMaxHealth();
+    }
+
+    /**
+     * Each head of his bites down to the ground at something small there: what's between its own jaws, once; not what's by
+     * the other two's; and nothing with a roof between it and his jaws.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_g_bites", timeoutTicks = 400)
+    public static void eachHeadBitesWhatsBetweenItsOwnJaws(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<BlockPos> chunks = new java.util.ArrayList<>();
+        GGhidorahEntity g = upInTheAir(helper, chunks);
+        KingGhidorahEntity.Head[] heads = KingGhidorahEntity.Head.values();
+        net.minecraft.world.entity.animal.Pig[] pigs = new net.minecraft.world.entity.animal.Pig[3];
+        List<BlockPos> roof = new java.util.ArrayList<>();
+        Runnable end = () -> {
+            roof.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            for (net.minecraft.world.entity.Entity pig : pigs) {
+                if (pig != null) {
+                    pig.discard();
+                }
+            }
+            g.discard();
+            chunks.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
+        };
+        MobGriefing.whenOver(helper, end);
+        int[] step = {0};
+        helper.onEachTick(() -> {
+            if (step[0] == 0 && !ChunkWaits.notTicking(level, chunks).isEmpty()) {
+                return;
+            }
+            int n = step[0] / 45;         // (one head after another, then the middle one's at a pig under a roof)
+            int t = step[0]++ % 45;
+            KingGhidorahEntity.Head head = heads[n % 3];
+            if (t == 0) {
+                for (int i = 0; i < 3; i++) {
+                    if (pigs[i] != null) {
+                        pigs[i].discard();
+                    }
+                    pigs[i] = pig(level, g.locator(com.npjt25.godzillaminusone.entity.GGhidorahStrikes.jaws(heads[i], true)[1]));
+                }
+                if (n == 3) {
+                    BlockPos over = BlockPos.containing(pigs[0].position()).above(3);
+                    for (BlockPos p : BlockPos.betweenClosed(over.offset(-5, 0, -5), over.offset(5, 0, 5))) {
+                        level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2);
+                        roof.add(p.immutable());
+                    }
+                }
+            } else if (t == 2) {
+                g.setTarget(pigs[head.ordinal()]);
+                g.startBite(head);
+                helper.assertTrue(g.getAction() == GGhidorahEntity.ACTION_G_BITE + head.ordinal(), head + ": down at the ground, not " + g.getAction());
+            } else if (t == 40) {
+                helper.assertFalse(g.isBusy(), "his bite should be over");
+                float damage = (float) g.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                for (int i = 0; i < 3; i++) {
+                    float lost = pigs[i].getMaxHealth() - pigs[i].getHealth();
+                    helper.assertTrue(n < 3 && i == head.ordinal() ? lost > 0.0F && lost <= damage * 1.01F : lost == 0.0F,
+                            "bite " + n + " (" + head + "): the pig at " + heads[i] + "'s jaws lost " + lost);
+                }
+                if (n == 3) {
+                    helper.succeed();
+                }
+            }
+        });
+    }
+
+    /** His tail whip strikes what his tails go through behind and beside him, once each, and nothing ahead of him. */
+    @GameTest(template = FLOOR, batch = "gmo_g_whip", timeoutTicks = 260)
+    public static void hisTailWhipStrikesWhereHisTailsGo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<BlockPos> chunks = new java.util.ArrayList<>();
+        GGhidorahEntity g = upInTheAir(helper, chunks);
+        List<net.minecraft.world.entity.animal.Pig> swept = new java.util.ArrayList<>();
+        List<net.minecraft.world.entity.animal.Pig> clear = new java.util.ArrayList<>();
+        MobGriefing.whenOver(helper, () -> {
+            swept.forEach(net.minecraft.world.entity.Entity::discard);
+            clear.forEach(net.minecraft.world.entity.Entity::discard);
+            g.discard();
+            chunks.forEach(p -> level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, false));
+        });
+        int[] step = {0};
+        helper.onEachTick(() -> {
+            if (step[0] == 0 && !ChunkWaits.notTicking(level, chunks).isEmpty()) {
+                return;
+            }
+            int t = step[0]++;
+            if (t == 0) {
+                // (degrees round to his right from ahead of him, 34 blocks out)
+                for (int a : new int[] {180, 150, 125, -165, -145}) {
+                    swept.add(pig(level, g.locator(new Vec3(34.0 * Math.sin(Math.toRadians(a)), 2.5, 34.0 * Math.cos(Math.toRadians(a))))));
+                }
+                for (int a : new int[] {0, 30, -30, -70}) {
+                    clear.add(pig(level, g.locator(new Vec3(34.0 * Math.sin(Math.toRadians(a)), 2.5, 34.0 * Math.cos(Math.toRadians(a))))));
+                }
+            } else if (t == 2) {
+                g.startWhip();
+            } else if (t == 50) {
+                float damage = (float) g.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                for (int i = 0; i < swept.size(); i++) {
+                    float lost = swept.get(i).getMaxHealth() - swept.get(i).getHealth();
+                    helper.assertTrue(lost > 0.0F && lost <= damage * 1.01F, "struck once by his tails, the one at place " + i + " lost " + lost);
+                }
+                helper.assertTrue(clear.stream().noneMatch(GGhidorahGameTests::hurt), "nobody his tails never came near struck");
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Two of his beams on somebody at once: the first does all its harm, the next half, the third a quarter; each somebody counted alone. */
+    @GameTest(template = FLOOR, batch = "gmo_g_overlap", timeoutTicks = 20)
+    public static void hisBeamsOverlappingDoLessAndLess(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, floorY(helper) + 1, 4.5));
+        var both = pig(level, at);
+        var one = pig(level, at.add(3.0, 0.0, 0.0));
+        java.util.Map<net.minecraft.world.entity.LivingEntity, Integer> burnt = new java.util.HashMap<>();
+        var source = ModDamageTypes.source(level, ModDamageTypes.TANK_SHELL, null);
+        List<net.minecraft.world.entity.LivingEntity> near = List.of(both, one);
+        float[] lost = new float[3];
+        for (int i = 0; i < 3; i++) {
+            float before = both.getHealth();
+            // (each from another side, all of them through the one, the last through the other too)
+            Vec3 from = at.add(0.0, 0.4, -10.0);
+            GGhidorahEntity.burnAlong(near, from, i < 2 ? at.add(0.0, 0.4, 5.0) : at.add(3.0, 0.4, 1.0), i < 2 ? 0.5 : 4.0, 40.0F, source, burnt);
+            lost[i] = before - both.getHealth();
+        }
+        float alone = one.getMaxHealth() - one.getHealth();
+        helper.assertTrue(Math.abs(lost[0] - 40.0F) < 0.01F && Math.abs(lost[1] - 20.0F) < 0.01F && Math.abs(lost[2] - 10.0F) < 0.01F
+                && Math.abs(alone - 40.0F) < 0.01F, "40, 20, 10, and 40 for the other: " + java.util.Arrays.toString(lost) + ", " + alone);
+        both.discard();
+        one.discard();
+        helper.succeed();
+    }
+
+    /** Slower on his feet and in the air than King Ghidorah, his blows quicker to land, slower to get over. */
+    @GameTest(template = FLOOR, batch = "gmo_g_heavier", timeoutTicks = 100)
+    public static void heIsHeavierThanKingGhidorah(GameTestHelper helper) {
+        KingGhidorahEntity king = spawn(helper, ModEntities.KING_GHIDORAH.get());
+        double walks = king.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        king.discard();
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        g.setSparesTerrain(true);
+        double his = g.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        helper.assertTrue(Math.abs(his / walks - 0.9 * Config.G_SPEED_MULTIPLIER.get()) < 1.0E-4, "nine tenths as fast: " + his + " of " + walks);
+        g.startStomp();
+        helper.onEachTick(() -> {
+            if (g.isBusy()) {
+                return;
+            }
+            // (32 ticks: 17 to its landing 5% quicker, 15 after it 10% slower: 16.2 + 16.5)
+            helper.assertTrue(g.getAction() == KingGhidorahEntity.ACTION_NONE && helper.getTick() >= 32 && helper.getTick() <= 37,
+                    "his stomp over after 33 ticks or so, not " + helper.getTick());
+            g.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Defaults that changed reach a config file written before they did; what the player set in it stays; and only once. */
+    @GameTest(template = FLOOR, batch = "gmo_g_settings", timeoutTicks = 20)
+    public static void anOldConfigFileKeepsWhatThePlayerSet(GameTestHelper helper) {
+        double strength = Config.G_RECOIL.get();
+        double up = Config.G_CENTER_V_UP.get();
+        double side = Config.G_SIDE_V_UP.get();
+        int version = Config.SETTINGS_VERSION.get();
+        try {
+            Config.SETTINGS_VERSION.set(0);
+            Config.G_RECOIL.set(1.0);           // (the old default)
+            Config.G_CENTER_V_UP.set(12.0);     // (the player's own)
+            Config.renew();
+            helper.assertTrue(Config.G_RECOIL.get() == 1.1 && Config.G_CENTER_V_UP.get() == 12.0 && Config.SETTINGS_VERSION.get() > 0,
+                    "the old default renewed, the player's kept: " + Config.G_RECOIL.get() + ", " + Config.G_CENTER_V_UP.get());
+            Config.G_RECOIL.set(1.0);
+            Config.renew();
+            helper.assertTrue(Config.G_RECOIL.get() == 1.0, "set back to it by the player, it stays");
+        } finally {
+            Config.G_RECOIL.set(strength);
+            Config.G_CENTER_V_UP.set(up);
+            Config.G_SIDE_V_UP.set(side);
+            Config.SETTINGS_VERSION.set(version);
+        }
+        helper.succeed();
+    }
+
+    /** Wearing out over his last fifth of health, by twentieths; none of it stops his breath. */
+    @GameTest(template = FLOOR, batch = "gmo_g_wears_out", timeoutTicks = 20)
+    public static void heWearsOutAsHisHealthGoes(GameTestHelper helper) {
+        GGhidorahEntity g = spawn(helper, ModEntities.G_GHIDORAH.get());
+        float[] left = {1.0F, 0.24F, 0.18F, 0.12F, 0.08F, 0.03F};
+        int[] stage = {0, 0, 1, 2, 3, 4};
+        for (int i = 0; i < left.length; i++) {
+            g.setHealth(g.getMaxHealth() * left[i]);
+            helper.assertTrue(g.deterioration() == stage[i], "at " + left[i] + " of his health: " + g.deterioration());
+        }
+        g.startAtomicBreath(null);
+        helper.assertTrue(g.isCharging(), "worn out as he is, he still breathes");
+        g.discard();
         helper.succeed();
     }
 

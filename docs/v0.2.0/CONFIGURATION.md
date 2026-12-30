@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (434 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (438 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -29,6 +29,7 @@ Sections:
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
+| (top) | `settingsVersion` | `0` | 0 to 1000 |  | (The mod's own: which version of its defaults this file was last brought up to. Leave it be.) |
 | godzilla | `maxHealth` | `1000.0` | 1.0 to 1_000_000.0 |  | Godzilla's max health. Values above 1024 need the AttributeFix mod (the add-on used 2,500,000). His health bar works the same either way because naval mines deal a percentage of it. |
 | godzilla | `attackDamage` | `2000.0` | 0.0 to 1_000_000.0 |  | Melee damage (add-on: 15000; vanilla caps attack damage at 2048 without AttributeFix). |
 | godzilla | `onlyHurtByNavalMines` | `true` |  |  | Like the add-on, Godzilla ignores swords, arrows, fire, lava, explosions... and can only be hurt by naval mine blasts (including a Shinden crashing into him) or /kill. Set false to make him mortal. |
@@ -94,8 +95,8 @@ Sections:
 | g_ghidorah | `gGhidorahTransformationDurationTicks` | `400` | 100 to 2400 |  | How long the transformation takes (ticks, 20 a second); its animation plays over it. |
 | g_ghidorah | `gGhidorahHealthLeftAfterTransformation` | `0.25` | 0.05 to 1.0 |  | G-Ghidorah's health when the transformation's done, a share of his max health (0.25: a quarter left; 1.0: whole). (It was gGhidorahPostTransformationHealthPercent, 1.0, before: that's no longer read.) |
 | g_ghidorah | `gGhidorahHealthMultiplier` | `1.0` | 0.1 to 20.0 |  | His max health, as many times King Ghidorah's. |
-| g_ghidorah | `gGhidorahSpeedMultiplier` | `1.0` | 0.1 to 5.0 |  | How fast he walks, as many times King Ghidorah. |
-| g_ghidorah | `gGhidorahFlightSpeedMultiplier` | `1.0` | 0.1 to 5.0 |  | How fast he flies, as many times King Ghidorah. |
+| g_ghidorah | `gGhidorahSpeedMultiplier` | `1.0` | 0.1 to 5.0 |  | How fast he walks, as many times his own pace (nine tenths of King Ghidorah's: he is heavier). |
+| g_ghidorah | `gGhidorahFlightSpeedMultiplier` | `1.0` | 0.1 to 5.0 |  | How fast he flies, as many times his own speed (0.95 of King Ghidorah's). |
 | g_ghidorah | `gGhidorahAtomicChargeDurationTicks` | `160` | 20 to 1200 |  | His triple atomic breath's charge (ticks): his dorsal plates lighting up, front to back. |
 | g_ghidorah | `gGhidorahAtomicBreathDurationTicks` | `100` | 20 to 600 |  | How long his three beams fire (ticks). |
 | g_ghidorah | `gGhidorahAtomicRecoveryDurationTicks` | `80` | 10 to 600 |  | His recovery after firing (ticks): jaws closing, heads lowering, panting. |
@@ -104,13 +105,16 @@ Sections:
 | g_ghidorah | `gGhidorahAtomicBeamWidth` | `1.0` | 0.2 to 5.0 |  | How wide his beams are drawn and hit, as many times the standard width. |
 | g_ghidorah | `gGhidorahAtomicBlastRadiusMultiplier` | `0.70` | 0.0 to 3.0 |  | Each beam's blast where it ends, as many times Godzilla Minus One's atomic blast (radii). |
 | g_ghidorah | `gGhidorahUnstableBreath` | `true` |  |  | His beams unstable: each head's recoil throws its beam about (within the deviations below), the same on every client. false: the three hold steady on the target. |
-| g_ghidorah | `gGhidorahRecoilStrength` | `1.0` | 0.0 to 2.0 |  | How hard the recoil throws his heads about (1.0: up to the full deviations). |
-| g_ghidorah | `gGhidorahCenterHeadHorizontalDeviation` | `20.0` | 0.0 to 90.0 |  | How far (degrees) his middle head's beam can swing left or right of the target. |
+| g_ghidorah | `gGhidorahRecoilStrength` | `1.1` | 0.0 to 2.0 |  | How hard the recoil throws his heads about, more and more as he goes on firing (1.0: up to the full deviations at the end of it; more: sooner. Never past them). |
+| g_ghidorah | `gGhidorahCenterHeadHorizontalDeviation` | `15.0` | 0.0 to 90.0 |  | How far (degrees) his middle head's beam can swing left or right of the target. |
 | g_ghidorah | `gGhidorahSideHeadHorizontalDeviation` | `45.0` | 0.0 to 120.0 |  | How far (degrees) his outer heads' beams can swing left or right. |
-| g_ghidorah | `gGhidorahCenterHeadVerticalDownDeviation` | `20.0` | 0.0 to 90.0 |  | How far (degrees) his middle head's beam can dip below the target... |
-| g_ghidorah | `gGhidorahCenterHeadVerticalUpDeviation` | `45.0` | 0.0 to 90.0 |  | ...and rise above it. |
+| g_ghidorah | `gGhidorahCenterHeadVerticalDownDeviation` | `15.0` | 0.0 to 90.0 |  | How far (degrees) his middle head's beam can dip below the target... |
+| g_ghidorah | `gGhidorahCenterHeadVerticalUpDeviation` | `30.0` | 0.0 to 90.0 |  | ...and rise above it. |
 | g_ghidorah | `gGhidorahSideHeadVerticalDownDeviation` | `35.0` | 0.0 to 90.0 |  | How far (degrees) his outer heads' beams can dip below the target... |
-| g_ghidorah | `gGhidorahSideHeadVerticalUpDeviation` | `55.0` | 0.0 to 90.0 |  | ...and rise above it. |
+| g_ghidorah | `gGhidorahSideHeadVerticalUpDeviation` | `60.0` | 0.0 to 90.0 |  | ...and rise above it. |
+| g_ghidorah | `gGhidorahSecondBeamDamageShare` | `0.5` | 0.0 to 1.0 |  | Two of his beams on the same one at once: how much of its damage the second does (0.5: half)... |
+| g_ghidorah | `gGhidorahThirdBeamDamageShare` | `0.25` | 0.0 to 1.0 |  | ...and the third. |
+| g_ghidorah | `gGhidorahDeterioration` | `true` |  |  | Whether he wears out as his last quarter of health goes: twitching, light leaking from his plates and then cracks of it in him, breathing hard, his recoil worse, his wings unsteady, and at the last biting faster. |
 | g_ghidorah | `gGhidorahImmediateAtomicBreath` | `true` |  |  | Straight after his transformation, he charges his triple atomic breath. |
 | g_ghidorah | `gGhidorahSynchronizedGodzillaBreath` | `true` |  |  | As he starts charging, a Godzilla he's fighting starts charging his own breath at him (if he can). |
 | g_ghidorah | `gGhidorahCinematicDeath` | `true` |  |  | Killed by Godzilla Minus Zero's atomic breath, he is driven back on his feet, his own beams torn up into the sky, cracks of light spreading through him, and blows apart (nothing left of him). false: he falls as King Ghidorah does. |

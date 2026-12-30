@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
@@ -23,6 +24,8 @@ import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+
+import javax.annotation.Nullable;
 
 /**
  * G-Ghidorah (GGhidorahModel). His dorsal plates glow atomic cyan (his glow texture, emissive): a slow pulse as he
@@ -49,6 +52,12 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
     private static final float COLUMN_WIDTH = 1.25F;
     /** Half a side of the column's cube (blocks) at a scale of 1: a pixel, as big as Godzilla's drawn. */
     static final float COLUMN_HALF = GodzillaRenderer.SCALE / 16.0F;
+
+    /** The bolts between his plates: KingGhidorahRenderer's, atomic blue. */
+    private static final float[][] SPARK = {
+            {2.6F, 0.1F, 0.45F, 1.0F, 0.35F, 1.0F},
+            {0.95F, 0.3F, 0.8F, 1.0F, 0.85F, 0.0F},
+            {0.4F, 0.8F, 1.0F, 1.0F, 0.95F, 1.0F}};
 
     private enum Pass { NONE, PLATES, CRACKS }
 
@@ -97,11 +106,72 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
     private float plateGlow(String name) {
         float since = this.plateSeconds - GGhidorahEntity.punchTime(name);
         if (since <= 0.0F) {
-            return this.plateBase;
+            return Math.max(this.plateBase * plateLeft(name), leak(name));
         }
         float x = Mth.clamp(since / 0.4F, 0.0F, 1.0F);
         float lit = x * x * (3.0F - 2.0F * x) * (0.8F + 0.12F * Mth.sin(this.plateSeconds * 7.0F)) + 0.25F * (float) Math.exp(-since * 5.0F) * x;
         return Math.max(this.plateBase, Math.min(1.0F, lit));
+    }
+
+    /** A row of them flickering, dimly, for a moment, the energy in him getting out: how much, and which. */
+    private float leaking;
+    private int leakingRow;
+    /** How far through his death he is (0 to 1). */
+    private float dying;
+
+    private float leak(String name) {
+        return this.leaking > 0.0F && row(name) == this.leakingRow ? this.leaking : 0.0F;
+    }
+
+    private static int row(String plate) {
+        return plate.charAt(plate.length() - 1) - '0';
+    }
+
+    /** Dying, his plates go out one at a time, his tails' first. */
+    private float plateLeft(String name) {
+        if (this.dying <= 0.0F) {
+            return 1.0F;
+        }
+        float at = name.startsWith("gplate_t") ? 0.28F + 0.045F * (6 - row(name)) : 0.55F + 0.05F * row(name);
+        at += name.charAt(7) == 'l' || name.startsWith("gplate_tl") ? 0.03F : 0.0F;
+        return 1.0F - 0.92F * Mth.clamp((this.dying - at) / 0.05F, 0.0F, 1.0F);
+    }
+
+    /** Where bone {@code name} was drawn, from where he is (null: it wasn't). */
+    @Nullable
+    private static Vec3 drawnAt(BakedGeoModel model, String name) {
+        GeoBone bone = model.getBone(name).orElse(null);
+        if (bone == null || !bone.isTrackingMatrices()) {
+            return null;
+        }
+        org.joml.Vector3d at = bone.getLocalPosition();
+        return new Vec3(at.x, at.y, at.z);
+    }
+
+    @Override
+    public void preRender(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
+                          VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        // (where his plates are, for the sparks between them)
+        for (int i = 1; i <= 7; i++) {
+            model.getBone("gplate_m_" + i).ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
+        }
+        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
+                red, green, blue, alpha);
+    }
+
+    /** A bolt of the energy in him jumping between two of his plates. */
+    private void spark(PoseStack poseStack, GGhidorahEntity g, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
+        if (!g.movesFreely() || g.isBusy() || !g.motion().alive() || g.motion().habit(GGhidorahEntity.FIN_SPARK, partialTick) <= 0.0F) {
+            return;
+        }
+        int from = 1 + g.motion().which(GGhidorahEntity.FIN_SPARK, 6);
+        Vec3 a = drawnAt(model, "gplate_m_" + from);
+        Vec3 b = drawnAt(model, "gplate_m_" + (from + 1));
+        if (a != null && b != null) {
+            Vec3 up = new Vec3(0.0, 4.0, 0.0);
+            drawBolt(poseStack, buffers, a.add(up), b.add(up), RandomSource.create(g.getId() * 31L + g.tickCount / 2), 0.3F, SPARK);
+        }
     }
 
     @Override
@@ -115,6 +185,9 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         Vec3 origin = new Vec3(Mth.lerp(partialTick, g.xo, g.getX()), Mth.lerp(partialTick, g.yo, g.getY()),
                 Mth.lerp(partialTick, g.zo, g.getZ()));
         float now = g.level().getGameTime() % 24000L + partialTick;
+        if (Config.G_PARTICLES.get()) {
+            spark(poseStack, g, model, bufferSource, partialTick);
+        }
         if (g.isCharging()) {
             // blue light between his open jaws from the start of it, growing (blazing as he breathes in at Minus Zero): a
             // wide glow, the heart of it, and deep in his throat
@@ -139,8 +212,17 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
         // (bursting out over two ticks; dying out, narrower and narrower, over his breath's last five)
         float t = (float) g.getActionTicks(partialTick);
         float grow = g.isFiringAtomic() ? Mth.clamp(t / 2.0F, 0.0F, 1.0F) : 1.0F;
-        float fade = Mth.clamp((g.beamsLength() - t) / 5.0F, 0.2F, 1.0F);
-        float width = (float) (COLUMN_WIDTH * Config.G_BEAM_WIDTH.get()) * fade;
+        if (g.isDyingAtomic()) {
+            // the last of it: light bursting out of his chest, and he's gone
+            float last = Mth.clamp(1.0F - (g.deathLength() - t) / 9.0F, 0.0F, 1.0F);
+            if (last > 0.0F) {
+                Vec3 chest = g.chest().subtract(g.position());
+                flare(poseStack, bufferSource, chest, 6.0F + 34.0F * last * last, last);
+                flare(poseStack, bufferSource, chest, 3.0F + 15.0F * last, last);
+            }
+        }
+        // (more than he can hold, at the last: his beams guttering, swelling and thinning)
+        float gutter = g.isFiringAtomic() && g.isUnstable() ? Mth.clamp((t / g.fireLength() - 0.8F) / 0.08F, 0.0F, 1.0F) : 0.0F;
         for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
             Vec3 mouth = g.drawnGapes[head.ordinal()];
             if (mouth == null || !g.isFiringAtomic(head)) {
@@ -148,6 +230,9 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             }
             Vec3 end = g.drawnBeamEnd(head, partialTick).subtract(origin);
             g.drawnEnds[head.ordinal()] = end;
+            float fade = Mth.clamp((g.beamLength(head) - t) / 5.0F, 0.2F, 1.0F);
+            float width = (float) (COLUMN_WIDTH * Config.G_BEAM_WIDTH.get()) * fade
+                    * (1.0F - gutter * (0.18F + 0.18F * Mth.sin(now * 1.9F + head.ordinal() * 2.3F)));
             // (each head's flickering in its own time)
             column(poseStack, bufferSource, mouth, mouth.lerp(end, grow), width, now + head.ordinal() * 1.7F);
             flare(poseStack, bufferSource, mouth, 3.4F * width, 1.0F);
@@ -289,15 +374,20 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
             float base = 0.0F;
             float charge = 0.0F;
             if (gg.isCharging()) {
-                charge = t / 20.0F;
+                charge = gg.clipSeconds(partialTick);
             } else if (gg.isFiringAtomic() || gg.isDyingAtomic()) {
                 base = 0.9F + 0.1F * Mth.sin(now * 1.9F);
             } else if (gg.getAction() == GGhidorahEntity.ACTION_G_RECOVER) {
-                base = 1.0F - Mth.clamp(t / 24.0F, 0.0F, 1.0F);     // (out as they slam back in)
+                base = 1.0F - Mth.clamp(gg.clipSeconds(partialTick) / 1.9F, 0.0F, 1.0F);     // (cooling, out by two seconds)
             }
             this.g.plateSeconds = charge;
             this.g.plateBase = base;
-            if (charge > 0.0F || base > 0.01F) {
+            this.g.dying = gg.isDyingAtomic() ? Mth.clamp(t / gg.deathLength(), 0.0F, 1.0F) : 0.0F;
+            boolean free = gg.motion().alive() && gg.movesFreely() && !gg.isBusy();
+            float leak = free ? gg.motion().habit(GGhidorahEntity.FIN_FLICKER, partialTick) : 0.0F;
+            this.g.leaking = leak * (0.22F + 0.12F * gg.deterioration() / 4.0F) * (0.6F + 0.4F * Mth.sin(now * 2.9F));
+            this.g.leakingRow = 1 + gg.motion().which(GGhidorahEntity.FIN_FLICKER, 7);
+            if (charge > 0.0F || base > 0.01F || leak > 0.0F) {
                 pass(Pass.PLATES, poseStack, entity, model, buffers, RenderType.eyes(GLOW), partialTick, 1.0F);
             }
             if (gg.isDyingAtomic()) {
@@ -306,6 +396,10 @@ public class GGhidorahRenderer extends KingGhidorahRenderer {
                 if (k > 0.01F) {
                     pass(Pass.CRACKS, poseStack, entity, model, buffers, RenderType.eyes(CRACKS), partialTick, k);
                 }
+            } else if (gg.deterioration() >= 3) {
+                // (coming apart: the light in him showing through)
+                float k = (gg.deterioration() == 4 ? 0.42F : 0.2F) * (0.75F + 0.25F * Mth.sin(now * 0.13F));
+                pass(Pass.CRACKS, poseStack, entity, model, buffers, RenderType.eyes(CRACKS), partialTick, k);
             }
         }
 

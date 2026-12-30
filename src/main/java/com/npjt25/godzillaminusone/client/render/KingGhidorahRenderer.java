@@ -231,6 +231,11 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
 
     /** A jagged bolt from a to b (relative to him), in layers of glow, with a couple of forks off it. */
     static void drawBolt(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, RandomSource random, float scale) {
+        drawBolt(poseStack, buffers, a, b, random, scale, LAYERS);
+    }
+
+    /** ...in other colours. */
+    static void drawBolt(PoseStack poseStack, MultiBufferSource buffers, Vec3 a, Vec3 b, RandomSource random, float scale, float[][] layers) {
         Matrix4f pose = poseStack.last().pose();
         Vec3 d = b.subtract(a);
         double length = d.length();
@@ -247,7 +252,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
             double jag = (i == 0 || i == n) ? 0.0 : 2.2 * scale * Math.sin(Math.PI * f) + 0.6;
             pts[i] = a.add(d.scale(f)).add(u.scale((random.nextDouble() - 0.5) * 2 * jag)).add(v.scale((random.nextDouble() - 0.5) * 2 * jag));
         }
-        for (float[] layer : LAYERS) {
+        for (float[] layer : layers) {
             VertexConsumer vc = buffers.getBuffer(layer[5] > 0.0F ? RenderType.lightning() : RenderType.debugQuads());
             float w = layer[0] * scale;
             for (int i = 0; i < n; i++) {
@@ -261,7 +266,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
                 int at = 1 + random.nextInt(Math.max(1, n - 1));
                 Vec3 off = dir.scale(length * 0.08).add(u.scale((random.nextDouble() - 0.5) * length * 0.12))
                         .add(v.scale((random.nextDouble() - 0.5) * length * 0.12));
-                drawBolt(poseStack, buffers, pts[at], pts[at].add(off), random, 0.35F);
+                drawBolt(poseStack, buffers, pts[at], pts[at].add(off), random, 0.35F, layers);
             }
         }
     }

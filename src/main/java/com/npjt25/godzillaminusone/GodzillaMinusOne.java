@@ -51,6 +51,11 @@ public class GodzillaMinusOne {
 
         modBus.addListener(this::commonSetup);
         modBus.addListener(this::registerAttributes);
+        modBus.addListener((net.minecraftforge.fml.event.config.ModConfigEvent.Loading event) -> {
+            if (event.getConfig().getSpec() == Config.SPEC) {
+                Config.renew();
+            }
+        });
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);

@@ -69,6 +69,8 @@ public final class GhidorahEffects {
             atomicImpacts(level, gg);
         } else if (g instanceof GGhidorahEntity gg && gg.isCharging() && Config.G_PARTICLES.get()) {
             breathIn(level, gg);
+        } else if (g instanceof GGhidorahEntity gg && Config.G_PARTICLES.get()) {
+            smoke(level, gg);
         }
     }
 
@@ -95,6 +97,25 @@ public final class GhidorahEffects {
                 level.addParticle(r.nextInt(3) == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SOUL_FIRE_FLAME, true,
                         from.x, from.y, from.z, in.x, in.y, in.z);
             }
+        }
+    }
+
+    /** Smoke out of his mouths: all three pouring it as he recovers from his breath, one of them now and then after. */
+    private static void smoke(ClientLevel level, GGhidorahEntity g) {
+        boolean spent = g.getAction() == GGhidorahEntity.ACTION_G_RECOVER;
+        float now = spent ? 1.0F - g.clipSeconds(1.0F) / 3.0F : g.isBusy() || !g.movesFreely() ? 0.0F : 0.5F * g.motion().habit(GGhidorahEntity.MOUTH_SMOKE, 1.0F);
+        if (now <= 0.0F) {
+            return;
+        }
+        RandomSource r = g.getRandom();
+        for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+            Vec3 mouth = g.drawnGapes[head.ordinal()];
+            if (mouth == null || g.isSevered(head) || r.nextFloat() > now || !spent && head.ordinal() != g.motion().which(GGhidorahEntity.MOUTH_SMOKE, 3)) {
+                continue;
+            }
+            Vec3 at = g.position().add(mouth);
+            level.addParticle(spent ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LARGE_SMOKE, true, at.x + r.nextGaussian(), at.y + r.nextGaussian() * 0.5,
+                    at.z + r.nextGaussian(), r.nextGaussian() * 0.02, 0.05 + 0.03 * r.nextDouble(), r.nextGaussian() * 0.02);
         }
     }
 

@@ -462,8 +462,8 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     private int flyingSoundIn;
     /** How far into his action his last tick got (-1: not yet), and this tick's stretch of it (reached). */
     private int actionTickedTo = -1;
-    private int actionFrom = -1;
-    private int actionTo = -1;
+    protected int actionFrom = -1;
+    protected int actionTo = -1;
     @Nullable
     private LivingEntity lastTarget;
     @Nullable
@@ -1103,6 +1103,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             this.storm.clientTick();
             walkClockTick();
             followGrowth();
+            liveTick();
             flightTick(getY() - this.yo, Math.sqrt((getX() - this.xo) * (getX() - this.xo) + (getZ() - this.zo) * (getZ() - this.zo)),
                     -Mth.wrapDegrees(getYRot() - this.yRotO));
             EffectHooks.ghidorah.tick(this);
@@ -1245,6 +1246,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     private void tickAction(ServerLevel level, int action, int t, @Nullable LivingEntity target) {
+        t = (int) attackClock(action, t);
         this.actionFrom = this.actionTickedTo;
         this.actionTo = t;
         this.actionTickedTo = t;
@@ -1297,9 +1299,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (reached(WHIP_HIT_AT - 6)) {
                     level.playSound(null, getX(), getY() + 10.0, getZ(), ModSounds.GODZILLA_TAIL_WHIP.get(), SoundSource.HOSTILE, 12.0F, 0.8F);
                 }
-                if (reached(WHIP_HIT_AT)) {
-                    whip(level);
-                }
+                whipping(level);
                 if (t >= WHIP_TICKS) {
                     endAction();
                 }
@@ -1356,6 +1356,21 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
         }
+    }
+
+    /** (G-Ghidorah's bites, stomps and whips go at a pace of their own) How far into {@code action}'s own ticks he is, {@code t} after it began. */
+    protected double attackClock(int action, double t) {
+        return t;
+    }
+
+    /** How far into its clip {@code action} is drawn (ticks), {@code t} after it began. */
+    protected double clipTicks(int action, double t) {
+        return attackClock(action, t);
+    }
+
+    /** How fast he turns to face something (degrees a tick). */
+    protected float turnRate() {
+        return 6.0F;
     }
 
     /** How fast he flies (blocks a tick; G-Ghidorah's: the config's share of it). */
@@ -1842,9 +1857,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** The transformation's animation's length (seconds: tools/make_g_ghidorah.py TRANSFORM_LEN). */
     public static final float G_TRANSFORM_SECONDS = 20.0F;
     /** Its moments (animation seconds): his plates erupting, his three faces changing (middle, left, right), his roar. */
-    private static final float[] G_PLATE_SURGES = {7.2F, 7.62F, 8.04F, 8.46F, 8.6F, 8.88F, 9.0F, 9.3F, 9.72F, 10.14F, 10.4F, 10.9F};
-    private static final float[] G_FACES = {12.0F, 12.7F, 13.4F};
-    private static final float G_FINAL_ROAR = 17.6F;
+    private static final float[] G_PLATE_SURGES = {9.0F, 9.23F, 9.46F, 9.69F, 9.77F, 9.92F, 10.0F, 10.15F, 10.39F, 10.62F, 10.76F, 11.04F};
+    private static final float[] G_FACES = {15.0F, 15.2F, 15.4F};
+    private static final float G_FINAL_ROAR = 17.2F;
 
     /** Server side: his transformation begins, nobody having struck him ({@link #startGTransform(Entity)}). */
     public void startGTransform() {
@@ -1952,9 +1967,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
         if (fx && t % 2 == 0) {
             // sparks of atomic light round him, brighter as his plates come through
-            float k = Mth.clamp((to - 3.0F) / 6.0F, 0.15F, 1.0F);
+            float k = Mth.clamp((to - 6.0F) / 6.0F, 0.15F, 1.0F);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, chest.x, chest.y + 4.0, chest.z, (int) (6 * k) + 1, 6.0, 6.0, 8.0, 0.2);
-            if (to > 7.0F) {
+            if (to > 9.0F) {
                 level.sendParticles(ParticleTypes.GLOW, chest.x, chest.y + 10.0, chest.z, (int) (4 * k), 5.0, 5.0, 9.0, 0.05);
             }
         }
@@ -2263,6 +2278,77 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         startAction(ACTION_ROAR);
     }
 
+    // ------------------------------------------------------------------ (client side) what his body does of itself (LivingMotion; his model turns his bones by it)
+
+    /** How much there is of each now: whether he's in the air, busy at something, how worn he is (G-Ghidorah), and spent, his breath just fired. */
+    public static final int FLYING = 0;
+    public static final int BUSY = 1;
+    public static final int WORN = 2;
+    public static final int SPENT = 3;
+    /** His habits: the end of a tail twitching, his wings settled on his shoulders. */
+    public static final int TWITCH_TAIL = 0;
+    public static final int SETTLE_WINGS = 1;
+
+    @Nullable
+    private LivingMotion motion;
+    private float healthSeen = Float.NaN;
+    private int joltedAt = -1000;
+    private float jolt;
+
+    protected LivingMotion newMotion(long seed) {
+        return new LivingMotion(seed, 4, new LivingMotion.Habit(120, 300, 18, false), new LivingMotion.Habit(260, 560, 34, true));
+    }
+
+    public LivingMotion motion() {
+        if (this.motion == null) {
+            this.motion = newMotion(getUUID().getMostSignificantBits());
+        }
+        return this.motion;
+    }
+
+    /** Whether his body's his own just now: nothing scripted has it. */
+    public boolean movesFreely() {
+        return !isDeadOrDying() && !inEntrance() && !inScene() && !this.storm.active() && !isTransformingToG();
+    }
+
+    private void liveTick() {
+        float health = getHealth();
+        float lost = this.healthSeen - health;
+        if (lost > getMaxHealth() * 0.01F) {
+            this.jolt = Mth.clamp(0.35F + lost / getMaxHealth() * 8.0F, 0.0F, 1.0F);
+            this.joltedAt = this.tickCount;
+        }
+        this.healthSeen = health;
+        motion().tick(this.yBodyRot, 0.0F, 0.0F, getY() - this.yo, !isBusy() && movesFreely(),
+                isFlying() ? 1.0F : 0.0F, isBusy() || !movesFreely() ? 1.0F : 0.0F, worn(), spent());
+    }
+
+    /** (G-Ghidorah) How near the end of him he is, 0 to 1. */
+    protected float worn() {
+        return 0.0F;
+    }
+
+    /** (G-Ghidorah) How spent he is, his breath just fired, 0 to 1. */
+    protected float spent() {
+        return 0.0F;
+    }
+
+    /** A blow just taken, throwing him: how far, from 1 down to nothing in a second or so. */
+    public float jolt(float partial) {
+        float t = this.tickCount - this.joltedAt + partial;
+        return t < 0.0F || t > 30.0F ? 0.0F : this.jolt * Math.min(1.0F, t / 2.0F) * (float) Math.exp(-t / 7.0F);
+    }
+
+    /** What he's at, for his model: when it changes, one's drawn going over into the other. */
+    public int blendKey() {
+        return isDeadOrDying() ? -1 : this.storm.active() ? -2 : getAction() * 2 + (isFlying() ? 1 : 0);
+    }
+
+    /** ...and over how long (ticks): into a move in a quarter of a second, out of it in more than half a one. */
+    public float blendTicks() {
+        return inEntrance() ? 0.0F : getAction() != ACTION_NONE ? 5.0F : isFlying() ? 8.0F : 13.0F;
+    }
+
     // ------------------------------------------------------------------ bites, stomps, his tails
 
     /** The head nearest a point: the middle one unless it's well off to his right or left. */
@@ -2298,12 +2384,17 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return dx * dx + dz * dz < BITE_RADIUS * BITE_RADIUS && c.y < jaws.y + 10.0 && c.y > getY() - 6.0;
     }
 
+    /** Ticks from one bite to the next. */
+    protected int biteEvery() {
+        return 34;
+    }
+
     public void startBite(Head head) {
-        this.biteCooldown = 34;
+        this.biteCooldown = biteEvery();
         startAction(ACTION_BITE + head.ordinal());
     }
 
-    private void bite(ServerLevel level, Head head) {
+    protected void bite(ServerLevel level, Head head) {
         Vec3 jaws = locator(head.biteMouth);
         AABB zone = new AABB(jaws.x - BITE_RADIUS, getY() - 6.0, jaws.z - BITE_RADIUS, jaws.x + BITE_RADIUS, jaws.y + 10.0, jaws.z + BITE_RADIUS);
         for (LivingEntity e : victims(level, zone)) {
@@ -2354,6 +2445,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         startAction(ACTION_WHIP);
     }
 
+    /** Whether his whip, begun now, would catch {@code target} ({@code local}: where it is from him). */
+    protected boolean whipReaches(Entity target, Vec3 local) {
+        double d = local.horizontalDistance();
+        return local.z < -6.0 && d > WHIP_INNER && d < WHIP_OUTER - 6.0;
+    }
+
+    /** A tick of his whip (the ticks of it had: {@link #reached}). */
+    protected void whipping(ServerLevel level) {
+        if (reached(WHIP_HIT_AT)) {
+            whip(level);
+        }
+    }
+
     /** Both tails swung round behind and about him: whatever's in their sweep is struck and flung, what's built swept away. */
     private void whip(ServerLevel level) {
         Vec3 c = position();
@@ -2371,7 +2475,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /** Hurt and fling something (spared: other King Ghidorahs, spectators). */
-    private void strike(LivingEntity e, float damage, Vec3 away, double push, double up) {
+    protected void strike(LivingEntity e, float damage, Vec3 away, double push, double up) {
         if (e.hurt(damageSources().mobAttack(this), damage) && Rivals.shoves(this, e)) {
             Vec3 h = away.multiply(1, 0, 1);
             h = h.lengthSqr() > 1.0E-6 ? h.normalize() : Vec3.ZERO;
@@ -4355,7 +4459,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-        float turned = Mth.approachDegrees(getYRot(), yaw, 6.0F);
+        float turned = Mth.approachDegrees(getYRot(), yaw, turnRate());
         setYRot(turned);
         this.yBodyRot = turned;
         this.yHeadRot = turned;
@@ -4779,7 +4883,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     /** Where in his stride he is on this client, {@code partialTick} on from the last tick (animation ticks, 0 to WALK_TICKS). */
-    double walkClock(double partialTick) {
+    public double walkClock(double partialTick) {
         if (this.walkingFor < MAIN_TRANSITION) {
             return 0.0;
         }
@@ -5157,7 +5261,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 return now.at();
             }
             if (getAnimationState() == State.RUNNING && this.currentAnimation != null && this.animatable.isBusy()) {
-                return Math.max(0.0, this.animatable.getActionTicks(tick - Math.floor(tick)));
+                return Math.max(0.0, this.animatable.clipTicks(this.animatable.getAction(), this.animatable.getActionTicks(tick - Math.floor(tick))));
             }
             return t;
         }
@@ -5350,7 +5454,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 g.startStomp();
                 return;
             }
-            if (g.whipCooldown <= 0 && local.z < -6.0 && d > WHIP_INNER && d < WHIP_OUTER - 6.0) {
+            if (g.whipCooldown <= 0 && g.whipReaches(target, local)) {
                 g.startWhip();
                 return;
             }

@@ -144,14 +144,6 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
 
     /** {@code bone} turned further, as its clips have it (degrees; +x nose down or a limb back, +y to its right). */
     private void turn(String bone, double x, double y, double z) {
-        if (x == 0.0 && y == 0.0 && z == 0.0) {
-            return;
-        }
-        getBone(bone).ifPresent(b -> {
-            b.setRotX(b.getRotX() - (float) Math.toRadians(x));
-            b.setRotY(b.getRotY() - (float) Math.toRadians(y));
-            b.setRotZ(b.getRotZ() + (float) Math.toRadians(z));
-            b.resetStateChanges();
-        });
+        PoseBlend.add(this, bone, x, y, z);
     }
 }

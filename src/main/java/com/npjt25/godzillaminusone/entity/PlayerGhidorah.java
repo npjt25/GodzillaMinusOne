@@ -688,15 +688,26 @@ public final class PlayerGhidorah {
             DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, player);
             boolean breaks = PlayerGodzilla.mayDestroy(player);
             Vec3 aim = aim(player);
+            java.util.Map<LivingEntity, Integer> burnt = new java.util.HashMap<>();
+            boolean unstable = Config.G_UNSTABLE.get();
             for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
-                Vec3 mouth = at(player, head.beamMouth);
-                Vec3 dir = GGhidorahEntity.beamDirection(head, mouth, aim, player.getYRot(), state.recoilSeed, firing, Config.G_UNSTABLE.get());
+                int stops = GGhidorahEntity.stopsAt(head, state.fire);
+                if (firing == stops && GGhidorahEntity.blastWhereItEnded(level, player, state.ends[head.ordinal()], breaks)) {
+                    state.blasts++;
+                }
+                if (firing >= stops) {
+                    continue;
+                }
+                Vec3 neck = at(player, GGhidorahEntity.firingNeck(head, firing, state.fire, unstable));
+                Vec3 dir = GGhidorahEntity.beamDirection(head, neck, aim, player.getYRot(), state.recoilSeed, firing, state.fire,
+                        unstable ? Config.G_RECOIL.get() : 0.0);
+                Vec3 mouth = GGhidorahEntity.mouthFrom(neck, dir);
                 BlockHitResult hit = GGhidorahEntity.castBeam(level, player, mouth, dir);
                 Vec3 end = hit.getLocation();
                 state.ends[head.ordinal()] = end;
                 if (firing % 2 == 0) {
                     GGhidorahEntity.burnAlong(victims(player, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius,
-                            Config.G_BREATH_DAMAGE.get().floatValue(), source);
+                            Config.G_BREATH_DAMAGE.get().floatValue(), source, burnt);
                 }
                 GGhidorahEntity.strikeWithBeam(level, player, mouth, hit, breaks);
             }
@@ -709,10 +720,9 @@ public final class PlayerGhidorah {
         }
         if (firing == state.fire) {
             boolean breaks = PlayerGodzilla.mayDestroy(player);
-            for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
-                if (GGhidorahEntity.blastWhereItEnded(level, player, state.ends[head.ordinal()], breaks)) {
-                    state.blasts++;
-                }
+            // (his middle head's beam, the last to give out)
+            if (GGhidorahEntity.blastWhereItEnded(level, player, state.ends[KingGhidorahEntity.Head.MIDDLE.ordinal()], breaks)) {
+                state.blasts++;
             }
             state.action = GGhidorahEntity.ACTION_G_RECOVER;
             sendBreath(player, state);

@@ -61,12 +61,24 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     public static final int ACTION_G_FIRE = 18;
     public static final int ACTION_G_RECOVER = 19;
     public static final int ACTION_G_DEATH = 20;
+    /** ...and a bite at something small on the ground in front of him: + the head, as King Ghidorah's ACTION_BITE. */
+    public static final int ACTION_G_BITE = 33;
+    /** How fast he walks and flies, of King Ghidorah's (the config's multipliers on top): heavier than he was. */
+    private static final double WALKS = 0.90;
+    private static final double FLIES = 0.95;
+    /** How fast his bites, stomps and whips come, and how slowly he's himself again after them, of King Ghidorah's. */
+    private static final double STRIKES = 1.05;
+    private static final double RECOVERS = 1.10;
+    /** How far round his jaws' middle a bite of his gets (blocks). */
+    public static final double JAWS_REACH = 4.5;
+    /** How far his tails reach (blocks): what's built is swept away out to there. */
+    private static final double TAILS_REACH = 48.0;
+    /** From the end of his neck to his mouth (blocks). */
+    private static final double SNOUT = 19.6 * UNIT;
     /** How far off he fires his beams at what he's after (blocks: they reach {@link BeamPath#REACH}). */
     public static final double BEAM_RANGE = 240.0;
     /** How wide each beam burns (blocks round its line, times gGhidorahAtomicBeamWidth). */
     public static final double BEAM_RADIUS = 3.0;
-    /** Ticks for his recoil to come on fully once his beams are out. */
-    private static final int RECOIL_RAMP = 20;
 
     private static final RawAnimation CHARGE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_charge");
     /** ...answering Minus Zero's from the start of it (15 s): his plates punched up, then braced, then the long breath in. */
@@ -75,6 +87,16 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     private static final RawAnimation FIRE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_fire");
     private static final RawAnimation FIRE_UNSTABLE = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_fire_unstable");
     private static final RawAnimation RECOVER = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_recovery");
+    private static final RawAnimation[] LOW_BITES = {RawAnimation.begin().thenPlay("animation.g_ghidorah.bite_low_c"),
+            RawAnimation.begin().thenPlay("animation.g_ghidorah.bite_low_r"), RawAnimation.begin().thenPlay("animation.g_ghidorah.bite_low_l")};
+    private static final RawAnimation WHIP = RawAnimation.begin().thenPlay("animation.g_ghidorah.tail_whip");
+    /** The seconds of those of his own clips (his configured times are stretched over them). */
+    private static final double CHARGE_CLIP = 8.0;
+    private static final double CLASH_CLIP = 15.1;
+    private static final double FIRE_CLIP = 5.0;
+    private static final double RECOVER_CLIP = 4.0;
+    private static final double DEATH_CLIP_FIRST = 6.0;
+    private static final double DEATH_CLIP_SECOND = 2.0;
     private static final RawAnimation DEATH_CLIP = RawAnimation.begin().thenPlayAndHold("animation.g_ghidorah.atomic_death");
 
     /** Where each head's beam ends now (world), by Head ordinal: the server's, so it's the same everywhere. */
@@ -133,6 +155,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
     public GGhidorahEntity(EntityType<? extends KingGhidorahEntity> type, Level level) {
         super(type, level);
         this.xpReward = 800;
+        this.moveControl = new GodzillaEntity.GodzillaMoveControl(this, 3.5F);      // (King Ghidorah's: 4)
         bossBar().setName(Component.translatable("boss." + GodzillaMinusOne.MODID + ".g_ghidorah"));
         bossBar().setColor(BossEvent.BossBarColor.BLUE);
         if (!level.isClientSide) {
@@ -142,7 +165,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             }
             AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) {
-                speed.setBaseValue(speed.getBaseValue() * Config.G_SPEED_MULTIPLIER.get());
+                speed.setBaseValue(speed.getBaseValue() * WALKS * Config.G_SPEED_MULTIPLIER.get());
             }
             setHealth(getMaxHealth());
         }
@@ -171,7 +194,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
 
     @Override
     protected double flySpeed() {
-        return super.flySpeed() * Config.G_FLIGHT_SPEED_MULTIPLIER.get();
+        return super.flySpeed() * FLIES * Config.G_FLIGHT_SPEED_MULTIPLIER.get();
     }
 
     // ------------------------------------------------------------------ what he isn't
@@ -235,14 +258,19 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         return isFiringAtomic() || isDyingAtomic() && this.entityData.get(DATA_SKYWARD);
     }
 
-    /** Whether this head's atomic beam is out. */
+    /** Whether this head's atomic beam is out. (They don't all give out at once: {@link #stopsAt}.) */
     public boolean isFiringAtomic(Head head) {
-        return beamsOut() && !isSevered(head);
+        return beamsOut() && !isSevered(head) && (!isFiringAtomic() || getActionTicks() < stopsAt(head, fireLength()));
     }
 
-    /** How long his beams are out for, this time (ticks of what he's doing). */
-    public int beamsLength() {
-        return isFiringAtomic() ? fireLength() : deathLength();
+    /** When a head's beam gives out, of a breath {@code length} ticks long: his right one's first, his middle one's last, at the end of it. */
+    public static int stopsAt(Head head, int length) {
+        return length - (int) (length * (head == Head.RIGHT ? 0.06 : head == Head.LEFT ? 0.03 : 0.0));
+    }
+
+    /** How long this head's beam is out for, this time (ticks of what he's doing). */
+    public int beamLength(Head head) {
+        return isFiringAtomic() ? stopsAt(head, fireLength()) : deathLength();
     }
 
     /** Whether he's charging, or firing, in answer to Minus Zero's breath (their clash). */
@@ -340,8 +368,244 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             case ACTION_G_FIRE -> isUnstable() ? FIRE_UNSTABLE : FIRE;
             case ACTION_G_RECOVER -> RECOVER;
             case ACTION_G_DEATH -> DEATH_CLIP;
+            case ACTION_G_BITE, ACTION_G_BITE + 1, ACTION_G_BITE + 2 -> LOW_BITES[action - ACTION_G_BITE];
+            case ACTION_WHIP -> flying ? super.actionClip(action, true) : WHIP;
             default -> super.actionClip(action, flying);
         };
+    }
+
+    /** His bites, stomps and whips: faster than King Ghidorah's till they land, slower after. (A player's, as he was.) */
+    @Override
+    protected double attackClock(int action, double t) {
+        int hit = isLowBite(action) || action >= ACTION_BITE && action < ACTION_BITE + 3 ? BITE_SNAP_AT
+                : action == ACTION_STOMP ? STOMP_HIT_AT : action == ACTION_WHIP ? WHIP_HIT_AT : 0;
+        if (hit == 0 || isShape()) {
+            return t;
+        }
+        double at = hit / STRIKES;
+        return t <= at ? t * STRIKES : hit + (t - at) / RECOVERS;
+    }
+
+    /** His own moves' clips go by how long the config makes them: all of each, however long that is. */
+    @Override
+    protected double clipTicks(int action, double t) {
+        return switch (action) {
+            case ACTION_G_CHARGE -> t / Math.max(1, chargeLength())
+                    * (isClashing() && chargeLength() >= CLASH_CLIP_FROM ? CLASH_CLIP : CHARGE_CLIP) * 20.0;
+            case ACTION_G_FIRE -> t / Math.max(1, fireLength()) * FIRE_CLIP * 20.0;
+            case ACTION_G_RECOVER -> t / Math.max(1, recoverLength()) * RECOVER_CLIP * 20.0;
+            case ACTION_G_DEATH -> {
+                // (driven back by the first beam, then by the second)
+                double second = Math.max(1, deathLength() - SECOND_PUSH_TICKS);
+                yield t < second ? t / second * DEATH_CLIP_FIRST * 20.0
+                        : (DEATH_CLIP_FIRST + (t - second) / SECOND_PUSH_TICKS * DEATH_CLIP_SECOND) * 20.0;
+            }
+            default -> super.clipTicks(action, t);
+        };
+    }
+
+    /** How far into the clip of what he's doing he is (seconds): his plates' light goes by it as they do. */
+    public float clipSeconds(float partialTick) {
+        return (float) (clipTicks(getAction(), getActionTicks(partialTick)) / 20.0);
+    }
+
+    @Override
+    protected float turnRate() {
+        return 5.25F;
+    }
+
+    // ------------------------------------------------------------------ wearing out
+
+    /**
+     * How far gone he is, his health running out (gGhidorahDeterioration): 0 as he came out of his transformation, down to a
+     * fifth of it; 1 to 15%: a twitch now and then, light leaking from his plates; 2 to 10%: breathing hard, his recoil
+     * worse; 3 to 5%: his wings unsteady, cracks of light in him; 4 below: desperate.
+     */
+    public int deterioration() {
+        if (!Config.G_DETERIORATION.get() || isShape()) {
+            return 0;
+        }
+        float left = getHealth() / getMaxHealth();
+        return left > 0.20F ? 0 : left > 0.15F ? 1 : left > 0.10F ? 2 : left > 0.05F ? 3 : 4;
+    }
+
+    /** (At the end of him he bites as fast as he can.) */
+    @Override
+    protected int biteEvery() {
+        return deterioration() == 4 ? 28 : super.biteEvery();
+    }
+
+    /** His habits, after King Ghidorah's: the energy in him getting the better of him. */
+    public static final int NECK_TWITCH = 2;
+    public static final int FIN_FLICKER = 3;
+    public static final int JAW_OPENS = 4;
+    public static final int WEB_TIGHTENS = 5;
+    public static final int HEAD_SHAKE = 6;
+    public static final int OFF_BALANCE = 7;
+    public static final int MOUTH_SMOKE = 8;
+    public static final int FIN_SPARK = 9;
+    /** Client side: when his last breath's recovery was over. */
+    private int spentSince = -10000;
+
+    @Override
+    protected LivingMotion newMotion(long seed) {
+        return new LivingMotion(seed, 4, new LivingMotion.Habit(100, 240, 18, false), new LivingMotion.Habit(260, 560, 34, true),
+                new LivingMotion.Habit(160, 360, 11, false), new LivingMotion.Habit(100, 300, 14, false), new LivingMotion.Habit(200, 500, 26, false),
+                new LivingMotion.Habit(240, 500, 30, false), new LivingMotion.Habit(400, 800, 26, true), new LivingMotion.Habit(600, 1200, 46, true),
+                new LivingMotion.Habit(200, 400, 40, false), new LivingMotion.Habit(300, 700, 9, false));
+    }
+
+    @Override
+    protected float worn() {
+        return deterioration() / 4.0F;
+    }
+
+    @Override
+    protected float spent() {
+        if (getAction() == ACTION_G_RECOVER) {
+            this.spentSince = this.tickCount;
+        }
+        if (deterioration() > 0 && this.tickCount % 2 == 0) {
+            motion().hasten(NECK_TWITCH, deterioration());
+            motion().hasten(FIN_FLICKER, deterioration());
+        }
+        return Mth.clamp(1.0F - (this.tickCount - this.spentSince) / 240.0F, 0.0F, 1.0F);
+    }
+
+    // ------------------------------------------------------------------ his bites and his whip, where they're seen
+
+    private static boolean isLowBite(int action) {
+        return action >= ACTION_G_BITE && action < ACTION_G_BITE + 3;
+    }
+
+    /** Which bite of {@code head}'s would get {@code target}, once he's turned to it: 0 his bite, 1 the one at the ground; -1 neither. */
+    private int biteFor(Entity target, Head head) {
+        Vec3 local = localOf(target.getBoundingBox().getCenter());
+        Vec3 forward = Vec3.directionFromRotation(0.0F, bearing(target));
+        for (int low = 0; low < 2; low++) {
+            Vec3 jaws = GGhidorahStrikes.jaws(head, low == 1)[1];
+            double off = Math.atan2(local.x, local.z) - Math.atan2(jaws.x, jaws.z);
+            Vec3 at = position().add(forward.scale(jaws.horizontalDistance())).add(0.0, jaws.y, 0.0);
+            if (Math.abs(Mth.wrapDegrees(Math.toDegrees(off))) < 35.0 && GGhidorahStrikes.meets(target.getBoundingBox(), at, at.add(0.0, 0.01, 0.0), JAWS_REACH)) {
+                return low;
+            }
+        }
+        return -1;
+    }
+
+    private float bearing(Entity target) {
+        Vec3 d = target.getBoundingBox().getCenter().subtract(position());
+        return (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    @Override
+    boolean inBiteReach(Entity target, Head head) {
+        return isFlying() ? super.inBiteReach(target, head) : biteFor(target, head) >= 0;
+    }
+
+    @Override
+    public void startBite(Head head) {
+        super.startBite(head);
+        if (getTarget() != null && !isFlying() && biteFor(getTarget(), head) == 1) {
+            startAction(ACTION_G_BITE + head.ordinal());
+        }
+    }
+
+    /** Drawing back to bite, he turns so that the head that's biting comes down on it; from a moment before, he's committed. */
+    private void aimBite() {
+        int action = getAction();
+        boolean low = isLowBite(action);
+        LivingEntity target = getTarget();
+        if (!low && (action < ACTION_BITE || action >= ACTION_BITE + 3) || isFlying() || target == null
+                || attackClock(action, getActionTicks()) > BITE_SNAP_AT - 4) {
+            return;
+        }
+        Vec3 jaws = GGhidorahStrikes.jaws(Head.values()[action - (low ? ACTION_G_BITE : ACTION_BITE)], low)[1];
+        float off = (float) Math.toDegrees(Math.atan2(jaws.x, jaws.z));
+        faceTowards(position().add(Vec3.directionFromRotation(0.0F, bearing(target) - off).scale(20.0)));
+    }
+
+    @Override
+    protected void bite(ServerLevel level, Head head) {
+        if (isFlying()) {
+            super.bite(level, head);
+        } else {
+            snap(level, head, false);
+        }
+    }
+
+    /** A head's jaws snapping shut: whatever's between them, or within {@link #JAWS_REACH} of there, and not behind a wall from them, is bitten, once. */
+    private void snap(ServerLevel level, Head head, boolean low) {
+        if (isSevered(head)) {
+            return;
+        }
+        Vec3[] jaws = GGhidorahStrikes.jaws(head, low);
+        Vec3 before = locator(jaws[0]);
+        Vec3 at = locator(jaws[1]);
+        Vec3 after = locator(jaws[2]);
+        // (not all the way down his head's fall: only where his jaws are nearly shut)
+        Vec3 from = at.add(before.subtract(at).scale(Math.min(1.0, 3.0 / Math.max(before.distanceTo(at), 0.01))));
+        for (LivingEntity e : victims(level, new AABB(from, at).minmax(new AABB(at, after)).inflate(JAWS_REACH))) {
+            AABB box = e.getBoundingBox();
+            if ((GGhidorahStrikes.meets(box, from, at, JAWS_REACH) || GGhidorahStrikes.meets(box, at, after, JAWS_REACH)) && seenFrom(at.add(0.0, 6.0, 0.0), box)) {
+                strike(e, (float) getAttributeValue(Attributes.ATTACK_DAMAGE), e.position().subtract(position()), 2.0, 0.8);
+            }
+        }
+        if (breaksBlocks(level) && !this.sparesTerrain) {
+            Vec3 push = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(0.6).add(0.0, 0.4, 0.0);
+            Destruction.tearThrough(level, this, at, low ? 5.0 : 7.0, push);
+        }
+    }
+
+    /** Whether nothing's in the way between {@code eye} and the middle of {@code box}, or the nearest of it. */
+    private boolean seenFrom(Vec3 eye, AABB box) {
+        Vec3 near = new Vec3(Mth.clamp(eye.x, box.minX, box.maxX), Mth.clamp(eye.y, box.minY, box.maxY), Mth.clamp(eye.z, box.minZ, box.maxZ));
+        return clearLine(eye, near) || clearLine(eye, box.getCenter());
+    }
+
+    /** Whom his tails have struck, this whip. */
+    private final java.util.Set<Integer> whipped = new java.util.HashSet<>();
+
+    @Override
+    public void startWhip() {
+        this.whipped.clear();
+        super.startWhip();
+    }
+
+    @Override
+    protected boolean whipReaches(Entity target, Vec3 local) {
+        if (local.horizontalDistance() < 60.0) {
+            for (double t = GGhidorahStrikes.WHIP_FROM; t <= GGhidorahStrikes.WHIP_TO; t += 0.25) {
+                if (GGhidorahStrikes.tailOn(target.getBoundingBox(), position(), this.yBodyRot, t)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** His tails striking what they go through, as they go through it, once each. */
+    @Override
+    protected void whipping(ServerLevel level) {
+        if (reached(WHIP_HIT_AT)) {
+            level.playSound(null, getX(), getY() + 6.0, getZ(), ModSounds.GODZILLA_ATTACK.get(), net.minecraft.sounds.SoundSource.HOSTILE, 12.0F, 0.7F);
+            if (breaksBlocks(level) && !this.sparesTerrain) {
+                Destruction.tailSweep(level, this, position(), WHIP_INNER, TAILS_REACH, 24);
+            }
+        }
+        double from = Math.max(this.actionFrom, GGhidorahStrikes.WHIP_FROM);
+        double to = Math.min(this.actionTo, GGhidorahStrikes.WHIP_TO);
+        if (from >= to) {
+            return;
+        }
+        for (LivingEntity e : victims(level, getBoundingBox().inflate(TAILS_REACH, 10.0, TAILS_REACH))) {
+            for (double t = from; t <= to && !this.whipped.contains(e.getId()); t += 0.125) {
+                if (GGhidorahStrikes.tailOn(e.getBoundingBox(), position(), this.yBodyRot, t)) {
+                    this.whipped.add(e.getId());
+                    strike(e, (float) getAttributeValue(Attributes.ATTACK_DAMAGE), e.position().subtract(position()), 3.0, 1.0);
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ born of King Ghidorah
@@ -511,6 +775,18 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 }
             }
             case ACTION_G_DEATH -> deathTick(level, t);
+            case ACTION_G_BITE, ACTION_G_BITE + 1, ACTION_G_BITE + 2 -> {
+                Head head = Head.values()[action - ACTION_G_BITE];
+                if (reached(BITE_SNAP_AT - 5)) {
+                    sound(level, locator(GGhidorahStrikes.jaws(head, true)[1]), ModSounds.KING_GHIDORAH_BITE.get(), 10.0F, 1.0F);
+                }
+                if (reached(BITE_SNAP_AT)) {
+                    snap(level, head, true);
+                }
+                if (t >= BITE_TICKS) {
+                    endAction();
+                }
+            }
             default -> {
                 return false;
             }
@@ -525,6 +801,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             if (this.breathCooldown > 0 && !isBusy()) {
                 this.breathCooldown--;
             }
+            aimBite();
         }
     }
 
@@ -559,7 +836,7 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         for (int row = 0; row < TAIL_ROWS + BACK_ROWS; row++) {
             boolean tail = row < TAIL_ROWS;
             float at = punchTime(tail ? "gplate_tr_" + (row + 1) : "gplate_m_" + (row - TAIL_ROWS + 1));
-            if (t == Math.round(at * 20.0F)) {
+            if (clipTicks(ACTION_G_CHARGE, t - 1) < at * 20.0 && at * 20.0 <= clipTicks(ACTION_G_CHARGE, t)) {
                 Vec3 from = locator(new Vec3(0.0, tail ? 20.0 : 40.0 + 26.0 * (at - PUNCH_BACK) / (PUNCH_TO - PUNCH_BACK), tail ? -40.0 : -8.0).scale(UNIT));
                 sound(level, from, ModSounds.MINUS_ZERO_DORSAL_FIN_PUNCH_UP.get(), tail ? 6.0F : 12.0F, 0.75F + 0.25F * k);
             }
@@ -588,45 +865,71 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         }
     }
 
+    /** How hard his recoil is, second by second of his 5 of firing: he holds them on their target, fights to, loses it, is thrown about to his limits. */
+    private static final double[][] RECOIL = {{0.0, 0.04}, {0.75, 0.15}, {2.0, 0.45}, {4.0, 0.9}, {5.0, 1.0}};
+
     /**
-     * How far (degrees: {yaw right, pitch up}) a head's beam is thrown off its aim {@code t} ticks into his firing:
-     * smooth, never still, each head its own way (a sum of slow and quick swings from this breath's seed), the middle
-     * head's within gGhidorahCenterHead*Deviation, the outer two's within gGhidorahSideHead*Deviation, the recoil coming
-     * on over its first second; 0 if his beams are stable.
+     * How far (degrees: {yaw right, pitch up}) a head's beam is thrown off its aim {@code t} ticks into his {@code length} of
+     * firing: smooth, never still, each head its own way (a sum of slow and quick swings from this breath's seed), more and
+     * more of it as he goes on ({@link #RECOIL}); from two fifths of the way to four, one of his outer heads (which, the
+     * seed says) is thrown up and the other down, its beam tearing along the ground, the middle one fighting to hold its own.
+     * {@code strength}: gGhidorahRecoilStrength, or 0, held steady. Never past gGhidorah*Deviation, however strong.
      */
-    public static double[] recoil(int seed, Head head, double t, boolean unstable) {
-        if (!unstable) {
+    public static double[] recoil(int seed, Head head, double t, int length, double strength) {
+        if (strength <= 0.0) {
             return new double[] {0.0, 0.0};
         }
-        double ramp = Mth.clamp(t / RECOIL_RAMP, 0.0, 1.0) * Config.G_RECOIL.get();
+        double s = 5.0 * t / Math.max(1, length);
+        double much = RECOIL[RECOIL.length - 1][1];
+        for (int i = RECOIL.length - 1; i > 0 && s < RECOIL[i][0]; i--) {
+            much = Mth.lerp(Mth.clamp((s - RECOIL[i - 1][0]) / (RECOIL[i][0] - RECOIL[i - 1][0]), 0.0, 1.0), RECOIL[i - 1][1], RECOIL[i][1]);
+        }
+        much *= strength;
         double a = (seed % 997) * 0.618 + head.ordinal() * 2.4;
-        double nx = 0.55 * Math.sin(t * 0.13 + a) + 0.3 * Math.sin(t * 0.31 + a * 1.7) + 0.15 * Math.sin(t * 0.77 + a * 2.3);
-        double ny = 0.55 * Math.sin(t * 0.11 + a * 1.3 + 1.0) + 0.3 * Math.sin(t * 0.37 + a * 0.7) + 0.15 * Math.sin(t * 0.83 + a * 3.1);
+        double nx = 0.66 * Math.sin(t * 0.13 + a) + 0.27 * Math.sin(t * 0.31 + a * 1.7) + 0.07 * Math.sin(t * 0.77 + a * 2.3);
+        double ny = 0.66 * Math.sin(t * 0.11 + a * 1.3 + 1.0) + 0.27 * Math.sin(t * 0.37 + a * 0.7) + 0.07 * Math.sin(t * 0.83 + a * 3.1);
         boolean middle = head == Head.MIDDLE;
         double h = middle ? Config.G_CENTER_H_DEVIATION.get() : Config.G_SIDE_H_DEVIATION.get();
         double up = middle ? Config.G_CENTER_V_UP.get() : Config.G_SIDE_V_UP.get();
         double down = middle ? Config.G_CENTER_V_DOWN.get() : Config.G_SIDE_V_DOWN.get();
-        // (the outer heads thrown outwards more than in: their necks' own recoil)
-        double side = head == Head.RIGHT ? 1.0 : head == Head.LEFT ? -1.0 : 0.0;
-        double yaw = Mth.clamp(nx + 0.25 * side, -1.0, 1.0) * h * ramp;
-        double pitch = (ny >= 0.0 ? ny * up : ny * down) * ramp;
-        return new double[] {yaw, pitch};
+        if (!middle) {
+            // (the outer heads thrown outwards more than in: their necks' own recoil)
+            nx += head == Head.RIGHT ? 0.25 : -0.25;
+            double thrown = Math.sin(Math.PI * Mth.clamp((s - 2.0) / 2.2, 0.0, 1.0));
+            ny = Mth.lerp(0.85 * thrown * thrown, ny, (head == Head.RIGHT) == (seed % 2 == 0) ? 1.0 : -1.0);
+        }
+        return new double[] {Mth.clamp(nx * much, -1.0, 1.0) * h, Mth.clamp(ny * much, -1.0, 1.0) * (ny >= 0.0 ? up : down)};
+    }
+
+    /** How hard this breath of his recoils: harder the nearer the end of him he is. */
+    private double recoilStrength() {
+        return isUnstable() ? Config.G_RECOIL.get() * (1.0 + 0.1 * Math.max(0, deterioration() - 1)) : 0.0;
     }
 
     /**
-     * A head's beam's direction, from its {@code mouth} towards the {@code aim} (or, right on it, the way he faces),
+     * A head's beam's direction, from the end of its {@code neck} towards the {@code aim} (or, right on it, the way he faces),
      * thrown off it by its recoil. (The mob's and a player's: PlayerGhidorah.)
      */
-    static Vec3 beamDirection(Head head, Vec3 mouth, Vec3 aim, float facing, int seed, int t, boolean unstable) {
-        Vec3 d = aim.subtract(mouth);
+    static Vec3 beamDirection(Head head, Vec3 neck, Vec3 aim, float facing, int seed, int t, int length, double strength) {
+        Vec3 d = aim.subtract(neck);
         if (d.lengthSqr() < 1.0E-4) {
             d = Vec3.directionFromRotation(0.0F, facing);
         }
         d = d.normalize();
-        double[] off = recoil(seed, head, t, unstable);
+        double[] off = recoil(seed, head, t, length, strength);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
         return Vec3.directionFromRotation(Mth.clamp(pitch - (float) off[1], -89.0F, 89.0F), yaw + (float) off[0]);
+    }
+
+    /** Where the end of a head's neck is, {@code t} ticks into {@code length} of firing: {right, up, ahead} of his feet, as it's drawn. */
+    static Vec3 firingNeck(Head head, int t, int length, boolean unstable) {
+        return GGhidorahStrikes.neck(head, FIRE_CLIP * t / Math.max(1, length), unstable);
+    }
+
+    /** ...and his mouth, his head turned the way its beam goes. */
+    static Vec3 mouthFrom(Vec3 neck, Vec3 dir) {
+        return neck.add(dir.scale(SNOUT));
     }
 
     /** Where a head's beam stops: the first solid block in its way, or as far as it reaches (a miss). */
@@ -669,19 +972,39 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         float damage = Config.G_BREATH_DAMAGE.get().floatValue();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.ATOMIC_BREATH, this);
         boolean grief = grief(level);
+        java.util.Map<LivingEntity, Integer> burnt = new java.util.HashMap<>();
         for (Head head : Head.values()) {
             if (isSevered(head)) {
                 continue;
             }
-            Vec3 mouth = locator(head.beamMouth);
-            Vec3 dir = beamDirection(head, mouth, getAim(), getYRot(), this.recoilSeed, t, isUnstable());
+            int stops = stopsAt(head, length);
+            if (reached(stops) && blastWhereItEnded(level, this, beamEnd(head), grief)) {
+                this.beamBlasts++;
+            }
+            if (t >= stops) {
+                continue;
+            }
+            Vec3 neck = locator(firingNeck(head, t, length, isUnstable()));
+            Vec3 dir = beamDirection(head, neck, getAim(), getYRot(), this.recoilSeed, t, length, recoilStrength());
+            Vec3 mouth = mouthFrom(neck, dir);
             BlockHitResult hit = castBeam(level, this, mouth, dir);
             Vec3 end = hit.getLocation();
             this.entityData.set(DATA_ENDS[head.ordinal()], end.toVector3f());
             if (t % 2 == 0) {
-                burnAlong(victims(level, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius, damage, source);
+                burnAlong(victims(level, new AABB(mouth, end).inflate(radius + 2.0)), mouth, end, radius, damage, source, burnt);
             }
             strikeWithBeam(level, this, mouth, hit, grief);
+        }
+        double s = 5.0 * t / Math.max(1, length);
+        if (isUnstable() && !isClashing() && s > 2.0 && t < length) {
+            // (more than he can stand up to: forced back on his heels)
+            move(net.minecraft.world.entity.MoverType.SELF, Vec3.directionFromRotation(0.0F, getYRot()).scale(-0.04 - 0.03 * (s - 2.0)));
+            if (Config.G_PARTICLES.get() && t % 4 == 0) {
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 foot = locator(new Vec3(side * PUSH_FOOT, 0.5, 0.0));
+                    level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, foot.x, foot.y, foot.z, 4, 2.5, 0.3, 2.5, 0.03);
+                }
+            }
         }
         if (Config.G_SHAKE.get() && t % 5 == 0) {
             ModNetwork.shake(level, position(), 240.0, 0.8F, 0.6F);
@@ -690,39 +1013,31 @@ public class GGhidorahEntity extends KingGhidorahEntity {
             sound(level, locator(Head.MIDDLE.beamMouth), ModSounds.MINUS_ZERO_2ND_FIRE_BEAM.get(), 18.0F, 1.0F);
         }
         if (t >= length) {
-            beamBlasts(level);
             startAction(ACTION_G_RECOVER);
         }
     }
 
-    /** What his beam passes through (of {@code near}), burnt: from {@code from} to {@code to}, {@code radius} round it. */
-    static void burnAlong(java.util.List<LivingEntity> near, Vec3 from, Vec3 to, double radius, float damage, DamageSource source) {
-        Vec3 d = to.subtract(from);
-        double len2 = d.lengthSqr();
-        for (LivingEntity e : near) {
-            Vec3 c = e.getBoundingBox().getCenter();
-            double f = len2 > 0 ? Mth.clamp(c.subtract(from).dot(d) / len2, 0.0, 1.0) : 0.0;
-            if (from.add(d.scale(f)).distanceTo(c) > radius + e.getBbWidth() / 2.0) {
-                continue;
-            }
-            if (Blasts.isPilot(e)) {
-                continue;
-            }
-            e.invulnerableTime = 0;
-            if (damage > 0.0F) {
-                e.hurt(source, damage);
-            }
-            e.setSecondsOnFire(8);
-        }
+    /** How much of a beam's harm the {@code nth} (1, 2, 3) of his beams on somebody at once does them (gGhidorahSecondBeamDamageShare, ...Third...). */
+    public static double share(int nth) {
+        return nth <= 1 ? 1.0 : nth == 2 ? Config.G_SECOND_BEAM_SHARE.get() : Config.G_THIRD_BEAM_SHARE.get();
     }
 
-    /** His beams over: an atomic blast where each ends (gGhidorahAtomicBlastRadiusMultiplier of Minus One's). */
-    private void beamBlasts(ServerLevel level) {
-        boolean grief = grief(level);
-        for (Head head : Head.values()) {
-            if (!isSevered(head) && blastWhereItEnded(level, this, beamEnd(head), grief)) {
-                this.beamBlasts++;
+    /**
+     * What his beam passes through (of {@code near}), burnt: from {@code from} to {@code to}, {@code radius} round it.
+     * {@code burnt}: how many of his beams have had each of them already, this time round.
+     */
+    public static void burnAlong(java.util.List<LivingEntity> near, Vec3 from, Vec3 to, double radius, float damage, DamageSource source,
+                          java.util.Map<LivingEntity, Integer> burnt) {
+        for (LivingEntity e : near) {
+            if (!GGhidorahStrikes.meets(e.getBoundingBox(), from, to, radius) || Blasts.isPilot(e)) {
+                continue;
             }
+            float harm = (float) (damage * share(burnt.merge(e, 1, Integer::sum)));
+            e.invulnerableTime = 0;
+            if (harm > 0.0F) {
+                e.hurt(source, harm);
+            }
+            e.setSecondsOnFire(8);
         }
     }
 
@@ -944,8 +1259,13 @@ public class GGhidorahEntity extends KingGhidorahEntity {
                 this.sinceRipped = 0.0;
                 if (grief) {
                     for (int i = -1; i <= 1; i += 2) {
-                        Destruction.crater(level, this, position().add(side.scale(i * PUSH_FOOT)), second ? 7.0 : 5.0, second ? 6 : 4,
+                        // (deeper and deeper; and behind him, his tails dug in)
+                        double k = second ? 1.0 : t / (double) Math.max(1, this.secondPushAt);
+                        Destruction.crater(level, this, position().add(side.scale(i * PUSH_FOOT)), second ? 8.0 : 4.0 + 2.0 * k, second ? 7 : 3 + (int) (3.0 * k),
                                 level.getMinBuildHeight());
+                        if (!second) {
+                            Destruction.crater(level, this, position().add(along.scale(34.0)).add(side.scale(i * 9.0)), 3.0, 2, level.getMinBuildHeight());
+                        }
                     }
                     Destruction.tearThrough(level, this, to.add(0.0, 14.0, 0.0), 13.0, along.scale(0.8).add(0.0, 0.5, 0.0));
                 }
@@ -1008,11 +1328,13 @@ public class GGhidorahEntity extends KingGhidorahEntity {
         beamsSkyward(level, t);
         if (t == this.secondPushAt) {
             if (Config.G_SHAKE.get()) {
-                ModNetwork.shake(level, position(), 320.0, 2.0F, 2.0F);
+                ModNetwork.shake(level, position(), 420.0, 3.0F, 2.5F);
             }
             if (Config.G_PARTICLES.get()) {
                 Vec3 at = chest();
-                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 3, 5.0, 5.0, 5.0, 0.0);
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 8, 9.0, 9.0, 9.0, 0.0);
+                level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 160, 6.0, 6.0, 6.0, 1.4);
+                level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 2.0, getZ(), 120, 6.0, 0.5, 6.0, 1.6);
             }
         }
         if (zero != null && zero.isAlive() && zero.isBeamFiring() && Config.G_PARTICLES.get() && t % 2 == 0) {

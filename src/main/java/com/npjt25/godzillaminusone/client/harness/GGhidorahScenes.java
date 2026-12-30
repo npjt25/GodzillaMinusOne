@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.harness;
 import com.npjt25.godzillaminusone.client.render.GTransformModel;
 import com.npjt25.godzillaminusone.client.render.KingGhidorahRenderer;
 import com.npjt25.godzillaminusone.entity.GGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.GGhidorahStrikes;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
@@ -143,7 +144,7 @@ final class GGhidorahScenes {
             KingGhidorahEntity king = onServer(level, KingGhidorahEntity.class);
             return king != null && king.isAlive() && king.getAction() == KingGhidorahEntity.ACTION_G_TRANSFORM ? null : "not transforming";
         });
-        for (float stage : new float[] {0.3F, 4.0F, 7.0F, 10.0F, 13.0F, 16.0F, 19.6F}) {
+        for (float stage : new float[] {0.3F, 4.5F, 8.0F, 11.0F, 14.0F, 16.2F, 18.0F, 19.6F}) {
             String when = String.format("%.1f s", stage);
             until("g: the transformation at " + when + " (drawn on this client)", () -> {
                 GTransformModel model = transformModel();
@@ -248,6 +249,44 @@ final class GGhidorahScenes {
         camera("g: at rest, his faces", DEATH_AT.add(14.0, 72.0, 62.0), DEATH_AT.add(0.0, 66.0, 20.0), 65);
         waitTicks(10);
         shot("g_ghidorah_06_at_rest_faces");
+        // (a bite at something small on the ground: his jaws drawn where the server bites)
+        camera("g: beside his bite", DEATH_AT.add(-85.0, 30.0, 45.0), DEATH_AT.add(0.0, 28.0, 25.0), 80);
+        slow(PACE);
+        server("g: he bites at a pig on the ground", level -> {
+            GGhidorahEntity g = onServer(level, GGhidorahEntity.class);
+            net.minecraft.world.entity.animal.Pig pig = net.minecraft.world.entity.EntityType.PIG.create(level);
+            Vec3 at = g.locator(GGhidorahStrikes.jaws(KingGhidorahEntity.Head.MIDDLE, true)[1]);
+            pig.moveTo(at.x, g.getY(), at.z, 0.0F, 0.0F);
+            pig.setNoAi(true);
+            level.addFreshEntity(pig);
+            g.setTarget(pig);
+            g.startBite(KingGhidorahEntity.Head.MIDDLE);
+        });
+        until("g: his jaws shut on it", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.getAction() == GGhidorahEntity.ACTION_G_BITE && g.clipSeconds(0.0F) >= 0.6F;
+        }, 80);
+        shot("g_ghidorah_17_bites_the_ground");
+        check("g: his jaws drawn where he bites", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            Vec3 gape = g == null ? null : g.drawnGapes[KingGhidorahEntity.Head.MIDDLE.ordinal()];
+            if (gape == null) {
+                return "not drawn";
+            }
+            double off = g.position().add(gape).distanceTo(g.locator(GGhidorahStrikes.jaws(KingGhidorahEntity.Head.MIDDLE, true)[1]));
+            log(String.format("g: his jaws drawn %.1f blocks from where he bites, %.2f s into it", off, g.clipSeconds(0.0F)));
+            return off < 6.0 ? null : "drawn " + off + " blocks off";
+        });
+        until("g: his bite over", () -> client(GGhidorahEntity.class) != null && !client(GGhidorahEntity.class).isBusy(), 120);
+        server("g: his tails", level -> onServer(level, GGhidorahEntity.class).startWhip());
+        camera("g: behind his tails", DEATH_AT.add(60.0, 45.0, -75.0), DEATH_AT.add(0.0, 12.0, -10.0), 80);
+        until("g: his tails sweeping round", () -> {
+            GGhidorahEntity g = client(GGhidorahEntity.class);
+            return g != null && g.getAction() == KingGhidorahEntity.ACTION_WHIP && g.clipSeconds(0.0F) >= 0.65F;
+        }, 80);
+        shot("g_ghidorah_18_tail_whip");
+        until("g: his whip over", () -> client(GGhidorahEntity.class) != null && !client(GGhidorahEntity.class).isBusy(), 120);
+        slow(1);
         camera("g: back to where he dies", DEATH_AT.add(100.0, 45.0, 60.0), DEATH_AT.add(0.0, 42.0, 20.0), 80);
         commands("gamerule mobGriefing true");      // (the ground ripped open behind him)
         // (the whole of it, for real: Minus Zero's own breath, charged and fired at him, kills him)

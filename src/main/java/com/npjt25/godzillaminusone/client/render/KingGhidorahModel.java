@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.client.render;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
+import com.npjt25.godzillaminusone.entity.LivingMotion;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -35,9 +36,17 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
         super(id);
     }
 
+    private final PoseBlend<KingGhidorahEntity> blend = new PoseBlend<>();
+    private static final int TAIL = 10;
+
     @Override
     public void setCustomAnimations(KingGhidorahEntity entity, long instanceId, AnimationState<KingGhidorahEntity> state) {
         super.setCustomAnimations(entity, instanceId, state);
+        boolean alive = entity.motion().alive();        // (not a shape a player's in, nor a statue: they aren't ticked)
+        if (alive) {
+            this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(),
+                    entity.tickCount + state.getPartialTick());
+        }
         float t = (entity.tickCount + state.getPartialTick()) / 20.0F + (entity.getId() % 97);
         // (his entrance has its heads' every move worked out: they're left to it; anything else he does, they settle)
         // (and Roar 2's necks and heads are all its own: no looking about over it)
@@ -116,9 +125,56 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
                 });
             }
         }
+        if (alive && com.npjt25.godzillaminusone.Config.PROCEDURAL_MOVEMENT.get() && entity.movesFreely()) {
+            live(entity, entity.motion(), state.getPartialTick());
+        }
         aimAlongBeams(entity, state.getPartialTick());
         // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);
+    }
+
+    /**
+     * What his body does of itself, on top of the clip he's playing: his chest coming round after his hips, each tail
+     * swinging after him in its own time, dragged up and down as he goes up and down, thrown back by a blow.
+     */
+    protected void live(KingGhidorahEntity entity, LivingMotion m, float partial) {
+        double t = entity.tickCount + partial;
+        double free = 1.0 - m.weight(KingGhidorahEntity.BUSY, partial);
+        double flying = m.weight(KingGhidorahEntity.FLYING, partial);
+        double twitch = m.habit(KingGhidorahEntity.TWITCH_TAIL, partial) * free;
+        int whose = m.which(KingGhidorahEntity.TWITCH_TAIL, 2);
+        for (int side = 0; side < 2; side++) {
+            String s = side == 0 ? "_r_" : "_l_";
+            double before = 0.0;
+            for (int i = 1; i <= TAIL; i++) {
+                double most = 7.0 + 2.5 * i;
+                double here = Mth.clamp(m.bodyLag((side == 0 ? 7.0 : 10.0) + (i - 1) * 1.4, partial), -most, most) * (0.35 + 0.65 * free);
+                double pitch = Mth.clamp(m.climbLag(6.0 + side * 3.0 + i, partial) * 10.0, -14.0, 14.0) / TAIL * flying;
+                turn("tail" + s + i, pitch, here - before + (i > 6 && side == whose ? 7.0 * twitch * Math.sin(t * 1.1 - i * 0.7) : 0.0), 0.0);
+                before = here;
+            }
+        }
+        double settle = m.habit(KingGhidorahEntity.SETTLE_WINGS, partial) * Math.sin(t * 0.7) * free * (1.0 - flying);
+        for (int side = 0; side < 2; side++) {
+            String s = side == 0 ? "_r" : "_l";
+            double sign = side == 0 ? 1.0 : -1.0;
+            turn("wing_finger1" + s, 0.0, 0.0, sign * 2.2 * settle);
+            turn("wing_finger3" + s, 0.0, 0.0, sign * -2.2 * settle);
+        }
+        double jolt = entity.jolt(partial);
+        turn("chest", -7.0 * jolt, Mth.clamp(m.bodyLag(6.0, partial) * 0.2, -4.0, 4.0) * free, 3.0 * jolt * Math.sin(t * 0.9));
+        if (jolt > 0.0) {
+            for (int k = 0; k < 3; k++) {
+                for (int seg = 1; seg <= 8; seg++) {
+                    turn("neck_" + HEADS[k] + "_" + seg, jolt * (seg <= 4 ? -2.2 : 3.0) + jolt * 1.5 * Math.sin(t * 0.8 - seg * 0.5 + k), 0.0, 0.0);
+                }
+            }
+        }
+    }
+
+    /** A bone turned further, as its clips have it (degrees; +x nose down or a limb back, +y to its right). */
+    protected final void turn(String bone, double x, double y, double z) {
+        PoseBlend.add(this, bone, x, y, z);
     }
 
     /**

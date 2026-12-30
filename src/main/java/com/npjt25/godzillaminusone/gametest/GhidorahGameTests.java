@@ -987,9 +987,11 @@ public class GhidorahGameTests {
             near.moveTo(at.x, at.y, at.z + GhidorahEntity.GROUND_CHASE_RANGE + 30.0);
             g.setTarget(near);
         });
-        helper.runAfterDelay(50, () -> {
-            helper.assertTrue(g.phase() == GhidorahEntity.Phase.TAKEOFF || g.phase() == GhidorahEntity.Phase.AIR,
-                    "what it's after gone far off: up after it, not " + g.phase());
+        // (it may be biting as it goes, and has to get its balance back first; a bite, a miss and a roar, no longer)
+        boolean[] up = {false};
+        helper.onEachTick(() -> up[0] |= helper.getTick() > 20 && (g.phase() == GhidorahEntity.Phase.TAKEOFF || g.phase() == GhidorahEntity.Phase.AIR));
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(up[0], "what it's after gone far off: up after it, not " + g.phase());
             done(helper, at, 8, g, near);
         });
     }

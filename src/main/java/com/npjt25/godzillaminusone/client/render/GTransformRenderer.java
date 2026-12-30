@@ -112,13 +112,14 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
 
     /**
      * How far G-Ghidorah's skin has come in over a bone at t (seconds into the transformation, 0 to 1): his chest and
-     * back first (3 s), then his hips and thighs, his necks from their roots up, his tails from their roots out, his
-     * wings from his shoulders out, his legs, his heads last (to 6.6 s); a membrane by 7 s. What's his alone, from the start.
+     * back first (6 s), then his hips and thighs, his necks from their roots up, his tails from their roots out, his
+     * wings from his shoulders out, his legs, his heads last (to 8.7 s); a membrane by 9 s. What's his alone, from the start.
      */
     public static float greyed(String name, float t) {
         if (name.startsWith("g") && !name.startsWith("gravity")) {
             return 1.0F;            // (ghead_, gjaw_, gplate_, gneck_, gleg_, gtip_: his alone)
         }
+        t = 3.0F + (t - 6.0F) * 4.0F / 3.0F;
         if (name.equals("chest") || name.equals("torso") || name.equals("back_spikes") || name.startsWith("kgd_torso")) {
             return ramp(t, 3.0F, 4.4F);
         }
@@ -151,12 +152,12 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     }
 
     /**
-     * How bright a bone's glow is at t: each plate as it erupts (tools/make_g_ghidorah.py plate_times: from 7.2 s, the
+     * How bright a bone's glow is at t: each plate as it erupts (tools/make_g_ghidorah.py plate_times: from 9 s, the
      * middle row front to back, then the rows either side, then down his tails), a flare settling to a steady glow
      * that's out as it ends; his new eyes, from as his faces change.
      */
     public static float glow(String name, float t) {
-        float fade = 1.0F - ramp(t, 16.5F, 19.0F);
+        float fade = 1.0F - ramp(t, 17.5F, 19.5F);
         if (name.startsWith("gplate_")) {
             float at = plateTime(name);
             if (t < at) {
@@ -167,7 +168,7 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
             return flare * fade;            // (his plates black as it ends: they light again only as he charges)
         }
         if (name.startsWith("ghead_")) {
-            return 0.9F * ramp(t, 13.0F, 16.0F);
+            return 0.9F * ramp(t, 15.2F, 17.0F);
         }
         return 0.0F;
     }
@@ -176,12 +177,12 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
     static float plateTime(String name) {
         int i = index(name) - 1;
         if (name.startsWith("gplate_m_")) {
-            return 7.2F + 0.42F * i;
+            return 9.0F + 0.231F * i;
         }
         if (name.startsWith("gplate_r_") || name.startsWith("gplate_l_")) {
-            return 8.6F + 0.4F * i + (name.startsWith("gplate_l_") ? 0.15F : 0.0F);
+            return 9.77F + 0.22F * i + (name.startsWith("gplate_l_") ? 0.083F : 0.0F);
         }
-        return 10.4F + 0.25F * i + (name.startsWith("gplate_tl_") ? 0.1F : 0.0F);
+        return 10.76F + 0.138F * i + (name.startsWith("gplate_tl_") ? 0.055F : 0.0F);
     }
 
     /** G-Ghidorah's skin coming in over King Ghidorah's, and his glow. */
@@ -204,7 +205,7 @@ public class GTransformRenderer extends GeoEntityRenderer<KingGhidorahEntity> {
             }
             RenderType grey = RenderType.entityTranslucent(G_SKIN);
             pass(Pass.GREY, poseStack, entity, model, buffers, grey, partialTick, packedLight, 1.0F, 1.0F, 1.0F);
-            if (t >= 7.0F) {
+            if (t >= 8.9F) {
                 pass(Pass.GLOW, poseStack, entity, model, buffers, RenderType.eyes(G_GLOW), partialTick, LightTexture.FULL_BRIGHT,
                         1.0F, 1.0F, 1.0F);
             }
