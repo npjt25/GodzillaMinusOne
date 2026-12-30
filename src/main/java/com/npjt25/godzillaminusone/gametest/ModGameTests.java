@@ -2714,7 +2714,9 @@ public final class ModGameTests {
             helper.assertFalse(fish.isAlive(), "the fish by him should have died");
             List<FishCorpseEntity> bodies = helper.getLevel().getEntitiesOfClass(FishCorpseEntity.class, pool);
             helper.assertTrue(bodies.size() == 1, "one fish, one body: " + bodies.size());
-            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool).isEmpty(), "nothing dropped");
+            // (fish or bones: whatever else lies about there, some other test dropped)
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool, i -> i.getItem().is(net.minecraft.tags.ItemTags.FISHES)
+                    || i.getItem().is(Items.BONE_MEAL)).isEmpty(), "nothing dropped");
             helper.assertTrue(dolphin.isAlive(), "the dolphin should take no harm");
             FishCorpseEntity body = bodies.get(0);
             helper.assertTrue(body.fish() instanceof net.minecraft.world.entity.animal.TropicalFish was

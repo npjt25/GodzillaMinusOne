@@ -339,6 +339,8 @@ public final class Collapse {
 
     private static final int LOGS = 160;
     private static final int LEAVES = 400;
+    /** How hard a tree's thrown up as it's knocked over (blocks a tick): about a block. */
+    private static final double HOP = 0.3;
 
     /**
      * The tree the log at {@code at} is part of, cut through there: over it goes, along {@code push}, its trunk coming
@@ -390,6 +392,11 @@ public final class Collapse {
             if (!Destruction.canBreak(level, p, state, by)) {
                 continue;
             }
+            if (p.getY() <= at.getY()) {
+                level.destroyBlock(p, false);   // (where it's cut: come down on its stump, it'd stop all above it falling)
+                gone++;
+                continue;
+            }
             if (state.hasProperty(BlockStateProperties.AXIS)) {
                 level.setBlock(p, state.setValue(BlockStateProperties.AXIS, axis), Block.UPDATE_CLIENTS);
             }
@@ -415,10 +422,21 @@ public final class Collapse {
         return gone;
     }
 
-    /** What it takes a block {@code up} blocks up to come down about {@code up} blocks along {@code way}. */
+    /**
+     * What it takes a block {@code up} blocks up to come down as far along {@code way}, thrown up a little first: steep
+     * enough to clear the one that came down before it. (A falling block's 0.04 blocks a tick faster each tick, less a fiftieth.)
+     */
     private static Vec3 over(Vec3 way, int up) {
-        double h = Math.max(1, up);
-        return way.scale(h / Math.sqrt(50.0 * h));       // (how long it falls: 0.04 blocks a tick, each tick)
+        double y = Math.max(1, up);
+        double v = HOP;
+        double carried = 0.0;
+        for (double left = 1.0; y > 0.0; left *= 0.98) {
+            v -= 0.04;
+            y += v;
+            v *= 0.98;
+            carried += left;
+        }
+        return way.scale((Math.max(1, up) + 0.4) / carried).add(0.0, HOP, 0.0);
     }
 
     private static void drop(ServerLevel level, BlockPos pos, BlockState state, Vec3 v) {
