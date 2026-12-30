@@ -313,7 +313,7 @@ public final class TakaoDecks {
         return !Double.isNaN(floor) && up - floor < OVER && up > -1.0;
     }
 
-    private static boolean carried(Entity e) {
+    static boolean carried(Entity e) {
         return e.isAlive() && !e.isPassenger() && !e.noPhysics && !e.isSpectator() && e.getBbWidth() <= 6.0F && !(e instanceof PartEntity<?>)
                 && !(e instanceof TakaoEntity) && !(e instanceof Projectile) && !(e instanceof LightningBolt) && !(e instanceof EmilyEntity)
                 && !(e instanceof ShindenEntity) && !(e instanceof Player player && player.getAbilities().flying)

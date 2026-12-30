@@ -112,6 +112,10 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     /** Where the gun turns and tilts (on its barrel's axis), and pivot to muzzle. */
     public static final Vec3 GUN_PIVOT = new Vec3(0.0, 2.7, -4.05);
     public static final double BARREL = 1.56;
+    /** Its twin hand grips: this far back from the pivot, down, and to each side. */
+    public static final double GRIP_BACK = 0.52;
+    public static final double GRIP_DOWN = 0.14;
+    public static final double GRIP_SIDE = 0.18;
     /**
      * Where the gunner stands with the gun pointing dead astern: on its platform, behind it, at its grips. As it turns
      * he goes round its pedestal with it, always behind it ({@link #gunnerStation}).
@@ -179,6 +183,8 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Boolean> DATA_CRUISE = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.BOOLEAN);
     /** A click this far astern of her middle (or from there: the gun platform and the stern) takes the gun. */
     public static final double GUN_STATION = -2.6;
+    /** Rounds her gun has fired: for its kick, and the gunner's, on everyone's screen. */
+    private static final EntityDataAccessor<Integer> DATA_SHOTS = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.INT);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     /** Her hull and decks, bow to stern (to starboard, forward of her middle, width, deck height above the keel). */
@@ -216,29 +222,60 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private double lerpX;
     private double lerpY;
     private double lerpZ;
+    /** How she lies on the water: up from where she floats at rest (blocks), her bow up, her starboard side down (degrees). */
+    private double heave;
+    private double pitch;
+    private double roll;
+    private double heaveO;
+    private double pitchO;
+    private double rollO;
+    /** Her bow up as she gathers way, down as she loses it, and her leaning into a turn (degrees), eased. */
+    private double trim;
+    private double bank;
+    private double way;
+    /** How much of the sea's movement she has: all of it on the open sea, less inland, none aground. */
+    private double riding;
+    /** How she lay when everyone aboard was last carried along: what they walk on till they are again (entity.BoatDecks). */
+    private TakaoPose deckPose = new TakaoPose(Vec3.ZERO, 0.0F, 0.0, 0.0);
+    /** Whom her decks were last laid for (see {@link #layDecks}). */
+    @Nullable
+    Entity laidFor;
+    /** (entity.BoatDecks) who was carried along last tick, how many stand aboard, and (client) where the server has them. */
+    final java.util.Set<Integer> carrying = new java.util.HashSet<>();
+    int crew;
+    final java.util.Map<Integer, BoatDecks.Seen> seen = new java.util.HashMap<>();
+    /** (Client) when her gun last fired. */
+    private int firedAt = -100;
+
     // where she was at the end of her last tick
     @Nullable
     private Vec3 lastTickPos;
     private float lastTickYaw;
 
     /**
-     * Her decks as tiles, bow to stern: the foredeck (narrowing into her bow), the side passages beside the cabin, the
-     * wheelhouse and cabin (up to its roof), the aft working deck, the gun platform and the low stern. Each is a square
-     * box (Minecraft's boxes never turn), small enough, and overlapping its neighbours enough, that whichever way she
-     * heads the decks have no gap anyone could fall through, and stick out past her sides by little. (The last of them
-     * is right astern: a click there takes the gun.)
+     * Her decks as tiles, bow to stern: the tip of her bow (closed over between her rims), the foredeck, the side
+     * passages beside the cabin, the wheelhouse and cabin (up to its roof), the aft working deck, the gun platform and
+     * the low stern, each as wide as her hull is there and solid down to her keel (or, above her decks, to the deck).
+     * Minecraft's boxes never turn: each is the box round its tile as she heads ({@link ShinseiMaruPart#lay}), so they
+     * never come apart; the tiles are small, so they stick out past her sides by little. (The last of them is right
+     * astern: a click there takes the gun.)
      */
     private ShinseiMaruPart[] makeParts() {
         List<ShinseiMaruPart> list = new ArrayList<>();
-        tiles(list, 5.9, 7.0, 0.55, FOREDECK, 0.8);                                  // her foredeck, into her bow
-        tiles(list, WHEELHOUSE_FORE, 5.9, 1.15, FOREDECK, 1.0);                      // the foredeck
-        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, 1.5, DECK, 1.0);                // her side passages
-        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, CABIN_HALF, ROOF, 0.6);         // the wheelhouse and cabin
-        tiles(list, PLATFORM_FORE, WHEELHOUSE_AFT, 1.5, AFT_DECK, 1.0);              // the aft working deck
-        tiles(list, PLATFORM_AFT, PLATFORM_FORE, 1.5, AFT_DECK, 1.0);                // (beside the gun platform)
-        tiles(list, PLATFORM_AFT, PLATFORM_FORE, PLATFORM_HALF, GUN_DECK, 0.75);     // the gun platform
-        tiles(list, TRANSOM, PLATFORM_AFT, 1.3, STERN_DECK, 1.0);                    // her low stern
+        tiles(list, 6.75, 7.5, 0.6, FOREDECK, 1.8, 0.4);                             // the tip of her bow
+        tiles(list, WHEELHOUSE_FORE, 6.8, 1.5, Double.NaN, FOREDECK, 0.6);           // the foredeck
+        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, 1.5, Double.NaN, DECK, 0.75);   // her side passages
+        tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, CABIN_HALF, DECK - 0.1, ROOF, 0.5);    // the wheelhouse and cabin
+        tiles(list, PLATFORM_AFT, WHEELHOUSE_AFT, 1.5, Double.NaN, AFT_DECK, 0.75);  // the aft working deck
+        tiles(list, PLATFORM_AFT, PLATFORM_FORE, PLATFORM_HALF, AFT_DECK - 0.1, GUN_DECK, 0.7);   // the gun platform
+        tiles(list, TRANSOM, PLATFORM_AFT, 1.5, Double.NaN, STERN_DECK, 0.7);        // her low stern
         return list.toArray(new ShinseiMaruPart[0]);
+    }
+
+    /** The bottom of her hull above her keel, {@code forward} of her middle (tools/make_props.py's keel): up her raked stem, and a little under her stern. */
+    private static double keel(double forward) {
+        double d = BOW - forward;
+        return d < 0.78 ? 2.0 - 1.67 * d : d < 2.0 ? 0.7 * Mth.square((2.0 - d) / 1.22) : Math.max(0.0, (d - 13.6) * 0.155);
     }
 
     /**
@@ -257,18 +294,59 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         return BEAM - 0.32 * Math.min(1.0, (d - 11.0) / 4.4);
     }
 
-    /** Covers forward {@code aft} to {@code fore}, {@code half} each side, up to {@code top}, in tiles of about {@code size}. */
-    private void tiles(List<ShinseiMaruPart> list, double aft, double fore, double half, double top, double size) {
+    /**
+     * Covers forward {@code aft} to {@code fore}, {@code half} each side (within her hull), from {@code bottom} (NaN: her
+     * keel) up to {@code top}, in tiles of about {@code size}.
+     */
+    private void tiles(List<ShinseiMaruPart> list, double aft, double fore, double half, double bottom, double top, double size) {
         int along = Math.max(1, (int) Math.ceil((fore - aft) / size));
-        int across = Math.max(1, (int) Math.ceil(2.0 * half / size));
         double df = (fore - aft) / along;
-        double ds = 2.0 * half / across;
-        float width = (float) (Math.max(df, ds) * 1.12);
         for (int i = along - 1; i >= 0; i--) {
+            double f = aft + df * (i + 0.5);
+            double wide = Math.min(half, halfBeam(f) - 0.06);
+            int across = Math.max(1, (int) Math.ceil(2.0 * wide / size));
+            double ds = 2.0 * wide / across;
+            double low = Double.isNaN(bottom) ? Math.min(keel(f), top - 0.3) : bottom;
             for (int j = 0; j < across; j++) {
-                list.add(new ShinseiMaruPart(this, -half + ds * (j + 0.5), aft + df * (i + 0.5), width, top));
+                list.add(new ShinseiMaruPart(this, -wide + ds * (j + 0.5), f, ds * 0.5, df * 0.5, low, top));
             }
         }
+    }
+
+    /** The highest of her decks at (side, forward), give or take {@code half} each way, no higher than {@code under}; NaN: none. */
+    double floor(double side, double forward, double half, double under) {
+        double best = Double.NaN;
+        for (ShinseiMaruPart part : this.parts) {
+            if (part.top <= under && Math.abs(side - part.side) <= part.halfSide + half
+                    && Math.abs(forward - part.forward) <= part.halfForward + half && !(part.top <= best)) {
+                best = part.top;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Somebody at {@code on} on her, {@code half} wide each way and {@code tall}: where they're to be instead, if that's
+     * inside her cabin or her hull; null if it isn't. (Well inside: how her tiles' boxes lie as she turns lets them come
+     * a little nearer than her planks.)
+     */
+    @Nullable
+    Vec3 outOf(Vec3 on, double half, double tall) {
+        double near = half * 0.4;
+        if (on.y > DECK - 0.3 && on.y < ROOF - BoatDecks.STEP && Math.abs(on.x) < CABIN_HALF + near
+                && on.z > WHEELHOUSE_AFT - near && on.z < WHEELHOUSE_FORE + near) {
+            double side = CABIN_HALF + half - Math.abs(on.x);
+            double fore = WHEELHOUSE_FORE + half - on.z;
+            double aft = on.z - (WHEELHOUSE_AFT - half);
+            return side <= fore && side <= aft ? new Vec3(Math.copySign(CABIN_HALF + half + 0.01, on.x), Math.max(on.y, DECK), on.z)
+                    : fore < aft ? new Vec3(on.x, FOREDECK, WHEELHOUSE_FORE + half + 0.01) : new Vec3(on.x, AFT_DECK, WHEELHOUSE_AFT - half - 0.01);
+        }
+        double beam = halfBeam(on.z) - 0.1;
+        double deck = on.z > WHEELHOUSE_FORE ? FOREDECK : on.z > WHEELHOUSE_AFT ? DECK : on.z > PLATFORM_AFT ? AFT_DECK : STERN_DECK;
+        if (on.z < TRANSOM - near || on.z > BOW || Math.abs(on.x) >= beam + near || on.y >= deck - BoatDecks.STEP || on.y + tall <= keel(on.z) + 0.1) {
+            return null;
+        }
+        return on.z < TRANSOM + 0.4 ? new Vec3(on.x, on.y, TRANSOM - half - 0.05) : new Vec3(Math.copySign(beam + 0.1 + half + 0.05, on.x), on.y, on.z);
     }
 
     public ShinseiMaruEntity(EntityType<? extends ShinseiMaruEntity> type, Level level) {
@@ -301,6 +379,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         this.entityData.define(DATA_MOTION, new Vector3f());
         this.entityData.define(DATA_ENGINE, false);
         this.entityData.define(DATA_CRUISE, false);
+        this.entityData.define(DATA_SHOTS, 0);
     }
 
     @Override
@@ -308,6 +387,9 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         super.onSyncedDataUpdated(key);
         if (DATA_YAW.equals(key)) {
             this.yawPending = true;
+        }
+        if (DATA_SHOTS.equals(key) && level().isClientSide && this.tickCount > 0) {
+            this.firedAt = this.tickCount;
         }
     }
 
@@ -342,11 +424,88 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         }
     }
 
-    /** Puts her deck tiles where they belong on her as she now lies (each tick does this; the game tests too). */
+    /** Puts her deck tiles where they belong on her as she now lies (the game tests do this, having moved her themselves). */
     public void placeParts() {
-        for (ShinseiMaruPart part : this.parts) {
-            part.follow();
+        this.deckPose = pose();
+        this.laidFor = null;
+        layDecks(null);
+    }
+
+    /**
+     * Lays her deck tiles for {@code asking}, about to look what it would walk into: as she lay when everyone aboard was
+     * last carried along, level under its feet (null, or nobody near her: each at its own middle).
+     */
+    void layDecks(@Nullable Entity asking) {
+        this.laidFor = asking;
+        Vec3 by = asking == null || asking instanceof ShinseiMaruPart ? null : this.deckPose.on(asking.position());
+        if (by != null && (Math.abs(by.x) > 4.0 || Math.abs(by.z) > 11.0)) {
+            by = null;
         }
+        for (ShinseiMaruPart part : this.parts) {
+            part.lay(this.deckPose, by);
+        }
+    }
+
+    // ------------------------------------------------------------------ how she lies on the water
+
+    /** How she lies right now: what she's drawn as, what's walked on, where her crew stand. */
+    public TakaoPose pose() {
+        return new TakaoPose(new Vec3(getX(), getY() + this.heave, getZ()), getYRot(), this.pitch, this.roll);
+    }
+
+    /** The same, between ticks. */
+    public TakaoPose pose(float partialTick) {
+        return new TakaoPose(getPosition(partialTick).add(0.0, Mth.lerp(partialTick, this.heaveO, this.heave), 0.0),
+                Mth.rotLerp(partialTick, this.yRotO, getYRot()), Mth.lerp(partialTick, this.pitchO, this.pitch), Mth.lerp(partialTick, this.rollO, this.roll));
+    }
+
+    TakaoPose deckPose() {
+        return this.deckPose;
+    }
+
+    void setDeckPose(TakaoPose pose) {
+        this.deckPose = pose;
+    }
+
+    /**
+     * The sea's own height at (x, z), {@code time} ticks on: three trains of long waves, each its own way, length and pace,
+     * so it's never the same twice running. (The game's water is flat, and a shader pack's waves are only drawn: she and
+     * everyone aboard go by this, the same on every side.)
+     */
+    public static double sea(double x, double z, double time) {
+        double turn = 2.0 * Math.PI;
+        return 0.085 * Math.sin(turn * ((x * 0.80 + z * 0.60) / 38.0 + time / 82.0))
+                + 0.055 * Math.sin(turn * ((z * 0.89 - x * 0.45) / 23.0 + time / 58.0) + 1.3)
+                + 0.040 * Math.sin(turn * ((x * 0.96 - z * 0.28) / 61.0 + time / 126.0) + 4.0);
+    }
+
+    /** A tick of riding the waves: her hull rests on the sea along and across her; her engine and wheel lean her on top of that. */
+    private void ride(Vec3 moved, float turned) {
+        this.heaveO = this.heave;
+        this.pitchO = this.pitch;
+        this.rollO = this.roll;
+        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
+        double way = moved.x * forward.x + moved.z * forward.z;
+        double open = !isAfloat() ? 0.0 : level().getBiome(blockPosition()).is(net.minecraft.tags.BiomeTags.IS_OCEAN) ? 1.0 : 0.6;
+        this.riding += (open - this.riding) * 0.04;
+        double waves = this.riding * com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.get()
+                * (1.0 + 0.6 * level().getRainLevel(1.0F) + 0.4 * level().getThunderLevel(1.0F));
+        double t = level().getGameTime();
+        double bow = sea(getX() + forward.x * 6.0, getZ() + forward.z * 6.0, t);
+        double stern = sea(getX() - forward.x * 6.0, getZ() - forward.z * 6.0, t);
+        double starboard = sea(getX() - forward.z * 1.4, getZ() + forward.x * 1.4, t);
+        double port = sea(getX() + forward.z * 1.4, getZ() - forward.x * 1.4, t);
+        double gathering = Mth.clamp((way - this.way) / ACCELERATION, -1.0, 1.0);
+        this.way = way;
+        double fast = Mth.clamp(way / MAX_SPEED, -0.4, 1.0);
+        this.trim += (this.riding * (gathering > 0.0 ? 1.6 * gathering : 1.1 * gathering) + this.riding * 0.7 * fast - this.trim) * 0.07;
+        this.bank += (this.riding * Mth.clamp(turned * 0.85, -2.5, 2.5) * Math.abs(fast) - this.bank) * 0.08;
+        this.pitch = Mth.clamp(waves * Math.toDegrees(Math.atan((bow - stern) / 12.0)) + this.trim, -5.0, 5.0);
+        this.roll = Mth.clamp(waves * Math.toDegrees(Math.atan((port - starboard) / 2.8)) + this.bank, -4.0, 4.0);
+        // (however she leans, the sea doesn't come in over her low stern or her bow)
+        TakaoPose lean = new TakaoPose(Vec3.ZERO, 0.0F, this.pitch, this.roll);
+        double low = Math.min(lean.at(this.roll > 0.0 ? 1.3 : -1.3, STERN_DECK, TRANSOM).y, lean.at(this.roll > 0.0 ? 1.0 : -1.0, FOREDECK, 5.5).y);
+        this.heave = Math.max(waves * 0.25 * (bow + stern + port + starboard), this.riding * (DRAFT + 0.06 - low));
     }
 
     public static boolean isMine(ItemStack stack) {
@@ -391,9 +550,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
 
     /** A point on her: {@code local} = (to starboard, up, forward) blocks. */
     public Vec3 at(Vec3 local) {
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        Vec3 starboard = new Vec3(-forward.z, 0.0, forward.x);
-        return position().add(starboard.scale(local.x)).add(0.0, local.y, 0.0).add(forward.scale(local.z));
+        return pose().at(local);
     }
 
     /** Which way the gun points, in the world. */
@@ -516,7 +673,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         if (!isCruising() || helmsman != null) {
             return;
         }
-        boolean aboard = !getPassengers().isEmpty() || !standingOnDeck().isEmpty();
+        boolean aboard = !getPassengers().isEmpty() || this.crew > 0;
         this.cruiseAlone = aboard ? 0 : this.cruiseAlone + 1;
         this.cruiseStuck = moved.horizontalDistance() < MAX_SPEED * 0.25 ? this.cruiseStuck + 1 : 0;
         if (this.cruiseAlone > CRUISE_ALONE || this.cruiseStuck > 40 || !isAfloat()) {
@@ -530,11 +687,40 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             return;
         }
         // they stand at their stations (shouldRiderSit): feet on the deck
-        Vec3 seat = at(passenger == gunStation() ? gunnerStation(aimYaw(passenger)) : HELM);
+        boolean gunner = passenger == gunStation();
+        float aim = aimYaw(passenger);
+        Vec3 seat = at(gunner ? gunnerStation(aim, aimPitch(passenger)) : HELM);
         move.accept(passenger, seat.x, seat.y, seat.z);
-        // the crew turn with her
-        passenger.setYRot(passenger.getYRot() + this.deltaRotation);
-        passenger.setYHeadRot(passenger.getYHeadRot() + this.deltaRotation);
+        if (gunner) {
+            // he turns with her, his body squarely behind the gun; where he looks is where it points
+            passenger.setYRot(passenger.getYRot() + this.deltaRotation);
+            passenger.setYHeadRot(passenger.getYHeadRot() + this.deltaRotation);
+            passenger.setYBodyRot(getYRot() + 180.0F + aim);
+        } else {
+            faceForward(passenger);
+        }
+    }
+
+    /** The helmsman looks where she's heading, and turns as she does (up and down, wherever they like). */
+    private void faceForward(Entity helmsman) {
+        float now = getYRot();
+        float before = now - Mth.wrapDegrees(now - this.yRotO);     // (never the long way round)
+        helmsman.setYRot(now);
+        helmsman.yRotO = before;
+        helmsman.setYHeadRot(now);
+        helmsman.setYBodyRot(now);
+        if (helmsman instanceof LivingEntity living) {
+            living.yHeadRotO = before;
+            living.yBodyRotO = before;
+        }
+    }
+
+    /** (Their mouse has just turned them: not the helmsman, not sideways.) */
+    @Override
+    public void onPassengerTurned(Entity passenger) {
+        if (passenger == getControllingPassenger()) {
+            faceForward(passenger);
+        }
     }
 
     /**
@@ -542,7 +728,13 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
      * the far side of its pedestal from where it points (on her, as {@link #at} takes it).
      */
     public static Vec3 gunnerStation(float gunYaw) {
+        return gunnerStation(gunYaw, 0.0F);
+    }
+
+    /** The same, the gun tilted {@code gunPitch} degrees (up: less than 0): its grips come down and in as it points up, and he goes in after them. */
+    public static Vec3 gunnerStation(float gunYaw, float gunPitch) {
         double reach = GUN_PIVOT.z - GUNNER.z;   // (negative: he's forward of the pivot with it pointing astern)
+        reach += GRIP_BACK * (1.0 - Mth.cos(gunPitch * Mth.DEG_TO_RAD));
         double a = gunYaw * Mth.DEG_TO_RAD;
         // (the gun points (to starboard, forward) = (-sin a, -cos a): he's the other way from its pivot)
         return new Vec3(GUN_PIVOT.x - reach * Math.sin(a), GUNNER.y, GUN_PIVOT.z - reach * Math.cos(a));
@@ -656,10 +848,35 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         return Mth.clamp(Mth.wrapDegrees(shooter.getYRot() - (getYRot() + 180.0F)), -GUN_ARC, GUN_ARC);
     }
 
+    private static float aimPitch(Entity shooter) {
+        return Mth.clamp(shooter.getXRot(), -GUN_UP, GUN_DOWN);
+    }
+
     /** Points the gun where {@code shooter} is looking, as far as it goes. */
     private void aimGun(Entity shooter) {
         this.entityData.set(DATA_GUN_YAW, aimYaw(shooter));
-        this.entityData.set(DATA_GUN_PITCH, Mth.clamp(shooter.getXRot(), -GUN_UP, GUN_DOWN));
+        this.entityData.set(DATA_GUN_PITCH, aimPitch(shooter));
+    }
+
+    /**
+     * (Client) which way the gun is drawn pointing, on her (to starboard, up, forward), between ticks: exactly where its
+     * gunner looks, as far as it goes, however she's leaning.
+     */
+    public Vec3 gunOnHer(float partialTick) {
+        TakaoPose pose = pose(partialTick);
+        float yaw = getGunYaw();
+        float pitch = getGunPitch();
+        if (getGunner() != null) {
+            yaw = Mth.clamp(Mth.wrapDegrees(getGunner().getViewYRot(partialTick) - (pose.yaw() + 180.0F)), -GUN_ARC, GUN_ARC);
+            pitch = Mth.clamp(getGunner().getViewXRot(partialTick), -GUN_UP, GUN_DOWN);
+        }
+        return pose.in(Vec3.directionFromRotation(pitch, pose.yaw() + 180.0F + yaw));
+    }
+
+    /** (Client) how hard the gun is still kicking from its last round: 1 as it goes off, 0 once it's settled. */
+    public float recoil(float partialTick) {
+        float since = this.tickCount + partialTick - this.firedAt;
+        return since < 0.0F || since >= 4.0F ? 0.0F : Mth.square(1.0F - since / 4.0F);
     }
 
     /** For the game tests: points the gun (degrees from dead astern, its tilt: negative up), as a gunner would. */
@@ -683,6 +900,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             return false;
         }
         this.lastShot = this.tickCount;
+        this.entityData.set(DATA_SHOTS, this.entityData.get(DATA_SHOTS) + 1);
         Vec3 dir = gunDirection();
         Vec3 from = muzzle();
         Vec3 to = from.add(dir.scale(GUN_RANGE));
@@ -746,7 +964,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         // (from where she was at the end of her last tick: a helmsman's moves reach the server between its ticks)
         Vec3 before = this.lastTickPos != null ? this.lastTickPos : position();
         float yawBefore = this.lastTickPos != null ? this.lastTickYaw : getYRot();
-        List<Entity> standing = standingOnDeck();
         tickLerp();
         this.deltaRotation = 0.0F;
         if (!isControlledByLocalInstance()) {
@@ -762,7 +979,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         } else {
             setDeltaMovement(Vec3.ZERO);
         }
-        placeParts();
         float turned = Mth.wrapDegrees(getYRot() - yawBefore);
         Vec3 moved = position().subtract(before);
         // put somewhere else altogether (a command, say): that's not her moving, and nobody is carried along
@@ -771,11 +987,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             turned = 0.0F;
             moved = Vec3.ZERO;
         }
-        carry(standing, before, turned, moved);
-        for (Entity entity : around()) {
-            pushOut(entity);
-            climbLadder(entity);
-        }
+        ride(moved, turned);
         this.lastTickPos = position();
         this.lastTickYaw = getYRot();
         if (level().isClientSide) {
@@ -797,126 +1009,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
             }
             tickCruise(moved);
         }
-    }
-
-    /**
-     * Who is on or around her (not aboard) that this side moves: the client its player, the server everything else
-     * (players move themselves).
-     */
-    private List<Entity> around() {
-        List<Entity> list = new ArrayList<>();
-        for (Entity entity : level().getEntities(this, getBoundingBox().inflate(1.0, 1.0, 1.0),
-                e -> !e.isPassenger() && !(e instanceof ShinseiMaruPart) && !e.noPhysics && !e.isSpectator())) {
-            if (level().isClientSide ? entity instanceof Player player && player.isLocalPlayer() : !(entity instanceof Player)) {
-                list.add(entity);
-            }
-        }
-        return list;
-    }
-
-    /** Who is standing on her decks, to be carried along with her. */
-    private List<Entity> standingOnDeck() {
-        List<Entity> standing = new ArrayList<>();
-        for (Entity entity : around()) {
-            AABB feet = entity.getBoundingBox();
-            for (ShinseiMaruPart part : this.parts) {
-                AABB deck = part.getBoundingBox();
-                if (feet.minY >= deck.maxY - 0.1 && feet.minY <= deck.maxY + 0.35 && feet.maxX > deck.minX && feet.minX < deck.maxX
-                        && feet.maxZ > deck.minZ && feet.minZ < deck.maxZ) {
-                    standing.add(entity);
-                    break;
-                }
-            }
-        }
-        return standing;
-    }
-
-    /**
-     * Moves those standing on her decks along with her: as far as she went, and round her middle ({@code before}) as
-     * far as she turned. (A yaw a degrees greater turns (x, z) to (x cos a - z sin a, x sin a + z cos a): Minecraft's
-     * yaw goes clockwise seen from above, from +z towards -x.)
-     */
-    private void carry(List<Entity> standing, Vec3 before, float turned, Vec3 moved) {
-        if (standing.isEmpty() || moved.lengthSqr() < 1.0E-8 && Math.abs(turned) < 1.0E-4F) {
-            return;
-        }
-        double cos = Math.cos(turned * Mth.DEG_TO_RAD);
-        double sin = Math.sin(turned * Mth.DEG_TO_RAD);
-        for (Entity entity : standing) {
-            double rx = entity.getX() - before.x;
-            double rz = entity.getZ() - before.z;
-            double x = before.x + rx * cos - rz * sin + moved.x;
-            double z = before.z + rx * sin + rz * cos + moved.z;
-            entity.setPos(x, entity.getY() + moved.y, z);
-            entity.setYRot(entity.getYRot() + turned);
-            entity.setYHeadRot(entity.getYHeadRot() + turned);
-        }
-    }
-
-    /**
-     * Anything she has moved into (or that has got inside her) is pushed out of her decks: up onto the deck if its feet
-     * are nearly up there, otherwise out over her side, whichever way is shortest.
-     */
-    private void pushOut(Entity entity) {
-        for (int pass = 0; pass < 2; pass++) {
-            for (ShinseiMaruPart part : this.parts) {
-                AABB deck = part.getBoundingBox();
-                AABB box = entity.getBoundingBox();
-                if (!box.intersects(deck.deflate(0.001))) {
-                    continue;
-                }
-                double up = deck.maxY - box.minY;
-                if (up <= 0.75) {
-                    entity.setPos(entity.getX(), deck.maxY, entity.getZ());
-                    Vec3 v = entity.getDeltaMovement();
-                    entity.setDeltaMovement(v.x, Math.max(0.0, v.y), v.z);
-                    entity.setOnGround(true);
-                    entity.resetFallDistance();
-                    continue;
-                }
-                double east = deck.maxX - box.minX;
-                double west = box.maxX - deck.minX;
-                double south = deck.maxZ - box.minZ;
-                double north = box.maxZ - deck.minZ;
-                double least = Math.min(Math.min(east, west), Math.min(south, north)) + 0.01;
-                if (least - 0.01 == east) {
-                    entity.setPos(entity.getX() + least, entity.getY(), entity.getZ());
-                } else if (least - 0.01 == west) {
-                    entity.setPos(entity.getX() - least, entity.getY(), entity.getZ());
-                } else if (least - 0.01 == south) {
-                    entity.setPos(entity.getX(), entity.getY(), entity.getZ() + least);
-                } else {
-                    entity.setPos(entity.getX(), entity.getY(), entity.getZ() - least);
-                }
-            }
-        }
-    }
-
-    /**
-     * Her boarding ladders: up against one, in the water or on it, you climb it as you would a ladder (walking into it
-     * climbs, sneaking holds on), up to her deck.
-     */
-    private void climbLadder(Entity entity) {
-        if (!(entity instanceof LivingEntity living)) {
-            return;
-        }
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        double dx = living.getX() - getX();
-        double dz = living.getZ() - getZ();
-        double f = dx * forward.x + dz * forward.z;
-        double s = -dx * forward.z + dz * forward.x;
-        double y = living.getY() - getY();
-        double beam = halfBeam(LADDER);
-        boolean side = Math.abs(f - LADDER) <= 0.6 && Math.abs(s) >= beam - 0.4 && Math.abs(s) <= beam + 1.0 && y >= -1.5 && y <= DECK + 0.5;
-        boolean roof = Math.abs(s - ROOF_LADDER) <= 0.45 && f <= WHEELHOUSE_AFT + 0.1 && f >= WHEELHOUSE_AFT - 0.9
-                && y >= AFT_DECK - 0.3 && y <= ROOF + 0.5;
-        if (!side && !roof) {
-            return;
-        }
-        living.resetFallDistance();
-        Vec3 v = living.getDeltaMovement();
-        double vy = living.isShiftKeyDown() ? Math.max(v.y, 0.0) : living.horizontalCollision ? 0.2 : Math.max(v.y, -0.15);
-        living.setDeltaMovement(v.x, vy, v.z);
     }
 
     /**
@@ -1202,6 +1294,19 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         playSound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 2.0F, 0.6F);
         Containers.dropContents(level(), blockPosition(), this.mines);
         discard();
+    }
+
+    @Override
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        placeParts();
+        BoatDecks.add(this);
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        BoatDecks.remove(this);
     }
 
     // ------------------------------------------------------------------ saving & GeckoLib

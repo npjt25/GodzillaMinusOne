@@ -594,14 +594,16 @@ def H(d0, d1, s0, s1, y0, y1, kind, rot=None, pivot=None):
     return hb(-s0, y0, d0 - MID, -s1, y1, d1 - MID, kind, rot=rot, pivot=G(*pivot) if pivot else None)
 
 
-def strake(d0, d1, side, a, b, kind, thick=0.09):
+def strake(d0, d1, side, a, b, kind, deep=0.045, proud=0.0):
     """One plank of her side over d0..d1: from (half-width, height) a up to b, on her port (+1) or starboard (-1)
-    side: tilted out as her side flares, in as it tucks under."""
+    side: tilted out as her side flares, in as it tucks under. It goes deep into her (blocks) from the line of her
+    side: far enough to close on the planks fore and aft of it, wherever she narrows."""
     (wa, ya), (wb, yb) = a, b
     length = math.hypot(wb - wa, yb - ya)
     theta = math.degrees(math.atan2(wb - wa, yb - ya))
     x, y, z = side * (wa + wb) / 2, (ya + yb) / 2, (d0 + d1) / 2 - MID
-    return hb(x - thick / 2, y - length / 2 - 0.015, d0 - MID - 0.01, x + thick / 2, y + length / 2 + 0.015, d1 - MID + 0.01,
+    out, back = side * (0.045 + proud), -side * deep
+    return hb(x + min(out, back), y - length / 2 - 0.035, d0 - MID - 0.02, x + max(out, back), y + length / 2 + 0.035, d1 - MID + 0.02,
               kind, rot=(0, 0, side * theta), pivot=(x, y, z))
 
 
@@ -615,6 +617,91 @@ def glyphs():
     maru = [(0.05, 0.7, 0.8, 0.75), (0.75, 0.15, 0.8, 0.75), (0.4, 0.1, 0.45, 0.95), (0.75, 0.15, 0.95, 0.2),
             (0.55, 0.35, 0.6, 0.5)]
     return [shin, sei, maru]
+
+
+def ring(d, y, r, wide, high, kind, n, s=0.0):
+    """A ring flat on her at (d, s), its band wide across and centred at height y, of n straight pieces."""
+    out = []
+    for k in range(n):
+        t = k * 2 * math.pi / n
+        x, z = -s + r * math.sin(t), d - MID + r * math.cos(t)
+        half = r * math.tan(math.pi / n) + 0.002
+        out.append(hb(x - half, y - high / 2, z - wide / 2, x + half, y + high / 2, z + wide / 2, kind,
+                      rot=(0, math.degrees(t), 0), pivot=(x, y, z)))
+    return out
+
+
+def locker(d, s, y, wd, ws, h, kind):
+    """A strapped, lidded box standing on height y, centred at (d, s): wd fore and aft, ws across."""
+    out = [H(d - wd / 2, d + wd / 2, s - ws / 2, s + ws / 2, y, y + h, kind),
+           H(d - wd / 2 - 0.012, d + wd / 2 + 0.012, s - ws / 2 - 0.012, s + ws / 2 + 0.012, y + h - 0.02, y + h + 0.014, "metal"),
+           H(d - wd / 2 - 0.006, d + wd / 2 + 0.006, s - ws / 2 - 0.006, s + ws / 2 + 0.006, y + h + 0.014, y + h + 0.04, kind)]
+    for k in (-0.32, 0.32):         # straps, and a clasp on each
+        if ws >= wd:
+            out.append(H(d - wd / 2 - 0.018, d + wd / 2 + 0.018, s + k * ws - 0.02, s + k * ws + 0.02, y, y + h + 0.048, "metal"))
+            out.append(H(d - wd / 2 - 0.032, d - wd / 2, s + k * ws - 0.03, s + k * ws + 0.03, y + h * 0.7, y + h * 0.94, "brass"))
+        else:
+            out.append(H(d + k * wd - 0.02, d + k * wd + 0.02, s - ws / 2 - 0.018, s + ws / 2 + 0.018, y, y + h + 0.048, "metal"))
+            out.append(H(d + k * wd - 0.03, d + k * wd + 0.03, s - ws / 2 - 0.032, s - ws / 2, y + h * 0.7, y + h * 0.94, "brass"))
+    out.append(H(d - 0.05, d + 0.05, s - 0.05, s + 0.05, y + h + 0.03, y + h + 0.06, "metal"))
+    return out
+
+
+def gun_station():
+    """Her stern gun's station, after the owner's deck study (the gunner stands: no seat): the platform bound in iron
+    and bolted, the ring the mount turns on, a braced pedestal, rails either side, ammunition boxes clear of where the
+    gunner walks round the gun, a life preserver, rope and cleats."""
+    out = []
+    p0, p1 = PLATFORM
+    tones = ("deck", "wood_worn", "deck", "wood_pale")
+    for i in range(8):                                                      # weathered boards, across the platform
+        a = p0 + (p1 - p0) * i / 8
+        out.append(H(a + 0.006, a + (p1 - p0) / 8 - 0.006, -0.95, 0.95, GUN_DECK - 0.01, GUN_DECK + 0.012, tones[i * 3 % 4]))
+    for sgn in (1, -1):                                                     # iron edging, bolted down
+        out.append(H(p0 - 0.02, p1 + 0.03, sgn * 0.945, sgn * 1.03, GUN_DECK - 0.03, GUN_DECK + 0.03, "metal"))
+        for i in range(8):
+            d = p0 + 0.13 + i * 0.277
+            out.append(H(d - 0.014, d + 0.014, sgn * 0.974, sgn * 1.002, GUN_DECK + 0.03, GUN_DECK + 0.044, "bolt"))
+        for d in (p0 + 0.12, (p0 + p1) / 2, p1 - 0.12):                     # the rails' posts and their brackets
+            out.append(H(d - 0.022, d + 0.022, sgn * 0.966, sgn * 1.01, GUN_DECK + 0.02, GUN_DECK + 0.46, "metal"))
+            out.append(H(d - 0.045, d + 0.045, sgn * 0.95, sgn * 1.026, GUN_DECK + 0.028, GUN_DECK + 0.055, "bolt"))
+        out.append(H(p0 + 0.09, p1 - 0.09, sgn * 0.97, sgn * 1.006, GUN_DECK + 0.24, GUN_DECK + 0.27, "bolt"))
+        out.append(H(p0 + 0.07, p1 - 0.07, sgn * 0.96, sgn * 1.016, GUN_DECK + 0.45, GUN_DECK + 0.49, "wood_pale"))
+    # the ring the mount turns on (its upper half turns with the gun), and the pedestal, in steps, braced and plated
+    out += ring(GUN_D, GUN_DECK + 0.035, 0.46, 0.05, 0.06, "metal", 16)
+    for y0, y1, w, kind in ((0.0, 0.07, 0.46, "metal"), (0.07, 0.11, 0.35, "gun"), (0.11, 0.27, 0.27, "metal"), (0.27, 0.31, 0.31, "bolt"),
+                            (0.31, 0.64, 0.2, "gun"), (0.64, 0.68, 0.25, "metal"), (0.68, 0.95, 0.18, "gun"), (0.95, 1.0, 0.28, "bolt")):
+        out.append(H(GUN_D - w / 2, GUN_D + w / 2, -w / 2, w / 2, GUN_DECK + y0, GUN_DECK + y1, kind))
+    for sgn in (1, -1):
+        for a in (45, 135):                                                 # four braces, foot to column
+            x, z = 0.2 * math.sin(math.radians(a)) * sgn, 0.2 * math.cos(math.radians(a))
+            out.append(hb(-0.025, GUN_DECK + 0.05, GUN_D - MID + 0.09, 0.025, GUN_DECK + 0.42, GUN_D - MID + 0.13, "metal",
+                          rot=(14, sgn * a, 0), pivot=(0.0, GUN_DECK + 0.4, GUN_D - MID)))
+            out.append(H(GUN_D + z - 0.02, GUN_D + z + 0.02, x - 0.02, x + 0.02, GUN_DECK + 0.07, GUN_DECK + 0.09, "bolt"))
+    # ammunition, on the aft deck either side of the step, and stores on the stern
+    out += locker(10.17, 0.8, AFT_DECK - 0.01, 0.34, 0.56, 0.3, "drab")
+    out += locker(10.17, -0.8, AFT_DECK - 0.01, 0.34, 0.56, 0.26, "drab")
+    out += locker(13.0, -0.62, STERN_DECK - 0.01, 0.42, 0.5, 0.34, "box")
+    # rope, coiled by her port quarter: three turns, one on another
+    for k, r in enumerate((0.24, 0.19, 0.14)):
+        out += ring(14.12, STERN_DECK + 0.02 + 0.035 * k, r, 0.055, 0.05, "rope", 10, s=-0.62)
+    # a life preserver lashed outside the starboard rail
+    t, y, d = 0.265, GUN_DECK + 0.3, 11.0
+    for k in range(12):
+        a = k * math.pi / 6
+        y1, z1 = y + t * math.sin(a), d - MID + t * math.cos(a)
+        out.append(hb(-1.075, y1 - 0.075, z1 - 0.05, -0.995, y1 + 0.075, z1 + 0.05, "buoy_white" if k % 3 == 0 else "buoy", rot=(math.degrees(a), 0, 0),
+                      pivot=(-1.035, y1, z1)))
+    for sgn in (1, -1):
+        out.append(H(d + sgn * t - 0.025, d + sgn * t + 0.025, 0.985, 1.085, y - 0.025, y + 0.025, "rope"))
+    # mooring cleats on her rims: bow, amidships and quarter
+    for d in (3.3, 9.95, 13.6):
+        for sgn in (1, -1):
+            s, y = sgn * (half_beam(d) - 0.03), sheer(d) + 0.07
+            out.append(H(d - 0.1, d + 0.1, s - 0.03, s + 0.03, y, y + 0.03, "metal"))
+            out.append(H(d - 0.04, d + 0.04, s - 0.022, s + 0.022, y + 0.02, y + 0.09, "metal"))
+            out.append(H(d - 0.15, d + 0.15, s - 0.025, s + 0.025, y + 0.08, y + 0.11, "bolt"))
+    return out
 
 
 def shinsei_maru():
@@ -633,26 +720,46 @@ def shinsei_maru():
     # ---- her hull, slice by slice: planks flaring and tucking round each section, the keel under, the rim on top
     cuts = list(np.round(np.arange(0.0, 4.0, 0.2), 3)) + list(np.arange(4.0, 12.0, 0.5)) + list(np.round(np.arange(12.0, 15.4, 0.34), 3)) + [LENGTH]
     us = [0.0, 0.22, 0.45, 0.72, 1.0]
-    for d0, d1 in zip(cuts[:-1], cuts[1:]):
+    mids = [(d0 + d1) / 2 for d0, d1 in zip(cuts[:-1], cuts[1:])]
+    for n, (d0, d1) in enumerate(zip(cuts[:-1], cuts[1:])):
         dm = (d0 + d1) / 2
         b, t, w = keel(dm), sheer(dm), half_beam(dm)
         if w < 0.12 or t - b < 0.1:
             continue
         pts = [(w * flare(u), b + u * (t - b)) for u in us]
+        # (every other slice a hair proud of its neighbours: where she's straight, their faces would flicker)
+        proud = 0.004 * (n % 2)
+        beside = [m for m in mids[max(0, n - 1):n + 2] if m != dm]
         for side in (1, -1):
             for i in range(4):
                 (wa, ya), (wb, yb) = pts[i], pts[i + 1]
                 kind = "hull_low" if yb <= WATER - 0.04 else "hull_wet" if ya < WATER + 0.08 else "hull"
-                c.append(strake(d0, d1, side, pts[i], pts[i + 1], kind))
+                step = max(abs(width_at(m, y) - width_at(dm, y)) for m in beside for y in (ya, yb))
+                c.append(strake(d0, d1, side, pts[i], pts[i + 1], kind, deep=min(0.3, max(0.06, step + 0.05)), proud=proud))
             # the rim: a narrow, worn edge along the top of her side
-            c.append(H(d0 - 0.01, d1 + 0.01, side * (w - 0.1), side * (w + 0.04), t - 0.01, t + 0.08, "rim"))
-        c.append(H(d0 - 0.01, d1 + 0.01, -(w * flare(0.0) + 0.05), w * flare(0.0) + 0.05, b - 0.06, b + 0.08, "keel"))
+            step = max(abs(half_beam(m) - w) for m in beside)
+            c.append(H(d0 - 0.01, d1 + 0.01, side * max(0.0, w - 0.1 - step), side * (w + 0.04 + proud), t - 0.01, t + 0.08 + proud, "rim"))
+        c.append(H(d0 - 0.01, d1 + 0.01, -(w * flare(0.0) + 0.05 + proud), w * flare(0.0) + 0.05 + proud, b - 0.06 - proud, b + 0.08, "keel"))
+        # a frame across her inside each slice that steps out from the next, planked up to her deck: it shows only as the
+        # end grain of the planks, where the bare step between them let the sea through
+        top_ = (deck_at(dm) or t) - 0.03
+        for m in beside:
+            if width_at(m, (b + t) / 2) > width_at(dm, (b + t) / 2) - 0.004 and keel(m) < b + 0.004:
+                continue
+            at = d0 + 0.012 if m < dm else d1 - 0.042
+            ys = np.linspace(b - 0.02, top_, 8)
+            for ya, yb in zip(ys[:-1], ys[1:]):
+                half = width_at(dm, ya)
+                kind = "hull_low" if yb <= WATER - 0.04 else "hull_wet" if ya < WATER + 0.08 else "hull"
+                c.append(H(at, at + 0.03, -half, half, ya, yb + 0.004, kind))
         # her deck, trimmed to her sides
         dy = deck_at(dm)
         if dy is not None and dy > b + 0.05:
-            half = width_at(dm, dy) - 0.06
+            # (down to the deck beside it, where that's lower: no gap under the step)
+            under = max(b, min([dy] + [deck_at(m) for m in beside if deck_at(m) is not None]) - 0.1)
+            half = width_at(dm, under) - 0.02
             if half > 0.08:
-                c.append(H(d0 - 0.005, d1 + 0.005, -half, half, dy - 0.1, dy, "deck"))
+                c.append(H(d0 - 0.005, d1 + 0.005, -half, half, under, dy + proud / 4, "deck"))
     # her stem: a stout post up her raked bow, from her keel to the tip, capped where the planks close on it
     for (da, ya), (db, yb) in zip(STEM[:-1], STEM[1:]):
         length = math.hypot(db - da, yb - ya)
@@ -837,9 +944,8 @@ def shinsei_maru():
     for sgn in (1, -1):
         c.append(H(p0, p1, sgn * 0.96, sgn * 1.02, AFT_DECK, GUN_DECK - 0.02, "frame"))
     c.append(H(p1 - 0.04, p1 + 0.02, -1.0, 1.0, STERN_DECK, GUN_DECK - 0.02, "frame"))
-    c.append(H(GUN_D - 0.2, GUN_D + 0.2, -0.2, 0.2, GUN_DECK, GUN_DECK + 0.12, "metal"))                    # pedestal foot
-    c.append(H(GUN_D - 0.08, GUN_D + 0.08, -0.08, 0.08, GUN_DECK + 0.1, GUN_Y - 0.22, "gun"))               # column
     c.append(H(GUN_D + 0.16, GUN_D + 0.2, -0.03, 0.03, GUN_DECK - 0.35, GUN_DECK + 0.02, "streak"))
+    c += gun_station()
     # ---- the stern: lower still, open to the water; the lifting arm on her port quarter (an upright curving over aft
     # with a hook hanging from it), rope and gear by it; the mines she carries low to starboard
     ad, as_ = ARM_D, ARM_S
@@ -887,6 +993,15 @@ def shinsei_maru():
     gun["cubes"].append(H(GUN_D - 0.15, GUN_D + 0.15, -0.12, 0.12, GUN_Y - 0.24, GUN_Y - 0.12, "metal"))  # cradle
     for sgn in (1, -1):                                                                                  # its cheeks
         gun["cubes"].append(H(GUN_D - 0.08, GUN_D + 0.08, sgn * 0.1, sgn * 0.14, GUN_Y - 0.2, GUN_Y + 0.05, "metal"))
+    gun["cubes"] += ring(GUN_D, GUN_DECK + 0.078, 0.455, 0.035, 0.026, "bolt", 16)                          # the turning ring
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        dz, ds = 0.455 * math.cos(a), 0.455 * math.sin(a)
+        gun["cubes"].append(H(GUN_D + dz - 0.014, GUN_D + dz + 0.014, ds - 0.014, ds + 0.014, GUN_DECK + 0.088, GUN_DECK + 0.105, "brass"))
+    gun["cubes"].append(H(GUN_D - 0.03, GUN_D + 0.03, -0.45, 0.45, GUN_DECK + 0.071, GUN_DECK + 0.089, "metal"))    # its spokes
+    gun["cubes"].append(H(GUN_D - 0.45, GUN_D + 0.45, -0.03, 0.03, GUN_DECK + 0.071, GUN_DECK + 0.087, "metal"))
+    for sgn in (1, -1):                                                                                  # trunnions
+        gun["cubes"].append(H(GUN_D - 0.045, GUN_D + 0.045, sgn * 0.135, sgn * 0.17, GUN_Y - 0.045, GUN_Y + 0.045, "brass"))
     barrel = {"parent": "gun", "pivot": [px * HALF, py * HALF, pz * HALF], "cubes": []}
     b = barrel["cubes"]
     b.append(H(GUN_D - 0.32, GUN_D + 0.3, -0.09, 0.09, GUN_Y - 0.1, GUN_Y + 0.1, "gun"))                 # receiver
@@ -895,7 +1010,14 @@ def shinsei_maru():
     b.append(H(GUN_D + BARREL - 0.06, GUN_D + BARREL, -0.055, 0.055, GUN_Y - 0.055, GUN_Y + 0.055, "gun"))  # muzzle
     b.append(H(GUN_D - 0.14, GUN_D + 0.1, -0.15, -0.09, GUN_Y - 0.02, GUN_Y + 0.17, "drab"))             # magazine (beside)
     b.append(H(GUN_D - 0.5, GUN_D - 0.32, -0.03, 0.03, GUN_Y - 0.2, GUN_Y + 0.04, "metal"))              # grips
-    b.append(H(GUN_D - 0.56, GUN_D - 0.48, -0.17, 0.17, GUN_Y - 0.22, GUN_Y - 0.14, "metal"))
+    b.append(H(GUN_D - 0.56, GUN_D - 0.48, -0.2, 0.2, GUN_Y - 0.05, GUN_Y - 0.0, "metal"))
+    for sgn in (1, -1):                                                                                  # its twin hand grips
+        b.append(H(GUN_D - 0.555, GUN_D - 0.485, sgn * 0.15, sgn * 0.21, GUN_Y - 0.25, GUN_Y - 0.03, "wood"))
+        b.append(H(GUN_D - 0.565, GUN_D - 0.475, sgn * 0.14, sgn * 0.22, GUN_Y - 0.27, GUN_Y - 0.245, "metal"))
+    b.append(H(GUN_D - 0.2, GUN_D + 0.16, -0.07, 0.07, GUN_Y + 0.095, GUN_Y + 0.12, "metal"))               # the feed cover
+    b.append(H(GUN_D - 0.18, GUN_D - 0.02, 0.085, 0.14, GUN_Y + 0.01, GUN_Y + 0.04, "bolt"))                # cocking handle
+    for k in range(5):                                                                                   # cooling slots
+        b.append(H(GUN_D + 0.38 + 0.12 * k, GUN_D + 0.42 + 0.12 * k, -0.086, 0.086, GUN_Y - 0.05, GUN_Y + 0.05, "dark"))
     b.append(H(GUN_D + 0.12, GUN_D + 0.16, -0.015, 0.015, GUN_Y + 0.1, GUN_Y + 0.17, "metal"))           # sights
     b.append(H(GUN_D - 0.26, GUN_D - 0.22, -0.015, 0.015, GUN_Y + 0.1, GUN_Y + 0.15, "metal"))
     bones["gun"] = gun
@@ -907,7 +1029,8 @@ def shinsei_maru():
                "pipe": (82, 74, 64), "rust": (116, 62, 34), "streak": (104, 56, 32), "drum": (146, 62, 44),
                "drum_core": (74, 48, 34), "rope": (146, 128, 92), "lamp": (42, 42, 42), "glass": (78, 88, 90),
                "name": (150, 142, 124), "mine": (46, 48, 46), "gun": (40, 42, 40), "drab": (78, 84, 56), "wood": (88, 66, 44),
-               "box": (98, 82, 62), "dark": (22, 20, 18), "grime": (70, 62, 50), "arm": (58, 56, 52)}
+               "box": (98, 82, 62), "dark": (22, 20, 18), "grime": (70, 62, 50), "arm": (58, 56, 52), "bolt": (98, 100, 98), "brass": (150, 116, 64), "wood_worn": (132, 104, 74),
+               "wood_pale": (170, 140, 104), "buoy": (172, 74, 44), "buoy_white": (214, 204, 180)}
     # painted face by face (paint_boat), two texels to each of the model's pixels (a 2048 sheet for its 1024 UV space)
     styles = {
         "hull": {"how": "planks", "rows": True, "weather": 0.35}, "hull_wet": {"how": "planks", "rows": True, "weather": 0.25},
@@ -925,6 +1048,10 @@ def shinsei_maru():
         "pipe": {"how": "painted", "weather": 1.0, "primer": False}, "drum": {"how": "painted", "weather": 0.8, "primer": False},
         "gun": {"how": "painted", "weather": 0.3, "primer": False}, "mine": {"how": "painted", "weather": 0.8, "primer": False},
         "drab": {"how": "painted", "weather": 0.4, "primer": False}, "lamp": {"how": "painted", "weather": 0.5, "primer": False},
+        "bolt": {"how": "painted", "weather": 0.35, "primer": False, "top_light": 1.2},
+        "brass": {"how": "painted", "weather": 0.2, "primer": False}, "buoy": {"how": "painted", "weather": 0.15, "primer": False},
+        "buoy_white": {"how": "painted", "weather": 0.15, "primer": False},
+        "wood_worn": {"how": "planks", "rows": True, "stain": 0.5}, "wood_pale": {"how": "planks", "rows": True, "stain": 0.3},
         "rope": {"how": "rope"}, "glass": {"how": "window"},
     }
     write("shinsei_maru", bones, 1024, palette, seed=7, texels=2, bounds=20, styles=styles)

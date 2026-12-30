@@ -14,7 +14,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 public final class ModNetwork {
-    private static final String VERSION = "12";
+    private static final String VERSION = "13";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             GodzillaMinusOne.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -73,6 +73,8 @@ public final class ModNetwork {
                 .encoder(StormPacket.Bolt::encode).decoder(StormPacket.Bolt::decode).consumerMainThread(StormPacket.Bolt::handle).add();
         CHANNEL.messageBuilder(StormPacket.Debug.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StormPacket.Debug::encode).decoder(StormPacket.Debug::decode).consumerMainThread(StormPacket.Debug::handle).add();
+        CHANNEL.messageBuilder(BoatDeckPacket.class, id++)      // (either way)
+                .encoder(BoatDeckPacket::encode).decoder(BoatDeckPacket::decode).consumerMainThread(BoatDeckPacket::handle).add();
     }
 
     public static void send(ServerPlayer player, Object message) {

@@ -1,5 +1,8 @@
 package com.npjt25.godzillaminusone.client;
 
+import com.npjt25.godzillaminusone.entity.BoatDecks;
+import com.npjt25.godzillaminusone.network.BoatDeckPacket;
+import java.util.Map;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.SearchlightEntity;
@@ -69,6 +72,7 @@ public final class ShinseiMaruControls {
         }
         Minecraft mc = Minecraft.getInstance();
         thirdPerson(mc, helmsman(mc) != null);
+        aboard(mc);
         while (VEHICLE_ACTION.consumeClick()) {
             if (mc.player == null) {
                 continue;
@@ -87,6 +91,54 @@ public final class ShinseiMaruControls {
     public static ShinseiMaruEntity helmsman(Minecraft mc) {
         return mc.player != null && mc.player.getVehicle() instanceof ShinseiMaruEntity boat && boat.getControllingPassenger() == mc.player
                 ? boat : null;
+    }
+
+    /** The boat this client's player is standing on, how far she turned under them last tick, and where on her they were. */
+    private static ShinseiMaruEntity deck;
+    private static float turned;
+    private static ShinseiMaruEntity leftSeat;
+    private static Vec3 stood;
+    private static int landing;
+
+    /** Everyone aboard is carried along with her (entity.BoatDecks), and the server told where on her this player is. */
+    private static void aboard(Minecraft mc) {
+        if (mc.level == null || mc.player == null || mc.isPaused()) {
+            deck = null;
+            return;
+        }
+        // (just up from a seat: put off her where the server had her, some way back at speed, they stay where they stood on her)
+        if (mc.player.getVehicle() instanceof ShinseiMaruEntity seat) {
+            leftSeat = seat;
+            landing = 6;
+        } else if (leftSeat != null && landing > 0 && !leftSeat.isRemoved() && !mc.player.isPassenger()) {
+            Vec3 on = leftSeat.pose().on(mc.player.position());
+            if (stood == null) {
+                stood = on.z < ShinseiMaruEntity.GUN_STATION + 2.5 ? new Vec3(0.0, ShinseiMaruEntity.GUN_DECK, ShinseiMaruEntity.GUNNER.z) : ShinseiMaruEntity.DOOR;
+            }
+            if (Math.hypot(on.x - stood.x, on.z - stood.z) > 1.2) {
+                Vec3 back = leftSeat.pose().at(stood);
+                mc.player.setPos(back.x, back.y + 0.01, back.z);
+                on = stood;
+            }
+            stood = on;
+            landing--;
+        } else {
+            leftSeat = null;
+            stood = null;
+        }
+        float before = mc.player.getYRot();
+        deck = BoatDecks.carryOnScreen(mc.level, mc.player);
+        turned = deck == null ? 0.0F : mc.player.getYRot() - before;
+        if (deck != null && mc.player.tickCount % 2 == 0) {
+            ModNetwork.CHANNEL.sendToServer(new BoatDeckPacket(deck.getId(), Map.of(mc.player.getId(), deck.pose().on(mc.player.position()))));
+        }
+    }
+
+    /** From the server: where on her everybody is. */
+    public static void told(BoatDeckPacket msg) {
+        if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getEntity(msg.boat()) instanceof ShinseiMaruEntity boat) {
+            BoatDecks.told(boat, msg.aboard());
+        }
     }
 
     /** Taking the wheel in first person: third person; leaving it: first person again, if it's still as it was put. */
@@ -113,6 +165,10 @@ public final class ShinseiMaruControls {
     @SubscribeEvent
     public static void onCameraSetup(ViewportEvent.ComputeCameraAngles event) {
         Camera camera = event.getCamera();
+        if (turned != 0.0F && deck != null && camera.getEntity() == Minecraft.getInstance().player && !camera.isDetached()) {
+            // (she turns them a tick at a time: the view goes round with her smoothly)
+            event.setYaw(event.getYaw() - turned * (1.0F - (float) event.getPartialTick()));
+        }
         if (!camera.isDetached() || !(camera.getEntity() instanceof Player player) || !(player.getVehicle() instanceof ShinseiMaruEntity boat)
                 || boat.getControllingPassenger() != player) {
             return;

@@ -537,6 +537,189 @@ public class ShinseiMaruGameTests {
 
     // ------------------------------------------------------------------ her decks
 
+    private static net.minecraft.world.entity.decoration.ArmorStand stand(ShinseiMaruEntity boat, Vec3 on) {
+        // (it falls, stands and is stopped by what's solid as a player is, and does nothing of its own)
+        var stand = EntityType.ARMOR_STAND.create(boat.level());
+        Vec3 at = boat.at(on);
+        stand.moveTo(at.x, at.y + 0.02, at.z, 0.0F, 0.0F);
+        boat.level().addFreshEntity(stand);
+        return stand;
+    }
+
+    /**
+     * In twice the usual sea, gathering way, hard round one way and the other, going astern and stopping: everyone
+     * standing on her, bow to stern, on the platform and the roof, stays where they stood on her, at the height of her
+     * deck there, tilted as it is; a thing no bigger than a dropped item finds no seam; whoever walks the deck gets as
+     * far on her as on land; whoever jumps lands where they jumped; and over her side they go on with the way she had.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_boat_aboard", timeoutTicks = 700)
+    public static void everyoneAboardGoesWithHerThroughWavesAndTurns(GameTestHelper helper) {
+        int depth = 4;
+        Runnable undo = water(helper, -44, -44, 44, 44, depth);
+        clearOver(helper, -44, -44, 44, 44, depth, 10);
+        double waves = com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.get();
+        com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.set(2.0);
+        ShinseiMaruEntity boat = boat(helper, 12.0, surface(helper, depth) - ShinseiMaruEntity.DRAFT, -12.0, 0.0F);
+        Vec3[] places = {
+                new Vec3(0.0, 1.8, 7.1), new Vec3(0.3, ShinseiMaruEntity.FOREDECK, 5.0), new Vec3(1.35, ShinseiMaruEntity.DECK, 1.5),
+                new Vec3(-1.35, ShinseiMaruEntity.DECK, 1.0), new Vec3(0.2, ShinseiMaruEntity.ROOF, 3.0), new Vec3(-0.2, ShinseiMaruEntity.ROOF, -0.5),
+                new Vec3(-0.7, ShinseiMaruEntity.AFT_DECK, -1.9), new Vec3(0.6, ShinseiMaruEntity.GUN_DECK, -4.4), new Vec3(-0.8, ShinseiMaruEntity.STERN_DECK, -7.2)};
+        List<Entity> still = new ArrayList<>();
+        Entity[] others = new Entity[4];        // a dropped item, a walker, a jumper, one who goes over the side
+        double[] seen = new double[3];          // the most she pitched, rolled and turned
+        double[] walked = {0.0};
+        int[] step = {0};
+        List<BlockPos> chunks = new ArrayList<>();
+        for (int x = -48; x <= 48; x += 16) {
+            for (int z = -48; z <= 48; z += 16) {
+                chunks.add(base(helper).offset(Mth.clamp(x, -44, 44), 0, Mth.clamp(z, -44, 44)));
+            }
+        }
+        Runnable end = () -> {
+            com.npjt25.godzillaminusone.Config.SHINSEI_MARU_WAVES.set(waves);
+            still.forEach(Entity::discard);
+            gone(others);
+            gone(boat);
+            undo.run();
+        };
+        MobGriefing.whenOver(helper, end);
+        helper.onEachTick(() -> {
+            if (step[0] == 0 && !ChunkWaits.notTicking(helper.getLevel(), chunks).isEmpty()) {
+                return;
+            }
+            int t = step[0]++;
+            if (t == 20) {
+                for (Vec3 on : places) {
+                    still.add(stand(boat, on));
+                }
+                Vec3 at = boat.at(new Vec3(0.37, ShinseiMaruEntity.AFT_DECK, -1.45));
+                others[0] = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y + 0.05, at.z, new ItemStack(net.minecraft.world.item.Items.BRICK), 0, 0, 0);
+                ((net.minecraft.world.entity.item.ItemEntity) others[0]).setNeverPickUp();
+                helper.getLevel().addFreshEntity(others[0]);
+                others[1] = stand(boat, new Vec3(-1.35, ShinseiMaruEntity.DECK, 3.4));
+                others[2] = stand(boat, new Vec3(-0.6, ShinseiMaruEntity.FOREDECK, 4.6));
+            }
+            boat.autopilot(t < 30 ? 0.0F : t < 330 ? 1.0F : t < 400 ? -1.0F : 0.0F, t < 60 ? 0.0F : t < 170 ? 0.5F : t < 210 ? -1.0F : t < 330 ? 0.6F : 0.3F);
+            if (t < 40) {
+                return;
+            }
+            seen[0] = Math.max(seen[0], Math.abs(boat.pose().pitch()));
+            seen[1] = Math.max(seen[1], Math.abs(boat.pose().roll()));
+            for (int i = 0; i < places.length; i++) {
+                Entity e = still.get(i);
+                Vec3 on = boat.pose().on(e.position());
+                helper.assertTrue(Math.hypot(on.x - places[i].x, on.z - places[i].z) < 0.25 && Math.abs(on.y - places[i].y) < 0.12 && !e.isInWater(),
+                        String.format("tick %d: whoever stood at %s on her is at %s", t, places[i], on));
+            }
+            Vec3 item = boat.pose().on(others[0].position());
+            helper.assertTrue(others[0].isAlive() && item.y > ShinseiMaruEntity.STERN_DECK - 0.1, "tick " + t + ": the dropped item fell through her decks, to " + item);
+            // the walker: 60 ticks aft down her port passage, as a player's keys would take them
+            if (t >= 100 && t < 160) {
+                Vec3 aft = boat.pose().out(new Vec3(0.0, 0.0, -0.05));
+                others[1].setDeltaMovement(aft.x, others[1].getDeltaMovement().y, aft.z);
+                walked[0] = 3.4 - boat.pose().on(others[1].position()).z;
+            }
+            if (t == 160) {
+                helper.assertTrue(walked[0] > 2.4 && walked[0] < 3.6, "60 ticks' walk aft at 0.05 a tick should be about 3 blocks on her, " + walked[0]);
+            }
+            Vec3 hop = boat.pose().on(others[2].position());
+            if (t == 180 || t == 250) {
+                others[2].setDeltaMovement(0.0, 0.42, 0.0);
+                others[2].hasImpulse = true;
+            }
+            if (t == 186) {
+                helper.assertTrue(hop.y > ShinseiMaruEntity.FOREDECK + 0.4, "the jumper should be up in the air, not held to her deck: " + hop);
+            }
+            if (t == 179 || t == 220 || t == 300) {
+                helper.assertTrue(Math.hypot(hop.x + 0.6, hop.z - 4.6) < 0.35 && Math.abs(hop.y - ShinseiMaruEntity.FOREDECK) < 0.12, "the jumper should land where they jumped: " + hop);
+            }
+            if (t == 300) {
+                others[3] = stand(boat, new Vec3(1.2, ShinseiMaruEntity.FOREDECK, 4.4));
+            }
+            if (t == 310) {
+                Vec3 out = boat.pose().out(new Vec3(0.45, 0.0, 0.0));
+                others[3].setDeltaMovement(out.x, 0.5, out.z);
+            }
+            if (t == 322) {
+                Vec3 v = others[3].getDeltaMovement();
+                Vec3 ahead = Vec3.directionFromRotation(0.0F, boat.getYRot());
+                Vec3 on = boat.pose().on(others[3].position());
+                helper.assertTrue(on.x > 1.6, "they should be over her side: " + on);
+                helper.assertTrue(v.x * ahead.x + v.z * ahead.z > 0.08, "over her side, they should have the way she had: " + v);
+            }
+            if (t == 430) {
+                helper.assertTrue(seen[0] > 0.6 && seen[0] <= 5.0 && seen[1] > 0.6 && seen[1] <= 4.0,
+                        String.format("she should pitch (%.1f) and roll (%.1f) with the sea, no more than 5 and 4 degrees", seen[0], seen[1]));
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Bearing down on somebody in the water, she shoulders them aside: never up onto her deck, never left inside her. */
+    @GameTest(template = FLOOR, batch = "gmo_boat_swimmer", timeoutTicks = 400)
+    public static void whoeverIsInHerWayInTheWaterIsShoulderedAside(GameTestHelper helper) {
+        int depth = 5;
+        Runnable undo = water(helper, -8, -10, 8, 50, depth);
+        clearOver(helper, -8, -10, 8, 50, depth, 8);
+        double keel = surface(helper, depth) - ShinseiMaruEntity.DRAFT;
+        ShinseiMaruEntity boat = boat(helper, 0.0, keel, 0.0, 0.0F);
+        Entity[] swimmer = {null};
+        int[] inside = {0};
+        int[] step = {0};
+        MobGriefing.whenOver(helper, () -> {
+            gone(boat);
+            gone(swimmer);
+            undo.run();
+        });
+        List<BlockPos> chunks = List.of(base(helper), base(helper).offset(0, 0, 24), base(helper).offset(0, 0, 48));
+        helper.onEachTick(() -> {
+            if (step[0] == 0 && !ChunkWaits.notTicking(helper.getLevel(), chunks).isEmpty()) {
+                return;
+            }
+            int t = step[0]++;
+            if (t == 0) {
+                swimmer[0] = stand(boat, new Vec3(0.2, -0.9, 14.0));
+                swimmer[0].setNoGravity(true);
+                boat.autopilot(1.0F, 0.0F);
+            }
+            Vec3 on = boat.pose().on(swimmer[0].position());
+            helper.assertTrue(on.y < 0.5, "she shouldn't scoop up a swimmer: " + on);
+            boolean in = on.z > ShinseiMaruEntity.TRANSOM && on.z < 6.0 && Math.abs(on.x) < ShinseiMaruEntity.halfBeam(on.z) - 0.2 && on.y + 1.9 > 0.2;
+            inside[0] = in ? inside[0] + 1 : 0;
+            helper.assertTrue(inside[0] < 3, "a swimmer left inside her hull: " + on);
+            if (on.z < ShinseiMaruEntity.TRANSOM - 1.0) {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The helmsman looks where she's heading all the way round, past due north and back, never the long way about. */
+    @GameTest(template = FLOOR, batch = "gmo_boat_helm")
+    public static void theHelmsmanAlwaysFacesHerBow(GameTestHelper helper) {
+        ShinseiMaruEntity boat = boat(helper, 0.0, SKY + 40.0, 0.0, 170.0F);
+        Player helmsman = helper.makeMockPlayer();
+        helmsman.moveTo(boat.position());
+        boat.interact(helmsman, InteractionHand.MAIN_HAND);
+        helper.assertTrue(boat.getControllingPassenger() == helmsman, "they should have the wheel");
+        for (float yaw : new float[] {173.0F, 176.0F, 179.0F, -178.0F, -175.0F, -178.0F, 179.0F, 176.0F}) {
+            boat.yRotO = boat.getYRot();
+            boat.setYRot(yaw);
+            helmsman.setYRot(20.0F);        // (their mouse)
+            helmsman.setXRot(15.0F);
+            boat.positionRider(helmsman);
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(helmsman.getYRot() - yaw)) < 0.01F && Math.abs(Mth.wrapDegrees(helmsman.yBodyRot - yaw)) < 0.01F
+                    && Math.abs(Mth.wrapDegrees(helmsman.yHeadRot - yaw)) < 0.01F, "heading " + yaw + ", the helmsman faces " + helmsman.getYRot());
+            helper.assertTrue(Math.abs(helmsman.getYRot() - helmsman.yRotO) < 13.0F && Math.abs(helmsman.yBodyRot - helmsman.yBodyRotO) < 13.0F,
+                    "heading " + yaw + ", drawn turning the long way round from " + helmsman.yRotO);
+            helper.assertTrue(helmsman.getXRot() == 15.0F, "up and down is theirs");
+        }
+        helmsman.stopRiding();
+        helmsman.setYRot(20.0F);
+        helper.assertTrue(helmsman.getYRot() == 20.0F && boat.getControllingPassenger() == null, "off her, they look where they like");
+        gone(helmsman, boat);
+        helper.succeed();
+    }
+
     /**
      * Whichever way she heads, there's deck under anyone anywhere on her decks, at each one's height: the foredeck, her
      * side passages either side of the cabin, the cabin's roof, the aft working deck, the gun platform, the low stern;

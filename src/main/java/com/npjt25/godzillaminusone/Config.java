@@ -125,6 +125,7 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue TAKAO_RUDDER;
     public static final ForgeConfigSpec.DoubleValue TAKAO_ROLL;
     public static final ForgeConfigSpec.DoubleValue TAKAO_WAVES;
+    public static final ForgeConfigSpec.DoubleValue SHINSEI_MARU_WAVES;
     public static final ForgeConfigSpec.IntValue TAKAO_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue TAKAO_TURRET_SPEED;
     public static final ForgeConfigSpec.DoubleValue TAKAO_BARREL_SPEED;
@@ -1408,6 +1409,13 @@ public final class Config {
                 .comment("How much running into things hurts her (0: not at all; a crash at cruising speed takes about 65). Taking off",
                         "and landing on water never does.")
                 .defineInRange("emilyCollisionDamage", 1.0, 0.0, 10.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Shinsei Maru, the wooden minesweeper.").push("shinsei_maru");
+        SHINSEI_MARU_WAVES = BUILDER
+                .comment("How much she moves with the waves, and everyone standing on her with her: 1 is gentle (up and down a quarter of a block, a degree or two",
+                        "of pitch and roll, more in a storm), 0 none, 2 twice as much. (On a server, the same there and for whoever plays on it.)")
+                .defineInRange("shinseiMaruWaveMotion", 1.0, 0.0, 2.0);
         BUILDER.pop();
 
         BUILDER.comment("The IJN Takao, the heavy cruiser. Speeds are in blocks a second.").push("takao");

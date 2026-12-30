@@ -13,6 +13,7 @@
     "ClientLevelMixin",
     "EntityCollideMixin",
     "EntityRenderDispatcherMixin",
+    "HumanoidModelMixin",
     "LevelRainMixin",
     "LevelRendererMixin",
     "LocalPlayerMixin"

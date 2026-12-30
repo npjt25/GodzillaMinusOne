@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
@@ -24,33 +26,42 @@ public class ShinseiMaruPart extends PartEntity<ShinseiMaruEntity> {
     /** Where it sits on her: blocks to starboard (0: on her centreline) and forward of her middle. */
     final double side;
     final double forward;
-    /** The height of its top (the deck or roof there) above her keel. */
+    /** The heights above her keel of its underside, and of its top (the deck or roof there). */
+    final double bottom;
     final double top;
+    /** How far it goes to each side of there, athwart her and fore and aft. */
+    final double halfSide;
+    final double halfForward;
     private final EntityDimensions size;
-    /**
-     * On players' screens each section is this much bigger all round (blocks) than on the server, so whoever stands on
-     * it or against it there is a hair clear of it on the server, which would otherwise take the smallest difference
-     * in where the two have her for walking into her, and put them back.
-     */
-    private static final float CLIENT_MARGIN = 0.02F;
 
-    public ShinseiMaruPart(ShinseiMaruEntity boat, double side, double forward, float width, double top) {
+    public ShinseiMaruPart(ShinseiMaruEntity boat, double side, double forward, double halfSide, double halfForward, double bottom, double top) {
         super(boat);
         this.side = side;
         this.forward = forward;
+        this.halfSide = halfSide;
+        this.halfForward = halfForward;
+        this.bottom = bottom;
         this.top = top;
-        float margin = boat.level().isClientSide ? CLIENT_MARGIN : 0.0F;
-        this.size = EntityDimensions.scalable(width + 2.0F * margin, (float) top + margin);
+        this.size = EntityDimensions.scalable((float) (2.0 * Math.max(halfSide, halfForward)), (float) (top - bottom));
         refreshDimensions();
     }
 
-    /** Puts it back in its place on her. */
-    void follow() {
-        Vec3 at = getParent().at(new Vec3(this.side, 0.0, this.forward));
-        this.xo = getX();
-        this.yo = getY();
-        this.zo = getZ();
-        setPos(at.x, at.y, at.z);
+    /**
+     * Puts it in its place on her as she lies in {@code pose}: the box round it, however she's heading (so no two ever
+     * come apart as she turns), its top the height of its deck at {@code by}, a place on her: the deck slopes as she
+     * pitches and rolls, a box can't, and whoever's there is to stand on the deck and not on steps in it. Null: at its
+     * own middle.
+     */
+    void lay(TakaoPose pose, @Nullable Vec3 by) {
+        Vec3 at = pose.at(this.side, this.top, this.forward);
+        double low = pose.at(this.side, this.bottom, this.forward).y;
+        double high = by == null ? at.y : pose.at(by.x, this.top, by.z).y;
+        double sin = Math.abs(Math.sin(Math.toRadians(pose.yaw())));
+        double cos = Math.abs(Math.cos(Math.toRadians(pose.yaw())));
+        double x = this.halfSide * cos + this.halfForward * sin;
+        double z = this.halfSide * sin + this.halfForward * cos;
+        setPosRaw(at.x, Math.min(low, high - 0.1), at.z);
+        setBoundingBox(new AABB(at.x - x, Math.min(low, high - 0.1), at.z - z, at.x + x, high, at.z + z));
     }
 
     @Override
@@ -80,9 +91,13 @@ public class ShinseiMaruPart extends PartEntity<ShinseiMaruEntity> {
         return !getParent().isRemoved();
     }
 
+    /**
+     * Not by a player on the server: their own client has walked them clear of her where it has her, and she's not quite
+     * there for the server (entity.BoatDecks).
+     */
     @Override
     public boolean canBeCollidedWith() {
-        return true;
+        return !(getParent().laidFor instanceof ServerPlayer);
     }
 
     @Override
