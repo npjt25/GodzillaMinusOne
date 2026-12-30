@@ -75,7 +75,9 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
                           float red, float green, float blue, float alpha) {
         // (where its mouth is kept from its own pass only: the glow pass draws it again inside its scaled pose, which
         // would leave its mouth's place 1/RENDER_SCALE of where it is)
-        model.getBone("mouth").ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
+        for (String name : THROAT) {
+            model.getBone(name).ifPresent(bone -> bone.setTrackingMatrices(!isReRender));
+        }
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
                 red, green, blue, alpha);
     }
@@ -125,6 +127,7 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
                 beam.goldStrike(to, 8.0F * fade * flicker, seed);
             }
         }
+        crackle(poseStack, entity, model, bufferSource, mouth);
         int age = entity.phaseAge(partialTick);
         if (entity.getPhase() == GhidorahEntity.Phase.ENTRANCE && age >= GhidorahEntity.ENTRANCE_FLICKER_FROM && age < GhidorahEntity.ENTRANCE_FLICKER_TO) {
             // lightning flickering in its jaws as it roars
@@ -134,6 +137,35 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
                 KingGhidorahRenderer.drawBolt(poseStack, bufferSource, mouth, mouth.add(off), random, 0.25F);
             }
         }
+    }
+
+    /** From its chest up its neck to its mouth: the way its lightning goes before it's out. */
+    private static final String[] THROAT = {"neck_2", "neck_4", "neck_6", "neck_8", "mouth"};
+
+    /** Its lightning on its way up its neck, before it fires; and what's left of it flickering round its mouth after. */
+    private static void crackle(PoseStack poseStack, GhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource, Vec3 mouth) {
+        RandomSource random = RandomSource.create(entity.getId() * 17L + entity.level().getGameTime() / 2L);
+        int age = entity.actionAge();
+        if (entity.getAction() == GhidorahEntity.ACTION_LIGHTNING && age > 1 && age < GhidorahEntity.LIGHTNING_FIRE_TICK) {
+            int at = Math.min(THROAT.length - 1, age * THROAT.length / GhidorahEntity.LIGHTNING_FIRE_TICK);
+            for (int i = Math.max(0, at - 1); i <= at; i++) {
+                Vector3d p = model.getBone(THROAT[i]).map(GeoBone::getLocalPosition).orElse(null);
+                if (p != null) {
+                    Vec3 from = new Vec3(p.x, p.y, p.z);
+                    for (int k = 0; k < 2; k++) {
+                        KingGhidorahRenderer.drawBolt(poseStack, bufferSource, from, from.add(anywhere(random, 9.0)), random, 0.22F);
+                    }
+                }
+            }
+        }
+        float since = entity.sinceFired(0.0F);
+        if (since > 0.0F && since < 50.0F && !entity.isFiring() && random.nextFloat() > since / 50.0F) {
+            KingGhidorahRenderer.drawBolt(poseStack, bufferSource, mouth, mouth.add(anywhere(random, 6.0)), random, 0.16F);
+        }
+    }
+
+    private static Vec3 anywhere(RandomSource random, double size) {
+        return new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).scale(size);
     }
 
     @Override
@@ -150,12 +182,12 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
 
     /** What its glow texture lights: its eyes (on its head) and its meteor. */
     private static boolean glows(String bone) {
-        return bone.equals("head") || bone.startsWith("meteor_");
+        return bone.equals("eyes") || bone.startsWith("meteor_");
     }
 
     /** What the flash over its corpse lights: its wings (membranes and all) and its neck and head. */
     private static boolean flashes(String bone) {
-        return bone.startsWith("wing_") || bone.startsWith("neck_") || bone.equals("head") || bone.equals("jaw");
+        return bone.startsWith("wing_") || bone.startsWith("neck_") || bone.equals("head") || bone.equals("eyes") || bone.equals("jaw");
     }
 
     /** Wherever its lightning reaches, drawn (not only when its body's in view). */

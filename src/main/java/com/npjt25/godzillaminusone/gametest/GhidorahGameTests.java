@@ -629,7 +629,7 @@ public class GhidorahGameTests {
         return level.getEntitiesOfClass(KingGhidorahEntity.class, new AABB(at, at).inflate(6.0, 10.0, 6.0));
     }
 
-    /** Its bite hurts what's where its jaws close, as they close; not what's round its tail. */
+    /** Its bite hurts what's between its jaws as they close, once; not what's stepped aside of them, nor behind a wall, nor round its tail. */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_bite", timeoutTicks = 100)
     public static void ghidorahBitesWhereItsJawsClose(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
@@ -637,15 +637,99 @@ public class GhidorahGameTests {
         Vec3 at = g.position();
         force(helper, at, 3, true);
         Pig jaw = pig(level, at.add(g.local(new Vec3(0.0, 0.0, GhidorahEntity.JAW_BITE.z))));
+        IronGolem tough = EntityType.IRON_GOLEM.create(level);
+        Vec3 by = at.add(g.local(GhidorahEntity.JAW_BITE)).multiply(1.0, 0.0, 1.0).add(g.local(new Vec3(1.5, 0.0, 0.0)));
+        tough.moveTo(by.x, at.y, by.z);
+        tough.setNoAi(true);
+        level.addFreshEntity(tough);
+        Pig beside = pig(level, at.add(g.local(new Vec3(5.5, 0.0, GhidorahEntity.JAW_BITE.z))));
         Pig tail = pig(level, at.add(g.local(new Vec3(0.0, 0.0, -40.0))));
         helper.runAfterDelay(2, () -> helper.assertTrue(g.startBite(), "it should bite"));
-        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK - 2, () ->
+        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK - 3, () ->
                 helper.assertTrue(jaw.getHealth() == jaw.getMaxHealth(), "nothing should be bitten before its jaws close"));
         helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK + 3, () -> {
             helper.assertTrue(!jaw.isAlive() || jaw.getHealth() < jaw.getMaxHealth(), "what's where its jaws close should be bitten");
+            helper.assertTrue(tough.getMaxHealth() - tough.getHealth() > 50.0F && tough.getMaxHealth() - tough.getHealth() < 65.0F,
+                    "a golem between them bitten once, for 60, not " + (tough.getMaxHealth() - tough.getHealth()));
+            helper.assertTrue(beside.isAlive() && beside.getHealth() == beside.getMaxHealth(), "what's stepped aside of them shouldn't be");
             helper.assertTrue(tail.isAlive() && tail.getHealth() == tail.getMaxHealth(), "what's round its tail shouldn't be");
-            done(helper, at, 3, g, jaw, tail);
+            done(helper, at, 3, g, jaw, tail, beside, tough);
         });
+    }
+
+    /** Its bite doesn't go through a wall; and left to itself, it walks up to what it's after and bites it where its jaws close. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_bite_wall", timeoutTicks = 500)
+    public static void ghidorahsBiteStopsAtAWallAndGetsWhatItsAfter(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        Pig walled = pig(level, at.add(g.local(new Vec3(0.0, 0.0, GhidorahEntity.JAW_BITE.z))));
+        BlockPos c = walled.blockPosition();
+        List<BlockPos> box = BlockPos.betweenClosedStream(c.offset(-2, 0, -2), c.offset(2, 4, 2)).map(BlockPos::immutable)
+                .filter(p -> Math.abs(p.getX() - c.getX()) == 2 || Math.abs(p.getZ() - c.getZ()) == 2 || p.getY() == c.getY() + 4).toList();
+        box.forEach(p -> level.setBlock(p, Blocks.OBSIDIAN.defaultBlockState(), 2));
+        helper.runAfterDelay(2, () -> g.startBite());
+        IronGolem[] golem = {null};
+        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICKS + 4, () -> {
+            helper.assertTrue(walled.isAlive() && walled.getHealth() == walled.getMaxHealth(), "walled in, it shouldn't be bitten");
+            box.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            walled.discard();
+            golem[0] = EntityType.IRON_GOLEM.create(level);
+            Vec3 there = at.add(g.local(new Vec3(10.0, 0.0, 35.0)));
+            golem[0].moveTo(there.x, there.y, there.z);
+            golem[0].setNoAi(true);
+            level.addFreshEntity(golem[0]);
+            g.setScripted(false);
+        });
+        boolean[] bit = {false};
+        helper.onEachTick(() -> {
+            if (golem[0] == null || bit[0]) {
+                return;
+            }
+            g.setTarget(golem[0]);
+            if (golem[0].getHealth() < golem[0].getMaxHealth()) {
+                bit[0] = true;
+                helper.assertTrue(g.getAction() == GhidorahEntity.ACTION_BITE, "bitten, not " + g.getAction());
+                double off = g.jaws().distanceTo(golem[0].getBoundingBox().getCenter());
+                helper.assertTrue(off < 7.0, "its jaws should be on it, not " + off + " blocks off");
+                done(helper, at, 4, g, golem[0]);
+            }
+        });
+    }
+
+    /**
+     * Only a player on foot is ever misjudged, ghidorahAccuracyOnFoot of its attacks at them true and no two running not;
+     * one in or on anything, a villager and a golem never.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_accuracy", timeoutTicks = 100)
+    public static void onlyAPlayerOnFootIsEverMisjudged(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        player.moveTo(at.x, at.y, at.z + 40.0);
+        int trues = 0;
+        boolean last = true;
+        for (int i = 0; i < 6000; i++) {
+            boolean now = g.aimsTrue(player);
+            helper.assertTrue(now || last, "never two misjudged running");
+            last = now;
+            trues += now ? 1 : 0;
+        }
+        double share = trues / 60.0;
+        helper.assertTrue(share > 81.0 && share < 89.0, "true at a player on foot 85% of the time, not " + share + "%");
+        Pig pig = pig(level, at.add(0.0, 0.0, 44.0));
+        var villager = EntityType.VILLAGER.create(level);
+        villager.moveTo(at.x, at.y, at.z + 40.0);
+        helper.assertTrue(player.startRiding(pig, true), "riding");
+        for (int i = 0; i < 500; i++) {
+            helper.assertTrue(g.aimsTrue(player) && g.aimsTrue(villager) && g.aimsTrue(pig), "true at anyone riding, villagers and beasts, always");
+        }
+        player.stopRiding();
+        helper.assertTrue(GhidorahEntity.stompShare(3.0) == 1.0F && GhidorahEntity.stompShare(6.0) < 1.0F && GhidorahEntity.stompShare(9.0) < GhidorahEntity.stompShare(6.0)
+                && GhidorahEntity.stompShare(11.0) == 0.0F, "its stomp less and less with distance");
+        done(helper, at, 2, g, pig);
     }
 
     private static Pig pig(ServerLevel level, Vec3 at) {
@@ -668,7 +752,7 @@ public class GhidorahGameTests {
         near.moveTo(foot.x + 4.0, at.y, foot.z);
         near.setNoAi(true);
         level.addFreshEntity(near);
-        Pig far = pig(level, at.add(g.local(new Vec3(0.0, 0.0, 40.0))));
+        Pig far = pig(level, foot.multiply(1.0, 0.0, 1.0).add(14.0, at.y, 0.0));
         helper.runAfterDelay(2, () -> helper.assertTrue(g.startStomp(), "it should stomp"));
         helper.runAfterDelay(2 + GhidorahEntity.STOMP_TICK + 2, () -> {
             helper.assertTrue(!near.isAlive() || near.getHealth() < near.getMaxHealth(), "what's by its foot should be hurt");
@@ -760,21 +844,15 @@ public class GhidorahGameTests {
 
     /**
      * Its lightning breath: 15 to 20 s to recharge after each (its own attacks wait for it: what it's after in reach,
-     * it doesn't fire again meanwhile); at a player, aimed true 40% of the time, otherwise off to one side of them, the
-     * beam passing them by 11 blocks or more.
+     * it doesn't fire again meanwhile); at a player on foot aimed true most of the time (onlyAPlayerOnFootIsEverMisjudged),
+     * otherwise off to one side of them, the beam passing well clear of them.
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_lightning_recharge", timeoutTicks = 200)
-    public static void ghidorahsLightningRechargesAndMissesPlayersMoreOftenThanNot(GameTestHelper helper) {
+    public static void ghidorahsLightningRechargesAndNowAndThenMissesPlayers(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
         force(helper, at, 4, true);
-        // aimed true at a player 40% of the time
-        int hits = 0;
-        for (int i = 0; i < 4000; i++) {
-            hits += g.lightningTrue() ? 1 : 0;
-        }
-        helper.assertTrue(hits > 1440 && hits < 1760, "true at a player 40% of the time, not " + hits / 40.0 + "%");
         // otherwise the ground beside them, 8 to 12 blocks off, the beam coming down past them; and the same from the air
         net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
         Pig beside = pig(level, at.add(30.0, 0.0, 30.0));
@@ -800,8 +878,8 @@ public class GhidorahGameTests {
                     double clear = to.subtract(line.scale(to.dot(line))).length();
                     helper.assertTrue(clear >= 5.0, "aimed to miss, its beam should pass them well clear, not " + clear + " blocks off");
                 }
-                helper.assertTrue(trues > 120 && trues < 200, (flying ? "from the air" : "on the ground")
-                        + ": true at a player 40% of the time, not " + trues / 4.0 + "%");
+                helper.assertTrue(trues > 300 && trues < 380, (flying ? "from the air" : "on the ground")
+                        + ": true at a player 85% of the time, not " + trues / 4.0 + "%");
             }
             // at anything that isn't a player, always true
             for (int i = 0; i < 50; i++) {

@@ -164,6 +164,7 @@ final class WyvernScenes {
         meteor();
         flight();
         lightning();
+        moods();
         scale();
         broughtDown();
         execution();
@@ -417,8 +418,68 @@ final class WyvernScenes {
             GhidorahEntity g = client();
             return g != null && g.getAction() == GhidorahEntity.ACTION_NONE;
         }, 80);
+        act("wyvern: a bite, its jaws where the server bites", GhidorahEntity::startBite);
+        double[] off = {Double.MAX_VALUE};
+        until("wyvern: its jaws closing (on this client)", () -> {
+            GhidorahEntity g = client();
+            if (g == null || g.getAction() != GhidorahEntity.ACTION_BITE || g.actionAge() < GhidorahEntity.BITE_TICK - 1) {
+                return false;
+            }
+            for (int t = GhidorahEntity.BITE_TICK - 1; t <= GhidorahEntity.BITE_TICK + 1; t++) {
+                off[0] = Math.min(off[0], g.drawnMouth.distanceTo(com.npjt25.godzillaminusone.entity.WyvernPose.jaws(Vec3.ZERO, g.getYRot(), t / 20.0)));
+            }
+            return g.actionAge() >= GhidorahEntity.BITE_TICK + 2;
+        }, 80);
+        shot("ghidorah_bite");
+        check("wyvern: its jaws drawn where the server bites", () -> {
+            log(String.format("wyvern: its mouth drawn %.2f blocks from where the server bites", off[0]));
+            return off[0] < 4.0 ? null : off[0] + " blocks off";
+        });
+        until("wyvern: its bite over (on this client)", () -> {
+            GhidorahEntity g = client();
+            return g != null && g.getAction() == GhidorahEntity.ACTION_NONE;
+        }, 80);
         act("wyvern: a bite", GhidorahEntity::startBite);
         WingChecks.hold("wyvern: its wing membranes on its wings, biting", GhidorahEntity.class, 30);
+    }
+
+    // ------------------------------------------------------------------ how it carries itself
+    private static void moods() {
+        server("wyvern: something off to its left", level -> {
+            GhidorahEntity g = onServer(level);
+            Pig pig = EntityType.PIG.create(level);
+            pig.moveTo(AT.x + 45.0, AT.y, AT.z + 40.0);
+            pig.setNoAi(true);
+            level.addFreshEntity(pig);
+            if (g != null) {
+                face(g, AT);
+                g.setTarget(pig);
+            }
+        });
+        camera("wyvern: how it carries itself", AT.add(48.0, 16.0, 78.0), AT.add(0.0, 24.0, 6.0), 72);
+        for (GhidorahEntity.Mood mood : new GhidorahEntity.Mood[] {GhidorahEntity.Mood.HUNTING, GhidorahEntity.Mood.INVESTIGATING, GhidorahEntity.Mood.STALKING}) {
+            act("wyvern: " + mood, g -> g.showMood(mood));
+            waitTicks(40);
+            shot("ghidorah_" + mood.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        check("wyvern: its head turned to it, its body not", () -> {
+            GhidorahEntity g = client();
+            float head = g == null ? 0.0F : net.minecraft.util.Mth.wrapDegrees(g.yHeadRot - g.getYRot());
+            log("wyvern: its head turned " + head + " degrees");
+            return head < -30.0F && head > -60.0F ? null : "its head turned " + head;
+        });
+        act("wyvern: riled", g -> {
+            g.showMood(GhidorahEntity.Mood.AGITATED);
+            g.startThreat();
+        });
+        waitTicks(12);
+        shot("ghidorah_threat");
+        waitTicks(30);
+        server("wyvern: the pig gone", level -> level.getEntitiesOfClass(Pig.class, new AABB(AT, AT).inflate(120.0)).forEach(Entity::discard));
+        act("wyvern: calm", g -> {
+            g.setTarget(null);
+            g.showMood(GhidorahEntity.Mood.CALM);
+        });
     }
 
     // ------------------------------------------------------------------ its size
@@ -511,6 +572,17 @@ final class WyvernScenes {
             log("wyvern: struggling, " + (g == null ? -1 : g.struggleLeft()) + " ticks left");
             return g != null && g.struggleLeft() > GhidorahEntity.STRUGGLE_TICKS - 60 ? null : "left " + (g == null ? -1 : g.struggleLeft());
         });
+        // the rest of its 40 seconds down, each stage of it
+        int[] left = {600, 390, 250, 90, 25};
+        String[] stage = {"wings", "snap", "gather", "rise", "spread"};
+        for (int i = 0; i < left.length; i++) {
+            int ticks = left[i];
+            act("wyvern: struggling, " + stage[i], g -> g.setStruggleLeft(ticks));
+            waitTicks(18);
+            shot("ghidorah_struggle_" + stage[i]);
+        }
+        act("wyvern: struggling again", g -> g.setStruggleLeft(700));
+        waitTicks(20);
     }
 
     // ------------------------------------------------------------------ the spear, its ritual, King Ghidorah

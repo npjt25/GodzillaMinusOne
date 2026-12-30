@@ -1225,8 +1225,21 @@ def idle(t):
     return p
 
 
+UNIT_BLOCKS = 7.4808 / 16.0     # (Ghidorah's blocks per unit: GhidorahEntity.UNIT; measure() prints it)
 WALK_LEN = 2.4
-WALK_STRIDE = 9.0       # how far each foot goes back while planted (units)
+LEG_DROP = 19.4         # units its foot goes back for a turn of 1 at its hip, its ankle turning to keep it flat (measured)
+WALK_STRIDE = 0.26 * 24 / UNIT_BLOCKS      # how far each foot goes back while planted (units): as far as it goes in half a
+                                            # stride (GhidorahEntity.WALK_SPEED, WALK_STEP_TICKS), so no foot slides
+
+
+def gait(a):
+    """A foot's way through a stride (a: radians): how far ahead it is (1 to -1), going back evenly while it's down, and
+    how high it's lifted (0 to 1) as it swings forward again. Down from a quarter of the way round."""
+    u = (a / TAU - 0.25) % 1.0
+    if u < 0.5:
+        return 1.0 - 4.0 * u, 0.0
+    k = (u - 0.5) * 2.0
+    return -1.0 + 2.0 * smooth(k), math.sin(math.pi * k)
 
 
 def walk(t):
@@ -1237,11 +1250,11 @@ def walk(t):
     # with the wing-arm on its other side
     for s, off in (('r', 0.0), ('l', math.pi)):
         a = ph + off
-        swing = math.sin(a)                         # +1: foot forward
-        lift = max(0.0, math.cos(a))                # in the air while swinging forward
-        p.rot('leg_thigh_' + s, -16 * swing - 12 * lift, 0, 0)
+        swing, lift = gait(a)
+        reach = math.degrees(math.asin(WALK_STRIDE * 0.5 * swing / LEG_DROP))
+        p.rot('leg_thigh_' + s, -reach - 12 * lift, 0, 0)
         p.rot('leg_shin_' + s, 22 * lift)
-        p.rot('leg_foot_' + s, -10 * lift + 4 * swing)
+        p.rot('leg_foot_' + s, -10 * lift + reach * (1.0 - lift))
         p.rot('leg_toes_' + s, -14 * lift)
         o = 'l' if s == 'r' else 'r'
         arm_step(p, o, -WALK_STRIDE * 0.5 * swing, 5.0 * lift)
@@ -1478,6 +1491,8 @@ def lightning_head(p, t, base, fwd):
     jaw = 18 * draw + 42 * window(t, 0.65, 0.75, 1.6, 1.85)
     jitter = 2.0 * math.sin(TAU * t * 9) * window(t, 0.75, 0.8, 1.6, 1.65)
     dirs = [b - 10 * draw + fwd * thrust for b in base]
+    kick = -9.0 * window(t, 0.75, 0.82, 0.84, 1.25)       # (thrown back as it goes, its neck shaken by what's going up it)
+    dirs = [d + kick * (0.4 + 0.08 * i) + 1.6 * thrust * math.sin(TAU * (t * 4.0 - i * 0.12)) for i, d in enumerate(dirs)]
     neck_to(p, dirs, -22 * draw + 6 * thrust + jitter, jaw=jaw)
 
 
@@ -1503,22 +1518,46 @@ def fly_lightning(t):
     return p
 
 
-BITE_LEN = 1.3
-BITE_SHUT = 0.65            # its jaws close (GhidorahEntity.BITE_TICK: 4 ticks on, the client's blend)
+BITE_LEN = 1.65
+BITE_SHUT = 0.85            # its jaws close (GhidorahEntity.BITE_TICK)
 
 
 def bite(t):
-    """Drawn back, jaws open; a lunge down and forward; the jaws snap shut at BITE_SHUT."""
+    """Its head drawn back (to 0.3 s), its neck gathered and its jaws opening (0.55); held on what it's after (0.65); a
+    lunge down and forward, its jaws shut at the end of it (BITE_SHUT); its neck taking up its weight (1.2); and up again."""
     p = mg.Pose()
     stand(p, t, BITE_LEN)
-    draw = window(t, 0.0, 0.4, 0.42, 0.55)
-    lunge = window(t, 0.42, BITE_SHUT, 0.8, 1.25)
-    jaw = 38 * window(t, 0.05, 0.4, 0.55, BITE_SHUT)
-    dirs = [b - 8 * draw + (c - b) * lunge for b, c in zip(STAND_NECK, BITE_NECK)]
-    neck_to(p, dirs, -14 * draw + 22 * lunge, jaw=jaw)
-    rear(p, 4 * draw - 8 * lunge)
-    p.add('root', 'position', [0.0, 0.0, 3 * draw - 6 * lunge])
-    tail_sway(p, t, BITE_LEN, 4.0, 1)
+    draw = window(t, 0.0, 0.3, 0.6, 0.75)
+    gather = window(t, 0.28, 0.55, 0.62, 0.78)
+    lunge = smooth((t - 0.63) / (BITE_SHUT - 0.63)) * (1.0 - smooth((t - 1.05) / 0.6))
+    give = window(t, 0.86, 0.98, 1.02, 1.25)
+    jaw = 42 * window(t, 0.26, 0.55, 0.78, 0.88) + 4 * give
+    dirs = [b - 8 * draw - 5 * gather * (1 if i < 4 else -1.6) + (c - b) * lunge - 7 * give * math.sin(math.pi * (i + 1) / 8)
+            for i, (b, c) in enumerate(zip(STAND_NECK, BITE_NECK))]
+    neck_to(p, dirs, -14 * draw - 6 * gather + 22 * lunge - 8 * give, jaw=jaw)
+    rear(p, 5 * draw - 9 * lunge)
+    p.rot('chest', 3 * give)
+    p.add('root', 'position', [0.0, -1.2 * give, 3 * draw - 6 * lunge])
+    p.sym('wing_finger1', 0, 0, 2 * draw + 3 * give)
+    p.sym('wing_finger3', 0, 0, -2 * draw - 3 * give)
+    tail_sway(p, t, BITE_LEN, 4.0, 1, lift=4 * lunge)
+    return p
+
+
+THREAT_LEN = 1.6
+
+
+def threat(t):
+    """Riled: its wings half opened, its neck reared, its jaws snapped twice at whoever's there."""
+    p = mg.Pose()
+    up = window(t, 0.0, 0.35, 1.1, 1.6)
+    wings(p, STANCE, DISPLAY, 0.6 * up)
+    rear(p, 7 * up)
+    jaw = 26 * (window(t, 0.25, 0.42, 0.44, 0.52) + window(t, 0.62, 0.82, 0.86, 0.94)) + 5 * up
+    jab = window(t, 0.4, 0.5, 0.52, 0.72) + window(t, 0.8, 0.92, 0.94, 1.2)
+    neck_to(p, [a + (b - a) * 0.55 * up + 9 * jab for a, b in zip(STAND_NECK, REAR_NECK)], -8 * up + 10 * jab, yaw=7 * up * math.sin(TAU * t * 0.9),
+            jaw=jaw)
+    tail_sway(p, t, THREAT_LEN, 4 + 5 * up, 2, lift=-2 * up)
     return p
 
 
@@ -1529,19 +1568,25 @@ STOMP_DOWN = 1.0            # its foot comes down (GhidorahEntity.STOMP_TICK: 4 
 def stomp(t):
     """Its weight onto its wings and left foot, its right foot raised high and stamped down."""
     p = mg.Pose()
-    wings(p, STANCE)
     up = window(t, 0.1, 0.75, 0.8, STOMP_DOWN)
     after = window(t, STOMP_DOWN, STOMP_DOWN + 0.05, 1.15, 1.6)
+    over = window(t, 0.0, 0.35, 0.85, 1.2)          # (its weight over its left leg first, then its right foot up)
+    wings(p, STANCE, DISPLAY, 0.55 * up)             # (half opened, to balance)
+    p.sym('wing_finger1', 0, 0, 3 * after)
+    p.sym('wing_finger3', 0, 0, -3 * after)
     p.rot('leg_thigh_r', -46 * up, 0, 0)
     p.rot('leg_shin_r', 58 * up)
     p.rot('leg_foot_r', -18 * up)
     p.rot('leg_toes_r', -20 * up)
-    p.rot('pelvis', 0, 0, -4 * up)                # (onto its left)
+    p.rot('pelvis', 0, 0, -6 * over)              # (onto its left)
+    p.rot('chest', 4 * after, 0, 3 * over)
+    p.rot('leg_shin_l', 7 * over + 10 * after)
+    p.rot('leg_thigh_l', -4 * over - 5 * after)
     rear(p, 8 * up - 3 * after)
-    p.add('root', 'position', [0.0, -2.5 * after, 0.0])
-    neck_to(p, [b - 6 * up + 10 * after for b in STAND_NECK], -10 * up + 8 * after, jaw=20 * after)
+    p.add('root', 'position', [2.0 * over, -3.4 * after, 0.0])
+    neck_to(p, [b - 6 * up + (8 + i) * after for i, b in enumerate(STAND_NECK)], -10 * up + 10 * after, jaw=20 * after)
     arm_step(p, 'r', 0.0, 2.0 * up)
-    tail_sway(p, t, STOMP_LEN, 5.0, 1, lift=-4 * up)
+    tail_sway(p, t, STOMP_LEN, 5.0, 1, lift=-4 * up + 7 * after)
     return p
 
 
@@ -1596,19 +1641,113 @@ def struggle(t):
     return p
 
 
+# (its 40 s down: GhidorahEntity.struggleStage picks among these by its clock. All but the last two lie on its belly.)
+WINGS_LEN = 3.6
+
+
+def struggle_wings(t):
+    """Trying to get its wings out from under it: one dragged half open, slipping back, then the other."""
+    p = mg.Pose()
+    downed(p, t, WINGS_LEN)
+    ph = TAU * t / WINGS_LEN
+    for s, sgn, off in (('r', 1, 0.0), ('l', -1, 0.5)):
+        u = (t / WINGS_LEN + off) % 1.0
+        k = window(u, 0.05, 0.4, 0.5, 0.62)
+        shake = math.sin(TAU * t * 5.0) * k
+        p.rot('wing_shoulder_' + s, 0, sgn * 10 * k, sgn * (20 * k + 1.5 * shake))
+        p.rot('wing_fore_' + s, 0, 0, sgn * -22 * k)
+        p.rot('wing_finger1_' + s, 0, 0, sgn * 10 * k)
+        p.rot('wing_finger3_' + s, 0, 0, sgn * -12 * k)
+        p.rot('pelvis', 0, 0, sgn * -3 * k)
+    neck_to(p, [d - 10 - 8 * math.sin(ph * 2 + i * 0.4) for i, d in enumerate(LOW_NECK)], -8, yaw=16 * math.sin(ph), jaw=12 + 8 * math.sin(ph * 2) ** 2)
+    breathe(p, t, WINGS_LEN, 3, 2.2)
+    tail_to(p, LOW_TAIL, [9 * math.sin(ph - i * 0.5) for i in range(TAIL_SEGS)])
+    return p
+
+
+SNAP_LEN = 3.0
+
+
+def struggle_snap(t):
+    """Its head up off the ground, snapping at whatever's near (which way, GhidorahModel's: its neck turned to it)."""
+    p = mg.Pose()
+    downed(p, t, SNAP_LEN)
+    ph = TAU * t / SNAP_LEN
+    snap = window(t, 0.7, 0.86, 0.9, 1.3) + window(t, 1.8, 1.96, 2.0, 2.4)
+    coil = window(t, 0.2, 0.6, 0.68, 0.84) + window(t, 1.4, 1.7, 1.78, 1.94)
+    jaw = 8 + 30 * (window(t, 0.35, 0.65, 0.8, 0.88) + window(t, 1.5, 1.74, 1.9, 1.98))
+    neck_to(p, [b - 34 - 10 * coil + 26 * snap for b in LOW_NECK], -14 * coil + 6 * snap, jaw=jaw)
+    p.rot('chest', -4 - 3 * coil)
+    breathe(p, t, SNAP_LEN, 2, 1.8)
+    p.sym('wing_shoulder', 0, 0, 3 * coil)
+    tail_to(p, LOW_TAIL, [12 * math.sin(ph * 2 - i * 0.5) for i in range(TAIL_SEGS)])
+    return p
+
+
+GATHER_LEN = 4.0
+
+
+def struggle_gather(t):
+    """Getting its strength back: long breaths, its chest pushed up off the ground on its wrists and let down again."""
+    p = mg.Pose()
+    push = math.sin(math.pi * t / GATHER_LEN) ** 2
+    downed(p, t, GATHER_LEN, 1.0 - 0.24 * push)
+    ph = TAU * t / GATHER_LEN
+    neck_to(p, lerp_list(LOW_NECK, STAND_NECK, 0.35 + 0.25 * push), -4, yaw=10 * math.sin(ph), jaw=10 + 6 * push)
+    breathe(p, t, GATHER_LEN, 2, 3.0)
+    p.rot('root', 1.2 * push * math.sin(TAU * t * 3.0), 0, 2 * math.sin(ph))
+    tail_to(p, LOW_TAIL, [7 * math.sin(ph - i * 0.45) for i in range(TAIL_SEGS)])
+    return p
+
+
+RISE_LEN = 5.0
+
+
+def struggle_rise(t):
+    """Trying to stand: more than halfway up, its left side giving; down again; then up onto its feet, unsteady."""
+    p = mg.Pose()
+    first = window(t, 0.2, 1.4, 1.7, 2.3)
+    up = max(0.62 * first, smooth((t - 2.7) / 1.7))
+    slip = window(t, 1.5, 1.9, 2.1, 2.6)
+    downed(p, t, RISE_LEN, 1.0 - up)
+    wob = math.sin(TAU * t * 1.1) * (0.4 + 0.6 * up)
+    p.rot('root', 0, 0, -9 * slip + 2.0 * wob)
+    p.rot('leg_shin_l', 22 * slip)
+    neck_to(p, [d + 10 * slip for d in lerp_list(LOW_NECK, STAND_NECK, max(0.4, up))], 6 * slip, yaw=8 * wob, jaw=10 + 14 * slip)
+    breathe(p, t, RISE_LEN, 3, 2.4 - up)
+    tail_to(p, lerp_list(LOW_TAIL, TAIL_PITCH, up), [8 * wob * (i + 1) / TAIL_SEGS for i in range(TAIL_SEGS)])
+    return p
+
+
+SPREAD_LEN = 3.0
+
+
+def struggle_spread(t):
+    """On its feet again: its wings opened out, shaken, and held, ready to be off."""
+    p = mg.Pose()
+    up = smooth((t - 0.2) / 1.6)
+    wings(p, STANCE, DISPLAY, up)
+    p.sym('wing_shoulder', 0, 0, 5 * up * math.sin(TAU * t * 1.6) * (1.0 - smooth((t - 2.0) / 0.9)))
+    rear(p, 8 * up)
+    neck_to(p, lerp_list(STAND_NECK, REAR_NECK, 0.45 * up), -6 * up, jaw=8 * up)
+    breathe(p, t, SPREAD_LEN, 2, 1.6)
+    tail_sway(p, t, SPREAD_LEN, 5.0, 1)
+    return p
+
+
 RECOVER_LEN = 2.6
 
 
 def recover(t):
-    """Up off its belly, wings folded under it again, and a roar."""
+    """Up again, its wings held out: a roar, and they're folded to stand on."""
     p = mg.Pose()
-    up = smooth(t / 1.2)
-    downed(p, t, RECOVER_LEN, 1.0 - up)
-    roar_ = window(t, 1.2, 1.5, 2.2, 2.6)
-    neck_to(p, lerp_list(lerp_list(LOW_NECK, STAND_NECK, up), REAR_NECK, roar_ * 0.6), -14 * roar_, jaw=32 * roar_)
-    p.sym('wing_finger1', 0, 0, 8 * roar_)
-    p.sym('wing_finger3', 0, 0, -8 * roar_)
-    tail_to(p, lerp_list(LOW_TAIL, TAIL_PITCH, up))
+    out = 1.0 - smooth((t - 1.7) / 0.8)
+    roar_ = window(t, 0.9, 1.3, 1.9, 2.4)
+    wings(p, STANCE, DISPLAY, out)
+    p.sym('wing_shoulder', 0, 0, 4 * roar_ * math.sin(TAU * t * 2.0))
+    rear(p, 8 * out + 6 * roar_)
+    neck_to(p, lerp_list(STAND_NECK, REAR_NECK, max(0.45 * out, 0.9 * roar_)), -6 * out - 14 * roar_, jaw=8 * out + 28 * roar_)
+    breathe(p, t, RECOVER_LEN, 2, 1.4)
     tail_sway(p, t, RECOVER_LEN, 5.0, 1)
     return p
 
@@ -1819,7 +1958,13 @@ CLIPS = {
     'bite': (bite, BITE_LEN, False),
     'stomp': (stomp, STOMP_LEN, False),
     'descent': (descent, DESCENT_LEN, True),
+    'threat': (threat, THREAT_LEN, False),
     'struggle': (struggle, STRUGGLE_LEN, True),
+    'struggle_wings': (struggle_wings, WINGS_LEN, True),
+    'struggle_snap': (struggle_snap, SNAP_LEN, True),
+    'struggle_gather': (struggle_gather, GATHER_LEN, True),
+    'struggle_rise': (struggle_rise, RISE_LEN, False),
+    'struggle_spread': (struggle_spread, SPREAD_LEN, False),
     'recover': (recover, RECOVER_LEN, False),
     'collapse': (collapse, COLLAPSE_LEN, False),
     'corpse': (corpse, 1.0, True),
@@ -1866,6 +2011,17 @@ def creature(name):
     return not name.startswith('meteor')
 
 
+def eyes_apart(m):
+    """Its eyes made a bone of their own on its head, so it can blink (GhidorahModel: squashed shut into their dark
+    sockets). After everything's laid out and painted: not a cube nor a pixel of it changed."""
+    head = next(b for b in m.bones if b['name'] == 'head')
+    eyes = [c for c in head['cubes'] if c['kind'] == 'eye']
+    head['cubes'] = [c for c in head['cubes'] if c['kind'] != 'eye']
+    y = sum(c['origin'][1] + c['size'][1] / 2 for c in eyes) / len(eyes)
+    m.bones.append({**{k: v for k, v in head.items() if k != 'cubes'}, 'name': 'eyes', 'parent': 'head',
+                    'pivot': [head['pivot'][0], y, head['pivot'][2]], 'cubes': eyes})
+
+
 def main():
     global SHIFT
     m = build()
@@ -1879,6 +2035,7 @@ def main():
     mg.WEBS, mg.SHIFT = WEBS, SHIFT
     used = layout(m)
     tex, glow = paint(m)
+    eyes_apart(m)
     geo = geo_json(m)
     os.makedirs(os.path.dirname(GEO), exist_ok=True)
     with open(GEO, 'w') as f:
@@ -2047,7 +2204,6 @@ def docs_pictures(out_dir):
     print('wrote', os.path.join(out_dir, 'ghidorah_preview.png'), os.path.join(out_dir, 'ghidorah_scale.png'))
 
 
-UNIT_BLOCKS = 7.4808 / 16.0     # (Ghidorah's blocks per unit: GhidorahEntity.UNIT; measure() prints it)
 
 if __name__ == '__main__':
     main()

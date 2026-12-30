@@ -239,6 +239,9 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue WYVERN_MAX_HEALTH;
     public static final ForgeConfigSpec.ConfigValue<String> WYVERN_RESURRECTS_AS;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
+    public static final ForgeConfigSpec.IntValue GHIDORAH_ACCURACY;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue PROCEDURAL_MOVEMENT;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_DESTROYS_STRUCTURES;
@@ -847,6 +850,14 @@ public final class Config {
                         "and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the",
                         "Lightning Rod Spear still can).")
                 .defineInRange("ghidorahMaxHealth", 1000.0, 2.0, 1_000_000.0);
+        GHIDORAH_ACCURACY = BUILDER
+                .comment("How many of Ghidorah's attacks at a player on foot are aimed true at them (percent): the rest it misjudges,",
+                        "overshoots or thinks better of, never two running. Its attacks at villagers, golems, other mobs and anything",
+                        "driven or sailed (whoever's in it) are always aimed true. A true one can still be dodged.")
+                .defineInRange("ghidorahAccuracyOnFoot", 85, 50, 100);
+        GHIDORAH_BITE_RADIUS = BUILDER
+                .comment("How close to Ghidorah's closing jaws something has to be to be bitten (blocks).")
+                .defineInRange("ghidorahBiteRadius", 3.75, 2.0, 7.0);
         WYVERN_RESURRECTS_AS = BUILDER
                 .comment("What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity",
                         "id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays",
@@ -881,6 +892,13 @@ public final class Config {
         GHIDORAH_TRANSFORMATION_SHAKE_INTENSITY = BUILDER
                 .comment("How hard it shakes (1: as set; 0: not at all).")
                 .defineInRange("ghidorahTransformationCameraShakeIntensity", 1.0, 0.0, 5.0);
+        BUILDER.pop();
+
+        BUILDER.push("kaiju_movement");
+        PROCEDURAL_MOVEMENT = BUILDER
+                .comment("The monsters' own movement over their animations: heads turning to what they're minding, necks and tails",
+                        "following, breathing, blinking and the rest of their habits. (Only how they look: nothing they do.)")
+                .define("proceduralMovement", true);
         BUILDER.pop();
 
         BUILDER.push("radar");
