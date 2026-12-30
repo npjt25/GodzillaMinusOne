@@ -89,7 +89,12 @@ public class ShinseiMaruPart extends PartEntity<ShinseiMaruEntity> {
 
     @Override
     public boolean isPickable() {
-        return !getParent().isRemoved();
+        return !rail() && !getParent().isRemoved(); // (clicks and shots go between the rails)
+    }
+
+    /** A length of the railing round her roof: stops whoever's up there walking off it, and nothing else. */
+    boolean rail() {
+        return this.bottom >= ShinseiMaruEntity.ROOF;
     }
 
     /**
@@ -99,7 +104,8 @@ public class ShinseiMaruPart extends PartEntity<ShinseiMaruEntity> {
      */
     @Override
     public boolean canBeCollidedWith() {
-        return !(getParent().laidFor instanceof ServerPlayer || getParent().laidFor instanceof ItemEntity);
+        return !(getParent().laidFor instanceof ServerPlayer || getParent().laidFor instanceof ItemEntity)
+                && (!rail() || getParent().railed);
     }
 
     @Override

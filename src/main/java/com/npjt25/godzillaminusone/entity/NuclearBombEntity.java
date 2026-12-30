@@ -54,9 +54,8 @@ import java.util.UUID;
  */
 public class NuclearBombEntity extends Entity implements GeoEntity {
     public static final double DROP_HEIGHT = 200.0;
-    /** What it's let go at, and gathers every tick (blocks a tick): 1.3 blocks a second and 1.4 more each, so 200 blocks take 16 s and it lands at 23.7. */
+    /** What it's let go at (blocks a tick): 1.3 blocks a second. Gathering 1.4 more each (nuclearBombAcceleration), 200 blocks take 16 s and it lands at 23.7. */
     public static final double START_SPEED = 1.3 / 20.0;
-    public static final double GATHERS = 1.4 / 400.0;
     /** It passes through whatever it's let go in for this long (ticks). */
     private static final int CLEAR = 20;
     /** The siren's volume (heard the same by everyone warned: it plays at each of them). */
@@ -89,7 +88,8 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
 
     /** How long a fall of {@code height} blocks takes (ticks). */
     public static int fallTicks(double height) {
-        return Math.max(1, (int) Math.round((Math.sqrt(START_SPEED * START_SPEED + 2.0 * GATHERS * height) - START_SPEED) / GATHERS));
+        double gathers = Config.BOMB_ACCELERATION.get() / 400.0;
+        return Math.max(1, (int) Math.round((Math.sqrt(START_SPEED * START_SPEED + 2.0 * gathers * height) - START_SPEED) / gathers));
     }
 
     /**
@@ -109,7 +109,7 @@ public class NuclearBombEntity extends Entity implements GeoEntity {
         bomb.target = landing.getType() == HitResult.Type.MISS ? target : landing.getLocation();
         double fall = top - bomb.target.y;
         bomb.fuse = fallTicks > 0 ? fallTicks : fallTicks(fall);
-        // (exactly there as the count runs out: a hair off GATHERS, or whatever a set time takes)
+        // (exactly there as the count runs out: a hair off nuclearBombAcceleration, or whatever a set time takes)
         bomb.fallSpeed = Math.min(START_SPEED, fall / bomb.fuse);
         bomb.gathers = 2.0 * (fall - bomb.fallSpeed * bomb.fuse) / ((double) bomb.fuse * bomb.fuse);
         bomb.ownerId = owner != null ? owner.getUUID() : null;

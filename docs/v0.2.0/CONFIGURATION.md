@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (449 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (450 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -63,6 +63,7 @@ Sections:
 | atomic_breath | `killRadius` | `64` | 0 to 2000 |  | Everything within this many blocks of the blast is killed, except Shinden pilots (add-on: 2000 around Godzilla). |
 | atomic_breath | `radiationRadius` | `96` | 0 to 2000 |  | Radius of the fallout after the blast: everything in it gets Radiation (a whole hazmat suit keeps it off; add-on: 300). |
 | atomic_breath | `radiationAmplifier` | `3` | 0 to 255 |  | Strength of the fallout's Radiation (0 = Radiation I; add-on: 25). |
+| atomic_breath | `nuclearBombAcceleration` | `1.4` | 0.1 to 20.0 |  | How fast a dropped nuclear bomb gathers speed (blocks a second, each second): the higher it's dropped from, the faster it lands. 1.4: 200 blocks in 16 seconds. More: sooner. |
 | atomic_breath | `craterRadius` | `48` | 0 to 96 |  | Radius of the crater blasted out where the atomic breath lands: a bowl about half as deep as it is wide, floored with scorched rubble (0 = no block damage; also needs mobGriefing). |
 | atomic_breath | `scorchRadius` | `60` | 0 to 160 |  | Around the crater the blast wave flattens trees and buildings and scorches the ground out to this radius. |
 | atomic_breath | `ruinRadius` | `100` | 0 to 200 |  | Out to this radius, whatever the blast wave leaves standing is left in ruins: trees burnt to bare, charred trunks, windows blown in, holed walls and roofs, cracked stone, dead crops and grass, scattered fires (fewer further out). 0 = off; also needs mobGriefing. |

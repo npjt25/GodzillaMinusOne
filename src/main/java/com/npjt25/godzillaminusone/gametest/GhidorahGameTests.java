@@ -723,8 +723,9 @@ public class GhidorahGameTests {
         var villager = EntityType.VILLAGER.create(level);
         villager.moveTo(at.x, at.y, at.z + 40.0);
         helper.assertTrue(player.startRiding(pig, true), "riding");
+        var tank = ModEntities.TANK.get().create(level);
         for (int i = 0; i < 500; i++) {
-            helper.assertTrue(g.aimsTrue(player) && g.aimsTrue(villager) && g.aimsTrue(pig), "true at anyone riding, villagers and beasts, always");
+            helper.assertTrue(g.aimsTrue(player) && g.aimsTrue(villager) && g.aimsTrue(pig) && g.aimsTrue(tank), "true at anyone riding, villagers, beasts and tanks, always");
         }
         player.stopRiding();
         helper.assertTrue(GhidorahEntity.stompShare(3.0) == 1.0F && GhidorahEntity.stompShare(6.0) < 1.0F && GhidorahEntity.stompShare(9.0) < GhidorahEntity.stompShare(6.0)

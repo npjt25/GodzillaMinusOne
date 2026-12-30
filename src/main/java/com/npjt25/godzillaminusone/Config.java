@@ -43,6 +43,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_KILL_RADIUS;
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_RADIATION_RADIUS;
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_RADIATION_AMPLIFIER;
+    public static final ForgeConfigSpec.DoubleValue BOMB_ACCELERATION;
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_CRATER_RADIUS;
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_DESTRUCTION_RADIUS;
     public static final ForgeConfigSpec.IntValue ATOMIC_BLAST_RUIN_RADIUS;
@@ -623,6 +624,10 @@ public final class Config {
         ATOMIC_BLAST_RADIATION_AMPLIFIER = BUILDER
                 .comment("Strength of the fallout's Radiation (0 = Radiation I; add-on: 25).")
                 .defineInRange("radiationAmplifier", 3, 0, 255);
+        BOMB_ACCELERATION = BUILDER
+                .comment("How fast a dropped nuclear bomb gathers speed (blocks a second, each second): the higher it's dropped from,",
+                        "the faster it lands. 1.4: 200 blocks in 16 seconds. More: sooner.")
+                .defineInRange("nuclearBombAcceleration", 1.4, 0.1, 20.0);
         ATOMIC_BLAST_CRATER_RADIUS = BUILDER
                 .comment("Radius of the crater blasted out where the atomic breath lands: a bowl about half as deep as it is",
                         "wide, floored with scorched rubble (0 = no block damage; also needs mobGriefing).")

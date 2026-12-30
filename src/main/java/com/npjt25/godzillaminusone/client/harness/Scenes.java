@@ -2295,6 +2295,11 @@ final class Scenes {
         waitTicks(10);
         shot("boat_at_roof_ladder");
         climb("boat: up the roof ladder", 100, ShinseiMaruEntity.ROOF);
+        check("boat: the roof's railing stops them walking off the front of it", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            Vec3 l = boat == null || mc().player == null ? Vec3.ZERO : local(boat, mc().player.position());
+            return Math.abs(l.y - ShinseiMaruEntity.ROOF) < 0.35 && l.z < ShinseiMaruEntity.WHEELHOUSE_FORE ? null : "they're at " + l + " on her";
+        });
         shot("boat_up_the_roof_ladder");
         onBoat("boat: on deck behind the cabin, starboard of its middle", 0.25, ShinseiMaruEntity.AFT_DECK + 0.1,
                 ShinseiMaruEntity.WHEELHOUSE_AFT - 0.75, 0.0F);
@@ -2458,6 +2463,8 @@ final class Scenes {
         shot("boat_gunner_view");
         viewOnBoat("boat: the gunner from her starboard quarter", new Vec3(5.0, 4.5, -11.0), new Vec3(0.0, 2.6, -3.8));
         shot("boat_gunner_standing");
+        viewOnBoat("boat: the gunner's hands, close to", new Vec3(1.6, 3.6, -5.6), new Vec3(0.0, 2.75, -3.4));
+        shot("boat_gunner_hands");
         once("boat: the gunner swings the gun to port", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             if (boat != null && mc().player != null) {
@@ -2467,6 +2474,8 @@ final class Scenes {
         waitTicks(10);
         viewOnBoat("boat: the gunner, the gun swung round, from abeam", new Vec3(8.0, 4.0, -4.0), new Vec3(0.0, 2.6, -4.0));
         shot("boat_gunner_gun_swung");
+        viewOnBoat("boat: the gunner's hands, the gun swung round, close to", new Vec3(2.0, 3.6, -4.8), new Vec3(0.0, 2.75, -3.9));
+        shot("boat_gunner_hands_swung");
         check("boat: the gunner stands behind the gun, swung round", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             LocalPlayer player = mc().player;

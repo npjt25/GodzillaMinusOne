@@ -1540,6 +1540,16 @@ public final class ModGameTests {
         roofed.discard();
         level.setBlock(under.atY(180), Blocks.AIR.defaultBlockState(), 2);
         helper.assertTrue(count == NuclearBombEntity.fallTicks(180.0 - 51.0), "it should land on the roof, sooner: " + count + " ticks");
+        // something put in its way as it falls, however thin: it goes off on that, never past it
+        BlockPos thin = under.atY(150);
+        NuclearBombEntity stopped = NuclearBombEntity.drop(level, target, null, 0, 180.0);
+        stopped.tickCount = 100;
+        level.setBlock(thin, Blocks.STONE_SLAB.defaultBlockState(), 2);
+        while (!stopped.isRemoved() && stopped.getY() > 131.0) {
+            stopped.tick();
+        }
+        double off = stopped.getY() - 150.5;
+        helper.assertTrue(stopped.isRemoved() && off < 0.1 && off > -stopped.fallSpeed(), "it should go off on the slab, was " + off + " from it");
         level.setBlock(under, was, 2);
         helper.succeed();
     }
@@ -2720,6 +2730,60 @@ public final class ModGameTests {
             remove(dolphin);
             bodies.forEach(Entity::discard);
             fillPool(helper, floor, depth, true);
+        });
+    }
+
+    /**
+     * 200 blocks is as far as he reaches: of two fish, each in water of its own high over him, the one 185 blocks off dies
+     * and the one 240 off comes to no harm (he may swim up a little). The body is gone when its time's up.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_dead_fish_far", timeoutTicks = 700)
+    public static void fishPastTwoHundredBlocksComeToNoHarm(GameTestHelper helper) {
+        int depth = 20;
+        int floor = floorY(helper);
+        ServerLevel level = helper.getLevel();
+        fillPool(helper, floor, depth, false);
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.setBreathCooldown(100000);
+        godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
+        int life = Config.DEAD_FISH_LIFETIME.get();
+        BlockPos[] cups = {godzilla.blockPosition().above(185), godzilla.blockPosition().above(240)};
+        net.minecraft.world.entity.animal.Salmon[] fish = new net.minecraft.world.entity.animal.Salmon[2];
+        for (int i = 0; i < 2; i++) {
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                level.setBlock(cups[i].relative(side), Blocks.BARRIER.defaultBlockState(), 2);
+            }
+            level.setBlock(cups[i], Blocks.WATER.defaultBlockState(), 2);
+            fish[i] = EntityType.SALMON.create(level);
+            fish[i].moveTo(Vec3.atBottomCenterOf(cups[i]));
+            fish[i].setNoAi(true);
+            fish[i].setPersistenceRequired();
+            level.addFreshEntity(fish[i]);
+        }
+        MobGriefing.whenOver(helper, () -> {
+            Config.DEAD_FISH_LIFETIME.set(life);
+            remove(godzilla);
+            for (int i = 0; i < 2; i++) {
+                fish[i].discard();
+                level.getEntitiesOfClass(FishCorpseEntity.class, new AABB(cups[i]).inflate(2.0)).forEach(Entity::discard);
+                level.setBlock(cups[i], Blocks.AIR.defaultBlockState(), 2);
+                for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                    level.setBlock(cups[i].relative(side), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            fillPool(helper, floor, depth, true);
+        });
+        boolean[] body = {false};
+        helper.succeedWhen(() -> {
+            helper.assertFalse(fish[0].isAlive(), "the fish 185 blocks off should have died");
+            helper.assertTrue(fish[1].isAlive() && fish[1].getHealth() == fish[1].getMaxHealth(), "the one 240 blocks off should come to no harm");
+            int bodies = level.getEntitiesOfClass(FishCorpseEntity.class, new AABB(cups[0]).inflate(2.0)).size();
+            if (!body[0]) {
+                helper.assertTrue(bodies == 1, "one body, " + bodies);
+                body[0] = true;
+                Config.DEAD_FISH_LIFETIME.set(5);
+            }
+            helper.assertTrue(bodies == 0, "the body should be gone when its time's up");
         });
     }
 
