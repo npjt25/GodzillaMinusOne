@@ -374,7 +374,8 @@ public class EncounterGameTests {
         helper.runAfterDelay(2, () -> {
             var seen = com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player);
             helper.assertTrue(seen.contains("godzilla") && !seen.contains("minus_zero") && !seen.contains("minus_one_down"), "Godzilla before them: " + seen);
-            player.setYRot(180.0F);
+            // (they look where their head's turned; one who's never ticked doesn't turn it with them)
+            player.setYHeadRot(180.0F);
             helper.assertFalse(com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player).contains("godzilla"), "and not with their back to him");
             godzilla.setTarget(player);
             for (int second = 0; second < 60; second++) {
