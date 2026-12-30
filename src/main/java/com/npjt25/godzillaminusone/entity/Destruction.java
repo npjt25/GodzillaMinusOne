@@ -1246,7 +1246,7 @@ public final class Destruction {
     }
 
     /** The top of the ground a column stands on, from just over {@code feet} down (two of ground, one on the other), or MIN_VALUE. */
-    private static int landUnder(ServerLevel level, int x, int z, int feet) {
+    static int landUnder(ServerLevel level, int x, int z, int feet) {
         boolean above = isLand(level, x, feet + 1, z);
         for (int y = feet; y >= Math.max(feet - UNDERFOOT, level.getMinBuildHeight()); y--) {
             boolean here = isLand(level, x, y, z);

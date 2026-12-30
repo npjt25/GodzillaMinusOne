@@ -3,6 +3,16 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-seventh round: Ghidorah in villages, and after planes
+
+- **Ghidorah comes down through a village, not onto it.** It took rooftops for the ground, came down on them, and could hang over them on its
+  wings for up to 25 seconds. It now lands on the ground beneath, flattening what's in the way.
+- **It's fiercer in villages.** Iron golems and other mods' village guards are its prey too, it finds villagers and guards indoors within
+  64 blocks, walks faster at them, and bites and stomps twice as often.
+- **It goes after planes** (the Shinden and the Emily): on their tail, its jaws closing to 10 blocks, then falling back 15 blocks to fire its
+  lightning.
+- **A plane no longer kills it in one hit.** Flying one into it, or a burst of the Shinden's guns, takes a fifteenth of its health.
+
 ## Twenty-sixth round: the Ghidorahs' feet
 
 - **Ghidorah no longer freezes over what's at its feet.** Villagers, golems and other small mobs by the feet of Ghidorah, King Ghidorah or

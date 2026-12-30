@@ -1029,8 +1029,8 @@ public class GhidorahGameTests {
     }
 
     /**
-     * What it hunts: players and villagers, nothing else (not animals, not other mobs, not Godzilla, not a player in
-     * creative); and a player who hurts it, it's after above all.
+     * What it hunts: players, villagers and their golems, nothing else (not animals, not other mobs, not Godzilla, not a
+     * player in creative); and a player who hurts it, it's after above all.
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_prey", timeoutTicks = 40)
     public static void ghidorahHuntsPlayersAndVillagersAndWhoeverHitsIt(GameTestHelper helper) {
@@ -1050,7 +1050,8 @@ public class GhidorahGameTests {
         helper.assertTrue(GhidorahEntity.isPrey(villager), "it hunts villagers");
         helper.assertFalse(GhidorahEntity.isPrey(pig), "not animals");
         IronGolem golem = EntityType.IRON_GOLEM.create(level);
-        helper.assertFalse(GhidorahEntity.isPrey(golem), "not other mobs");
+        helper.assertTrue(GhidorahEntity.isPrey(golem), "and the golems that guard them");
+        helper.assertFalse(GhidorahEntity.isPrey(EntityType.GUARDIAN.create(level)), "not other mobs");
         com.npjt25.godzillaminusone.entity.GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
         helper.assertFalse(GhidorahEntity.isPrey(godzilla), "not Godzilla");
         net.minecraft.world.entity.player.Player creative = helper.makeMockPlayer();
@@ -1149,6 +1150,122 @@ public class GhidorahGameTests {
             helper.assertTrue(landed[0], "it should have come down by now (" + g.phase() + ")");
             done(helper, at, 8, g, pig);
         });
+    }
+
+    /** Coming down on a village: through its roofs, onto the ground, not to hang or stand on top of them. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_roofs", timeoutTicks = 500)
+    public static void ghidorahComesDownThroughRoofs(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 8, true);
+        BlockPos base = BlockPos.containing(at);
+        // (one long roof on posts, eight up, all over where it'll come down)
+        BlockPos.betweenClosed(base.offset(-12, 0, 0), base.offset(12, 8, 47)).forEach(p -> {
+            if (p.getY() == base.getY() + 8 || Math.floorMod(p.getX(), 6) == 0 && Math.floorMod(p.getZ(), 6) == 0) {
+                level.setBlock(p, Blocks.OAK_PLANKS.defaultBlockState(), 2);
+            }
+        });
+        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        villager.moveTo(at.x, at.y, at.z + 24.0, 0.0F, 0.0F);
+        villager.setNoAi(true);
+        villager.setInvulnerable(true);
+        level.addFreshEntity(villager);
+        MobGriefing.whenOver(helper, () -> {
+            g.discard();
+            villager.discard();
+            BlockPos.betweenClosed(base.offset(-12, 0, 0), base.offset(12, 8, 47)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+        });
+        g.moveTo(at.x, at.y + 40.0, at.z - 60.0, 0.0F, 0.0F);
+        g.startFlying();
+        g.rechargeLightning();
+        g.setScripted(false);
+        g.setTarget(villager);
+        int[] over = {0};
+        helper.onEachTick(() -> {
+            double up = g.getY() - at.y;
+            over[0] += up > 1.5 && up < 12.0 ? 1 : 0;
+            helper.assertTrue(over[0] < 100, "hanging about at the height of the roofs: " + up + ", " + g.phase());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.GROUND && g.getY() < at.y + 1.5, "down on the ground by now, not "
+                    + (g.getY() - at.y) + " up, " + g.phase());
+            done(helper, at, 8, g, villager);
+        });
+    }
+
+    /** A plane in the air: it's on its tail, its jaws 10 blocks off it now and then; and it falls back before it fires. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_tail", timeoutTicks = 700)
+    public static void ghidorahIsOnAPlanesTail(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 8, true);
+        com.npjt25.godzillaminusone.entity.ShindenEntity plane = ModEntities.SHINDEN.get().create(level);
+        plane.setInvulnerable(true);
+        plane.moveTo(at.x + 60.0, at.y + 35.0, at.z, 0.0F, 0.0F);
+        level.addFreshEntity(plane);
+        net.minecraft.world.entity.player.Player pilot = survivalPlayer(helper);
+        pilot.setInvulnerable(true);
+        pilot.moveTo(plane.position());
+        helper.assertTrue(pilot.startRiding(plane, true), "a pilot aboard");
+        MobGriefing.whenOver(helper, () -> {
+            pilot.stopRiding();
+            plane.discard();
+            g.discard();
+        });
+        g.moveTo(at.x + 60.0, at.y + 20.0, at.z - 70.0, 0.0F, 0.0F);
+        g.startFlying();
+        g.rechargeLightning();
+        g.setScripted(false);
+        g.setTarget(pilot);
+        double[] nearest = {1000.0};
+        boolean[] fired = {false};
+        helper.onEachTick(() -> {
+            // round and round, 60 out, 1.4 blocks a tick (a Shinden's top speed's 1.6)
+            double a = helper.getTick() * 1.4 / 60.0;
+            Vec3 to = at.add(Math.cos(a) * 60.0, 35.0, Math.sin(a) * 60.0);
+            plane.moveTo(to.x, to.y, to.z, (float) Math.toDegrees(a), 0.0F);
+            pilot.setPos(to.x, to.y + 2.0, to.z);
+            g.setTarget(pilot);
+            double off = g.mouth().distanceTo(plane.position());
+            nearest[0] = Math.min(nearest[0], off);
+            if (helper.getTick() > 120 && !fired[0]) {
+                helper.assertTrue(off < 45.0, "on its tail, not " + off + " blocks off at " + helper.getTick() + ", " + g.phase());
+            }
+            if (g.getAction() == GhidorahEntity.ACTION_LIGHTNING && !fired[0]) {
+                fired[0] = true;
+                helper.assertTrue(nearest[0] < 13.0, "its jaws right behind the plane at times, not " + nearest[0] + " at the nearest");
+                helper.assertTrue(off > GhidorahEntity.TAIL_FIRE - 5.0, "back a bit before it fires, not " + off);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fired[0], "its lightning by now; at the nearest " + nearest[0] + ", " + g.phase());
+            done(helper, at, 8, g, plane);
+        });
+    }
+
+    /** A Shinden flown into it takes a fifteenth of its health, blast and explosion together; and so does a burst of its guns, about. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_plane_hits", timeoutTicks = 60)
+    public static void aPlaneTakesAFifteenthOfGhidorah(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        com.npjt25.godzillaminusone.entity.ShindenEntity plane = ModEntities.SHINDEN.get().create(level);
+        plane.moveTo(at.x, at.y + 20.0, at.z - 14.0, 0.0F, 0.0F);
+        net.minecraft.world.entity.player.Player pilot = survivalPlayer(helper);
+        float fifteenth = g.getMaxHealth() / GhidorahEntity.PLANE_HITS;
+        float before = g.getHealth();
+        g.hurt(ModDamageTypes.source(level, ModDamageTypes.TORRID, plane, pilot), 400.0F);
+        float guns = before - g.getHealth();
+        helper.assertTrue(guns > fifteenth * 0.7F && guns < fifteenth * 1.01F, "its guns: " + guns + ", not about " + fifteenth);
+        before = g.getHealth();
+        com.npjt25.godzillaminusone.entity.Blasts.navalMine(level, plane.position(), plane, pilot);
+        com.npjt25.godzillaminusone.entity.Blasts.impact(level, plane.position(), 12.0F, plane, pilot);
+        float crash = before - g.getHealth();
+        helper.assertTrue(Math.abs(crash - fifteenth) < 1.0F, "flown into it: " + crash + ", not " + fifteenth);
+        done(helper, at, 4, g, plane);
     }
 
     /**
