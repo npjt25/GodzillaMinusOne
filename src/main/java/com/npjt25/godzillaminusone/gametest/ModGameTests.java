@@ -2489,6 +2489,7 @@ public final class ModGameTests {
         for (int y = floor + 1; y <= floor + 26; y++) {
             helper.setBlock(new BlockPos(4, y, 10), Blocks.STONE_BRICKS.defaultBlockState());
         }
+        nothingHangingOver(helper, new BlockPos(4, floor + 27, 10));
         BlockPos base = helper.absolutePos(new BlockPos(4, floor + 1, 10));
         BlockPos tooHigh = new BlockPos(4, floor + kept + 1, 10);
         godzilla.knockDown(base);
@@ -2526,6 +2527,7 @@ public final class ModGameTests {
         for (int y = floor + 1; y <= floor + GodzillaEntity.keptHeight(); y++) {
             helper.setBlock(new BlockPos(4, y, 10), Blocks.STONE_BRICKS.defaultBlockState());
         }
+        nothingHangingOver(helper, new BlockPos(4, floor + 1 + GodzillaEntity.keptHeight(), 10));
         godzilla.knockDown(helper.absolutePos(new BlockPos(4, floor + 1, 10)));
         int[] since = {0};
         helper.onEachTick(() -> {
@@ -2540,6 +2542,16 @@ public final class ModGameTests {
         });
     }
 
+    /** What another test's destruction left hanging in the air over a tower would count as more of it: gone, {@code from} here up. */
+    private static void nothingHangingOver(GameTestHelper helper, BlockPos from) {
+        BlockPos at = helper.absolutePos(from);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-12, 0, -12), at.offset(12, 128, 12))) {
+            if (!helper.getLevel().getBlockState(p).isAir()) {
+                helper.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
+
     // TEMPORARY: the same again and again
     @net.minecraft.gametest.framework.GameTestGenerator
     public static List<net.minecraft.gametest.framework.TestFunction> demolitions() {
@@ -2547,6 +2559,10 @@ public final class ModGameTests {
         for (int i = 0; i < 20; i++) {
             all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_demolish_" + i, "zz_demolish_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
                     net.minecraft.world.level.block.Rotation.NONE, 400, 0L, true, ModGameTests::heKnocksTallBuildingsDownToSize));
+        }
+        for (int i = 0; i < 6; i++) {
+            all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_logs_" + i, "zz_logs_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
+                    net.minecraft.world.level.block.Rotation.NONE, 4200, 0L, true, RampageGameTests::godzillaGoesThroughHousesOfTerracottaAndSandstone));
         }
         return all;
     }

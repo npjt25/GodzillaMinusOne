@@ -5129,14 +5129,19 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return null;
     }
 
-    /** Whether a block was (most likely) put there by someone: not the ground, water, trees or plants. */
+    /** Whether a block was (most likely) put there by someone: not the ground, water, trees (stripped logs don't grow) or plants. */
     static boolean isBuilt(BlockState state) {
         return !state.isAir() && !(state.getBlock() instanceof LiquidBlock) && !state.canBeReplaced() && !Destruction.isGround(state)
-                && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS) && !state.is(BlockTags.FLOWERS) && !state.is(BlockTags.SAPLINGS)
+                && !state.is(BlockTags.LEAVES) && (!state.is(BlockTags.LOGS) || isStripped(state)) && !state.is(BlockTags.FLOWERS) && !state.is(BlockTags.SAPLINGS)
                 && !state.is(BlockTags.CORAL_BLOCKS) && !state.is(Blocks.BAMBOO) && !state.is(Blocks.CACTUS) && !state.is(Blocks.SUGAR_CANE)
                 && !state.is(Blocks.KELP) && !state.is(Blocks.KELP_PLANT) && !state.is(Blocks.POWDER_SNOW) && !state.is(Blocks.POINTED_DRIPSTONE)
                 && !state.is(Blocks.BROWN_MUSHROOM_BLOCK) && !state.is(Blocks.RED_MUSHROOM_BLOCK) && !state.is(Blocks.MUSHROOM_STEM)
                 && !state.is(Blocks.MANGROVE_ROOTS) && !state.is(Blocks.BEDROCK);
+    }
+
+    /** (There's no tag for them: by name, other mods' too.) */
+    private static boolean isStripped(BlockState log) {
+        return BuiltInRegistries.BLOCK.getKey(log.getBlock()).getPath().startsWith("stripped_");
     }
 
     private boolean canSee(ServerLevel level, Building building) {

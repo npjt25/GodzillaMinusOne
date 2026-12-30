@@ -329,6 +329,23 @@ public class RampageGameTests {
         });
     }
 
+    /** A cabin of stripped logs with its roof gone is still a building to him; the same of logs may be trees. */
+    @GameTest(template = FLOOR, batch = "gmo_rampage_cabin")
+    public static void bareWallsOfStrippedLogsStillStand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (Block log : new Block[] {Blocks.STRIPPED_OAK_LOG, Blocks.OAK_LOG}) {
+            for (BlockPos p : BlockPos.betweenClosed(at(helper, 0, 0, 0), at(helper, 8, 5, 8))) {
+                if (p.getX() == at(helper, 0, 0, 0).getX() || p.getZ() == at(helper, 0, 0, 0).getZ()) {
+                    level.setBlock(p, log.defaultBlockState(), 2);
+                }
+            }
+            boolean stands = Structures.standing(level, at(helper, 4, 5, 4));
+            BlockPos.betweenClosed(at(helper, 0, 0, 0), at(helper, 8, 5, 8)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            helper.assertTrue(stands == (log == Blocks.STRIPPED_OAK_LOG), log + " walls: " + stands);
+        }
+        helper.succeed();
+    }
+
     /** A hill of rock between him and a house: he climbs over it, and the hill's still there. */
     @GameTest(template = FLOOR, batch = "gmo_rampage_hill", timeoutTicks = 2400)
     public static void godzillaClimbsAHillAndDoesntDigThroughIt(GameTestHelper helper) {
