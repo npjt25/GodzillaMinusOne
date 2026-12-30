@@ -806,21 +806,21 @@ public class GhidorahGameTests {
     @GameTest(template = FLOOR, batch = "gmo_wyvern_wall", timeoutTicks = 500)
     public static void ghidorahWalksThroughBuildings(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
-        Pig pig = pig(helper.getLevel(), g.position().add(0.0, 0.0, 58.0));
+        // (from one end of the platform to the other: what it's after has to be on the ground, or it flies after it)
+        g.setPos(g.position().add(0.0, 0.0, -40.0));
+        Pig pig = pig(helper.getLevel(), g.position().add(0.0, 0.0, 72.0));
         pig.setInvulnerable(true);
-        pig.setNoGravity(true);
         g.startRoar();              // (its lightning mustn't have the wall down first: it has to walk)
         helper.onEachTick(() -> {
             if (g.getAction() == GhidorahEntity.ACTION_NONE) {
                 g.setScripted(false);
             }
-            if (g.getAction() == GhidorahEntity.ACTION_LIGHTNING) {
-                helper.fail("its lightning, not its feet");
-            }
+            helper.assertFalse(g.getAction() == GhidorahEntity.ACTION_LIGHTNING, "its lightning, not its feet");
+            helper.assertTrue(g.phase() == GhidorahEntity.Phase.GROUND, "on its feet, not " + g.phase());
             g.setTarget(pig);
         });
         g.rechargeLightning();
-        throughTheWall(helper, g, 20, pig);
+        throughTheWall(helper, g, 16, pig);
     }
 
     @GameTest(template = FLOOR, batch = "gmo_king_wall", timeoutTicks = 700)
@@ -862,10 +862,11 @@ public class GhidorahGameTests {
             BlockPos.betweenClosed(from, to).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(g.getZ() > at.z + ahead + 2.0, "through it by now: at " + g.position().subtract(at) + ", up against it " + g.horizontalCollision);
+            helper.assertTrue(g.getZ() > at.z + ahead + 12.0, "through it by now: at " + g.position().subtract(at) + ", up against it " + g.horizontalCollision);
             helper.assertTrue(level.getBlockState(from.offset(12, 1, 1)).isAir(), "the wall's gone where it went");
-            helper.assertTrue(g.getY() < at.y + 1.0, "on the ground, not up on it: " + (g.getY() - at.y));
-            done(helper, at, 4, java.util.stream.Stream.concat(java.util.stream.Stream.of(g), java.util.Arrays.stream(others)).toArray(Entity[]::new));
+            // (what's fallen of it may lie about a block deep: that's a road to him, Destruction.trample)
+            helper.assertTrue(g.getY() < at.y + 1.5, "on the ground, not up on it: " + (g.getY() - at.y));
+            done(helper, Vec3.atCenterOf(helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY)), 4, java.util.stream.Stream.concat(java.util.stream.Stream.of(g), java.util.Arrays.stream(others)).toArray(Entity[]::new));
         });
     }
 

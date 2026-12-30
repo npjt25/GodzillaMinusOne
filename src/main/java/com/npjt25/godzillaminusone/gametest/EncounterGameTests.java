@@ -361,8 +361,8 @@ public class EncounterGameTests {
         long all = advancements.getAllAdvancements().stream().filter(a -> a.getId().getNamespace().equals(GodzillaMinusOne.MODID)
                 && a.getDisplay() != null).count();
         helper.assertTrue(all == 16, all + " advancements, not 16");
-        // (high over the tests' floor, nothing in the way)
-        Vec3 at = helper.absoluteVec(new Vec3(4.5, 120.0, 4.5));
+        // (over the highest mountain: one between them would hide him)
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 0, 4)).atY(260));
         var player = helper.makeMockPlayer();
         player.moveTo(at.x, at.y + 20.0, at.z - 60.0, 0.0F, 0.0F);
         GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
