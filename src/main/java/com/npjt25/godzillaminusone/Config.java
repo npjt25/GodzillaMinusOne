@@ -246,6 +246,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue GHIDORAH_ACCURACY;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_RADIUS;
     public static final ForgeConfigSpec.BooleanValue PROCEDURAL_MOVEMENT;
+    public static final ForgeConfigSpec.BooleanValue GODZILLA_INSTINCTS;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_RAZES_VILLAGE;
     public static final ForgeConfigSpec.BooleanValue KING_GHIDORAH_DESTROYS_STRUCTURES;
@@ -917,6 +918,12 @@ public final class Config {
                 .comment("The monsters' own movement over their animations: heads turning to what they're minding, necks and tails",
                         "following, breathing, blinking and the rest of their habits. (Only how they look: nothing they do.)")
                 .define("proceduralMovement", true);
+        GODZILLA_INSTINCTS = BUILDER
+                .comment("What Godzilla (Minus One and Minus Zero) does on his own time: stops to look about him, turns to where he's hit from",
+                        "and to what blows up near him and goes to see, looks a player far off over before he makes up his mind about them,",
+                        "remembers for a minute who hurt him, tires of chasing something small, swims under for a while. Never while a fight,",
+                        "a scene or an encounter has him.")
+                .define("godzillaInstincts", true);
         BUILDER.pop();
 
         BUILDER.push("radar");

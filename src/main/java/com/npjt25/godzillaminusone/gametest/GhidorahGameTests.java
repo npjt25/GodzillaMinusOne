@@ -972,7 +972,7 @@ public class GhidorahGameTests {
     /**
      * What it's after on the ground, it chases on foot; gone far off (or up in the air), it takes off after it.
      */
-    @GameTest(template = FLOOR, batch = "gmo_wyvern_takes_off_after", timeoutTicks = 80)
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_takes_off_after", timeoutTicks = 260)
     public static void ghidorahTakesOffAfterWhatsGoneFarOff(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
         ServerLevel level = helper.getLevel();

@@ -166,12 +166,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private static final int REGEN_INTERVAL = 100;      // calm timeline loops every 5 s
     private static final int STUN_TICKS = 100;          // naval mine: slowness for 5 s
 
-    /** He walks a little slower than the add-on: the walk cycle plays at 70% speed... */
-    public static final double WALK_ANIM_SPEED = 0.7;
-    /** ...so it lasts 2.5 s / 0.7 = 71 ticks, with the footfalls (0.95 s and 2.15 s) on these ticks. */
-    private static final int WALK_CYCLE = 71;
-    private static final int RIGHT_STEP = 27;
-    private static final int LEFT_STEP = 61;
+    /** A player's shape of him isn't ticked: its walk's played at this. */
+    private static final double SHAPE_WALK_SPEED = 0.7;
+    /** How long his walk clip is, and when his feet come down in it (ticks: 0.95 s and 2.15 s in). */
+    private static final int WALK_CYCLE = 50;
+    private static final int RIGHT_STEP = 19;
+    private static final int LEFT_STEP = 43;
+    /**
+     * How far his planted foot goes back under him in a tick of his walk clip (blocks, times his size; measured off the
+     * clip): his walk's played as fast as he's covering the ground, so his feet stay where they're put.
+     */
+    public static final double STRIDE = 0.30;
     /** Where his feet land (blocks right, forward) and the footprint's half width and half length. */
     public static final double FOOT_SIDE = 7.96;
     public static final double FOOT_FORWARD = 4.17;
@@ -434,7 +439,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Nullable
     private UUID rivalSeen;
     private boolean breathAfterRoar;
-    private int walkTicks;
+    /** Where he is in his walk (ticks of its clip, counting on), how fast it's going, and how fast he is (both sides: footstep). */
+    private double walkClock;
+    private double walkPace;
+    private double groundSpeed;
     private int stillTicks;
     private int pendingHitTicks = -1;
     @Nullable
@@ -670,6 +678,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(1, new EncounterGoal(this));
         this.goalSelector.addGoal(2, new ChaseGoal(this));
         this.goalSelector.addGoal(3, new WarshipFight.After(this));
+        this.goalSelector.addGoal(3, new GodzillaInstincts.Watch(this));
         this.goalSelector.addGoal(4, new DemolishGoal(this));
         this.goalSelector.addGoal(5, new RuinGoal(this));
         this.goalSelector.addGoal(6, new WanderGoal(this));
@@ -677,6 +686,46 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new GodzillaTargetGoal(this));
+    }
+
+    public final GodzillaInstincts instincts = new GodzillaInstincts(this);
+
+    /** Whether nothing's got him just now, no fight, no move, no orders: he's about his own business. */
+    boolean onHisOwnTime() {
+        return isActive() && !isNoAi() && getTarget() == null && this.hunted == null && getHuntedBoat() == null && !isIntimidating() && !isCharging()
+                && this.whip == null && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && this.stunTicks <= 0 && this.knocked == null && !this.hurledDown
+                && this.rearTicks < 0 && this.battle == null && !inChase() && !heldForScene() && !isPassenger() && !isHeldAloft() && !holdsMine()
+                && getJawTicks() <= 0 && !isKeepingAway() && !this.wayHome.owed() && currentOrder() == null && this.warship.engaged() == null
+                && !isHarmless();
+    }
+
+    /** {@code king}'s blow has gone wide of him: he's quicker with his next (his own move played out first). */
+    void sees(KingGhidorahEntity king) {
+        if (getTarget() == king && this.pendingHitTicks < 0 && this.whip == null) {
+            this.attackCooldown = Math.min(this.attackCooldown, 12);
+        }
+    }
+
+    /**
+     * King Ghidorah's jaws in him as he charges, before he's let it out: it's gone, for a while (not his opening breath at
+     * him, nor the last one that ends him: KingGhidorahEntity.breaksOff).
+     */
+    void breathBroken() {
+        if (isCharging() && this.chargeTicks < BEAM_START_TICK) {
+            cancelBreath();
+            this.breathCooldown = Math.min(this.breathCooldown, 10 * 20);
+        }
+    }
+
+    /** How many blows he's struck. */
+    int attacksMade() {
+        return this.attackSerial;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        this.instincts.look();
     }
 
     /** The name over his health bar (Minus Zero has his own). */
@@ -1231,7 +1280,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             fight(this.battle);
         }
         SeaAround.shoulderBoats(this);
+        walkTick();
         if (!(level() instanceof ServerLevel level)) {
+            liveTick();
             this.aimO = this.aimClient;
             this.aimClient = Mth.approach(this.aimClient, this.entityData.get(DATA_AIM), 4.0F);
             this.aimYawO = this.aimYawClient;
@@ -1337,6 +1388,31 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** How far on his walk is now, by how far he's just gone (both sides, each by what it sees of him). */
+    private void walkTick() {
+        double dx = getX() - this.xo;
+        double dy = Math.max(0.0, getY() - this.yo);
+        double dz = getZ() - this.zo;
+        this.groundSpeed += (Math.sqrt(dx * dx + dy * dy + dz * dz) - this.groundSpeed) * 0.35;
+        this.walkPace = Mth.clamp(this.groundSpeed / (STRIDE * bodyScale()), 0.25, 1.5);
+        this.walkClock += this.walkPace;
+    }
+
+    /** Whether his walk has just gone past {@code at} in its clip, from {@code before}. */
+    private boolean stepped(double before, int at) {
+        return this.walkClock >= at && Math.floor((this.walkClock - at) / WALK_CYCLE) > Math.floor((before - at) / WALK_CYCLE);
+    }
+
+    /** (Client side) where he is in his walk, for its clip. */
+    double walkClock(double partialTick) {
+        return this.walkClock - this.walkPace * (1.0 - partialTick);
+    }
+
+    /** How fast his walk's going (1: as its clip was made), for the in-game checks. */
+    public double walkPace() {
+        return this.walkPace;
+    }
+
     private void activeTick(ServerLevel level) {
         if ((this.tickCount + getId()) % 20 == 0) {
             tickPersonality(level); // (once a second, each Godzilla on his own tick of it)
@@ -1345,6 +1421,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             irradiateSeaLife(level, this, position().add(0.0, 4.0 * bodyScale(), 0.0), SEA_LIFE_RADIUS * bodyScale());
         }
         tickPreview();
+        this.instincts.tick(level);
         if (this.tickCount % 5 == 0 && !preferRival(level) && this.tickCount % 10 == 0 && !huntBoats(level)) {
             preferPlanes(level);
         }
@@ -1469,6 +1546,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 Attack attack = this.pendingAttack;
                 this.pendingAttack = null;
                 performAttack(level, attack, target); // (it may line up a follow-up hit)
+                if (target instanceof KingGhidorahEntity king && this.pendingAttack == null && this.whip == null && !isHarmless()
+                        && !Rivals.struck(king, this, this.attackSerial)) {
+                    king.sees(this);            // (a miss: he's open)
+                }
             }
         }
         if (this.whip != null) {
@@ -1485,13 +1566,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (moving && !isSwimmingAtSurface() && this.whip == null && this.knocked == null) {
             // (walking: not turned round by his tail whip, which has its own footwork, TailWhip's)
             this.stillTicks = 0;
-            this.walkTicks++;
-            int phase = this.walkTicks - ANIM_TRANSITION;
-            if (phase >= 0 && (phase % WALK_CYCLE == RIGHT_STEP || phase % WALK_CYCLE == LEFT_STEP)) {
-                footfall(level, phase % WALK_CYCLE == RIGHT_STEP ? 1.0 : -1.0);
+            double before = this.walkClock - this.walkPace;
+            if (stepped(before, RIGHT_STEP)) {
+                footfall(level, 1.0);
+            } else if (stepped(before, LEFT_STEP)) {
+                footfall(level, -1.0);
             }
         } else if (++this.stillTicks > 6) {
-            this.walkTicks = 0;
+            this.walkClock = -ANIM_TRANSITION;
         }
         climb();
         if ((moving || this.horizontalCollision) && this.tickCount % 5 == 0) {
@@ -3390,8 +3472,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /** His whip over (or cut short): his normal stance again, facing as it left him. */
+    /** After his heavier blows at King Ghidorah, while he can't strike again yet: how long he shifts his ground round him (ticks). */
+    private int shiftsGround;
+
     private void endTailWhip() {
         this.whip = null;
+        this.shiftsGround = 40;
         if (this.pendingAttack == Attack.TAIL_WHIP) {
             this.pendingAttack = null;
             this.pendingHitTicks = -1;
@@ -3771,10 +3857,6 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         /** When he was last drawn in his whip (game ticks), or below 0: long over. */
         public double whipAt = -1.0;
     }
-
-    /** (Client side) his pose as the last action over his main clip had it, and when that ended: his model's (GodzillaModel). */
-    public final java.util.Map<String, float[]> actionPose = new java.util.HashMap<>();
-    public double actionEndedAt = -1.0;
 
     @Nullable
     private TailWhip.Path tailWhipPath() {
@@ -4377,6 +4459,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (!isActive()) {
             return false;
         }
+        if (!level().isClientSide && amount > 0.0F && !source.is(DamageTypeTags.IS_FALL)) {
+            this.instincts.hitFrom(source, amount);
+        }
         if (this.battle != null) {
             if (level() instanceof ServerLevel level && amount > 0.0F) {
                 TakaoEncounterController.hitInBattle(level, this, source);
@@ -4780,7 +4865,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (distractsFromBoat(entity) || !level().isClientSide && this.warship.ignores(entity)) {
             return false;
         }
-        if (!personalityLets(entity)) {
+        if (!personalityLets(entity) || !level().isClientSide && this.instincts.leavesAlone(entity)) {
             return false;
         }
         return Config.GODZILLA_TARGETS_ALL_MOBS.get() || entity instanceof Player || entity instanceof ShindenEntity
@@ -5519,7 +5604,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Whether he's kept under the water (swimming lower, out of sight). */
     boolean keepsUnder() {
         EncounterOrder order = currentOrder();
-        return order != null && order.submerged() && getTarget() == null && !isCharging();
+        return (order != null && order.submerged() || this.instincts.dives()) && getTarget() == null && !isCharging();
     }
 
     /** A preview under way: his moves seen, nothing hurt or broken by them. */
@@ -5830,7 +5915,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new MainController(this, "main", ANIM_TRANSITION, this::mainAnimation)
-                .setAnimationSpeedHandler(g -> g.isWalkAnimation() ? WALK_ANIM_SPEED : 1.0)
+                .setAnimationSpeedHandler(g -> g.isWalkAnimation() && !g.motion().alive() ? SHAPE_WALK_SPEED : 1.0)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
         controllers.add(new ActionController(this, "action", ACTION_BLEND, state -> PlayState.STOP)
@@ -5907,6 +5992,10 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * client at the same point in it, a player who's only just come along too, however long the config makes it).
      */
     static final class MainController extends AnimationController<GodzillaEntity> {
+        private static final String WALK_NAME = "animation.gojira.walking";
+        /** Where his walk's clock was as the walk clip was last started. */
+        private double walkFrom;
+
         MainController(GodzillaEntity animatable, String name, int transition, AnimationStateHandler<GodzillaEntity> handler) {
             super(animatable, name, transition, handler);
         }
@@ -5922,6 +6011,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (playing && this.currentAnimation != null && this.animatable.isTailWhipping()
                     && this.currentAnimation.animation().name().startsWith("animation.gojira.tail_whip")) {
                 return this.animatable.tailWhipAnimTick(tick - Math.floor(tick));
+            }
+            if (now == State.RUNNING && this.currentAnimation != null && this.animatable.motion().alive()
+                    && WALK_NAME.equals(this.currentAnimation.animation().name())) {
+                // (by how far he's gone. 0: GeckoLib starting it, or starting it over: on from where the last time round
+                // left off, so his footsteps, its keyframes, come again each time)
+                double walked = this.animatable.walkClock(tick - Math.floor(tick));
+                if (t <= 0.0) {
+                    double since = walked - this.walkFrom;
+                    this.walkFrom = since >= WALK_CYCLE && since < 2.0 * WALK_CYCLE ? this.walkFrom + WALK_CYCLE : walked;
+                }
+                return Math.max(0.0, walked - this.walkFrom);
             }
             return t;
         }
@@ -5997,6 +6097,103 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     @Nullable
     protected RawAnimation heldAnimation() {
         return null;
+    }
+
+    // ------------------------------------------------------------------ (client side) what his body does of itself (LivingMotion; his model turns his bones by it)
+
+    /** How much there is of each now: walking, swimming, busy (a move, a charge, a whip), spent by what he's just done, braced for a blow. */
+    public static final int WALKING = 0;
+    public static final int SWIMMING = 1;
+    public static final int BUSY = 2;
+    public static final int SPENT = 3;
+    public static final int BRACED = 4;
+    /** His habits: his head up, tasting the air; his shoulders worked loose; the end of his tail flicked. */
+    public static final int SNIFFS = 0;
+    public static final int ROLLS_SHOULDERS = 1;
+    public static final int FLICKS_TAIL = 2;
+
+    @Nullable
+    private LivingMotion motion;
+    private float healthSeen = Float.NaN;
+    private int joltedAt = -1000;
+    private float jolt;
+    private float joltSide;
+    /** How spent he is (1 to 0), and how far on his breathing is (radians): quicker and deeper, spent or hurt. */
+    private float spent;
+    private double breathed;
+    private double breathedO;
+    private boolean threatened;
+
+    public LivingMotion motion() {
+        if (this.motion == null) {
+            this.motion = new LivingMotion(getUUID().getMostSignificantBits(), 5, new LivingMotion.Habit(260, 620, 56, true),
+                    new LivingMotion.Habit(340, 800, 44, true), new LivingMotion.Habit(120, 320, 22, false));
+        }
+        return this.motion;
+    }
+
+    /** How hard he's breathing, 0 to 1: spent, or badly hurt. */
+    public float breathesHard() {
+        return Math.max(this.spent, Mth.clamp(1.1F - 1.6F * getHealth() / getMaxHealth(), 0.0F, 1.0F));
+    }
+
+    public double breathed(float partial) {
+        return Mth.lerp(partial, this.breathedO, this.breathed);
+    }
+
+    private void liveTick() {
+        float health = getHealth();
+        float lost = this.healthSeen - health;
+        KingGhidorahEntity foe = null;
+        if (this.tickCount % 5 == 0 || lost > getMaxHealth() * 0.01F) {
+            for (KingGhidorahEntity k : level().getEntitiesOfClass(KingGhidorahEntity.class, getBoundingBox().inflate(100.0), LivingEntity::isAlive)) {
+                if (foe == null || k.distanceToSqr(this) < foe.distanceToSqr(this)) {
+                    foe = k;
+                }
+            }
+            this.threatened = foe != null && foe.comesAt(this);
+        }
+        if (lost > getMaxHealth() * 0.01F) {
+            this.jolt = Mth.clamp(0.35F + lost / getMaxHealth() * 7.0F, 0.0F, 1.0F);
+            this.joltedAt = this.tickCount;
+            Vec3 from = foe == null ? Vec3.ZERO : foe.position().subtract(position()).yRot(this.yBodyRot * Mth.DEG_TO_RAD);
+            this.joltSide = foe == null ? (this.tickCount % 2 == 0 ? 1.0F : -1.0F) : from.x < 0.0 ? 1.0F : -1.0F;      // (1: hit from his right)
+        }
+        this.healthSeen = health;
+        boolean busy = isCharging() || isTailWhipping() || isActionPlaying() || isHeldAloft() || isReared() || getJawTicks() > 0 || !isActive();
+        this.spent = getChargeState() == CHARGE_COOLING || isStrikeWhip() ? 1.0F : Math.max(0.0F, this.spent - 1.0F / 160.0F);
+        this.breathedO = this.breathed;
+        this.breathed += 0.075 + 0.11 * Math.max(breathesHard(), this.walkAnimation ? 0.2F : 0.0F);
+        motion().tick(this.yBodyRot, Mth.wrapDegrees(this.yHeadRot - this.yBodyRot), getXRot(), getY() - this.yo, !busy,
+                this.walkAnimation ? 1.0F : 0.0F, isSwimmingAtSurface() ? 1.0F : 0.0F, busy ? 1.0F : 0.0F, this.spent, this.threatened && !busy ? 1.0F : 0.0F);
+    }
+
+    /** A blow just taken, throwing him: how far, from 1 down to nothing in a second or so; and from which side (1 his right, -1 his left). */
+    public float jolt(float partial) {
+        float t = this.tickCount - this.joltedAt + partial;
+        return t < 0.0F || t > 30.0F ? 0.0F : this.jolt * Math.min(1.0F, t / 2.0F) * (float) Math.exp(-t / 7.0F);
+    }
+
+    public float joltSide() {
+        return this.joltSide;
+    }
+
+    /** What he's at, for his model: when it changes, one's drawn going over into the other. */
+    public int blendKey() {
+        ActionController c = actionController();
+        if (c != null && c.isPlayingTriggeredAnimation()) {
+            return System.identityHashCode(c.getCurrentRawAnimation());
+        }
+        return getPhase() != Phase.ACTIVE ? -1 - getPhase().ordinal() : isTailWhipping() ? 4 : getChargeState() == CHARGE_GLOWING ? 3
+                : isSwimmingAtSurface() || this.shapeSwimming ? 2 : this.walkAnimation ? 1 : 0;
+    }
+
+    /** ...and over how long (ticks): into a move in a quarter of a second, out of one in rather more than half, off walking in half, to a stand in rather more. */
+    public float blendTicks() {
+        return getPhase() == Phase.EMERGING || getPhase() == Phase.RISING ? 0.0F
+                : staggering() || isHeldAloft() || getPhase() != Phase.ACTIVE ? 3.0F
+                : isActionPlaying() || isTailWhipping() || getChargeState() == CHARGE_GLOWING ? 5.0F
+                : isSwimmingAtSurface() ? 8.0F : this.walkAnimation ? 10.0F : 13.0F;
     }
 
     // ------------------------------------------------------------------ played by a player (Walkers: entity.PlayerGodzilla)
@@ -6114,7 +6311,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * 45 block kaiju turns slowly (add-on: max_turn 15).
      */
     static class GodzillaMoveControl extends MoveControl {
+        /** Ticks to get up to his pace, and to stop. */
+        private static final float GETS_GOING = 12.0F;
+        private static final float PULLS_UP = 7.0F;
         private final float maxTurn;
+        /** How fast he's going (as setSpeed takes it) and turning (degrees a tick): so much of him doesn't start, stop or come round all at once. */
+        private float pace;
+        private float turning;
+        private int lastTick;
 
         GodzillaMoveControl(Mob mob) {
             this(mob, 5.0F);
@@ -6127,22 +6331,43 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public void tick() {
+            if (this.mob.tickCount - this.lastTick > 3) {
+                this.pace = 0.0F;           // (rooted to the spot meanwhile by something: from a standstill again)
+                this.turning = 0.0F;
+            }
+            this.lastTick = this.mob.tickCount;
             if (this.operation == MoveControl.Operation.MOVE_TO) {
                 this.operation = MoveControl.Operation.WAIT;
                 double dx = this.wantedX - this.mob.getX();
                 double dz = this.wantedZ - this.mob.getZ();
                 if (dx * dx + dz * dz < 9.0) {
-                    this.mob.setZza(0.0F);
+                    pullUp();
                     return;
                 }
                 float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-                this.mob.setYRot(this.rotlerp(this.mob.getYRot(), yaw, this.maxTurn));
+                float off = Mth.wrapDegrees(yaw - this.mob.getYRot());
+                this.turning = Mth.approach(this.turning, Mth.clamp(off * 0.4F, -this.maxTurn, this.maxTurn), this.maxTurn * 0.25F);
+                this.mob.setYRot(this.rotlerp(this.mob.getYRot(), this.mob.getYRot() + this.turning, this.maxTurn));
                 float speed = (float) (this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
-                float turn = Mth.degreesDifferenceAbs(this.mob.getYRot(), yaw);
-                this.mob.setSpeed(turn > 60.0F ? speed * 0.25F : speed);
+                float want = Math.abs(off) > 60.0F ? speed * 0.25F : speed;
+                this.pace = Mth.approach(this.pace, want,
+                        (float) this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED) / (want > this.pace ? GETS_GOING : PULLS_UP));
+                this.mob.setSpeed(this.pace);
             } else {
-                this.mob.setZza(0.0F);
+                pullUp();
             }
+        }
+
+        /** Nowhere to go (now): a last pace or two on, slower and slower, if he's on his feet and free to. */
+        private void pullUp() {
+            this.turning = 0.0F;
+            if (this.pace <= 0.01F || !this.mob.onGround()) {
+                this.pace = 0.0F;
+                this.mob.setZza(0.0F);
+                return;
+            }
+            this.pace = Math.max(0.0F, this.pace - (float) this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED) / PULLS_UP);
+            this.mob.setSpeed(this.pace);
         }
     }
 
@@ -6212,6 +6437,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     this.godzilla.startAttack(target);
                 }
                 return;
+            }
+            if (target instanceof KingGhidorahEntity king && this.godzilla.attackCooldown > 10 && this.godzilla.roaringTicks <= 0
+                    && !this.godzilla.isSwimmingAtSurface()) {
+                if (king.comesAt(this.godzilla)) {
+                    this.godzilla.faceTowards(target, 3.0F, 0.0F);      // (he sets himself for it, where he stands)
+                    return;
+                }
+                if (this.godzilla.shiftsGround-- > 0) {
+                    Vec3 to = Rivals.round(this.godzilla, king, (this.godzilla.attackSerial & 1) == 0 ? 1 : -1);
+                    this.godzilla.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.9);
+                    return;
+                }
             }
             if (this.godzilla.canReach(target, 0.0)) {
                 if (this.godzilla.attackCooldown <= 0 && this.godzilla.roaringTicks <= 0) {
@@ -6386,7 +6623,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         @Nullable
         private BlockPos next() {
             GodzillaEntity g = this.godzilla;
-            return Structures.nearest((ServerLevel) g.level(), g.blockPosition(), 0.0, RUIN_SIGHT,
+            // (as a rule the nearest; now and then off another way)
+            BlockPos from = g.blockPosition();
+            if (g.getRandom().nextInt(4) == 0) {
+                from = from.offset(g.getRandom().nextInt(81) - 40, 0, g.getRandom().nextInt(81) - 40);
+            }
+            return Structures.nearest((ServerLevel) g.level(), from, 0.0, RUIN_SIGHT,
                     p -> p.getY() < g.getY() - RUIN_HEIGHT || g.leftStanding.stream().anyMatch(q -> Structures.flat(p, q) < 12.0 * 12.0)
                             || p.getY() > g.getY() + RUIN_HEIGHT && Structures.foot((ServerLevel) g.level(), p).getY() > g.getY() + RUIN_HEIGHT);
         }
@@ -6537,7 +6779,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return ((GodzillaEntity) this.mob).isActive() && super.canUse();
+            GodzillaEntity g = (GodzillaEntity) this.mob;
+            return g.isActive() && super.canUse() && !(this.target instanceof Player p && g.instincts.sizesUp(p));
         }
     }
 }

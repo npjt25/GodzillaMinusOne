@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -181,6 +182,18 @@ public final class Rivals {
     static void even(LivingEntity a, LivingEntity b) {
         TAKEN.remove(a);
         TAKEN.remove(b);
+    }
+
+    /** Whether {@code attack} of {@code by}'s has landed on {@code victim} ({@link #blow}). */
+    static boolean struck(LivingEntity victim, Entity by, long attack) {
+        return new Landed(by.getId(), attack).equals(LANDED.get(victim));
+    }
+
+    /** Where one of them shifts his ground to, in a fight: a way round the other ({@code dir}: 1 or -1), a little further off. */
+    static Vec3 round(LivingEntity who, LivingEntity other, int dir) {
+        double a = Math.atan2(who.getZ() - other.getZ(), who.getX() - other.getX()) + dir * 0.6;
+        double d = Math.min(who.position().subtract(other.position()).horizontalDistance() + 6.0, 70.0);
+        return new Vec3(other.getX() + Math.cos(a) * d, who.getY(), other.getZ() + Math.sin(a) * d);
     }
 
     /** For the game tests: how many of his rival's blows he's taken since he was last knocked back. */

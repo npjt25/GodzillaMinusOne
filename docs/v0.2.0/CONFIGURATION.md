@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (438 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (439 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -139,6 +139,7 @@ Sections:
 | ghidorah | `ghidorahTransformationCameraShake` | `true` |  |  | The ground shaking for those nearby (within 160 blocks, less the further off) as Ghidorah turns into King Ghidorah: at each lightning strike, each surge of his growth, and as he gets up and roars. |
 | ghidorah | `ghidorahTransformationCameraShakeIntensity` | `1.0` | 0.0 to 5.0 |  | How hard it shakes (1: as set; 0: not at all). |
 | kaiju_movement | `proceduralMovement` | `true` |  |  | The monsters' own movement over their animations: heads turning to what they're minding, necks and tails following, breathing, blinking and the rest of their habits. (Only how they look: nothing they do.) |
+| kaiju_movement | `godzillaInstincts` | `true` |  |  | What Godzilla (Minus One and Minus Zero) does on his own time: stops to look about him, turns to where he's hit from and to what blows up near him and goes to see, looks a player far off over before he makes up his mind about them, remembers for a minute who hurt him, tires of chasing something small, swims under for a while. Never while a fight, a scene or an encounter has him. |
 | radar | `radarRedDistance` | `150` | 8 to 4096 |  | The monster radar's light turns red with Godzilla (Minus One or Minus Zero) or Ghidorah (the wyvern or King Ghidorah) this close (blocks) to whoever holds it. |
 | radar | `radarYellowDistance` | `400` | 16 to 8192 |  | ...and yellow with one this close (getting close); further off, or none about, it's green. |
 | tail_whip | `enableImprovedTailWhip` | `true` |  |  | Godzilla's (Minus One's and Minus Zero's) tail whip: his whole body turning to sweep his tail round through what's beside or behind him, breaking what it actually passes through (left or right, whichever side it's on). Off: his old spin and whip instead. |

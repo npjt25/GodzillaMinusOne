@@ -124,6 +124,84 @@ public class RivalFightGameTests {
         return a.position().subtract(b.position()).horizontalDistance();
     }
 
+    // ------------------------------------------------------------------ how he moves, what he minds
+
+    /** So much of him takes a while to get going, to come round and to stop: never all at once, never past where he's turning to. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_momentum", timeoutTicks = 40)
+    public static void heGathersPaceAndPullsUp(GameTestHelper helper) {
+        clear(helper);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        zero.setOnGround(true);
+        double full = zero.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        float turned = 0.0F;
+        float before = 0.0F;
+        for (int i = 0; i < 60; i++) {
+            zero.getMoveControl().setWantedPosition(zero.getX() - 100.0, zero.getY(), zero.getZ(), 1.0);       // (west of him: 90 degrees to his right)
+            zero.getMoveControl().tick();
+            float yaw = net.minecraft.util.Mth.wrapDegrees(zero.getYRot());
+            helper.assertTrue(Math.abs(yaw - before - turned) < 1.5F, "his turning gathers and eases: " + turned + " then " + (yaw - before) + " at " + i);
+            turned = yaw - before;
+            before = yaw;
+            helper.assertTrue(yaw < 90.5F, "round to it, not past it: " + yaw);
+            if (i == 0) {
+                helper.assertTrue(zero.getSpeed() < full * 0.2, "no full pace from a standstill: " + zero.getSpeed());
+            }
+        }
+        helper.assertTrue(before > 88.0F && Math.abs(zero.getSpeed() - full) < 1.0E-3, "round and at his pace in 3 s: " + before + ", " + zero.getSpeed());
+        float pace = zero.getSpeed();
+        for (int i = 0; i < 8; i++) {
+            zero.getMoveControl().tick();
+            helper.assertTrue(zero.getSpeed() <= pace, "slower and slower");
+            helper.assertTrue(i > 0 || zero.getSpeed() > 0.0F, "not stopped dead");
+            pace = zero.getSpeed();
+        }
+        helper.assertTrue(pace == 0.0F && zero.zza == 0.0F, "stopped: " + pace);
+        clear(helper);
+        helper.succeed();
+    }
+
+    /** Someone he's not interested in he leaves be, till they come right up to him, or hurt him. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_leaves_alone", timeoutTicks = 40)
+    public static void heLeavesBeWhatBoresHim(GameTestHelper helper) {
+        clear(helper);
+        GodzillaEntity one = put(helper, ModEntities.GODZILLA.get(), 0.0, 0.0F);
+        one.skipIntro();
+        one.setNoAi(true);
+        net.minecraft.world.entity.monster.Zombie zombie = put(helper, EntityType.ZOMBIE, 70.0, 180.0F);
+        zombie.setNoAi(true);
+        helper.assertTrue(one.isValidTarget(zombie), "he goes for it");
+        one.instincts.leaveAlone(zombie);
+        helper.assertFalse(one.isValidTarget(zombie), "he's lost interest in it");
+        Vec3 off = zombie.position();
+        zombie.setPos(one.getX(), one.getY(), one.getZ() + 20.0);
+        helper.assertTrue(one.isValidTarget(zombie), "right in front of him, it won't be left");
+        zombie.setPos(off);
+        one.hurt(one.damageSources().mobAttack(zombie), 1.0F);
+        helper.assertTrue(one.isValidTarget(zombie), "it's had a go at him: he's after it again");
+        zombie.discard();
+        clear(helper);
+        helper.succeed();
+    }
+
+    /** King Ghidorah right by a Godzilla charging breaks his breath off with a bite; never Minus Zero's opening one, nor once it's too late. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_breaks_off", timeoutTicks = 40)
+    public static void kingGhidorahBreaksOffABreathHeCanReach(GameTestHelper helper) {
+        clear(helper);
+        KingGhidorahEntity g = ghidorah(helper, 0.0, 0.0F);
+        GodzillaMinusZeroEntity zero = zero(helper, 24.0, 180.0F);
+        Vec3 jaws = g.locator(KingGhidorahEntity.Head.MIDDLE.biteMouth);
+        zero.setPos(jaws.x, g.getY(), jaws.z);
+        zero.startCharging();
+        helper.assertFalse(g.canBreakOff(zero), "his opening breath's waited out");
+        zero.hasMet(g);
+        helper.assertTrue(g.canBreakOff(zero), "any other, he goes for");
+        zero.setChargeTicks(GodzillaEntity.BEAM_START_TICK - 5);
+        helper.assertFalse(g.canBreakOff(zero), "too late to");
+        zero.cancelBreath();
+        clear(helper);
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ every third blow
 
     @GameTest(template = FLOOR, batch = "gmo_fight_knocked_zero", timeoutTicks = 300)

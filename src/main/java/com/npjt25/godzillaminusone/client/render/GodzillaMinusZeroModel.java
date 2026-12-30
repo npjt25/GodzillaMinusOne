@@ -35,7 +35,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
         float scene = zero == null ? 0.0F : (float) zero.scene().much(partialTick);
         if (scene > 0.0F) {
             // in one of his scenes with King Ghidorah: every joint of his as it has him (taken up out of what he was at, and let go into what he's at after)
-            entity.actionPose.clear();
             if (scene < 1.0F) {
                 super.setCustomAnimations(entity, instanceId, animationState);
             }
@@ -46,7 +45,6 @@ public class GodzillaMinusZeroModel extends GodzillaModel {
         if (chase != null) {
             // after an Emily: exactly as the server has him (his jaws where it looks for them), and none of what's below:
             // his head isn't aimed, his breath's not drawn, nothing's eased out of an attack
-            entity.actionPose.clear();
             float in = (float) zero.chaseIn(partialTick);
             if (in < 1.0F) {
                 super.setCustomAnimations(entity, instanceId, animationState);     // (taken up as he swam: out of that, not at a jump)

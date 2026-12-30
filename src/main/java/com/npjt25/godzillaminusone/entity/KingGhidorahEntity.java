@@ -2384,6 +2384,41 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         return dx * dx + dz * dz < BITE_RADIUS * BITE_RADIUS && c.y < jaws.y + 10.0 && c.y > getY() - 6.0;
     }
 
+    /** His bite's at a Godzilla charging his breath, to break it off. */
+    private boolean breaksOff;
+    /** After his heavier moves at a Godzilla: how long he shifts his ground round him (ticks). */
+    private int shiftsGround;
+
+    /** (Either side) whether he's coming at {@code godzilla} now with something to set himself against: his beams drawn in, or swooping on him. */
+    public boolean comesAt(GodzillaEntity godzilla) {
+        int action = getAction();
+        if (isVehicle() || action != ACTION_GRAB && !((action == ACTION_BEAM || action == ACTION_LIFT) && getActionTicks() < Head.MIDDLE.fireAt)) {
+            return false;
+        }
+        Vec3 to = godzilla.position().subtract(position()).multiply(1.0, 0.0, 1.0);
+        return to.lengthSqr() < 100.0 * 100.0 && to.normalize().dot(Vec3.directionFromRotation(0.0F, this.yBodyRot)) > 0.7;
+    }
+
+    /** {@code godzilla}'s blow has gone wide of him: his own next comes the sooner. */
+    void sees(GodzillaEntity godzilla) {
+        if (getTarget() == godzilla && !isBusy()) {
+            this.biteCooldown = Math.min(this.biteCooldown, 5);
+            this.whipCooldown = Math.min(this.whipCooldown, 5);
+        }
+    }
+
+    /**
+     * Whether he can get his jaws into {@code godzilla}, charging, before he lets it out: right by him, a bite ready and
+     * time for it to land; only a breath that's an ordinary one, neither his opening one at him, which he waits out, nor
+     * one that's to end him.
+     */
+    public boolean canBreakOff(GodzillaEntity godzilla) {
+        return godzilla.getChargeState() == GodzillaEntity.CHARGE_GLOWING && godzilla.getChargeTicks() < GodzillaEntity.BEAM_START_TICK - BITE_SNAP_AT - 5
+                && !isFlying() && this.biteCooldown <= 0 && !(this instanceof GGhidorahEntity) && !godzilla.isFullPower()
+                && (!(godzilla instanceof GodzillaMinusZeroEntity) || godzilla.breathedAt(this)) && !godzilla.finishingBreathAt(this)
+                && inBiteReach(godzilla, nearestHead(godzilla.position()));
+    }
+
     /** Ticks from one bite to the next. */
     protected int biteEvery() {
         return 34;
@@ -2397,10 +2432,20 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     protected void bite(ServerLevel level, Head head) {
         Vec3 jaws = locator(head.biteMouth);
         AABB zone = new AABB(jaws.x - BITE_RADIUS, getY() - 6.0, jaws.z - BITE_RADIUS, jaws.x + BITE_RADIUS, jaws.y + 10.0, jaws.z + BITE_RADIUS);
+        boolean missed = true;
         for (LivingEntity e : victims(level, zone)) {
             if (inBiteReach(e, head)) {
+                missed &= e != getTarget();
                 strike(e, (float) getAttributeValue(Attributes.ATTACK_DAMAGE), e.position().subtract(position()), 2.0, 0.8);
+                if (this.breaksOff && e instanceof GodzillaEntity godzilla) {
+                    godzilla.breathBroken();
+                    this.breathHold = 0;
+                }
             }
+        }
+        this.breaksOff = false;
+        if (missed && getTarget() instanceof GodzillaEntity godzilla) {
+            godzilla.sees(this);
         }
         if (breaksBlocks(level)) {
             Vec3 push = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(0.6).add(0.0, 0.4, 0.0);
@@ -2443,6 +2488,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     public void startWhip() {
         this.whipCooldown = 100;
         startAction(ACTION_WHIP);
+        this.shiftsGround = 40;
     }
 
     /** Whether his whip, begun now, would catch {@code target} ({@code local}: where it is from him). */
@@ -2513,6 +2559,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         this.beamCooldown = BEAM_COOLDOWN;
         this.beamFor = getTarget();
         startAction(ACTION_BEAM);
+        this.shiftsGround = 40;
     }
 
     /** Whom he was after as he began firing his gravity beams. */
@@ -5438,6 +5485,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                     g.startHover(godzilla);
                     return;
                 }
+                if (!g.isGreeting(godzilla) && g.canBreakOff(godzilla)) {
+                    g.startBite(g.nearestHead(target.position()));
+                    g.breaksOff = true;
+                    return;
+                }
                 g.getNavigation().stop();
                 g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
                 g.faceTowards(target.position());
@@ -5486,7 +5538,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
                 // (Godzilla up again after he brought him down: no beams, so it's all teeth, feet and hauling him up in the air)
                 boolean noBeams = target instanceof GodzillaEntity up && up.winsAgainst(g);
-                if (g.grabCooldown <= 0 && d > 20.0 && d < 90.0 && (noBeams || g.random.nextInt(3) == 0)) {
+                if (g.grabCooldown <= 0 && d > 20.0 && d < 90.0 && local.z > d * 0.4 && (noBeams || g.random.nextInt(3) == 0)) {
                     g.startGrab(target);
                     return;
                 }
@@ -5516,6 +5568,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 // (Minus Zero lying between them, or beside it: no nearer him than he keeps)
                 g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
                 g.faceTowards(target.position());
+                return;
+            }
+            if (target instanceof GodzillaEntity && !closingIn && d < 60.0 && g.biteCooldown > 5 && g.shiftsGround-- > 0) {
+                Vec3 to = Rivals.round(g, target, (g.getId() + g.tickCount / 200 & 1) == 0 ? 1 : -1);
+                g.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.9);
                 return;
             }
             g.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.0);
