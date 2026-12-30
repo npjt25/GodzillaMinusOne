@@ -3,7 +3,7 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
-## Twenty-seventh round: Ghidorah in villages, and after planes
+## Twenty-seventh round: Ghidorah in villages, and after planes; the Odo Island Monster
 
 - **Ghidorah comes down through a village, not onto it.** It took rooftops for the ground, came down on them, and could hang over them on its
   wings for up to 25 seconds. It now lands on the ground beneath, flattening what's in the way.
@@ -12,6 +12,9 @@ starts at its defaults, and no preset is applied until you choose one.
 - **It goes after planes** (the Shinden and the Emily): on their tail, its jaws closing to 10 blocks, then falling back 15 blocks to fire its
   lightning.
 - **A plane no longer kills it in one hit.** Flying one into it, or a burst of the Shinden's guns, takes a fifteenth of its health.
+- **The Odo Island Monster** chases people about a fifth slower; it's as fast as ever at a searchlight. It walks up over whoever it's after and
+  stomps on them, as well as biting. Once it's smashed a searchlight it calms down and looks about for five seconds where the light was, and only
+  then goes looking for whoever was working it. (It used to know at once where they were, and went straight for them.)
 
 ## Twenty-sixth round: the Ghidorahs' feet
 

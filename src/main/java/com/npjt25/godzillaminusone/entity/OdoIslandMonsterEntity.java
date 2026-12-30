@@ -73,8 +73,8 @@ import java.util.UUID;
  *       biting and stomping harder and twice as often, and doesn't let up for {@link #FRENZY_TICKS} ticks, crashing
  *       through whatever is in his way.</li>
  *   <li>Caught in the beam of a searchlight someone is working, he roars at once and strides at the light as he roars
- *       (animation.odo.roar_stride: tools/make_odo_roar_stride.py), then charges the searchlight and smashes it. Then
- *       he hunts whoever was working it: he doesn't know where they are, he searches round where they were
+ *       (animation.odo.roar_stride: tools/make_odo_roar_stride.py), then charges the searchlight and smashes it. He
+ *       calms down a moment, looking about him where it was ({@link #LOOK_ABOUT_TICKS}). Then he hunts whoever was working it: he doesn't know where they are, he searches round where they were
  *       ({@link #SEARCH_TICKS}) until he sees them. (A searchlight sweeping on its own, with nobody at it, doesn't
  *       bother him.)</li>
  *   <li>Once he's killed a player he calms down and goes back to wandering.</li>
@@ -111,7 +111,14 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     public static final int BURNT_TICKS = 3 * 60 * 20;
     private static final int SPOTLIGHT_RAGE = 60 * 20;
     private static final int PROXIMITY_RAGE = 20 * 20;
+    /** At a searchlight, or for the sea. */
     private static final double RUN_SPEED = 1.75;
+    /** After someone (his pace goes by the square of it: about a fifth slower). */
+    private static final double CHASE_SPEED = 1.55;
+    /** The searchlight smashed, he stands looking about him where it was this long before he goes looking for whoever worked it. */
+    public static final int LOOK_ABOUT_TICKS = 5 * 20;
+    /** Meaning to stomp, he walks right up to them; not there in this long, he bites. */
+    private static final int STOMP_APPROACH_TICKS = 50;
     /** A player looking at him from this far away (with nothing in between) sets him off... */
     public static final double SPOT_RANGE = 64.0;
     /** ...and so does a player he sees this close. */
@@ -200,6 +207,13 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     @Nullable
     private Vec3 searchAt;
     private int searchTicks;
+    /** Looking about him where the searchlight was (ticks left), and where that was. */
+    private int lookTicks;
+    @Nullable
+    private Vec3 lampAt;
+    /** Whether his next attack's a stomp, and how long he's been walking up for it. */
+    private boolean stompNext;
+    private int stompApproach;
     /** Having killed a player: how long till anyone else catches his eye. */
     private int satedTicks;
     /** Down to a quarter of his health: running for the sea (where he's making for, if he's found it). */
@@ -323,6 +337,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             return; // (already on his way to it)
         }
         this.huntedLight = light;
+        this.lampAt = light.position();
+        this.lookTicks = 0;
         this.lightBest = Double.MAX_VALUE;
         this.lightStuckTicks = 0;
         this.searchAt = null;
@@ -363,19 +379,37 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * After the searchlight: he goes looking for whoever worked it round where they were (a guess: he doesn't know where
-     * they are), until he sees them or gives up.
+     * After the searchlight: he stands looking about him where it was, then goes looking for whoever worked it round
+     * where they were (a guess: he doesn't know where they are), until he sees them or gives up.
      */
     private void searchFor(@Nullable LivingEntity who) {
         this.lightOperator = null;
+        this.frenzyTarget = null;       // (or he'd be straight after them, wherever they are)
+        super.setTarget(null);
+        this.lookTicks = LOOK_ABOUT_TICKS;
+        setState(STATE_CALM);
         if (who == null || !who.isAlive()) {
             return;
         }
         double a = this.random.nextDouble() * Math.PI * 2.0;
         double r = this.random.nextDouble() * SEARCH_GUESS;
         this.searchAt = who.position().add(Math.cos(a) * r, 0.0, Math.sin(a) * r);
-        this.searchTicks = SEARCH_TICKS;
-        enrage(SEARCH_TICKS);
+        this.searchTicks = LOOK_ABOUT_TICKS + SEARCH_TICKS;
+        this.rageTicks = Math.max(this.rageTicks, this.searchTicks);
+    }
+
+    /** Whether he's looking about him where the searchlight was (for the game tests). */
+    public boolean isLookingAbout() {
+        return this.lookTicks > 0;
+    }
+
+    /** Whether he's raising his foot to stomp, or lunging to bite (for the game tests). */
+    public boolean isStomping() {
+        return this.pendingHitTicks >= 0 && this.pendingStomp;
+    }
+
+    public boolean isBiting() {
+        return this.pendingHitTicks >= 0 && !this.pendingStomp;
     }
 
     /** He's killed a player: his frenzy's over, and he goes back to wandering. */
@@ -388,6 +422,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.huntedLight = null;
         this.searchAt = null;
         this.searchTicks = 0;
+        this.lookTicks = 0;
         this.satedTicks = SATED_TICKS;
         super.setTarget(null);
         setState(STATE_CALM);
@@ -406,6 +441,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.huntedLight = null;
         this.searchAt = null;
         this.searchTicks = 0;
+        this.lookTicks = 0;
         this.pendingHitTicks = -1;
         super.setTarget(null);
         if (level() instanceof ServerLevel level) {
@@ -574,7 +610,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
      * (within {@link #SIGHT_RANGE}), with nothing in between; if so, he goes into a frenzy after them. */
     public boolean noticePlayer(Player player) {
         if (isBurnt() || !isAlive() || !player.isAlive() || Peace.spares(player) || this.fleeing
-                || this.satedTicks > 0) {
+                || this.satedTicks > 0 || this.lookTicks > 0) {
             return false;
         }
         double distance = distanceTo(player);
@@ -604,6 +640,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         // (found: his search is over)
         this.searchAt = null;
         this.searchTicks = 0;
+        this.lookTicks = 0;
         this.frenzyTicks = FRENZY_TICKS;
         boolean busy = this.frenzyTarget != null && this.frenzyTarget.isAlive() && this.frenzyTarget != who;
         if (who != null && (retarget || !busy) && who.isAlive() && !(who instanceof Player p && Peace.spares(p))) {
@@ -686,8 +723,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     @Override
     public void setTarget(@Nullable LivingEntity target) {
-        if (target != null && (this.fleeing || this.satedTicks > 0 && !(target == getLastHurtByMob()))) {
-            return; // (running for the sea; or just killed someone: nobody else catches his eye yet)
+        if (target != null && (this.fleeing || (this.satedTicks > 0 || this.lookTicks > 0) && target != getLastHurtByMob())) {
+            return; // (running for the sea; or just killed someone, or looking about him: nobody catches his eye yet)
         }
         LivingEntity old = getTarget();
         super.setTarget(target);
@@ -736,6 +773,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         }
         if (this.satedTicks > 0) {
             this.satedTicks--;
+        }
+        if (this.lookTicks > 0 && --this.lookTicks <= 0 && isSearching()) {
+            setState(STATE_ANGRY);
         }
         if (this.searchTicks > 0 && --this.searchTicks <= 0) {
             this.searchAt = null;
@@ -990,7 +1030,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     }
 
     private void startAttack(LivingEntity target) {
-        boolean stomp = inStompReach(target) && (!inBiteReach(target) || this.random.nextInt(3) == 0);
+        boolean stomp = inStompReach(target) && (this.stompNext || !inBiteReach(target));
+        this.stompNext = !stomp && this.random.nextBoolean();
+        this.stompApproach = 0;
         this.pendingStomp = stomp;
         this.pendingHitTicks = stomp ? STOMP_HIT : BITE_HIT;
         this.attackCooldown = stomp ? 44 : 24;
@@ -1299,7 +1341,12 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 return;
             }
             this.odo.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            boolean reach = this.odo.inBiteReach(target) || this.odo.inStompReach(target);
+            // (his jaws reach out in front of him, his foot doesn't: to stomp on them he walks on over them)
+            if (this.odo.stompNext && (target.getY() > this.odo.getY() + 4.0
+                    || this.odo.inBiteReach(target) && ++this.odo.stompApproach > STOMP_APPROACH_TICKS)) {
+                this.odo.stompNext = false;
+            }
+            boolean reach = this.odo.inStompReach(target) || !this.odo.stompNext && this.odo.inBiteReach(target);
             if (reach) {
                 turnTowards(target);
                 if (this.odo.attackCooldown <= 0 && this.odo.pendingHitTicks < 0 && this.odo.roarTicks <= 0) {
@@ -1312,10 +1359,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                     && this.odo.builtAtJaws()) {
                 this.odo.biteAtWall(); // a wall between them: he bites his way through
             }
-            double speed = this.odo.rageTicks > 0 && this.odo.distanceTo(target) > (this.odo.isFrenzied() ? 8.0 : 14.0) ? RUN_SPEED : 1.0;
+            double speed = this.odo.rageTicks > 0 && this.odo.distanceTo(target) > (this.odo.isFrenzied() ? 8.0 : 14.0) ? CHASE_SPEED : 1.0;
             // aim a little short, so his jaws (10 blocks ahead of his middle) end up on the target
             Vec3 toTarget = target.position().subtract(this.odo.position());
-            Vec3 goal = toTarget.lengthSqr() > 100.0 ? target.position().subtract(toTarget.normalize().scale(8.0)) : target.position();
+            Vec3 goal = toTarget.lengthSqr() > 100.0 && !this.odo.stompNext ? target.position().subtract(toTarget.normalize().scale(8.0)) : target.position();
             this.odo.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, speed);
         }
 
@@ -1387,7 +1434,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * After the searchlight: looking for whoever was working it round where they were, from one spot to the next, now
+     * After the searchlight: looking about him where it was; then for whoever was working it round where they were, from
+     * one spot to the next, now
      * and then stopping to look about him (he finds them when he sees them: noticePlayer).
      */
     static class SearchGoal extends Goal {
@@ -1403,7 +1451,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
         @Override
         public boolean canUse() {
-            return this.odo.isSearching() && !this.odo.isBurnt() && !this.odo.fleeing && this.odo.getTarget() == null
+            return (this.odo.isSearching() || this.odo.lookTicks > 0) && !this.odo.isBurnt() && !this.odo.fleeing && this.odo.getTarget() == null
                     && this.odo.getHuntedLight() == null;
         }
 
@@ -1417,8 +1465,27 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             this.spot = null;
         }
 
+        /** Standing there: a second at what's left of the searchlight, then slowly round to one side of it and the other. */
+        private void lookAbout(int t) {
+            Vec3 lamp = this.odo.lampAt == null ? this.odo.position().add(this.odo.getLookAngle()) : this.odo.lampAt;
+            double dx = lamp.x - this.odo.getX();
+            double dz = lamp.z - this.odo.getZ();
+            float side = t < 20 ? 0.0F : 70.0F * Mth.sin((t - 20) * Mth.TWO_PI / (LOOK_ABOUT_TICKS - 20));
+            float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F + side;
+            Vec3 way = Vec3.directionFromRotation(0.0F, yaw).scale(16.0);
+            this.odo.getLookControl().setLookAt(this.odo.getX() + way.x, this.odo.getY() + 3.0, this.odo.getZ() + way.z, 8.0F, 20.0F);
+            // (the rest of him after his head, not so far)
+            float body = Mth.approachDegrees(this.odo.getYRot(), yaw - side * 0.4F, 2.0F);
+            this.odo.setYRot(body);
+            this.odo.yBodyRot = body;
+        }
+
         @Override
         public void tick() {
+            if (this.odo.lookTicks > 0) {
+                lookAbout(LOOK_ABOUT_TICKS - this.odo.lookTicks);
+                return;
+            }
             Vec3 at = this.odo.searchingAt();
             if (at == null) {
                 return;

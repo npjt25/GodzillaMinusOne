@@ -1798,6 +1798,71 @@ public final class ModGameTests {
     }
 
     /**
+     * The searchlight smashed: he stands calm where it was, looking about him, after nobody, though whoever worked it is
+     * right there; then he goes looking for them.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_odo_looks_about", timeoutTicks = 400)
+    public static void theOdoMonsterLooksAboutBeforeHeSearches(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, -7, -4, 15, 34, 16);
+        OdoIslandMonsterEntity odo = spawnOdo(helper, floor, 10);
+        SearchlightEntity light = helper.spawn(ModEntities.SEARCHLIGHT.get(), new Vec3(4.5, floor + 1, 17.5));
+        Pig operator = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 1, 24.5));
+        operator.setNoAi(true);
+        odo.spottedBy(light, operator);
+        Vec3[] from = {null};
+        float[] turned = {0.0F, 0.0F};
+        int[] began = {0};
+        helper.onEachTick(() -> {
+            if (from[0] == null) {
+                if (light.isRemoved()) {
+                    began[0] = (int) helper.getTick();
+                    from[0] = odo.position();
+                }
+                return;
+            }
+            helper.assertTrue(odo.getTarget() == null, "he shouldn't know where they are, " + (helper.getTick() - began[0]) + " ticks on");
+            if (odo.isLookingAbout()) {
+                helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_CALM && !odo.isRunning(), "calm, standing there");
+                helper.assertTrue(odo.position().distanceTo(from[0]) < 3.0, "where it was, not " + odo.position().distanceTo(from[0]) + " off");
+                turned[0] = Math.min(turned[0], odo.getYHeadRot());
+                turned[1] = Math.max(turned[1], odo.getYHeadRot());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(from[0] != null && !odo.isLookingAbout(), "looked about him by now");
+            helper.assertTrue(helper.getTick() - began[0] >= OdoIslandMonsterEntity.LOOK_ABOUT_TICKS - 2, "for five seconds");
+            helper.assertTrue(turned[1] - turned[0] > 40.0F, "his head going from side to side: " + turned[0] + " to " + turned[1]);
+            helper.assertTrue(odo.isSearching() && odo.getState() == OdoIslandMonsterEntity.STATE_ANGRY && odo.position().distanceTo(from[0]) > 2.0,
+                    "then off looking for them: " + odo.position().distanceTo(from[0]) + " from there, " + odo.debugState());
+            remove(odo, operator);
+            release.run();
+        });
+    }
+
+    /** At someone in front of him he both bites and stomps, walking up over them to do it. */
+    @GameTest(template = FLOOR, batch = "gmo_odo_stomps", timeoutTicks = 500)
+    public static void theOdoMonsterBitesAndStomps(GameTestHelper helper) {
+        int floor = floorY(helper);
+        Runnable release = room(helper, floor, -7, -4, 15, 34, 16);
+        OdoIslandMonsterEntity odo = spawnOdo(helper, floor, 4);
+        Pig prey = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 1, 20.5));
+        prey.setNoAi(true);
+        prey.setInvulnerable(true);
+        boolean[] did = new boolean[2];
+        helper.onEachTick(() -> {
+            odo.setTarget(prey);
+            did[0] |= odo.isBiting();
+            did[1] |= odo.isStomping();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(did[0] && did[1], "bitten " + did[0] + ", stomped " + did[1] + "; " + odo.debugState());
+            remove(odo, prey);
+            release.run();
+        });
+    }
+
+    /**
      * Going for someone with a building in the way (a wall of deepslate bricks and polished deepslate, which he used to
      * take for rock and stand stuck behind), the Odo Island Monster breaks and bites his way through it to them.
      */
