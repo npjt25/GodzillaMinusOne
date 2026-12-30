@@ -617,6 +617,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.action = action;
         this.actionTicks = 0;
         this.inTheWay = null;
+        this.underfoot = null;
         this.aim = null;
         this.misjudged = null;
         this.bitten.clear();
@@ -814,6 +815,22 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     @Nullable
     private Entity inTheWay;
 
+    /** What its stomp's at, that's by its feet, whoever it's after. */
+    @Nullable
+    private Entity underfoot;
+
+    /** The nearest creature its stomp, with the stride it takes into it, would come down on, or null. */
+    @Nullable
+    private Entity byItsFeet(ServerLevel level) {
+        Entity nearest = null;
+        for (Entity e : level.getEntities(this, getBoundingBox().inflate(16.0, 0.0, 16.0), GhidorahEntity::treadsOn)) {
+            if (Math.abs(e.getY() - getY()) < 6.0 && stompable(e.position(), 8.5) && (nearest == null || distanceToSqr(e) < distanceToSqr(nearest))) {
+                nearest = e;
+            }
+        }
+        return nearest;
+    }
+
     /** The nearest creature or vehicle up against it: not a player, nor one of its own size. */
     @Nullable
     private Entity upAgainstIt(ServerLevel level) {
@@ -824,6 +841,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
         }
         return nearest;
+    }
+
+    /** Small enough to be trodden on, and not a player's nor a vehicle: what's by its feet (or King Ghidorah's) is stamped on, whoever it's after. */
+    static boolean treadsOn(Entity e) {
+        return e instanceof Mob && canClear(e) && !AntiGravityFieldEntity.isVehicle(e) && !(e instanceof NavalMineEntity)
+                && e.getVehicle() == null && e.getBbHeight() < 8.0F;
     }
 
     private static boolean canClear(Entity e) {
@@ -839,6 +862,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Whether its lightning breath has recharged (LIGHTNING_RECHARGE after its last). */
     public boolean lightningReady() {
         return this.lightningCooldown <= 0;
+    }
+
+    /** (Game tests: just fired, so it's its teeth and feet for now.) */
+    public void rechargeLightning() {
+        this.lightningCooldown = LIGHTNING_RECHARGE + LIGHTNING_RECHARGE_SPREAD;
     }
 
     /** Ticks till its lightning breath has recharged. */
@@ -920,6 +948,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (!this.scripted && --this.targetScan <= 0) {
             this.targetScan = 20;
             findTarget(level);
+        }
+        if (this.phase == Phase.GROUND || this.phase == Phase.LANDING || this.phase == Phase.STRUGGLE || this.phase == Phase.RECOVER) {
+            treadDown(level);
         }
         switch (this.phase) {
             case ENTRANCE -> tickEntrance(level);
@@ -1293,6 +1324,18 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     }
 
     // ---- on the ground
+    /** What's built in its way, and under its feet where it's come down on it, is trodden flat, as Godzilla does (Destruction.trample). */
+    private void treadDown(ServerLevel level) {
+        boolean moving = Math.abs(this.stride) > 0.05 || this.horizontalCollision;
+        if (this.tickCount % (moving ? 5 : 20) != 0 || !Config.GODZILLA_BREAKS_BLOCKS.get()
+                || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this)) {
+            return;
+        }
+        Vec3 on = Vec3.directionFromRotation(0.0F, getYRot()).scale(this.stride < 0.0 ? -3.0 : this.stride > 0.05 ? 3.0 : 0.0);
+        AABB box = getBoundingBox().expandTowards(on).inflate(1.0, 0.0, 1.0);
+        Destruction.trample(level, this, box, Mth.floor(box.maxY), true, 600, null);
+    }
+
     /** On its feet, at {@code want} of its walk (below 0: backwards), gathering way and losing it over half a second or so. */
     private void stride(double want) {
         this.stride += Mth.clamp(want - this.stride, -1.0 / 12.0, 0.1);
@@ -1338,6 +1381,15 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             stride(0.0);
             return;
         }
+        if (this.stompCooldown <= 0) {
+            Entity e = byItsFeet(level);
+            if (e != null) {
+                this.stompCooldown = STOMP_COOLDOWN / 3;        // (straight on to the next)
+                startStomp();
+                this.underfoot = e;
+                return;
+            }
+        }
         if (target == null) {
             if (this.stayTicks > 900 || this.destination != null) {
                 takeOff();
@@ -1369,7 +1421,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             judge(target, 7.0);
             return;
         }
-        if (this.stompCooldown <= 0 && stompable(target.position())) {
+        if (this.stompCooldown <= 0 && stompable(target.position(), 6.0)) {
             this.stompCooldown = STOMP_COOLDOWN;
             startStomp();
             judge(target, 11.0);
@@ -1418,13 +1470,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 return;
             }
         }
-        // walk up to it (to its bite's reach), or back from it when it's in under its jaws, turning as it goes
+        // walk up to it (to its bite's reach), turning as it goes; in under its jaws, on over it to stamp on it, or back from it
+        // till its foot's ready again
         turnTowards(target.position(), GROUND_TURN);
         double quick = this.mood == Mood.STALKING ? 0.55 : this.mood == Mood.INJURED ? 0.8 : 1.0;
         if (d > BITE_FAR - 3.0) {
             stride(off < 50.0F ? quick * Mth.clamp((d - BITE_FAR + 5.0) / 8.0, 0.4, 1.0) : 0.0);
         } else {
-            stride(d < BITE_NEAR + 2.0 && off < 70.0F ? -0.6 : 0.0);
+            stride(d >= BITE_NEAR + 2.0 || off >= 70.0F ? 0.0 : this.stompCooldown <= 0 ? 0.7 : -0.6);
         }
     }
 
@@ -1434,14 +1487,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Its lunge, and its stride into a stomp: how far, at most, and how fast (blocks a tick). */
     private static final double LUNGE = 6.0;
     private static final double LUNGE_SPEED = 0.6;
-    private static final double STOMP_STRIDE = 11.0;
-    private static final double STOMP_STRIDE_SPEED = 0.7;
+    private static final double STOMP_STRIDE = 14.0;
+    private static final double STOMP_STRIDE_SPEED = 0.85;
 
     /** Whether its foot would come down close enough to {@code p}, with the stride it takes into it. */
-    private boolean stompable(Vec3 p) {
+    private boolean stompable(Vec3 p, double reach) {
         Vec3 l = seen(p);
         double go = Mth.clamp(l.z - STOMP_FOOT.z, 0.0, STOMP_STRIDE);
-        return Math.hypot(l.x - STOMP_FOOT.x, l.z - STOMP_FOOT.z - go) < 6.0;
+        return Math.hypot(l.x - STOMP_FOOT.x, l.z - STOMP_FOOT.z - go) < reach;
     }
 
     /** A place in the world as it has it: (left, up, ahead of it). */
@@ -1457,6 +1510,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (this.inTheWay != null) {
             turnTowards(this.inTheWay.position(), 8.0F);
             stride(0.0);
+            return;
+        }
+        if (this.underfoot != null && this.action == ACTION_STOMP) {
+            attack(this.underfoot, t, STOMP_TICK, 2, STOMP_FOOT, STOMP_STRIDE, STOMP_STRIDE_SPEED);
             return;
         }
         if (target == null || this.scripted && this.action != ACTION_LIGHTNING) {
@@ -1491,14 +1548,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      * will be, and on (or back) from tick {@code from} so that it comes down on that, no further than {@code most} nor
      * faster than {@code speed}. At a player on foot it's settled a moment before (BITE_COMMIT): they can dodge it.
      */
-    private void attack(LivingEntity target, int t, int hits, int from, Vec3 at, double most, double speed) {
+    private void attack(Entity target, int t, int hits, int from, Vec3 at, double most, double speed) {
         if (t >= hits) {
             turn(0.0F);
             stride(0.0);
             return;
         }
         if (!onFoot(target) || t <= hits - (BITE_TICK - BITE_COMMIT) || this.aim == null) {
-            this.aim = lead(target, hits - t);
+            this.aim = target instanceof LivingEntity e && e != this.underfoot ? lead(e, hits - t) : target.position();
         }
         if (hits == BITE_TICK || seen(this.aim).z > 6.0) {
             turnTowards(this.aim, GROUND_TURN);
@@ -2106,7 +2163,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             float share = stompShare(d);
             if (share > 0.0F) {
                 any = true;
-                e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this), STOMP_DAMAGE * share);
+                // (a villager, a golem: flat)
+                e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this),
+                        treadsOn(e) ? Math.max(STOMP_DAMAGE, ((LivingEntity) e).getMaxHealth() * 5.0F) : STOMP_DAMAGE * share);
             }
             fling(e, foot, 0.8 + 1.8 * share, 0.3 + 0.6 * share);
         }

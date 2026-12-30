@@ -763,6 +763,112 @@ public class GhidorahGameTests {
     }
 
     /**
+     * A golem in front of its feet, short of its bite, and a villager under it: stamped on, both, and it isn't left standing
+     * there. (It backed off from what was between its stomp's reach and its bite's, for good with a house behind it.)
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_underfoot", timeoutTicks = 300)
+    public static void ghidorahStampsOnWhatsByItsFeet(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        IronGolem golem = EntityType.IRON_GOLEM.create(level);
+        golem.moveTo(at.x + 3.0, at.y, at.z + 17.0);
+        golem.setNoAi(true);
+        level.addFreshEntity(golem);
+        net.minecraft.world.entity.npc.Villager villager = EntityType.VILLAGER.create(level);
+        villager.moveTo(at.x - 7.0, at.y, at.z - 2.0);
+        villager.setNoAi(true);
+        level.addFreshEntity(villager);
+        // (a house behind it: no backing off)
+        BlockPos.betweenClosed(BlockPos.containing(at).offset(-12, 0, -16), BlockPos.containing(at).offset(12, 9, -14))
+                .forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
+        g.setScripted(false);
+        helper.onEachTick(() -> {
+            if (golem.isAlive()) {
+                g.setTarget(golem);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!golem.isAlive() && !villager.isAlive(), "both dead: the golem " + golem.getHealth() + ", the villager "
+                    + villager.getHealth() + "; it's at " + g.position().subtract(at) + ", " + g.phase() + ", action " + g.getAction());
+            for (net.minecraft.world.entity.LivingEntity e : List.of(golem, villager)) {
+                helper.assertTrue(e.getLastDamageSource() == null || e.getLastDamageSource().is(ModDamageTypes.STOMP), "by its foot: " + e.getLastDamageSource());
+            }
+            BlockPos.betweenClosed(BlockPos.containing(at).offset(-12, 0, -16), BlockPos.containing(at).offset(12, 9, -14))
+                    .forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            done(helper, at, 4, g, golem, villager);
+        });
+    }
+
+    /** A wall across its way, as tall as it is: it walks through it, on its feet, and nothing's left of it where it went. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_wall", timeoutTicks = 500)
+    public static void ghidorahWalksThroughBuildings(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        Pig pig = pig(helper.getLevel(), g.position().add(0.0, 0.0, 58.0));
+        pig.setInvulnerable(true);
+        pig.setNoGravity(true);
+        g.startRoar();              // (its lightning mustn't have the wall down first: it has to walk)
+        helper.onEachTick(() -> {
+            if (g.getAction() == GhidorahEntity.ACTION_NONE) {
+                g.setScripted(false);
+            }
+            if (g.getAction() == GhidorahEntity.ACTION_LIGHTNING) {
+                helper.fail("its lightning, not its feet");
+            }
+            g.setTarget(pig);
+        });
+        g.rechargeLightning();
+        throughTheWall(helper, g, 20, pig);
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_king_wall", timeoutTicks = 700)
+    public static void kingGhidorahWalksThroughBuildings(GameTestHelper helper) {
+        kingThroughTheWall(helper, ModEntities.KING_GHIDORAH.get());
+    }
+
+    @GameTest(template = FLOOR, batch = "gmo_g_wall", timeoutTicks = 700)
+    public static void gGhidorahWalksThroughBuildings(GameTestHelper helper) {
+        kingThroughTheWall(helper, ModEntities.G_GHIDORAH.get());
+    }
+
+    private static void kingThroughTheWall(GameTestHelper helper, EntityType<? extends KingGhidorahEntity> type) {
+        boolean was = Config.KING_GHIDORAH_DESTROYS_STRUCTURES.get();
+        Config.KING_GHIDORAH_DESTROYS_STRUCTURES.set(false);       // (his feet, not his beams)
+        MobGriefing.whenOver(helper, () -> Config.KING_GHIDORAH_DESTROYS_STRUCTURES.set(was));
+        GhidorahEntity stand = spawn(helper);
+        Vec3 at = stand.position();
+        stand.discard();
+        KingGhidorahEntity king = type.create(helper.getLevel());
+        king.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        king.setYBodyRot(0.0F);
+        king.setYHeadRot(0.0F);
+        king.setDigs(false);
+        king.enterNow();
+        helper.getLevel().addFreshEntity(king);
+        king.walkTo(at.add(0.0, 0.0, 34.0));
+        throughTheWall(helper, king, 9);
+    }
+
+    private static void throughTheWall(GameTestHelper helper, net.minecraft.world.entity.Mob g, int ahead, Entity... others) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        BlockPos from = BlockPos.containing(at).offset(-12, 0, ahead);
+        BlockPos to = from.offset(24, 44, 2);
+        BlockPos.betweenClosed(from, to).forEach(p -> level.setBlock(p, Blocks.OAK_PLANKS.defaultBlockState(), 2));
+        MobGriefing.whenOver(helper, () -> {
+            g.discard();
+            BlockPos.betweenClosed(from, to).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(g.getZ() > at.z + ahead + 2.0, "through it by now: at " + g.position().subtract(at) + ", up against it " + g.horizontalCollision);
+            helper.assertTrue(level.getBlockState(from.offset(12, 1, 1)).isAir(), "the wall's gone where it went");
+            helper.assertTrue(g.getY() < at.y + 1.0, "on the ground, not up on it: " + (g.getY() - at.y));
+            done(helper, at, 4, java.util.stream.Stream.concat(java.util.stream.Stream.of(g), java.util.Arrays.stream(others)).toArray(Entity[]::new));
+        });
+    }
+
+    /**
      * Its lightning: a ray from its mouth to the first thing in its way (a pig before a wall: the pig), an explosion
      * there that, with mobGriefing off, breaks nothing.
      */
@@ -827,7 +933,7 @@ public class GhidorahGameTests {
         Pig pig = pig(level, there);
         pig.setNoAi(true);
         net.minecraft.world.entity.animal.IronGolem golem = EntityType.IRON_GOLEM.create(level);
-        Vec3 by = at.add(g.local(new Vec3(3.0, 0.0, 16.0)));
+        Vec3 by = at.add(g.local(new Vec3(16.0, 0.0, 12.0)));        // (out of its stomp's reach, or it'd be that)
         golem.moveTo(by.x, by.y, by.z);
         golem.setNoAi(true);
         level.addFreshEntity(golem);

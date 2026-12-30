@@ -39,7 +39,7 @@ Sections:
 | godzilla | `regenerates` | `true` |  |  | When his health reaches zero he collapses, lies dead, then regenerates and rises again (add-on behaviour). Set false to let him die for good. |
 | godzilla | `evolvesIntoMinusZero` | `true` |  |  | When Godzilla Minus One's health reaches zero he collapses, lies there for downedSeconds, and then rises as Godzilla Minus Zero (twice his height; every move and number his), once, in his place. Minus Zero brought down falls for good. Set false for Minus One to regenerate (or die, with regenerates = false) as before. In game: Mods, Godzilla Minus One, Config, Minus One Downed (Minus Zero / Gets Up / Dies). |
 | godzilla | `calmRegenPercent` | `0.5` | 0.0 to 100.0 |  | Percent of max health healed every 5 seconds while he has no target. |
-| godzilla | `breaksBlocks` | `true` |  |  | Godzilla smashes through blocks in his way (also needs the mobGriefing gamerule). |
+| godzilla | `breaksBlocks` | `true` |  |  | Godzilla and the Ghidorahs smash through blocks in their way (also needs the mobGriefing gamerule). |
 | godzilla | `targetsAllMobs` | `true` |  |  | Add-on behaviour: Godzilla attacks every creature he sees. If false he only targets players, Shinden fighters, iron golems and hostile mobs. |
 | godzilla | `auraRadius` | `16` | 0 to 256 |  | Radius of his radiation aura: everything in it gets Radiation (a whole hazmat suit keeps it off). Add-on: 16. |
 | godzilla | `auraWitherAmplifier` | `3` | 0 to 255 |  | Strength of the aura's Radiation (0 = Radiation I, which hurts like Wither I). Add-on: 25, which kills in seconds. |

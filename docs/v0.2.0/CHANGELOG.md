@@ -3,6 +3,13 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-sixth round: the Ghidorahs' feet
+
+- **Ghidorah no longer freezes over what's at its feet.** Villagers, golems and other small mobs by the feet of Ghidorah, King Ghidorah or
+  G-Ghidorah are stamped on and killed, whoever he's after.
+- **All three walk through buildings,** flattening them as Godzilla does, and don't stand on rooftops. `breaksBlocks` and the
+  `mobGriefing` rule turn it off, as they do Godzilla's.
+
 ## Twenty-fifth round: refinement
 
 No new monsters. What was there moves, hits, sounds and breaks more believably. The full account, with what was tested and how, is in

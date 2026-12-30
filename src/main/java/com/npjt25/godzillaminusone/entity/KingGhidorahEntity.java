@@ -1223,6 +1223,10 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
             if (this.raiding) {
                 endRaid();          // (cut short up there, whatever by: down he comes)
             }
+            if (this.tickCount % 5 == 0 && this.stompCooldown <= 0 && !isNoAi() && !isBusy() && !isFlying() && this.mauling == null
+                    && this.curiousOf == null && !(target instanceof GodzillaEntity) && somethingByHisFeet(level)) {
+                startStomp();
+            }
             int interval = Config.ROAR_INTERVAL.get() * 20;
             if (target == null && this.mauling == null && !this.conquering) {
                 prowl();
@@ -1239,8 +1243,13 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        if (this.tickCount % 4 == 0 && !isFlying() && getDeltaMovement().horizontalDistanceSqr() > 1.0E-4) {
-            smashBlocks(level);
+        if (!isFlying()) {
+            // (held up dead by a wall he has no speed left, but goes through it all the same)
+            if (this.tickCount % 4 == 0 && (this.horizontalCollision || getDeltaMovement().horizontalDistanceSqr() > 1.0E-4)) {
+                smashBlocks(level);
+            } else if (this.tickCount % 40 == 0 && !isNoAi() && onGround()) {
+                smashBlocks(level, Vec3.ZERO);      // (standing on something built: it doesn't bear him)
+            }
         }
         walkClockTick();
     }
@@ -2459,6 +2468,11 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     /** Where his right foot comes down. */
     public Vec3 stompFoot() {
         return locator(STOMP_FOOT);
+    }
+
+    /** Whether there's a villager, a golem or the like by his feet, whoever he's after. */
+    private boolean somethingByHisFeet(ServerLevel level) {
+        return !level.getEntities(this, getBoundingBox().inflate(6.0, 0.0, 6.0), e -> GhidorahEntity.treadsOn(e) && e.getY() < getY() + 8.0).isEmpty();
     }
 
     public void startStomp() {
@@ -4541,9 +4555,9 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (!breaksBlocks(level)) {
             return;
         }
-        // (his legs and body: half his height; his necks and raised wings rise above what he walks through)
+        // (as high as he's solid: any lower and what's left of a tower's top would hold him up)
         AABB box = getBoundingBox().expandTowards(forward.x * 4.0, 0.0, forward.z * 4.0).inflate(1.0, 0.0, 1.0);
-        Destruction.trample(level, this, box, Mth.floor(getY() + REAL_HEIGHT * 0.55), false, 500, null);
+        Destruction.trample(level, this, box, Mth.floor(box.maxY), false, 700, null);
     }
 
     /** Stride to a point and stop there (the harness; with nothing to hunt). */

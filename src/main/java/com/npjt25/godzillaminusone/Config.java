@@ -528,7 +528,7 @@ public final class Config {
                 .comment("Percent of max health healed every 5 seconds while he has no target.")
                 .defineInRange("calmRegenPercent", 0.5, 0.0, 100.0);
         GODZILLA_BREAKS_BLOCKS = BUILDER
-                .comment("Godzilla smashes through blocks in his way (also needs the mobGriefing gamerule).")
+                .comment("Godzilla and the Ghidorahs smash through blocks in their way (also needs the mobGriefing gamerule).")
                 .define("breaksBlocks", true);
         GODZILLA_TARGETS_ALL_MOBS = BUILDER
                 .comment("Add-on behaviour: Godzilla attacks every creature he sees. If false he only targets players,",
