@@ -22,7 +22,7 @@ No new monsters. What was there moves, hits, sounds and breaks more believably. 
 - **Godzilla and King Ghidorah** brace for each other's charges, answer misses, and shift their ground.
 - **The atomic breath** draws light in, dims the day and hushes the world before it fires, and leaves smoke and steam after.
 - **Destruction:** what stands on nothing comes down, trees fall away from the blow, shockwaves shatter windows, water runs into craters, and a
-  blast's crater stays radioactive for a while.
+  blast's crater stays radioactive for a while. A cabin of stripped logs is flattened, walls and all.
 - **Sound:** far-off sounds come late, underwater ones are dull, and roars aren't drowned out.
 - **Sixteen advancements,** a **Graphics & Sound** settings page with Low, Medium, High and Cinematic presets, and limits on particles and on how
   many blocks blasts look at in a tick. High is the mod as it comes.

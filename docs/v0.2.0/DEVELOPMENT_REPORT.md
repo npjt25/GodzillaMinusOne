@@ -114,6 +114,8 @@ Each feature is marked with how far it's been checked:
 - **Dolphins, turtles, axolotls and frogs** no longer die near him, only fish and squid.
 - Found by this round's own tests, in this round's own work:
   - Godzilla walked off to look at an explosion in the middle of bringing a building down, and lost the part he means to leave standing.
+  - He left cabins of stripped logs half standing: their roof gone, he took the walls for trees.
+  - Giving up on a building he was knocking down, he could tread what was left of it flat at once.
   - Felled trees put themselves back up: the cut log landed on its stump, and each one above on the last.
   - A dropped item slid off the moving deck.
   - The roof's railing, first made of thin solid boxes, let you through as she rocked. She now holds whoever's on her roof behind it herself.
@@ -171,8 +173,10 @@ sideways and down and 45 to 30 up, side heads 55 to 60 up.
 - **Buildings of more than 6,000 joined blocks** are taken to stand, whatever is knocked out from under them.
 - **Felled tall trees:** a log here and there breaks as it lands instead of lying in the row.
 - **The replay mod's crash** still needs your newest `.minecraft/crash-reports` file, and whether it was recording or playing back.
-- **Once each:** a test of shelling Godzilla from far off, and one of Minus Zero and King Ghidorah going for each other, failed in earlier runs
-  and passed since. Why the second failed isn't known.
+- **Cabins of ordinary logs:** Godzilla can't tell their walls from trees, so once the roof's gone he may leave them standing. Stripped logs he
+  knows for a building.
+- **Failed once, never explained:** a test of Minus Zero and King Ghidorah going for each other, and one of Godzilla flattening a stone house
+  (27 December). Both have passed in every run since.
 
 ## What to check in the game
 

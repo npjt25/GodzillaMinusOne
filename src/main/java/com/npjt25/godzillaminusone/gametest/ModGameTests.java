@@ -2552,17 +2552,6 @@ public final class ModGameTests {
         MobGriefing.whenOver(helper, () -> remove(godzilla));
     }
 
-    // TEMPORARY: the same again and again
-    @net.minecraft.gametest.framework.GameTestGenerator
-    public static List<net.minecraft.gametest.framework.TestFunction> demolitions() {
-        List<net.minecraft.gametest.framework.TestFunction> all = new ArrayList<>();
-        for (int i = 0; i < 20; i++) {
-            all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_demolish_" + i, "zz_demolish_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
-                    net.minecraft.world.level.block.Rotation.NONE, 400, 0L, true, ModGameTests::heKnocksTallBuildingsDownToSize));
-        }
-        return all;
-    }
-
     /**
      * The atomic breath's flattening (here with a radius of 3 blocks around the middle of the floor, down to the
      * floor): a tower with a chest of diamonds on top is erased without a single item dropping.
