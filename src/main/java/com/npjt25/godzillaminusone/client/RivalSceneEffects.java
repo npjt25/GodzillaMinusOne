@@ -142,7 +142,8 @@ public final class RivalSceneEffects {
         Now now = new Now(level, scene, n, much, level.random, seen);
         seen.unseen = 0;
         seen.now = now;
-        double last = seen.last;
+        // (word of it can take a few ticks to get here: what it opens with isn't lost)
+        double last = Double.isNaN(seen.last) && n <= 5.0 ? 0.0 : seen.last;
         seen.last = n;
         if (now.first() && n >= RivalSceneScript.CLOUDS && (pierced == null || pierced.scene.start() != scene.start())) {
             pierced = pierce(level, scene);         // (whoever comes late too: it's there for a good while)
