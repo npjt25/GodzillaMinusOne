@@ -566,7 +566,7 @@ public class ShinseiMaruGameTests {
                 new Vec3(-1.35, ShinseiMaruEntity.DECK, 1.0), new Vec3(0.2, ShinseiMaruEntity.ROOF, 3.0), new Vec3(-0.2, ShinseiMaruEntity.ROOF, -0.5),
                 new Vec3(-0.7, ShinseiMaruEntity.AFT_DECK, -1.9), new Vec3(0.6, ShinseiMaruEntity.GUN_DECK, -4.4), new Vec3(-0.8, ShinseiMaruEntity.STERN_DECK, -7.2)};
         List<Entity> still = new ArrayList<>();
-        Entity[] others = new Entity[4];        // a dropped item, a walker, a jumper, one who goes over the side
+        Entity[] others = new Entity[5];        // a dropped item, a walker, a jumper, one who goes over the side, one walking into the roof's railing
         double[] seen = new double[3];          // the most she pitched, rolled and turned
         double[] walked = {0.0};
         int[] step = {0};
@@ -599,6 +599,7 @@ public class ShinseiMaruGameTests {
                 helper.getLevel().addFreshEntity(others[0]);
                 others[1] = stand(boat, new Vec3(-1.35, ShinseiMaruEntity.DECK, 3.4));
                 others[2] = stand(boat, new Vec3(-0.6, ShinseiMaruEntity.FOREDECK, 4.6));
+                others[4] = stand(boat, new Vec3(-0.3, ShinseiMaruEntity.ROOF, 2.0));
             }
             boat.autopilot(t < 30 ? 0.0F : t < 330 ? 1.0F : t < 400 ? -1.0F : 0.0F, t < 60 ? 0.0F : t < 170 ? 0.5F : t < 210 ? -1.0F : t < 330 ? 0.6F : 0.3F);
             if (t < 40) {
@@ -623,6 +624,14 @@ public class ShinseiMaruGameTests {
             }
             if (t == 160) {
                 helper.assertTrue(walked[0] > 2.4 && walked[0] < 3.6, "60 ticks' walk aft at 0.05 a tick should be about 3 blocks on her, " + walked[0]);
+            }
+            if (t >= 100) {
+                Vec3 on = boat.pose().on(others[4].position());
+                helper.assertTrue(on.z < ShinseiMaruEntity.WHEELHOUSE_FORE && Math.abs(on.x) < 1.1 && Math.abs(on.y - ShinseiMaruEntity.ROOF) < 0.2,
+                        "tick " + t + ": the roof's railing should hold whoever walks into it: " + on);
+                helper.assertTrue(t != 200 || on.z > 3.0, "they should have got as far as the railing: " + on);
+                Vec3 out = boat.pose().out(new Vec3(0.05, 0.0, 0.15));
+                others[4].setDeltaMovement(out.x, others[4].getDeltaMovement().y, out.z);
             }
             Vec3 hop = boat.pose().on(others[2].position());
             if (t == 180 || t == 250) {

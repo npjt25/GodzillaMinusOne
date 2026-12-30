@@ -451,6 +451,9 @@ final class StormScenes {
         look("from over it", (k, s) -> new Vec3[] {new Vec3(AT.x - 200.0, s.base(1.0F) + 110.0, AT.z), new Vec3(AT.x, s.base(1.0F) + 40.0, AT.z)});
         waitTicks(30);
         shot("storm_26_from_above");
+        // (and he may have been put away again)
+        once("storm: back to him", () -> keepPlayerAt(AT.add(60.0, 40.0, 0.0)));
+        until("storm: he's still in the world", () -> king() != null, 400);
     }
 
     private static void bolts(String picture) {

@@ -160,7 +160,7 @@ public final class BoatDecks {
         Vec3 at = e.position();
         boolean was = boat.carrying.remove(e.getId());
         if (aboard(boat, e)) {
-            Vec3 now = to.at(from.on(at));
+            Vec3 now = to.at(boat.behindRailing(from.on(new Vec3(e.xo, e.yo, e.zo)), from.on(at), e.getBbWidth() * 0.5));
             e.setPos(now.x, now.y, now.z);
             settle(boat, to, e);
             boat.carrying.add(e.getId());

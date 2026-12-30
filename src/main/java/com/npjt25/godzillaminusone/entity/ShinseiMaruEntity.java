@@ -246,8 +246,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     /** Whom her decks were last laid for (see {@link #layDecks}). */
     @Nullable
     Entity laidFor;
-    /** Whether they're up on her roof, inside its railing (below, in her side passages, it'd only be over their heads). */
-    boolean railed;
     /** (entity.BoatDecks) who was carried along last tick, how many stand aboard, and (client) where the server has them. */
     final java.util.Set<Integer> carrying = new java.util.HashSet<>();
     int crew;
@@ -276,14 +274,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         tiles(list, WHEELHOUSE_AFT, WHEELHOUSE_FORE, CABIN_HALF, DECK - 0.1, ROOF, 0.5);    // the wheelhouse and cabin
         tiles(list, PLATFORM_AFT, WHEELHOUSE_AFT, 1.5, Double.NaN, AFT_DECK, 0.75);  // the aft working deck
         tiles(list, PLATFORM_AFT, PLATFORM_FORE, PLATFORM_HALF, AFT_DECK - 0.1, GUN_DECK, 0.7);   // the gun platform
-        // the railing round her roof, ahead and either side (open aft, where the ladder comes up): only for whoever's up there
-        for (double f = WHEELHOUSE_AFT + 0.175; f < WHEELHOUSE_FORE; f += 0.35) {
-            list.add(new ShinseiMaruPart(this, -RAIL_HALF, f, 0.04, 0.175, ROOF, ROOF + RAIL));
-            list.add(new ShinseiMaruPart(this, RAIL_HALF, f, 0.04, 0.175, ROOF, ROOF + RAIL));
-        }
-        for (double s = -RAIL_HALF + 0.175; s < RAIL_HALF; s += 0.35) {
-            list.add(new ShinseiMaruPart(this, s, WHEELHOUSE_FORE, 0.175, 0.04, ROOF, ROOF + RAIL));
-        }
         tiles(list, TRANSOM, PLATFORM_AFT, 1.5, Double.NaN, STERN_DECK, 0.7);        // her low stern
         return list.toArray(new ShinseiMaruPart[0]);
     }
@@ -329,11 +319,24 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         }
     }
 
+    /**
+     * Whoever was on her roof at {@code was}, and has come to {@code on}, {@code half} wide each way: kept behind its railing,
+     * ahead and either side (open aft, where the ladder comes up), unless they're over the top of it. (Not a solid box:
+     * she rocks, and nothing collides with a thin box that has once been rocked into it.)
+     */
+    Vec3 behindRailing(Vec3 was, Vec3 on, double half) {
+        if (was.y < ROOF - 0.2 || on.y < ROOF - 0.2 || on.y >= ROOF + RAIL || Math.abs(was.x) > RAIL_HALF || was.z < WHEELHOUSE_AFT || was.z > WHEELHOUSE_FORE) {
+            return on;
+        }
+        double side = Math.max(0.0, RAIL_HALF - half);
+        return new Vec3(Mth.clamp(on.x, -side, side), on.y, Math.min(on.z, WHEELHOUSE_FORE - half));
+    }
+
     /** The highest of her decks at (side, forward), give or take {@code half} each way, no higher than {@code under}; NaN: none. */
     double floor(double side, double forward, double half, double under) {
         double best = Double.NaN;
         for (ShinseiMaruPart part : this.parts) {
-            if (!part.rail() && part.top <= under && Math.abs(side - part.side) <= part.halfSide + half
+            if (part.top <= under && Math.abs(side - part.side) <= part.halfSide + half
                     && Math.abs(forward - part.forward) <= part.halfForward + half && !(part.top <= best)) {
                 best = part.top;
             }
@@ -457,7 +460,6 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         if (by != null && (Math.abs(by.x) > 4.0 || Math.abs(by.z) > 11.0)) {
             by = null;
         }
-        this.railed = by != null && by.y > ROOF - 0.1;
         for (ShinseiMaruPart part : this.parts) {
             part.lay(this.deckPose, by);
         }

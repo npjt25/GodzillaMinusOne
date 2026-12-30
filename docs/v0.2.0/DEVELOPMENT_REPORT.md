@@ -29,7 +29,7 @@ Each feature is marked with how far it's been checked:
 | Swimmers in her way are pushed aside, never up through the deck. | T |
 | The helmsman always faces her bow. | T C |
 | The gunner stands behind the gun, turns with it, and each hand is placed on its grip. | T (place) C (hands) |
-| The railing round her roof stops you walking off it. You can still jump it, click and shoot through it. | C |
+| The railing round her roof stops you walking off it. You can still jump it, click and shoot through it. | T C |
 
 ### Nuclear bomb (section 15)
 
@@ -116,6 +116,7 @@ Each feature is marked with how far it's been checked:
   - Godzilla walked off to look at an explosion in the middle of bringing a building down, and lost the part he means to leave standing.
   - Felled trees put themselves back up: the cut log landed on its stump, and each one above on the last.
   - A dropped item slid off the moving deck.
+  - The roof's railing, first made of thin solid boxes, let you through as she rocked. She now holds whoever's on her roof behind it herself.
 - **Memory:** the lists of dying fish and of recent explosions kept a closed world in memory. Both are emptied when a world closes.
 
 ## Animations
