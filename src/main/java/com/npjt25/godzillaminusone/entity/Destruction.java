@@ -74,6 +74,33 @@ public final class Destruction {
             crush(level, breaker, foot, yaw, GodzillaEntity.FOOT_HALF_WIDTH * scale * k, GodzillaEntity.FOOT_HALF_LENGTH * scale * k, k,
                     level.getMinBuildHeight());
         }
+        shockwave(level, breaker, foot, 14.0 * scale);
+    }
+
+    /** The shock of something enormous coming down at {@code at}: windows within {@code radius} shatter (shockwavesShatterWindows). */
+    static void shockwave(ServerLevel level, @Nullable LivingEntity breaker, Vec3 at, double radius) {
+        if (Config.SHOCKWAVES_SHATTER.get()) {
+            shatterGlass(level, at, 12.0, radius, breaker);
+        }
+    }
+
+    /** Water (or lava) standing beside the column at {@code x}, {@code z} between these heights starts running into it: it's just been dug. */
+    public static void letIn(ServerLevel level, int x, int z, int low, int high) {
+        if (!Config.WATER_ENTERS_CRATERS.get()) {
+            return;
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (!level.isLoaded(pos.set(x + d.getStepX(), low, z + d.getStepZ()))) {
+                continue;
+            }
+            for (int y = low; y <= high; y++) {
+                var fluid = level.getFluidState(pos.setY(y));
+                if (!fluid.isEmpty()) {
+                    level.scheduleTick(pos.immutable(), fluid.getType(), 5);
+                }
+            }
+        }
     }
 
     private static void crush(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double halfWidth, double halfLength, double deeper,
@@ -182,6 +209,7 @@ public final class Destruction {
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
         }
+        letIn(level, x, z, ground - depth + 1, ground);
         BlockState floor = level.getBlockState(pos.set(x, ground - depth, z));
         if (ground - depth >= floorY && floor.isCollisionShapeFullBlock(level, pos) && canBreak(level, pos, floor, breaker)) {
             level.setBlock(pos, rubble(random), FLAGS);
@@ -344,6 +372,9 @@ public final class Destruction {
                 removed++;
             }
         }
+        if (removed > 0) {
+            letIn(level, x, z, floor, top);
+        }
         BlockState ground = level.getBlockState(pos.set(x, floor - 1, z));
         if (removed > 0 && ground.isCollisionShapeFullBlock(level, pos) && random.nextInt(5) < 3 && canBreak(level, pos, ground, breaker)) {
             level.setBlock(pos, rubble(random), FLAGS);
@@ -432,6 +463,8 @@ public final class Destruction {
         SWEEPS.removeIf(sweep -> sweep.level == level);
         DITCHES.removeIf(ditch -> ditch.level == level);
         SHATTERS.removeIf(shatter -> shatter.level == level);
+        Collapse.stop(level);
+        Aftermath.clear(level);
         BreathTrench.stop(level);       // (and the trench his breath was still digging)
     }
 
@@ -563,6 +596,11 @@ public final class Destruction {
         final int[] columns;
         final float[] distances;
         final RandomSource random;
+        /** (its crater's edge no perfect circle) */
+        final double ragged1;
+        final double ragged2;
+        /** Trees it's knocked over (so many: the rest just go). */
+        int felled;
         int next;
         double front;
 
@@ -575,6 +613,8 @@ public final class Destruction {
             this.scorch = scorch;
             this.radius = radius;
             this.random = level.getRandom();
+            this.ragged1 = this.random.nextDouble() * Mth.TWO_PI;
+            this.ragged2 = this.random.nextDouble() * Mth.TWO_PI;
             List<long[]> cols = new ArrayList<>();
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -609,19 +649,21 @@ public final class Destruction {
                 if (!this.level.isLoaded(new BlockPos(x, this.center.getY(), z))) {
                     continue;
                 }
-                work += d < this.crater ? craterColumn(x, z, d) : d <= this.scorch ? blastColumn(x, z, d) : ruinColumn(x, z, d);
+                double angle = Math.atan2(dz, dx);
+                double edge = this.crater * (0.93 + 0.05 * Math.sin(3.0 * angle + this.ragged1) + 0.02 * Math.sin(7.0 * angle + this.ragged2));
+                work += d < edge ? craterColumn(x, z, d, edge) : d <= this.scorch ? blastColumn(x, z, d) : ruinColumn(x, z, d);
             }
             return this.next >= this.columns.length;
         }
 
         /** Inside the crater: everything goes, down to a bowl-shaped floor of scorched rubble. */
-        private int craterColumn(int x, int z, float d) {
+        private int craterColumn(int x, int z, float d, double edge) {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             int surface = this.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (!this.level.getFluidState(pos.set(x, surface, z)).isEmpty()) {
                 return 1; // lakes and the sea keep their bed
             }
-            double f = d / this.crater;
+            double f = d / edge;
             int floor = this.center.getY() - (int) Math.round(this.crater * 0.45 * Math.sqrt(Math.max(0.0, 1.0 - f * f)));
             if (this.maxDepth >= 0) {
                 floor = Math.max(floor, this.center.getY() - this.maxDepth);   // (a shallow crater: no deeper than that)
@@ -642,6 +684,7 @@ public final class Destruction {
                     this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
                 }
             }
+            letIn(this.level, x, z, floor + 1, Math.min(top, this.center.getY() + 2));
             BlockState ground = this.level.getBlockState(pos.set(x, floor, z));
             if (!ground.isAir() && ground.getFluidState().isEmpty() && canBreak(this.level, pos, ground, this.breaker)) {
                 this.level.setBlock(pos, scorched(f), FLAGS);
@@ -679,6 +722,18 @@ public final class Destruction {
                         setFire(pos.setY(y + 1));
                     }
                     break;
+                }
+                if (state.is(BlockTags.LOGS) && this.felled < 24 && this.random.nextInt(6) == 0) {
+                    BlockPos.MutableBlockPos foot = pos.mutable();
+                    while (this.level.getBlockState(foot.move(Direction.DOWN)).is(BlockTags.LOGS) && y - foot.getY() < 32) {
+                    }
+                    int went = Collapse.fellTree(this.level, this.breaker, foot.above(),
+                            new Vec3(x - this.center.getX(), 0.0, z - this.center.getZ()));
+                    if (went > 0) {
+                        this.felled++;
+                        work += went;
+                        continue;
+                    }
                 }
                 // Plants, trees and buildings. Obsidian-strength blocks survive.
                 float hardness = state.getDestroySpeed(this.level, pos);
@@ -864,10 +919,14 @@ public final class Destruction {
      * Returns whether it toppled.
      */
     static boolean topple(ServerLevel level, BlockPos pos, BlockState state, Vec3 push, boolean budget) {
-        if (budget && state.isCollisionShapeFullBlock(level, pos) && !state.hasBlockEntity() && state.getFluidState().isEmpty()) {
+        Collapse.Material made = Collapse.Material.of(state);
+        RandomSource random = level.getRandom();
+        // (glass only ever shatters; half of concrete cracks to pieces where it is)
+        if (budget && made != Collapse.Material.GLASS && (made != Collapse.Material.CONCRETE || random.nextBoolean()) && state.isCollisionShapeFullBlock(level, pos) && !state.hasBlockEntity() && state.getFluidState().isEmpty()) {
             FallingBlockEntity block = FallingBlockEntity.fall(level, pos, state);
             block.dropItem = false;
-            block.setDeltaMovement(push);
+            double loose = made == Collapse.Material.WOOD ? 0.12 : 0.03;       // (splinters scatter, stone goes where it's sent)
+            block.setDeltaMovement(push.x * made.flung + random.nextGaussian() * loose, push.y * made.flung, push.z * made.flung + random.nextGaussian() * loose);
             block.hurtMarked = true;
             return true;
         }
@@ -885,10 +944,13 @@ public final class Destruction {
         BlockPos middle = BlockPos.containing(center);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int toppled = 0;
+        int trees = 0;
+        boolean broke = false;
         for (int dx = -r; dx <= r; dx++) {
             for (int dy = -r; dy <= r; dy++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > radius * radius) {
+                    int d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 > radius * radius) {
                         continue;
                     }
                     pos.set(middle.getX() + dx, middle.getY() + dy, middle.getZ() + dz);
@@ -896,11 +958,22 @@ public final class Destruction {
                     if (!godzillaBreaks(state) || !canBreak(level, pos, state, breaker)) {
                         continue;
                     }
+                    if (d2 > radius * radius * 0.45 && Collapse.Material.of(state) == Collapse.Material.METAL) {
+                        continue;       // (iron only gives where he's got hold of it)
+                    }
+                    if (state.is(BlockTags.LOGS) && trees < 4 && Collapse.fellTree(level, breaker, pos.immutable(), push) > 0) {
+                        trees++;
+                        continue;
+                    }
+                    broke = true;
                     if (topple(level, pos, state, push, toppled < 60)) {
                         toppled++;
                     }
                 }
             }
+        }
+        if (broke) {
+            Collapse.undermined(level, breaker, new AABB(center, center).inflate(radius), push);
         }
     }
 
@@ -944,7 +1017,9 @@ public final class Destruction {
         final int cz;
         final int y0;
         final int height;
+        final double outer;
         final List<int[]> columns = new ArrayList<>();
+        int trees;
         int next;
         int taken;
         int toppled;
@@ -957,6 +1032,7 @@ public final class Destruction {
             this.cz = Mth.floor(center.z);
             this.y0 = Mth.floor(center.y);
             this.height = height;
+            this.outer = outer;
             int r = Mth.ceil(outer);
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
@@ -995,6 +1071,15 @@ public final class Destruction {
                     if (!canBreak(this.level, pos, state, by)) {
                         continue;
                     }
+                    if (state.is(BlockTags.LOGS) && this.trees < 12) {
+                        int went = Collapse.fellTree(this.level, by, pos.immutable(), push);
+                        if (went > 0) {
+                            this.trees++;
+                            this.taken++;
+                            now += went;
+                            continue;
+                        }
+                    }
                     if (this.everything && this.taken >= 400) {
                         this.level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
                     } else if (topple(this.level, pos, state, push, this.toppled < 60)) {
@@ -1002,6 +1087,14 @@ public final class Destruction {
                     }
                     this.taken++;
                     now++;
+                }
+            }
+            if (done() && this.taken > 0) {
+                Vec3 middle = new Vec3(this.cx + 0.5, this.y0, this.cz + 0.5);
+                // (a quarter at a time: what's looked over at once is only so wide)
+                for (int i = 0; i < 4; i++) {
+                    Vec3 out = new Vec3((i & 1) == 0 ? this.outer : -this.outer, 0.0, (i & 2) == 0 ? this.outer : -this.outer);
+                    Collapse.undermined(this.level, by, new AABB(middle, middle.add(out).add(0.0, this.height, 0.0)), out.normalize());
                 }
             }
             return now;
@@ -1053,6 +1146,9 @@ public final class Destruction {
         int from = walkFloorY(breaker);
         boolean standing = breaker.onGround() || breaker.isInWater();      // (flying over a town, he doesn't tread on it)
         int gone = 0;
+        int trees = 0;
+        boolean broke = false;
+        Vec3 on = Vec3.directionFromRotation(0.0F, breaker.yBodyRot);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minX = Mth.floor(box.minX);
         int minZ = Mth.floor(box.minZ);
@@ -1085,6 +1181,7 @@ public final class Destruction {
             }
         }
         // (from his feet up, all of it at once: whatever's over the cap is what's highest, not what's in front of him)
+        rows:
         for (int y = lowest; y <= maxY; y++) {
             for (int i = 0; i < bottoms.length; i++) {
                 if (y < bottoms[i] || y <= lands[i]) {
@@ -1101,15 +1198,30 @@ public final class Destruction {
                 if (!canBreak(level, pos, state, breaker) || special != null && special.handled(pos, state)) {
                     continue;
                 }
+                if (state.is(BlockTags.LOGS) && trees < 6) {
+                    int went = Collapse.fellTree(level, breaker, pos.immutable(), on);
+                    if (went > 0) {
+                        trees++;
+                        gone += went;
+                        if (gone >= cap) {
+                            break rows;
+                        }
+                        continue;
+                    }
+                }
+                broke |= GodzillaEntity.isBuilt(state);
                 if (gone % 4 == 0 || physicsMod()) {
                     level.destroyBlock(pos, false, breaker);
                 } else {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                 }
                 if (++gone >= cap) {
-                    return gone;
+                    break rows;
                 }
             }
+        }
+        if (broke) {
+            Collapse.undermined(level, breaker, box.setMinY(lowest).setMaxY(maxY + 1.0), on);
         }
         return gone;
     }

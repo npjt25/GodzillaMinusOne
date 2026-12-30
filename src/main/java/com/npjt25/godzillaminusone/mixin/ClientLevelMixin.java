@@ -1,5 +1,6 @@
 package com.npjt25.godzillaminusone.mixin;
 
+import com.npjt25.godzillaminusone.client.BreathPresence;
 import com.npjt25.godzillaminusone.client.ClientFx;
 import com.npjt25.godzillaminusone.client.GhidorahSky;
 import com.npjt25.godzillaminusone.client.StormClient;
@@ -45,9 +46,19 @@ public abstract class ClientLevelMixin {
         }
     }
 
+    /** (his breath coming: the day dims for it) */
+    @Inject(method = "getSkyColor", at = @At("RETURN"), cancellable = true)
+    private void godzillaminusone$breathComing(Vec3 at, float partialTick, CallbackInfoReturnable<Vec3> cir) {
+        float breath = BreathPresence.dark(partialTick);
+        if (breath > 0.0F) {
+            cir.setReturnValue(cir.getReturnValue().scale(1.0 - 0.7 * breath));
+        }
+    }
+
     @Inject(method = "getSkyDarken", at = @At("RETURN"), cancellable = true)
     private void godzillaminusone$dimDaylight(float partialTick, CallbackInfoReturnable<Float> cir) {
         float f = Math.max(GhidorahSky.factor(partialTick), 0.65F * StormClient.darkness(partialTick));
+        f = Math.max(f, BreathPresence.dark(partialTick));
         if (f > 0.0F) {
             cir.setReturnValue(GhidorahSky.daylight(cir.getReturnValue(), f));
         }

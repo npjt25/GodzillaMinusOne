@@ -492,6 +492,26 @@ public final class Fx {
         }
     }
 
+    /** The dust of a building come down, by what it was made of (entity.Collapse.Material): wood, glass, metal, concrete, stone, earth, sand. */
+    private static final int[] DUST = {0x8A6E50, 0xB8C4C8, 0x6E6A66, 0xA8A49C, 0x8C8880, 0x6B4E36, 0xCDBB86};
+
+    /** ...rolling out from under it at {@code pos}, then hanging there; sand's thinner, and goes further. */
+    public static void dustCloud(Vec3 pos, float size, int of) {
+        int colour = DUST[Math.floorMod(of, DUST.length)];
+        boolean sand = of == 6;
+        double wide = 5.0 * size;
+        ClientFx.addEmitter(24, tick -> {
+            for (int i = envCount(Math.max(1, Math.round((tick < 6 ? 5 : 1) * size))); i > 0; i--) {
+                double angle = rand(0, Math.PI * 2);
+                double speed = rand(0.1, 0.5) * size * (sand ? 1.4 : 1.0) * (tick < 6 ? 1.0 : 0.3);
+                of(ModParticles.SMOKE).at(pos.add(Math.cos(angle) * wide * RANDOM.nextDouble(), rand(0.3, 2.0 + size), Math.sin(angle) * wide * RANDOM.nextDouble()))
+                        .velocity(Math.cos(angle) * speed, rand(0.02, 0.1), Math.sin(angle) * speed).life(140 + RANDOM.nextInt(120))
+                        .size(2.0F + size, 5.0F + 2.0F * size).friction(0.92F).soft().clearOfCamera(4.0F)
+                        .colors(0.0F, colour, 0.08F, (sand ? 0x70 : 0xA8) << 24 | colour, 0.5F, (sand ? 0x30 : 0x58) << 24 | colour, 1.0F, colour).spawn();
+            }
+        });
+    }
+
     /** Stomps, tail slams, collapsing: a dust ring. */
     public static void stomp(Vec3 pos, float size) {
         groundRing(pos, 30.0F * size, 14, 0xA3FFFFFF);

@@ -187,6 +187,9 @@ public final class Blasts {
                 Destruction.atomicBlast(level, breaker, zero, (int) Math.round(Config.ATOMIC_BLAST_CRATER_RADIUS.get() * scale),
                         (int) Math.round(Config.ATOMIC_BLAST_DESTRUCTION_RADIUS.get() * scale), (int) Math.round(Config.ATOMIC_BLAST_RUIN_RADIUS.get() * scale),
                         maxDepth);
+                Destruction.shockwave(level, breaker, zero, Math.min(160.0, Config.ATOMIC_BLAST_RUIN_RADIUS.get() * scale + 40.0));
+                Aftermath.begin(level, zero, (int) Math.round(Config.ATOMIC_BLAST_CRATER_RADIUS.get() * scale),
+                        (int) Math.round(Config.ATOMIC_BLAST_DESTRUCTION_RADIUS.get() * scale));
             }
         }
         float cloud = (float) Math.max(1.0, scale);   // (its size: negative, in the air)

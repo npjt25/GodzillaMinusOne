@@ -438,6 +438,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final double BRAKE_HEIGHT = 22.0;
     /** Where its mouth is drawn (the renderer: the bone's position, relative to it), for its beam. */
     public Vec3 drawnMouth = Vec3.ZERO;
+    /** ...and how it stood then: which way it faced, and how far into what it was doing (ticks). (The harness.) */
+    public float drawnYaw;
+    public float drawnAge;
 
     public GhidorahEntity(EntityType<? extends GhidorahEntity> type, Level level) {
         super(type, level);

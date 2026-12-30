@@ -55,7 +55,7 @@ import java.util.function.Supplier;
 public final class TakaoEncounterEffects {
     private static final double SEEN_WITHIN = 560.0;
     /** The clock goes on at most this much in a tick by itself: any more, or back, and it's been put there. */
-    private static final double STEP = 8.0;
+    private static final double STEP = 20.0;
     private static final Map<Integer, Seen> BATTLES = new HashMap<>();
     private static final List<Piece> PIECES = new ArrayList<>();
     private static final List<Following> ROARS = new ArrayList<>();

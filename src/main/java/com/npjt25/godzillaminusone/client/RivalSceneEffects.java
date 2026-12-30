@@ -55,7 +55,7 @@ import java.util.function.Supplier;
 public final class RivalSceneEffects {
     private static final double SEEN_WITHIN = 400.0;
     /** The clock goes on at most this much in a tick by itself: any more, or back, and it's been put there. */
-    private static final double STEP = 8.0;
+    private static final double STEP = 20.0;
     /** How far sound gets in a tick (blocks). */
     private static final double SOUND_SPEED = 17.0;
     private static final Map<Integer, Seen> SCENES = new HashMap<>();

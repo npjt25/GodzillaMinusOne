@@ -67,10 +67,12 @@ public final class GhidorahSky {
         float storm = event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
                 ? Math.max(StormClient.air(pt), StormClient.inside(pt)) : 0.0F;
         net.minecraft.client.multiplayer.ClientLevel level = net.minecraft.client.Minecraft.getInstance().level;
-        if (f <= 0.0F && storm <= 0.0F || level == null) {
+        float breath = BreathPresence.dark(pt);
+        if (f <= 0.0F && storm <= 0.0F && breath <= 0.0F || level == null) {
             return;
         }
         Vec3 fog = overcast(new Vec3(event.getRed(), event.getGreen(), event.getBlue()), f, 0.45);
+        fog = fog.scale(1.0 - 0.7 * breath);
         fog = StormClient.slate(fog, 0.94F * storm, 1.0F - 0.25F * StormClient.inside(pt), level, pt);
         event.setRed((float) fog.x);
         event.setGreen((float) fog.y);

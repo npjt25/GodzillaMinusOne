@@ -4908,6 +4908,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         Vec3 foot = walkFoot(side);
         this.walkPrints++;
         ModNetwork.shake(level, foot, 100.0, 0.3F, 1.2F);
+        Disturbances.tread(level, foot, 3.0F);
         float damage = Config.STEP_DAMAGE.get().floatValue();
         int radius = Config.STEP_RADIUS.get();
         if (damage > 0 && radius > 0) {

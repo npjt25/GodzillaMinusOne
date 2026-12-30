@@ -125,6 +125,16 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
             turn("Head", 8.0 * jolt * Math.sin(t * 0.8 - 0.8), -8.0 * jolt * side * Math.cos(t * 0.6), 7.0 * jolt * side);
             turn("bone14", 0.0, 9.0 * jolt * side * Math.sin(t * 0.7), 0.0);
         }
+        double strain = entity.strain(partial);
+        if (strain > 0.0) {
+            // (his arms and his tail, not his head: his beam's to go where he aims it)
+            double shiver = Math.sin(t * 2.9) * 0.6 + Math.sin(t * 4.7 + 1.0) * 0.4;
+            turn("Right_arm", 4.0 * strain * shiver, 0.0, 5.0 * strain + 2.0 * strain * shiver);
+            turn("Left_arm", 4.0 * strain * shiver, 0.0, -5.0 * strain + 2.0 * strain * shiver);
+            for (int i = 2; i < TAIL.length; i++) {
+                turn(TAIL[i], 1.5 * strain * Math.sin(t * 1.7 - i), 2.2 * strain * Math.sin(t * 1.1 - i * 0.8), 0.0);
+            }
+        }
         if (free <= 0.0) {
             return;
         }

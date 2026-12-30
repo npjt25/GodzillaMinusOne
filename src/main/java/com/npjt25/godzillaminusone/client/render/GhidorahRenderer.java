@@ -109,6 +109,8 @@ public class GhidorahRenderer extends GeoEntityRenderer<GhidorahEntity> {
         Vector3d local = bone.getLocalPosition();
         Vec3 mouth = new Vec3(local.x, local.y, local.z);
         entity.drawnMouth = mouth;
+        entity.drawnYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        entity.drawnAge = entity.actionAge() + partialTick;
         Vec3 origin = new Vec3(Mth.lerp(partialTick, entity.xo, entity.getX()), Mth.lerp(partialTick, entity.yo, entity.getY()),
                 Mth.lerp(partialTick, entity.zo, entity.getZ()));
         if (entity.isFiring()) {

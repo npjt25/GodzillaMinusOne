@@ -262,13 +262,21 @@ public final class ShotsHarness {
         shotTaken = true;
     }
 
+    /** (The battle's boat was gone once at the end of it, and nothing said why.) */
+    @SubscribeEvent
+    public static void onLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (ENABLED && !event.getLevel().isClientSide() && event.getEntity() instanceof com.npjt25.godzillaminusone.entity.ShinseiMaruEntity boat) {
+            GodzillaMinusOne.LOGGER.info("GMO-LOG a Shinsei Maru's gone: {}, at {}, damage {}", boat.getRemovalReason(), boat.position(), boat.damage());
+        }
+    }
+
     @SubscribeEvent
     public static void onSound(PlaySoundEvent event) {
         if (!ENABLED || state != State.RUNNING) {
             return;
         }
         SoundInstance sound = event.getOriginalSound();
-        if (sound != null) {
+        if (sound != null && !com.npjt25.godzillaminusone.client.ClientMuffle.altered(sound)) {
             HEARD.add(new Heard(ticks, sound.getLocation(), sound.getX(), sound.getY(), sound.getZ()));
         }
     }

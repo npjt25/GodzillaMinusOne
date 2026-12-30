@@ -47,7 +47,9 @@ public record FxPacket(Type type, Vec3 pos, float a, float b) {
         /** One of them going into the water: a tall column of it thrown up. a = size. */
         TAKAO_SPLASH,
         /** A blow landing on her hull: sparks, splinters, smoke. a = size. */
-        TAKAO_HULL_HIT
+        TAKAO_HULL_HIT,
+        /** Dust hanging where a building's come down (entity.Collapse). a = size, b = what it was made of (Collapse.Material). */
+        DUST
     }
 
     public FxPacket(Type type, Vec3 pos) {

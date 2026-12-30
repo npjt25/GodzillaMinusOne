@@ -2077,7 +2077,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     entity.hurt(heat, 1.0F);
                 }
             }
-            ModNetwork.shake(level, position(), 150.0, 0.15F, 0.5F);
+            ModNetwork.shake(level, position(), 150.0, 0.05F + 0.3F * this.chargeTicks / BEAM_START_TICK, 0.5F);
         }
 
         boolean surging = doubleBeam() && this.chargeTicks >= SURGE_TICK;
@@ -2228,7 +2228,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private float beamReachO = 1.0F;
     private float beamReach = 1.0F;
     /** Charge animation seconds the beam appears (BEAM_START_TICK, less the blend into the charge). */
-    private static final float BEAM_SECONDS = (BEAM_START_TICK - ANIM_TRANSITION) / 20.0F;
+    public static final float BEAM_SECONDS = (BEAM_START_TICK - ANIM_TRANSITION) / 20.0F;
 
     /** Client side: how much of his beam's full length is drawn (0 to 1): it stops at the first block in its way. */
     public float getBeamReach(float partialTick) {
@@ -6164,6 +6164,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.spent = getChargeState() == CHARGE_COOLING || isStrikeWhip() ? 1.0F : Math.max(0.0F, this.spent - 1.0F / 160.0F);
         this.breathedO = this.breathed;
         this.breathed += 0.075 + 0.11 * Math.max(breathesHard(), this.walkAnimation ? 0.2F : 0.0F);
+        if (breathesHard() > 0.35F && !busy && !isUnderWater() && Mth.floor(this.breathed / Mth.TWO_PI) > Mth.floor(this.breathedO / Mth.TWO_PI)) {
+            Vec3 mouth = locator(0.0, 36.0, 12.0);
+            level().playLocalSound(mouth.x, mouth.y, mouth.z, SoundEvents.HORSE_BREATHE, SoundSource.HOSTILE, 1.0F + 3.0F * breathesHard(),
+                    0.5F - 0.08F * (float) Math.min(1.0, bodyScale() - 1.0), false);
+        }
         motion().tick(this.yBodyRot, Mth.wrapDegrees(this.yHeadRot - this.yBodyRot), getXRot(), getY() - this.yo, !busy,
                 this.walkAnimation ? 1.0F : 0.0F, isSwimmingAtSurface() ? 1.0F : 0.0F, busy ? 1.0F : 0.0F, this.spent, this.threatened && !busy ? 1.0F : 0.0F);
     }
@@ -6176,6 +6181,16 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     public float joltSide() {
         return this.joltSide;
+    }
+
+    /** How hard it is on him to hold his beam (0 to 1): more the longer, and his second (Minus Zero's) most. */
+    public float strain(float partial) {
+        if (getChargeState() != CHARGE_GLOWING) {
+            return 0.0F;
+        }
+        float t = getChargeSeconds(partial) * 20.0F - BEAM_SECONDS * 20.0F;
+        float surge = SURGE_TICK - BEAM_START_TICK;
+        return t < 0.0F ? 0.0F : surges() && t >= surge ? Math.min(1.0F, 0.6F + (t - surge) / 80.0F) : Math.min(0.35F, t / 200.0F);
     }
 
     /** What he's at, for his model: when it changes, one's drawn going over into the other. */
@@ -6292,6 +6307,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             float volume = (name.equals("godzilla.attack") ? 6.0F : 12.0F) * (float) s;
             level().playLocalSound(getX(), getY() + 6.0 * s, getZ(), sound, SoundSource.HOSTILE, volume,
                     0.95F + this.random.nextFloat() * 0.1F, false);
+            if (name.equals("godzilla.step")) {
+                Disturbances.tread(level(), locator(0.0, 0.0, FOOT_FORWARD), (float) (2.5 * s));
+            }
         }
     }
 

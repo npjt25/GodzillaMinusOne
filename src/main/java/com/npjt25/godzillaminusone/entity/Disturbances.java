@@ -1,7 +1,10 @@
 package com.npjt25.godzillaminusone.entity;
 
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -37,6 +40,25 @@ public final class Disturbances {
             if (heard.size() > MOST) {
                 heard.removeFirst();
             }
+        }
+    }
+
+    /**
+     * One of the giants' feet coming down at {@code foot}: what's under it, heard giving way (stone cracking, sand, planks,
+     * water), under his footstep's own sound. On a client: for whoever's at it; on the server: for everyone there.
+     */
+    static void tread(Level level, Vec3 foot, float loud) {
+        BlockPos at = BlockPos.containing(foot.x, foot.y - 0.5, foot.z);
+        boolean wet = !level.getFluidState(BlockPos.containing(foot.x, foot.y + 0.5, foot.z)).isEmpty();
+        var on = level.getBlockState(at);
+        if (on.isAir() && !wet) {
+            return;
+        }
+        var sound = wet ? SoundEvents.PLAYER_SPLASH_HIGH_SPEED : on.getSoundType(level, at, null).getBreakSound();
+        if (level.isClientSide) {
+            level.playLocalSound(foot.x, foot.y, foot.z, sound, SoundSource.HOSTILE, loud, 0.5F, false);
+        } else {
+            level.playSound(null, foot.x, foot.y, foot.z, sound, SoundSource.HOSTILE, loud, 0.5F);
         }
     }
 

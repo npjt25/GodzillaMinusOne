@@ -355,6 +355,9 @@ public final class BreathTrench {
                 removed++;
             }
         }
+        if (removed > 0) {
+            Destruction.letIn(level, cut.x, cut.z, cut.floor, cut.top);
+        }
         if (!scorch) {
             return;
         }

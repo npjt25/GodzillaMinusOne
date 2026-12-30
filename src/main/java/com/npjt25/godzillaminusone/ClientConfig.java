@@ -30,6 +30,13 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue NO_FLASHING;
     public static final ForgeConfigSpec.BooleanValue NO_SCREEN_DISTORTION;
     public static final ForgeConfigSpec.DoubleValue ENV_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue BREATH_DARKNESS;
+    public static final ForgeConfigSpec.IntValue BREATH_FLASH;
+    public static final ForgeConfigSpec.BooleanValue BREATH_HUSH;
+    public static final ForgeConfigSpec.BooleanValue SOUND_TRAVELS;
+    public static final ForgeConfigSpec.BooleanValue UNDERWATER_MUFFLING;
+    public static final ForgeConfigSpec.BooleanValue ECHOES;
+    public static final ForgeConfigSpec.BooleanValue VOICES_FIRST;
 
     static {
         BUILDER.comment("Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.")
@@ -53,6 +60,33 @@ public final class ClientConfig {
                 .comment("How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles",
                         "setting lowers it further).")
                 .defineInRange("environmentalParticleMultiplier", 1.0, 0.0, 2.0);
+        BUILDER.pop();
+
+        BUILDER.comment("Godzilla's atomic breath as you see it, on this computer only.").push("atomic_breath_effects");
+        BREATH_DARKNESS = BUILDER
+                .comment("How far the day dims as he charges near you (0: not at all).")
+                .defineInRange("breathDarkness", 0.45, 0.0, 1.0);
+        BREATH_FLASH = BUILDER
+                .comment("How strong the glare is as he fires, if you're looking (0: none; disableFlashingEffects goes for it too).")
+                .defineInRange("breathFlash", 55, 0, 100);
+        BREATH_HUSH = BUILDER
+                .comment("The world goes quiet for a moment just before he fires.")
+                .define("hushBeforeBreath", true);
+        BUILDER.pop();
+
+        BUILDER.comment("How the monsters sound from where you are, on this computer only.").push("sound");
+        SOUND_TRAVELS = BUILDER
+                .comment("What's far off is heard later: a second for every 340 blocks, two at most.")
+                .define("soundTravels", true);
+        UNDERWATER_MUFFLING = BUILDER
+                .comment("With one of you under water and the other not, they sound dull and deep.")
+                .define("underwaterMuffling", true);
+        ECHOES = BUILDER
+                .comment("A roar far off comes back once, faintly.")
+                .define("roarEchoes", true);
+        VOICES_FIRST = BUILDER
+                .comment("While one of them roars, breaking blocks, explosions and weather are quieter.")
+                .define("voicesFirst", true);
         BUILDER.pop();
     }
 

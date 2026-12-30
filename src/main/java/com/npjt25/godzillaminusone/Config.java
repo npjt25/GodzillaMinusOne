@@ -282,6 +282,15 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue ANIM_MINUS_ZERO_ROARS;
     public static final ForgeConfigSpec.BooleanValue ANIM_CONTACT_EFFECTS;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DOWNWASH;
+    public static final ForgeConfigSpec.BooleanValue STRUCTURAL_COLLAPSE;
+    public static final ForgeConfigSpec.IntValue COLLAPSE_BLOCKS;
+    public static final ForgeConfigSpec.IntValue COLLAPSE_DEBRIS;
+    public static final ForgeConfigSpec.BooleanValue TREES_FALL;
+    public static final ForgeConfigSpec.BooleanValue SHOCKWAVES_SHATTER;
+    public static final ForgeConfigSpec.BooleanValue WATER_ENTERS_CRATERS;
+    public static final ForgeConfigSpec.IntValue AFTERMATH_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue AFTERMATH_RADIATION;
+    public static final ForgeConfigSpec.BooleanValue AFTERMATH_RECOVERY;
     public static final ForgeConfigSpec.BooleanValue TRENCH;
     public static final ForgeConfigSpec.BooleanValue TRENCH_SCORCH;
     public static final ForgeConfigSpec.BooleanValue TRENCH_DEBRIS;
@@ -1026,6 +1035,39 @@ public final class Config {
         ANIM_CONTACT_EFFECTS = BUILDER
                 .comment("Dust where his feet come down in his stomps and where his claws rake across.")
                 .define("environmentalContactEffects", true);
+        BUILDER.pop();
+
+        BUILDER.comment("What the monsters' destruction leads to, and leaves behind. All of it follows mobGriefing and the settings for",
+                "each monster's own destruction, and only ever happens near what they've just broken.").push("destruction_aftermath");
+        STRUCTURAL_COLLAPSE = BUILDER
+                .comment("What's left of a building that stands on nothing any more (or on far too little of itself) after one of them",
+                        "has torn through it comes down a moment later, creaking first, the way it was hit.")
+                .define("structuralCollapse", true);
+        COLLAPSE_BLOCKS = BUILDER
+                .comment("How many blocks of each falling building come down a tick. (Less: slower, and lighter on the server.)")
+                .defineInRange("collapseBlocksPerTick", 160, 10, 2000);
+        COLLAPSE_DEBRIS = BUILDER
+                .comment("How many of a falling building's blocks fly as debris; the rest just break.")
+                .defineInRange("collapseDebris", 90, 0, 500);
+        TREES_FALL = BUILDER
+                .comment("Trees they knock down fall over, away from the blow, instead of just breaking.")
+                .define("treesFall", true);
+        SHOCKWAVES_SHATTER = BUILDER
+                .comment("Stomps, heavy landings and atomic blasts shatter the windows round them.")
+                .define("shockwavesShatterWindows", true);
+        WATER_ENTERS_CRATERS = BUILDER
+                .comment("Water beside a crater, a trench or a deep footprint runs into it.")
+                .define("waterEntersCraters", true);
+        AFTERMATH_MINUTES = BUILDER
+                .comment("For how many minutes an atomic blast's crater stays radioactive and smoking, less and less. 0: not at all.")
+                .defineInRange("aftermathMinutes", 15, 0, 240);
+        AFTERMATH_RADIATION = BUILDER
+                .comment("Whether being there meanwhile (and in the water there, further out) gives you Radiation. The hazmat suit keeps",
+                        "it off.")
+                .define("aftermathRadiation", true);
+        AFTERMATH_RECOVERY = BUILDER
+                .comment("Whether the burnt ground slowly grows over again meanwhile. (What was built there is never put back.)")
+                .define("aftermathRecovery", true);
         BUILDER.pop();
 
         BUILDER.comment("The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its",

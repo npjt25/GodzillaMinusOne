@@ -1094,6 +1094,7 @@ public final class KingGhidorahStormScript {
             double radius = Config.LANDING_BREAKS_RADIUS.get();
             // (at any height: it's not him walking, walkBreaksFromY isn't about this)
             Destruction.crater(level, this.k, at, radius, Math.max(1, (int) Math.round(radius * 0.28)), Integer.MIN_VALUE);
+            Destruction.shockwave(level, this.k, at, 48.0);
             // (down in it with it, as it gives way under him: not standing on air till he's done)
             BlockPos.MutableBlockPos under = BlockPos.containing(at.x, at.y - 0.5, at.z).mutable();
             int sunk = 0;

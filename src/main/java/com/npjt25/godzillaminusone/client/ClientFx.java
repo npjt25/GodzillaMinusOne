@@ -99,6 +99,7 @@ public final class ClientFx {
             case TAKAO_SHELL_HIT -> TakaoEffects.shellHit(msg.pos(), msg.a(), msg.b() > 0.5F);
             case TAKAO_SPLASH -> TakaoEffects.splash(msg.pos(), msg.a());
             case TAKAO_HULL_HIT -> TakaoEffects.hullHit(msg.pos(), msg.a());
+            case DUST -> Fx.dustCloud(msg.pos(), Mth.clamp(msg.a(), 0.3F, 8.0F), Math.round(msg.b()));
             case SIGNS -> Fx.signs(msg.pos(), msg.a() > 0.5F, Mth.clamp(msg.b(), 0.0F, 1.0F));
             case METEOR -> {
                 if (msg.a() > 0.5F) {

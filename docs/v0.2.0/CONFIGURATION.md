@@ -1,12 +1,13 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (439 gameplay settings, 66 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (448 gameplay settings, 73 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
 Sections:
 
 - `g_ghidorah`: G-Ghidorah: King Ghidorah mutated by Godzilla Minus Zero's atomic energy (0.2.0).
+- `destruction_aftermath`: What the monsters' destruction leads to, and leaves behind. All of it follows mobGriefing and the settings for each monster's own destruction, and only ever happens near what they've just broken.
 - `atomic_trench`: The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its beam runs along or into the ground: a continuous, ragged trench following the beam, scorched black. A beam fired into the sky, or passing high over a valley, leaves nothing. Never bedrock or anything unbreakable; it follows mobGriefing and godzillaBreaksBlocks as his other destruction does.
 - `natural_encounters`: Natural encounters: now and then (days apart) Godzilla comes on his own, near a player: first the signs of him (rumbling, footsteps far off, the sea stirring, animals running), then himself. Not every encounter comes to a fight: he may only look, or follow, and go. Only in a world old enough, never near its spawn. Spawn eggs, commands and playing as him are unaffected by all of this.
 - `personalities`: What Godzilla is like: his state (calm, curious, alert, territorial, intimidating, stalking, aggressive, enraged, exhausted, retreating, dormant) moved by his meters (aggression, curiosity, awareness, territorial interest, exhaustion, interest in a target). Minus One: animal, territorial, quick to anger, loud. Minus Zero: patient, watchful, under the water, still for long spells, then not. Only a Godzilla from an encounter (or one put in a state by /godzilla behavior set) acts on it; never one a player plays as.
@@ -165,6 +166,15 @@ Sections:
 | combat_animations | `minusZeroChargeAnimation` | `true` |  |  | Minus Zero's atomic breath charge as the add-on's heat ray (charging, firing, the recoil and the recovery), his plates lighting from his tail's tip to his neck as its twenty stages do. Off: his charge of 0.1.0. (Minus One's charge is never changed.) |
 | combat_animations | `minusZeroRoarVariants` | `true` |  |  | Minus Zero's three roars from the add-on (roar_1 territorial, roar_2 aggressive, roar_3 dominance), each as it fits what he's roaring at, never the same one twice running. Off: his one old roar. |
 | combat_animations | `environmentalContactEffects` | `true` |  |  | Dust where his feet come down in his stomps and where his claws rake across. |
+| destruction_aftermath | `structuralCollapse` | `true` |  |  | What's left of a building that stands on nothing any more (or on far too little of itself) after one of them has torn through it comes down a moment later, creaking first, the way it was hit. |
+| destruction_aftermath | `collapseBlocksPerTick` | `160` | 10 to 2000 |  | How many blocks of each falling building come down a tick. (Less: slower, and lighter on the server.) |
+| destruction_aftermath | `collapseDebris` | `90` | 0 to 500 |  | How many of a falling building's blocks fly as debris; the rest just break. |
+| destruction_aftermath | `treesFall` | `true` |  |  | Trees they knock down fall over, away from the blow, instead of just breaking. |
+| destruction_aftermath | `shockwavesShatterWindows` | `true` |  |  | Stomps, heavy landings and atomic blasts shatter the windows round them. |
+| destruction_aftermath | `waterEntersCraters` | `true` |  |  | Water beside a crater, a trench or a deep footprint runs into it. |
+| destruction_aftermath | `aftermathMinutes` | `15` | 0 to 240 |  | For how many minutes an atomic blast's crater stays radioactive and smoking, less and less. 0: not at all. |
+| destruction_aftermath | `aftermathRadiation` | `true` |  |  | Whether being there meanwhile (and in the water there, further out) gives you Radiation. The hazmat suit keeps it off. |
+| destruction_aftermath | `aftermathRecovery` | `true` |  |  | Whether the burnt ground slowly grows over again meanwhile. (What was built there is never put back.) |
 | atomic_trench | `atomicGroundTrench` | `true` |  |  | His beam leaves a trench where it touches the ground. |
 | atomic_trench | `scorchedTerrain` | `true` |  |  | The trench's floor and broken edges are scorched (blackstone, basalt, smooth basalt, tuff, deepslate, cobbled deepslate). Off: it's only dug out. |
 | atomic_trench | `debrisParticles` | `true` |  |  | Dust, smoke, debris and steam where the beam tears up the ground (and boiling where it runs over water). |
@@ -474,6 +484,8 @@ Sections:
 Sections:
 
 - `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
+- `atomic_breath_effects`: Godzilla's atomic breath as you see it, on this computer only.
+- `sound`: How the monsters sound from where you are, on this computer only.
 - `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
 - `takao`: The IJN Takao as you see and hear her.
 - `king_ghidorah_storm`: King Ghidorah's storm as you see and hear it, on this computer only.
@@ -492,6 +504,13 @@ Sections:
 | environment | `disableFlashingEffects` | `false` |  |  | No flashes: the atomic blast doesn't white out the view, nor does lightning flash the sky. |
 | environment | `disableScreenDistortion` | `false` |  |  | No blurring or warping of the view (after an atomic blast). |
 | environment | `environmentalParticleMultiplier` | `1.0` | 0.0 to 2.0 |  | How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles setting lowers it further). |
+| atomic_breath_effects | `breathDarkness` | `0.45` | 0.0 to 1.0 |  | How far the day dims as he charges near you (0: not at all). |
+| atomic_breath_effects | `breathFlash` | `55` | 0 to 100 |  | How strong the glare is as he fires, if you're looking (0: none; disableFlashingEffects goes for it too). |
+| atomic_breath_effects | `hushBeforeBreath` | `true` |  |  | The world goes quiet for a moment just before he fires. |
+| sound | `soundTravels` | `true` |  |  | What's far off is heard later: a second for every 340 blocks, two at most. |
+| sound | `underwaterMuffling` | `true` |  |  | With one of you under water and the other not, they sound dull and deep. |
+| sound | `roarEchoes` | `true` |  |  | A roar far off comes back once, faintly. |
+| sound | `voicesFirst` | `true` |  |  | While one of them roars, breaking blocks, explosions and weather are quieter. |
 | emily | `emilyCameraDistance` | `31.0` | 12.0 to 80.0 |  | How far behind her the camera is (blocks). |
 | emily | `emilyWaterParticles` | `true` |  |  | Her spray, wake and splashes. |
 | emily | `emilyParticleMultiplier` | `1.0` | 0.0 to 3.0 |  | How much of them (Minecraft's own Particles setting lowers it further). |

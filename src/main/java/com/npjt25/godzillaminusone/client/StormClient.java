@@ -332,6 +332,7 @@ public final class StormClient {
         bolts++;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         double far = Math.hypot(msg.at().x - eye.x, msg.at().z - eye.z);
+        silhouette(mc.level, eye);
         if (!ClientConfig.NO_FLASHING.get() && !ClientConfig.REDUCED_FLASHES.get() && far < seen.storm.radius + 100.0) {
             mc.level.setSkyFlashTime(2);        // (Minecraft's own Hide Lightning Flashes setting goes for it)
         }
@@ -565,6 +566,34 @@ public final class StormClient {
             Fx.of(ModParticles.SMOKE).at(x, y + 0.3 + r.nextDouble() * 2.2, z).velocity(Math.cos(way) * speed, 0.01, Math.sin(way) * speed)
                     .life(24 + r.nextInt(20)).size(0.5F, 1.9F).friction(0.99F).soft().clearOfCamera(5.0F)
                     .colors(0.0F, 0x00807868, 0.3F, 0x48807868, 1.0F, 0x00807868).spawn();
+            // (leaves torn off the trees, and bits of what grows there, along with it)
+            net.minecraft.core.BlockPos top = net.minecraft.core.BlockPos.containing(x, y - 1.0, z);
+            var on = level.getBlockState(top);
+            if (!on.is(net.minecraft.tags.BlockTags.LEAVES)) {
+                on = level.getBlockState(top.above());
+            }
+            if (r.nextInt(2) == 0 && !on.isAir() && on.getFluidState().isEmpty()) {
+                level.addParticle(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, on),
+                        x, y + 0.6, z, Math.cos(way) * speed * 3.0, 0.5, Math.sin(way) * speed * 3.0);
+            }
+        }
+    }
+
+    /** One of its bolts, while he's up in its cloud: the cloud behind him lit for an instant, and he's black against it. */
+    private static void silhouette(ClientLevel level, Vec3 eye) {
+        if (ClientConfig.NO_FLASHING.get() || !ClientConfig.STORM_INNER_LIGHTNING.get()) {
+            return;
+        }
+        for (var entity : level.entitiesForRendering()) {
+            if (entity instanceof com.npjt25.godzillaminusone.entity.KingGhidorahEntity him) {
+                Vec3 chest = him.position().add(0.0, 34.0, 0.0);
+                if (hides(chest) > 0.25F) {
+                    Vec3 behind = chest.add(chest.subtract(eye).normalize().scale(46.0));
+                    int least = ClientConfig.REDUCED_FLASHES.get() ? 0x40 : 0xB0;
+                    Fx.of(ModParticles.GLOW).at(behind).life(9).size(150.0F, 120.0F).additive()
+                            .colors(0.0F, least << 24 | 0xFFE9B0, 0.4F, least / 2 << 24 | 0xFFC460, 1.0F, 0x00FF9A30).spawn();
+                }
+            }
         }
     }
 

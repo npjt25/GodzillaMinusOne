@@ -422,13 +422,16 @@ final class WyvernScenes {
         double[] off = {Double.MAX_VALUE};
         until("wyvern: its jaws closing (on this client)", () -> {
             GhidorahEntity g = client();
-            if (g == null || g.getAction() != GhidorahEntity.ACTION_BITE || g.actionAge() < GhidorahEntity.BITE_TICK - 1) {
+            if (g == null || g.getAction() != GhidorahEntity.ACTION_BITE) {
                 return false;
             }
-            for (int t = GhidorahEntity.BITE_TICK - 1; t <= GhidorahEntity.BITE_TICK + 1; t++) {
-                off[0] = Math.min(off[0], g.drawnMouth.distanceTo(com.npjt25.godzillaminusone.entity.WyvernPose.jaws(Vec3.ZERO, g.getYRot(), t / 20.0)));
+            // (as it stood when it was last drawn: here that's some ticks ago, and it's turning all the while)
+            if (g.drawnAge >= GhidorahEntity.BITE_TICK - 4 && g.drawnAge <= GhidorahEntity.BITE_TICK + 4) {
+                for (float t = g.drawnAge - 1.0F; t <= g.drawnAge + 1.0F; t += 0.5F) {
+                    off[0] = Math.min(off[0], g.drawnMouth.distanceTo(com.npjt25.godzillaminusone.entity.WyvernPose.jaws(Vec3.ZERO, g.drawnYaw, t / 20.0)));
+                }
             }
-            return g.actionAge() >= GhidorahEntity.BITE_TICK + 2;
+            return g.actionAge() >= GhidorahEntity.BITE_TICK + 6;
         }, 80);
         shot("ghidorah_bite");
         check("wyvern: its jaws drawn where the server bites", () -> {
