@@ -13,7 +13,29 @@ Each feature is marked with how far it's been checked:
 
 ## Results
 
-*(Filled in once the build of this commit has run.)*
+Commit `c8acf47`, the last to change any code, [run in full](https://github.com/npjt25/GodzillaMinusOne/actions/runs/52728369009) on 30 December 2026: **all 17 jobs passed.**
+
+- **Compiled** with the project's own Gradle build. The hull check found her closed.
+- **Game tests:** all 336 passed, on a dedicated-type server.
+- **In the real game,** run by a script with nobody playing, no check failed:
+
+| Run | Checks |
+|---|---|
+| Everything, Forge alone | 510 |
+| Everything, with Woodwalkers and ReMorphed | 584 |
+| Everything, with Physics Mod | 512 |
+| Physics Mod's ocean | 2 |
+| Godzilla against King Ghidorah: battle, and scenes | 68, 59 |
+| Emily chase: plain, with shaders | 50, 50 |
+| Takao battle: plain, with shaders | 67, 67 |
+| Storm: plain, with shaders, what it tells shader packs | 32, 21, 8 |
+| Beams with shaders; searchlight with shaders | 56, 12 |
+| Replay mod | 19 |
+
+The shaders are Complementary Reimagined, through Oculus and Embeddium. The pictures looked at came from earlier runs of this round, not this last
+one; the code changed since was Godzilla's way with buildings.
+
+Some tests failed on the way here. Where the mod was at fault, it's under Bugs fixed; where the test was, the test was put right.
 
 ## Features
 
@@ -154,16 +176,16 @@ sideways and down and 45 to 30 up, side heads 55 to 60 up.
 
 | Asked | How | Found |
 |---|---|---|
-| Dedicated server | The game tests run on a dedicated-type server, which can't load client classes. | See Results |
+| Dedicated server | The game tests run on a dedicated-type server, which can't load client classes. | Passed |
 | Client classes isolated | Every file outside `client/` that names one was listed: packets' handlers, `ClientConfig`, and three that did before. | Nothing new |
-| Saving and loading | Tests for the bomb, the crater, both transformations, storms, encounters. | See Results |
+| Saving and loading | Tests for the bomb, the crater, both transformations, storms, encounters. | Passed |
 | Multiplayer sync | Read through. The boat's crew is sent as places on her deck, each tick. | **Not run with two real players** |
-| Old settings files | A test loads one. | See Results |
+| Old settings files | A test loads one. | Passed |
 | Duplicate animation controllers | Searched every entity. | None |
 | Forced chunk loading | Searched this round's changes. | None added |
-| Double damage | Tests count one hit for each bite, whip and overlapping beam. | See Results |
+| Double damage | Tests count one hit for each bite, whip and overlapping beam. | Passed |
 | Memory | Read every new list that outlives a tick. | Two, fixed (above) |
-| Scenes still finish | CI plays the Emily chase, the Takao battle, the first contact and finisher, the storm, and the one-beam kill. | See Results |
+| Scenes still finish | CI plays the Emily chase, the Takao battle, the first contact and finisher, the storm, and the one-beam kill. | Passed |
 
 ## Known issues and what isn't done
 
@@ -215,7 +237,7 @@ sideways and down and 45 to 30 up, side heads 55 to 60 up.
 - **`client/render`:** `GGhidorahModel.java`, `GGhidorahRenderer.java`, `GTransformRenderer.java`, `GhidorahModel.java`, `GhidorahRenderer.java`, `GodzillaMinusZeroModel.java`, `GodzillaModel.java`, `GodzillaRenderer.java`, `KingGhidorahModel.java`, `KingGhidorahRenderer.java`, `ShinseiMaruRenderer.java`
 - **`encounter`:** `Presets.java`
 - **`entity`:** `Blasts.java`, `BreathTrench.java`, `Destruction.java`, `GGhidorahEntity.java`, `GhidorahEntity.java`, `GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `KingGhidorahEntity.java`, `KingGhidorahStormScript.java`, `NuclearBombEntity.java`, `PlayerGhidorah.java`, `Rivals.java`, `ShinseiMaruEntity.java`, `ShinseiMaruPart.java`, `TakaoDecks.java`
-- **`gametest`:** `EncounterGameTests.java`, `GGhidorahGameTests.java`, `GhidorahGameTests.java`, `ModGameTests.java`, `RampageGameTests.java`, `RivalFightGameTests.java`, `ShinseiMaruGameTests.java`
+- **`gametest`:** `EncounterGameTests.java`, `GGhidorahGameTests.java`, `GhidorahGameTests.java`, `ModGameTests.java`, `RampageGameTests.java`, `RivalFightGameTests.java`, `ShinseiMaruGameTests.java`, `StormGameTests.java`, `TakaoGameTests.java`
 - **`mixin`:** `ClientLevelMixin.java`, `LevelEntitiesMixin.java`, `PlayerFloatingMixin.java`
 - **`network`:** `FxPacket.java`, `ModNetwork.java`
 - **`registry`:** `ModEntities.java`
