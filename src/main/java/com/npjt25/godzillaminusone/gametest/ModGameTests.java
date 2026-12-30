@@ -2691,7 +2691,9 @@ public final class ModGameTests {
         godzilla.setBreathCooldown(100000);
         godzilla.moveTo(helper.absoluteVec(new Vec3(4.5, floor + 1, 4.5)));
         net.minecraft.world.entity.animal.TropicalFish fish = helper.spawn(EntityType.TROPICAL_FISH, new Vec3(1.5, floor + depth - 6, 9.5));
-        fish.setPackedVariant(65536 * 3 + 257);
+        net.minecraft.nbt.CompoundTag colours = fish.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        colours.putInt("Variant", 65536 * 3 + 257);
+        fish.load(colours);
         net.minecraft.world.entity.animal.Dolphin dolphin = helper.spawn(EntityType.DOLPHIN, new Vec3(6.5, floor + depth - 3, 9.5));
         dolphin.setNoAi(true);
         helper.assertTrue(SeaAround.affects(fish) && !SeaAround.affects(dolphin), "fish, not dolphins");
@@ -2705,7 +2707,8 @@ public final class ModGameTests {
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool).isEmpty(), "nothing dropped");
             helper.assertTrue(dolphin.isAlive(), "the dolphin should take no harm");
             FishCorpseEntity body = bodies.get(0);
-            helper.assertTrue(body.fish() instanceof net.minecraft.world.entity.animal.TropicalFish was && was.getPackedVariant() == 65536 * 3 + 257,
+            helper.assertTrue(body.fish() instanceof net.minecraft.world.entity.animal.TropicalFish was
+                            && was.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getInt("Variant") == 65536 * 3 + 257,
                     "it should be the fish it was, colours and all");
             if (!gone[0]) {
                 helper.assertTrue(SeaAround.submerged(godzilla), "he's swimming: submerged");
