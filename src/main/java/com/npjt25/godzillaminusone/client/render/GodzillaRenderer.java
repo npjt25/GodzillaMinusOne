@@ -290,6 +290,25 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         }
     }
 
+    private final FarDetail detail = new FarDetail();
+
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer, int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        if (!this.detail.drops(cube)) {
+            super.renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        }
+    }
+
+    @Override
+    public void preRender(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
+                          VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
+                red, green, blue, alpha);
+        this.detail.measure(poseStack, isReRender);
+    }
+
     /** A bone's cubes; the head's without its upper jaw while that's blown off (or growing back from where it broke). */
     private void renderCubes(PoseStack poseStack, GeoBone bone, VertexConsumer buffer, int packedLight, int packedOverlay,
                              float red, float green, float blue, float alpha) {

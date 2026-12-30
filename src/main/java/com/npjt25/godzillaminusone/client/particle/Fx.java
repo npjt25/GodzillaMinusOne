@@ -1,5 +1,6 @@
 package com.npjt25.godzillaminusone.client.particle;
 
+import com.npjt25.godzillaminusone.ClientConfig;
 import com.npjt25.godzillaminusone.client.ClientFx;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Java versions of the add-on's Bedrock particle effects (RP/particles/*.json). Sizes, lifetimes and colour
@@ -622,6 +624,11 @@ public final class Fx {
     // ------------------------------------------------------------------ builder
 
     public static final class Builder {
+        /** What there can be less of without anything missing that matters (never his light, a shockwave, the mushroom cloud). */
+        private static final Set<SimpleParticleType> AMBIENT = Set.of(ModParticles.SMOKE.get(), ModParticles.HEAVY_SMOKE.get(),
+                ModParticles.WATER_SPRAY.get(), ModParticles.WATER_MIST.get(), ModParticles.WATER_BANK.get(), ModParticles.WATER_DROP.get(),
+                ModParticles.WRECKAGE.get(), ModParticles.BLAZE.get(), ModParticles.BLUE_FLAME.get());
+
         final SimpleParticleType type;
         double x, y, z, vx, vy, vz;
         int lifetime = 20;
@@ -754,6 +761,21 @@ public final class Fx {
             SpriteSet sprites = SPRITES.get(this.type);
             if (mc.level == null || sprites == null) {
                 return;
+            }
+            if (AMBIENT.contains(this.type)) {
+                if (FxParticle.about(mc.level) >= ClientConfig.MOST_PARTICLES.get()) {
+                    return;
+                }
+                double much = ClientConfig.EFFECT_PARTICLES.get();
+                if (much < 1.0 && Math.random() >= much) {
+                    return;
+                }
+                if (much > 1.0 && Math.random() < much - 1.0) {
+                    FxParticle more = new FxParticle(mc.level, this, sprites);
+                    double off = 0.4 * Math.max(this.startSize, this.endSize);
+                    more.setPos(this.x + rand(-off, off), this.y + rand(0.0, off), this.z + rand(-off, off));
+                    mc.particleEngine.add(more);
+                }
             }
             mc.particleEngine.add(new FxParticle(mc.level, this, sprites));
         }

@@ -1,0 +1,30 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:lightning_rod_spear"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.lightning_rod_spear.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.lightning_rod_spear.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "godzillaminusone:lightning_rod_spear"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:meteorite"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.ghidorah.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.ghidorah.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

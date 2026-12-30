@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:godzilla",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:nuclear_bomb"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.minus_one_down.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.minus_one_down.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

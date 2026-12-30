@@ -30,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -427,28 +426,30 @@ public final class Destruction {
             return;
         }
         if (!WAVES.isEmpty()) {
-            Iterator<BlastWave> it = WAVES.iterator();
-            while (it.hasNext()) {
-                BlastWave wave = it.next();
-                if (wave.level == level && wave.tick()) {
-                    it.remove();
-                }
-            }
+            int budget = share(Config.DESTRUCTION_BUDGET.get(), WAVES.stream().filter(wave -> wave.level == level).count());
+            WAVES.removeIf(wave -> wave.level == level && wave.tick(budget));
         }
         if (!SWEEPS.isEmpty()) {
             SWEEPS.removeIf(sweep -> sweep.level == level && (sweep.run(TailSweep.PER_TICK) >= 0 && sweep.done()));
         }
         if (!DITCHES.isEmpty()) {
-            DITCHES.removeIf(ditch -> ditch.level == level && ditch.run(Ditch.BUDGET));
+            int budget = share(Math.min(Ditch.BUDGET, Config.DESTRUCTION_BUDGET.get()), DITCHES.stream().filter(ditch -> ditch.level == level).count());
+            DITCHES.removeIf(ditch -> ditch.level == level && ditch.run(budget));
         }
         if (!SHATTERS.isEmpty()) {
             SHATTERS.removeIf(shatter -> shatter.level == level && shatter.tick());
         }
     }
 
+    /** What each of {@code among} going on at once gets of a tick's {@code budget}: several take longer, not more of the tick. */
+    public static int share(int budget, long among) {
+        return (int) Math.max(1000L, budget / Math.max(1L, among));
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         WAVES.clear();
+        RINGS.clear();
         SWEEPS.clear();
         DITCHES.clear();
         SHATTERS.clear();
@@ -576,12 +577,44 @@ public final class Destruction {
         }
     }
 
+    /** A disc's columns by how far out they are ((dx, dz) packed into an int), and their distances. */
+    public record Rings(int[] columns, float[] distances) {
+    }
+
+    /** The last few blasts' (tens of thousands of columns to sort, and the same for every blast of a size). */
+    private static final java.util.Map<Integer, Rings> RINGS = new java.util.LinkedHashMap<>(8, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Integer, Rings> eldest) {
+            return size() > 4;
+        }
+    };
+
+    public static Rings rings(int radius) {
+        return RINGS.computeIfAbsent(radius, r -> {
+            long[] sorted = new long[(2 * r + 1) * (2 * r + 1)];
+            int n = 0;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    long d2 = (long) dx * dx + (long) dz * dz;
+                    if (d2 <= (long) r * r) {
+                        sorted[n++] = d2 << 32 | (dx & 0xFFFFL) << 16 | dz & 0xFFFFL;
+                    }
+                }
+            }
+            Arrays.sort(sorted, 0, n);
+            int[] columns = new int[n];
+            float[] distances = new float[n];
+            for (int i = 0; i < n; i++) {
+                columns[i] = (int) sorted[i];
+                distances[i] = (float) Math.sqrt(sorted[i] >>> 32);
+            }
+            return new Rings(columns, distances);
+        });
+    }
+
     private static final class BlastWave {
         /** Blocks the wave front advances per tick. */
         private static final double SPEED = 4.0;
-        /** Block checks per tick, so a big blast is spread over several ticks. */
-        private static final int BUDGET = 24000;
-
         final ServerLevel level;
         @Nullable
         final LivingEntity breaker;
@@ -615,30 +648,16 @@ public final class Destruction {
             this.random = level.getRandom();
             this.ragged1 = this.random.nextDouble() * Mth.TWO_PI;
             this.ragged2 = this.random.nextDouble() * Mth.TWO_PI;
-            List<long[]> cols = new ArrayList<>();
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    int d2 = dx * dx + dz * dz;
-                    if (d2 <= radius * radius) {
-                        cols.add(new long[]{d2, dx, dz});
-                    }
-                }
-            }
-            long[][] sorted = cols.toArray(new long[0][]);
-            Arrays.sort(sorted, (a, b) -> Long.compare(a[0], b[0]));
-            this.columns = new int[sorted.length];
-            this.distances = new float[sorted.length];
-            for (int i = 0; i < sorted.length; i++) {
-                this.columns[i] = (int) ((sorted[i][1] & 0xFFFF) << 16 | (sorted[i][2] & 0xFFFF));
-                this.distances[i] = (float) Math.sqrt(sorted[i][0]);
-            }
+            Rings rings = rings(radius);
+            this.columns = rings.columns();
+            this.distances = rings.distances();
         }
 
-        /** Returns true when finished. */
-        boolean tick() {
+        /** Goes on, about {@code budget} block checks' worth; returns true when finished. */
+        boolean tick(int budget) {
             this.front += SPEED;
             int work = 0;
-            while (this.next < this.columns.length && this.distances[this.next] <= this.front && work < BUDGET) {
+            while (this.next < this.columns.length && this.distances[this.next] <= this.front && work < budget) {
                 int packed = this.columns[this.next];
                 int dx = (short) (packed >> 16);
                 int dz = (short) packed;

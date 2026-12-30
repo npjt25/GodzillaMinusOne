@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:torrid"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.military_vehicle.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.military_vehicle.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:shinsei_maru"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.shinsei_maru.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.shinsei_maru.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "godzillaminusone:shinsei_maru"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

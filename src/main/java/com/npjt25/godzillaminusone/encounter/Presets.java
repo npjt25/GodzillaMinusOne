@@ -32,7 +32,11 @@ public final class Presets {
      * they're looked at again until they've stayed put, any put back set again: a moment, once, as it's applied.)
      */
     public static void apply(Config.Preset preset) {
-        Map<ForgeConfigSpec.ConfigValue<?>, Object> values = values(preset);
+        apply(preset.name(), values(preset), Config.SPEC);
+    }
+
+    /** ...any settings, {@code specs} the files they're in. */
+    public static void apply(String name, Map<ForgeConfigSpec.ConfigValue<?>, Object> values, ForgeConfigSpec... specs) {
         int settled = 0;
         for (int look = 0; look < MOST_LOOKS && settled < SETTLED_LOOKS; look++) {
             if (look > 0) {
@@ -51,14 +55,16 @@ public final class Presets {
                 }
             }
             if (changed) {
-                Config.SPEC.save();
+                for (ForgeConfigSpec spec : specs) {
+                    spec.save();
+                }
                 settled = 0;
             } else {
                 settled++;
             }
         }
         if (settled < SETTLED_LOOKS) {
-            GodzillaMinusOne.LOGGER.warn("The {} preset's settings wouldn't stay set: something else is changing the config file", preset);
+            GodzillaMinusOne.LOGGER.warn("The {} preset's settings wouldn't stay set: something else is changing the config file", name);
         }
     }
 

@@ -23,6 +23,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
@@ -124,6 +125,16 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         }
     }
 
+    private final FarDetail detail = new FarDetail();
+
+    @Override
+    public void renderCube(PoseStack poseStack, GeoCube cube, VertexConsumer buffer, int packedLight, int packedOverlay,
+                           float red, float green, float blue, float alpha) {
+        if (!this.detail.drops(cube)) {
+            super.renderCube(poseStack, cube, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        }
+    }
+
     @Override
     public void preRender(PoseStack poseStack, KingGhidorahEntity entity, BakedGeoModel model, MultiBufferSource bufferSource,
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
@@ -135,6 +146,7 @@ public class KingGhidorahRenderer extends GeoEntityRenderer<KingGhidorahEntity> 
         }
         super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay,
                 red, green, blue, alpha);
+        this.detail.measure(poseStack, isReRender);
     }
 
     @Override

@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:ghidorah",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:king_ghidorah_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.king_ghidorah.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.king_ghidorah.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

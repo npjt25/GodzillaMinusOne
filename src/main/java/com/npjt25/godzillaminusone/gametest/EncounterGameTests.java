@@ -345,4 +345,45 @@ public class EncounterGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * The advancements: each one there is to be given is there, under the mod's own; and what a player sees and lives
+     * through counts for what it is: Godzilla before them, not behind them, down; a minute of his fury, and out of it.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_milestones", timeoutTicks = 100)
+    public static void whatAPlayerLivesThroughIsMarked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var advancements = level.getServer().getAdvancements();
+        for (String name : com.npjt25.godzillaminusone.encounter.Milestones.GIVEN) {
+            var one = advancements.getAdvancement(new ResourceLocation(GodzillaMinusOne.MODID, name));
+            helper.assertTrue(one != null && one.getCriteria().containsKey("reached"), "no advancement " + name);
+        }
+        long all = advancements.getAllAdvancements().stream().filter(a -> a.getId().getNamespace().equals(GodzillaMinusOne.MODID)
+                && a.getDisplay() != null).count();
+        helper.assertTrue(all == 16, all + " advancements, not 16");
+        // (high over the tests' floor, nothing in the way)
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, 120.0, 4.5));
+        var player = helper.makeMockPlayer();
+        player.moveTo(at.x, at.y + 20.0, at.z - 60.0, 0.0F, 0.0F);
+        GodzillaEntity godzilla = ModEntities.GODZILLA.get().create(level);
+        godzilla.setNoAi(true);
+        godzilla.setNoGravity(true);
+        godzilla.skipIntro();
+        godzilla.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+        level.addFreshEntity(godzilla);
+        helper.runAfterDelay(2, () -> {
+            var seen = com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player);
+            helper.assertTrue(seen.contains("godzilla") && !seen.contains("minus_zero") && !seen.contains("minus_one_down"), "Godzilla before them: " + seen);
+            player.setYRot(180.0F);
+            helper.assertFalse(com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player).contains("godzilla"), "and not with their back to him");
+            godzilla.setTarget(player);
+            for (int second = 0; second < 60; second++) {
+                helper.assertFalse(com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player).contains("survivor"), "not over yet");
+            }
+            godzilla.discard();
+            helper.assertTrue(com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player).contains("survivor"), "a minute of him, and out of it");
+            helper.assertFalse(com.npjt25.godzillaminusone.encounter.Milestones.reached(level, player).contains("survivor"), "once");
+            helper.succeed();
+        });
+    }
 }

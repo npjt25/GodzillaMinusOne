@@ -690,13 +690,13 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     public final GodzillaInstincts instincts = new GodzillaInstincts(this);
 
-    /** Whether nothing's got him just now, no fight, no move, no orders: he's about his own business. */
+    /** Whether nothing's got him just now, no fight, no move, no orders, no building he's bringing down: he's about his own business. */
     boolean onHisOwnTime() {
         return isActive() && !isNoAi() && getTarget() == null && this.hunted == null && getHuntedBoat() == null && !isIntimidating() && !isCharging()
                 && this.whip == null && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && this.stunTicks <= 0 && this.knocked == null && !this.hurledDown
                 && this.rearTicks < 0 && this.battle == null && !inChase() && !heldForScene() && !isPassenger() && !isHeldAloft() && !holdsMine()
                 && getJawTicks() <= 0 && !isKeepingAway() && !this.wayHome.owed() && currentOrder() == null && this.warship.engaged() == null
-                && !isHarmless();
+                && !isHarmless() && this.demolishing == null && this.ruining == null;
     }
 
     /** {@code king}'s blow has gone wide of him: he's quicker with his next (his own move played out first). */

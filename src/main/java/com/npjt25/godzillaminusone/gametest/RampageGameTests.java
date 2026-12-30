@@ -171,6 +171,9 @@ public class RampageGameTests {
         return corner.offset(4, 7, 4);
     }
 
+    /** Of a house's 354 blocks, at most this many left once it's flat to him: its floor, two courses of its walls and a post or so (Structures.STANDS). */
+    private static final int FLAT = 160;
+
     private static int standing(ServerLevel level, BlockPos corner) {
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(8, 7, 8))) {
@@ -220,9 +223,9 @@ public class RampageGameTests {
             GodzillaEntity g = godzilla[0];
             String state = " (he's at " + g.position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))) + ", after " + g.getRuining()
                     + ", target " + g.getTarget() + ")";
-            helper.assertTrue(standing(level, under) < 120, "the house under his feet's to go, " + standing(level, under) + " blocks left" + state);
+            helper.assertTrue(standing(level, under) < FLAT, "the house under his feet's to go, " + standing(level, under) + " blocks left" + state);
             for (BlockPos corner : corners) {
-                helper.assertTrue(!Structures.standing(level, corner.offset(4, 7, 4)) && standing(level, corner) < 120,
+                helper.assertTrue(!Structures.standing(level, corner.offset(4, 7, 4)) && standing(level, corner) < FLAT,
                         "every house is to be flattened, " + standing(level, corner) + " blocks left of one" + state);
             }
             helper.assertTrue(g.getY() < SKY + 2.0, "and he's to stand on the ground, not up on what's left" + state);
@@ -316,9 +319,9 @@ public class RampageGameTests {
             GodzillaEntity g = godzilla[0];
             String state = " (he's at " + g.position().subtract(Vec3.atBottomCenterOf(at(helper, 0, 0, 0))) + ", after " + g.getRuining()
                     + ", been " + top[0] + " up)";
-            helper.assertTrue(top[0] >= 0.0 && standing(level, under) < 120, "the house under his feet's to go, " + standing(level, under) + " left" + state);
+            helper.assertTrue(top[0] >= 0.0 && standing(level, under) < FLAT, "the house under his feet's to go, " + standing(level, under) + " left" + state);
             for (int i = 0; i < corners.length; i++) {
-                helper.assertTrue(!Structures.standing(level, corners[i].offset(4, 7, 4)) && standing(level, corners[i]) < 120,
+                helper.assertTrue(!Structures.standing(level, corners[i].offset(4, 7, 4)) && standing(level, corners[i]) < FLAT,
                         "the house of " + walls[i] + " is to be flattened, " + standing(level, corners[i]) + " blocks left" + state);
             }
             helper.assertTrue(top[0] < 3.0, "and he's never to climb up onto one" + state);

@@ -1,0 +1,30 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:naval_mine_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.naval_mine.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.naval_mine.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "godzillaminusone:naval_mine_spawn_egg"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

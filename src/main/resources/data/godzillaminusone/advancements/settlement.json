@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:air_raid_siren"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.settlement.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.settlement.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

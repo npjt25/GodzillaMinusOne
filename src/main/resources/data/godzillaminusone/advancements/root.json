@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:monster_radar"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.root.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.root.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "background": "minecraft:textures/block/dark_prismarine.png",
+    "show_toast": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

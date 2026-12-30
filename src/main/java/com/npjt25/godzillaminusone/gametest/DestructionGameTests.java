@@ -142,4 +142,27 @@ public class DestructionGameTests {
             helper.succeed();
         });
     }
+
+    /** Blasts at once share a tick's work; and one's columns come nearest first, all of them, once each. */
+    @GameTest(template = FLOOR, batch = "gmo_blast_budget")
+    public static void blastsShareATicksWork(GameTestHelper helper) {
+        helper.assertTrue(Destruction.share(24000, 1) == 24000 && Destruction.share(24000, 4) == 6000 && Destruction.share(24000, 100) == 1000,
+                "one gets all of it, four a quarter each, and never less than 1000");
+        Destruction.Rings rings = Destruction.rings(40);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int i = 0; i < rings.columns().length; i++) {
+            int dx = (short) (rings.columns()[i] >> 16);
+            int dz = (short) rings.columns()[i];
+            helper.assertTrue(seen.add(rings.columns()[i]) && Math.abs(rings.distances()[i] - Math.hypot(dx, dz)) < 1.0E-3
+                    && (i == 0 || rings.distances()[i] >= rings.distances()[i - 1]), "column " + i + ": " + dx + ", " + dz + " at " + rings.distances()[i]);
+        }
+        int disc = 0;
+        for (int dx = -40; dx <= 40; dx++) {
+            for (int dz = -40; dz <= 40; dz++) {
+                disc += dx * dx + dz * dz <= 1600 ? 1 : 0;
+            }
+        }
+        helper.assertTrue(seen.size() == disc && Destruction.rings(40) == rings, seen.size() + " columns of " + disc + ", and kept");
+        helper.succeed();
+    }
 }

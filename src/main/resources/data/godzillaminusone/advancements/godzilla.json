@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:godzilla_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.godzilla.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.godzilla.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -124,11 +124,35 @@ public class FxParticle extends TextureSheetParticle {
         this.quadSize = b.startSize;
         pickSprite(sprites);
         applyColor(0.0F);
+        count(level);
+        made++;
+    }
+
+    /** How many of them there are: those that ticked (or were made) in the last whole tick, those that have in this one, and those made in it. */
+    private static long countedAt;
+    private static int counted;
+    private static int counting;
+    private static int made;
+
+    private static void count(ClientLevel level) {
+        if (level.getGameTime() != countedAt) {
+            countedAt = level.getGameTime();
+            counted = counting + made;
+            counting = 0;
+            made = 0;
+        }
+    }
+
+    static int about(ClientLevel level) {
+        count(level);
+        return Math.max(counted, counting) + made;
     }
 
     @Override
     public void tick() {
         super.tick();
+        count(this.level);
+        counting++;
         this.oRoll = this.roll;
         this.roll += this.spin;
         applyColor((float) this.age / (float) this.lifetime);

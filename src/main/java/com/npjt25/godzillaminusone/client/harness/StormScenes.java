@@ -1,6 +1,8 @@
 package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.ClientConfig;
+import com.npjt25.godzillaminusone.client.GraphicsPresets;
 import com.npjt25.godzillaminusone.client.ModConfigScreen;
 import com.npjt25.godzillaminusone.client.StormClient;
 import com.npjt25.godzillaminusone.client.render.StormClouds;
@@ -490,6 +492,19 @@ final class StormScenes {
         once("storm: its clouds', the messages' and the rain's", () -> Minecraft.getInstance().setScreen(new ModConfigScreen(null, 3)));
         waitTicks(5);
         shot("storm_29_settings");
+        once("settings: graphics", () -> Minecraft.getInstance().setScreen(new ModConfigScreen(null, 4)));
+        waitTicks(5);
+        shot("settings_graphics");
+        check("settings: the graphics presets set what they say, High as the mod comes", () -> {
+            GraphicsPresets was = GraphicsPresets.current();
+            GraphicsPresets.LOW.apply();
+            if (GraphicsPresets.current() != GraphicsPresets.LOW || ClientConfig.EFFECT_PARTICLES.get() != 0.35) {
+                return "not low: " + GraphicsPresets.current();
+            }
+            GraphicsPresets.HIGH.apply();
+            return GraphicsPresets.current() == GraphicsPresets.HIGH && ClientConfig.LEAST_DETAIL.get() == 1.0 ? null
+                    : "not high after low (it was at " + was + "): " + GraphicsPresets.current();
+        });
         once("storm: its settings closed", () -> Minecraft.getInstance().setScreen(null));
     }
 

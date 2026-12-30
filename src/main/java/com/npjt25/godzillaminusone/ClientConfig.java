@@ -30,6 +30,9 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue NO_FLASHING;
     public static final ForgeConfigSpec.BooleanValue NO_SCREEN_DISTORTION;
     public static final ForgeConfigSpec.DoubleValue ENV_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue EFFECT_PARTICLES;
+    public static final ForgeConfigSpec.IntValue MOST_PARTICLES;
+    public static final ForgeConfigSpec.DoubleValue LEAST_DETAIL;
     public static final ForgeConfigSpec.DoubleValue BREATH_DARKNESS;
     public static final ForgeConfigSpec.IntValue BREATH_FLASH;
     public static final ForgeConfigSpec.BooleanValue BREATH_HUSH;
@@ -60,6 +63,21 @@ public final class ClientConfig {
                 .comment("How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles",
                         "setting lowers it further).")
                 .defineInRange("environmentalParticleMultiplier", 1.0, 0.0, 2.0);
+        BUILDER.pop();
+
+        BUILDER.comment("How much is drawn, on this computer only. The settings screen's graphics presets (Low, Medium, High, Cinematic)",
+                "set these together with the storm's, the vehicles' and the debris; High is how the mod comes.").push("graphics");
+        EFFECT_PARTICLES = BUILDER
+                .comment("How much smoke, spray, mist, fire and flying wreckage the mod's effects have (1.0: as the mod has it).")
+                .defineInRange("effectParticleMultiplier", 1.0, 0.1, 2.0);
+        MOST_PARTICLES = BUILDER
+                .comment("With this many of the mod's particles about, no more smoke, spray, mist, fire or wreckage till some have gone.",
+                        "(Light, shockwaves and the mushroom cloud always show.)")
+                .defineInRange("mostEffectParticles", 12000, 500, 16000);
+        LEAST_DETAIL = BUILDER
+                .comment("From far off, the pieces of a monster's model (a scale, a small spike) that would come to less than this many",
+                        "pixels on your screen aren't drawn. 0: every one always is.")
+                .defineInRange("leastDetailPixels", 1.0, 0.0, 6.0);
         BUILDER.pop();
 
         BUILDER.comment("Godzilla's atomic breath as you see it, on this computer only.").push("atomic_breath_effects");

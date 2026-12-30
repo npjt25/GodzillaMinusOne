@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:godzilla",
+  "display": {
+    "icon": {
+      "item": "minecraft:oak_boat"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.ocean_encounter.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.ocean_encounter.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

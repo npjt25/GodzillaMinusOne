@@ -1,0 +1,30 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:monster_radar"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.monster_radar.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.monster_radar.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "godzillaminusone:monster_radar"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

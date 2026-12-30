@@ -283,6 +283,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue ANIM_CONTACT_EFFECTS;
     public static final ForgeConfigSpec.DoubleValue TAIL_WHIP_DOWNWASH;
     public static final ForgeConfigSpec.BooleanValue STRUCTURAL_COLLAPSE;
+    public static final ForgeConfigSpec.IntValue DESTRUCTION_BUDGET;
     public static final ForgeConfigSpec.IntValue COLLAPSE_BLOCKS;
     public static final ForgeConfigSpec.IntValue COLLAPSE_DEBRIS;
     public static final ForgeConfigSpec.BooleanValue TREES_FALL;
@@ -1035,6 +1036,15 @@ public final class Config {
         ANIM_CONTACT_EFFECTS = BUILDER
                 .comment("Dust where his feet come down in his stomps and where his claws rake across.")
                 .define("environmentalContactEffects", true);
+        BUILDER.pop();
+
+        BUILDER.comment("How much of a tick the mod's bigger work may take. (Graphics are each player's own: godzillaminusone-client.toml.)")
+                .push("performance");
+        DESTRUCTION_BUDGET = BUILDER
+                .comment("How many blocks the blasts going on in a dimension look at in a tick, all of them together: with several at",
+                        "once, or a lower number, they take longer to spread, and the server keeps up. (Buildings coming down:",
+                        "collapseBlocksPerTick; the breath's trench: its own.)")
+                .defineInRange("destructionBlocksPerTick", 24000, 1000, 200000);
         BUILDER.pop();
 
         BUILDER.comment("What the monsters' destruction leads to, and leaves behind. All of it follows mobGriefing and the settings for",

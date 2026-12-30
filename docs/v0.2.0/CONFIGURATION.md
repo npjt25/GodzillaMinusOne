@@ -1,12 +1,13 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (448 gameplay settings, 73 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (449 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
 Sections:
 
 - `g_ghidorah`: G-Ghidorah: King Ghidorah mutated by Godzilla Minus Zero's atomic energy (0.2.0).
+- `performance`: How much of a tick the mod's bigger work may take. (Graphics are each player's own: godzillaminusone-client.toml.)
 - `destruction_aftermath`: What the monsters' destruction leads to, and leaves behind. All of it follows mobGriefing and the settings for each monster's own destruction, and only ever happens near what they've just broken.
 - `atomic_trench`: The scar his atomic breath (Minus One's and Minus Zero's, the mob's and a player's) leaves where its beam runs along or into the ground: a continuous, ragged trench following the beam, scorched black. A beam fired into the sky, or passing high over a valley, leaves nothing. Never bedrock or anything unbreakable; it follows mobGriefing and godzillaBreaksBlocks as his other destruction does.
 - `natural_encounters`: Natural encounters: now and then (days apart) Godzilla comes on his own, near a player: first the signs of him (rumbling, footsteps far off, the sea stirring, animals running), then himself. Not every encounter comes to a fight: he may only look, or follow, and go. Only in a world old enough, never near its spawn. Spawn eggs, commands and playing as him are unaffected by all of this.
@@ -166,6 +167,7 @@ Sections:
 | combat_animations | `minusZeroChargeAnimation` | `true` |  |  | Minus Zero's atomic breath charge as the add-on's heat ray (charging, firing, the recoil and the recovery), his plates lighting from his tail's tip to his neck as its twenty stages do. Off: his charge of 0.1.0. (Minus One's charge is never changed.) |
 | combat_animations | `minusZeroRoarVariants` | `true` |  |  | Minus Zero's three roars from the add-on (roar_1 territorial, roar_2 aggressive, roar_3 dominance), each as it fits what he's roaring at, never the same one twice running. Off: his one old roar. |
 | combat_animations | `environmentalContactEffects` | `true` |  |  | Dust where his feet come down in his stomps and where his claws rake across. |
+| performance | `destructionBlocksPerTick` | `24000` | 1000 to 200000 |  | How many blocks the blasts going on in a dimension look at in a tick, all of them together: with several at once, or a lower number, they take longer to spread, and the server keeps up. (Buildings coming down: collapseBlocksPerTick; the breath's trench: its own.) |
 | destruction_aftermath | `structuralCollapse` | `true` |  |  | What's left of a building that stands on nothing any more (or on far too little of itself) after one of them has torn through it comes down a moment later, creaking first, the way it was hit. |
 | destruction_aftermath | `collapseBlocksPerTick` | `160` | 10 to 2000 |  | How many blocks of each falling building come down a tick. (Less: slower, and lighter on the server.) |
 | destruction_aftermath | `collapseDebris` | `90` | 0 to 500 |  | How many of a falling building's blocks fly as debris; the rest just break. |
@@ -484,6 +486,7 @@ Sections:
 Sections:
 
 - `environment`: Camera shake, flashes and the dust, debris and smoke round the monsters, on this computer only.
+- `graphics`: How much is drawn, on this computer only. The settings screen's graphics presets (Low, Medium, High, Cinematic) set these together with the storm's, the vehicles' and the debris; High is how the mod comes.
 - `atomic_breath_effects`: Godzilla's atomic breath as you see it, on this computer only.
 - `sound`: How the monsters sound from where you are, on this computer only.
 - `emily`: The Kawanishi H8K2 "Emily" as you see and hear her.
@@ -504,6 +507,9 @@ Sections:
 | environment | `disableFlashingEffects` | `false` |  |  | No flashes: the atomic blast doesn't white out the view, nor does lightning flash the sky. |
 | environment | `disableScreenDistortion` | `false` |  |  | No blurring or warping of the view (after an atomic blast). |
 | environment | `environmentalParticleMultiplier` | `1.0` | 0.0 to 2.0 |  | How much dust, debris, smoke and steam round them (1.0: as the mod has it; Minecraft's own Particles setting lowers it further). |
+| graphics | `effectParticleMultiplier` | `1.0` | 0.1 to 2.0 |  | How much smoke, spray, mist, fire and flying wreckage the mod's effects have (1.0: as the mod has it). |
+| graphics | `mostEffectParticles` | `12000` | 500 to 16000 |  | With this many of the mod's particles about, no more smoke, spray, mist, fire or wreckage till some have gone. (Light, shockwaves and the mushroom cloud always show.) |
+| graphics | `leastDetailPixels` | `1.0` | 0.0 to 6.0 |  | From far off, the pieces of a monster's model (a scale, a small spike) that would come to less than this many pixels on your screen aren't drawn. 0: every one always is. |
 | atomic_breath_effects | `breathDarkness` | `0.45` | 0.0 to 1.0 |  | How far the day dims as he charges near you (0: not at all). |
 | atomic_breath_effects | `breathFlash` | `55` | 0 to 100 |  | How strong the glare is as he fires, if you're looking (0: none; disableFlashingEffects goes for it too). |
 | atomic_breath_effects | `hushBeforeBreath` | `true` |  |  | The world goes quiet for a moment just before he fires. |

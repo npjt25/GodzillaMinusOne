@@ -1,0 +1,21 @@
+{
+  "parent": "godzillaminusone:root",
+  "display": {
+    "icon": {
+      "item": "godzillaminusone:searchlight"
+    },
+    "title": {
+      "translate": "advancements.godzillaminusone.odo_island_monster.title"
+    },
+    "description": {
+      "translate": "advancements.godzillaminusone.odo_island_monster.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "reached": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

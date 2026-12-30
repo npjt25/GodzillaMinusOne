@@ -1351,7 +1351,7 @@ public final class ModGameTests {
         Vec3 at = helper.absoluteVec(new Vec3(4.5, y, 4.5));
         zero.moveTo(at.x, at.y, at.z, 90.0F, 0.0F);
         Vec3 expected = GodzillaStatueEntity.grappleGhidorahAt(at, 90.0F);
-        level.setChunkForced(Mth.floor(expected.x) >> 4, Mth.floor(expected.z) >> 4, true);
+        ChunkWaits.ready(level, BlockPos.containing(expected));
         level.addFreshEntity(zero);
         UUID[] partner = {null};
         long[] gone = {-1L};
