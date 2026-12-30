@@ -612,7 +612,8 @@ public class ShinseiMaruGameTests {
                         String.format("tick %d: whoever stood at %s on her is at %s", t, places[i], on));
             }
             Vec3 item = boat.pose().on(others[0].position());
-            helper.assertTrue(others[0].isAlive() && item.y > ShinseiMaruEntity.STERN_DECK - 0.1, "tick " + t + ": the dropped item fell through her decks, to " + item);
+            helper.assertTrue(others[0].isAlive() && Math.abs(item.y - ShinseiMaruEntity.AFT_DECK) < 0.2 && Math.hypot(item.x - 0.37, item.z + 1.45) < 0.5,
+                    "tick " + t + ": the dropped item should lie where it fell on her deck, not at " + item);
             // the walker: 60 ticks aft down her port passage, as a player's keys would take them
             if (t >= 100 && t < 160) {
                 Vec3 aft = boat.pose().out(new Vec3(0.0, 0.0, -0.05));

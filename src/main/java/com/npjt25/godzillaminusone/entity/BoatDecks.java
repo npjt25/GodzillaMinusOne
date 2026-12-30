@@ -105,7 +105,9 @@ public final class BoatDecks {
     /** The deck under {@code e}, who's at {@code on} on her: its height, no more than a step above its feet; NaN: none. */
     static double floorUnder(ShinseiMaruEntity boat, Vec3 on, Entity e) {
         // (only just leaning over a higher deck beside it isn't being on that one)
-        double here = boat.floor(on.x, on.z, 0.0, on.y + STEP);
+        // (and falling fast, it may have gone past one since the last tick: that one's still the one it's on)
+        double from = boat.deckPose().on(new Vec3(e.xo, e.yo, e.zo)).y + 0.02;
+        double here = boat.floor(on.x, on.z, 0.0, Math.max(on.y + STEP, from));
         double edge = boat.floor(on.x, on.z, e.getBbWidth() * 0.5 - 0.02, on.y + 0.15);
         return Double.isNaN(here) ? edge : Double.isNaN(edge) ? here : Math.max(here, edge);
     }

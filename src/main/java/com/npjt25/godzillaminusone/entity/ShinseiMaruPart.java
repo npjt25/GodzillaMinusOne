@@ -10,6 +10,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -93,11 +94,12 @@ public class ShinseiMaruPart extends PartEntity<ShinseiMaruEntity> {
 
     /**
      * Not by a player on the server: their own client has walked them clear of her where it has her, and she's not quite
-     * there for the server (entity.BoatDecks).
+     * there for the server (entity.BoatDecks). Nor by a dropped item: overlapping one of these boxes, bigger than its tile
+     * as she heads across the grid, it would stop colliding with anything and slide off; BoatDecks keeps it on her decks.
      */
     @Override
     public boolean canBeCollidedWith() {
-        return !(getParent().laidFor instanceof ServerPlayer);
+        return !(getParent().laidFor instanceof ServerPlayer || getParent().laidFor instanceof ItemEntity);
     }
 
     @Override
