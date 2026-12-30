@@ -7,6 +7,7 @@
 | [ANIMATION_REPORT.md](ANIMATION_REPORT.md) | The Bedrock-to-Forge bone mapping, and the moves' durations, timings and events compared. |
 | [COMMANDS.md](COMMANDS.md) | The `/godzilla` admin commands. |
 | [CONFIGURATION.md](CONFIGURATION.md) | Every setting, with its default and range. |
+| [DEVELOPMENT_REPORT.md](DEVELOPMENT_REPORT.md) | The twenty-fifth round (refinement): features, fixes, files, tests, known issues, what to check in the game. |
 | [REPORT.md](REPORT.md) | Multiplayer, performance, test results, missing assets, and what's still unverified. |
 
 **Images**

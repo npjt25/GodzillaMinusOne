@@ -3,6 +3,31 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-fifth round: refinement
+
+No new monsters. What was there moves, hits, sounds and breaks more believably. The full account, with what was tested and how, is in
+[DEVELOPMENT_REPORT.md](DEVELOPMENT_REPORT.md).
+
+- **Shinsei Maru:** her hull is closed all round, she rides the waves, and everyone standing on her goes with her: no more falling through or
+  being left behind. The helmsman always faces her bow. The gunner stands behind the gun with a hand on each grip and turns with it. The
+  railing round her roof is solid.
+- **Nuclear bomb:** it gathers speed as it falls: 200 blocks in 16 seconds, landing at 23.7 blocks a second. From lower it lands sooner and slower.
+- **Fish die round a Godzilla under water,** out to 200 blocks: at once near him, in up to 20 seconds at the edge. They float up dead and sink
+  again after a few minutes. Dolphins, turtles, axolotls and frogs no longer die of his radiation.
+- **Ghidorah** bites where its jaws close and stomps where its foot lands. Its attacks at a player on foot are true 85% of the time, never missing
+  twice running; at anything else, always. It moves and turns with weight, and getting up at half health goes through stages.
+- **G-Ghidorah** is heavier than King Ghidorah. His bites and tail whip land where he's drawn. His three beams on one target do less each, their
+  recoil grows as he fires, and he wears out as his last health goes.
+- **Both Godzillas** gather pace, pull up and turn gradually, look about them, go to see explosions, and lose interest in what isn't worth it.
+- **Godzilla and King Ghidorah** brace for each other's charges, answer misses, and shift their ground.
+- **The atomic breath** draws light in, dims the day and hushes the world before it fires, and leaves smoke and steam after.
+- **Destruction:** what stands on nothing comes down, trees fall away from the blow, shockwaves shatter windows, water runs into craters, and a
+  blast's crater stays radioactive for a while.
+- **Sound:** far-off sounds come late, underwater ones are dull, and roars aren't drowned out.
+- **Sixteen advancements,** a **Graphics & Sound** settings page with Low, Medium, High and Cinematic presets, and limits on particles and on how
+  many blocks blasts look at in a tick. High is the mod as it comes.
+- **Existing settings files keep your values.** Only settings still at an old default move to the new one.
+
 ## Twenty-fourth round: Peaceful, and back to the sea
 
 - **On Peaceful, every monster of the mod despawns,** whoever spawned it, and you're told why. The setting `monstersStayOnPeaceful` is gone. A
@@ -294,8 +319,8 @@ old textures are in `backups/textures-0.1.0/`.
   turns round on the foot he pivots on, on every player's screen, while your own view stays put. His tail hits what
   it's drawn going through. The 0.1.0 spin is still there with the legacy setting.
 - **Minus One's entrance roar:** I (or `/godzilla roar2`) when you play as Minus One.
-- **Sea life:** fish, squid, dolphins, axolotls, turtles and frogs are never his targets. His radiation kills them
-  within 24 blocks (times his size), the mob's and a player's alike.
+- **Sea life:** fish, squid, dolphins, axolotls, turtles and frogs are never his targets. His radiation kills fish and squid
+  within 24 blocks (times his size), the mob's and a player's alike. (Until the twenty-fifth round, the others too.)
 - **Minus Zero's underwater display** now also starts while he wades with the water a quarter of his height up. In
   most seas he's too tall to swim, so before it hardly ever started.
 - **Minus Zero's dorsal fins** are remodelled by `tools/make_minus_zero_dorsals.py`:

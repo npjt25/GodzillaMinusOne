@@ -18,6 +18,7 @@ import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -110,6 +111,12 @@ public final class SeaAround {
         for (LivingEntity fish : dying) {
             die(level, fish);
         }
+    }
+
+    /** (The fish hold on to their level, so it'd never be let go of by itself.) */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        DOSES.clear();
     }
 
     private static void scan(ServerLevel level, long now) {
