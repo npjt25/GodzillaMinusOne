@@ -757,12 +757,12 @@ public class StormGameTests {
                 fast[0] = Math.max(fast[0], v);
             } else if (when[1] > 0L && when[2] == 0L && k != null && k.getAction() == KingGhidorahEntity.ACTION_STORM_ARRIVE) {
                 when[2] = now;
-                struck[0] = storms.struck() - 2 * storms.lots();
+                struck[0] = storms.struck() + s.strikes.size() - 2 * storms.lots();     // (a lot's second bolt may yet be on its way)
                 helper.assertTrue(Math.hypot(s.x - village.getX() - 0.5, s.z - village.getZ() - 0.5) < 1.0, "right over the village" + at);
                 helper.assertTrue(k.stormScript().hidden(), "he waits up there" + at);
             }
             if (when[2] > 0L && now - when[2] == 98) {
-                helper.assertTrue(k != null && k.stormScript().hidden() && storms.struck() - 2 * storms.lots() - struck[0] == 2, "two bolts by the village first" + at);
+                helper.assertTrue(k != null && k.stormScript().hidden() && storms.struck() + s.strikes.size() - 2 * storms.lots() - struck[0] == 2, "two bolts by the village first" + at);
             }
             if (when[2] > 0L && when[3] == 0L && k != null && !k.stormScript().active()) {
                 when[3] = now;

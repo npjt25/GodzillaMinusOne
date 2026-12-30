@@ -5171,9 +5171,18 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         return Math.min(set >= 0 ? set : (int) Math.round(REAL_HEIGHT / 4.0), tallBuildingHeight() - 1);
     }
 
+    /** However he comes to stop knocking {@code building} down, what's left of it isn't his to walk down in the same breath. */
+    private void leaveBuilding(@Nullable Building building) {
+        this.demolishing = null;
+        if (building != null) {
+            this.cutDown = building;
+            this.cutDownTicks = CUT_DOWN_TICKS;
+        }
+    }
+
     /** Done with a building (or giving up on it): he leaves buildings alone for demolitionIntervalSeconds. */
     private void restFromDemolition() {
-        this.demolishing = null;
+        leaveBuilding(this.demolishing);
         this.demolitionRest = Config.DEMOLITION_INTERVAL.get() * 20;
     }
 
@@ -5232,8 +5241,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.demolishing = tallestStanding(level, building, keep);
         if (this.demolishing == null) {
             restFromDemolition(); // down to size
-            this.cutDown = building;
-            this.cutDownTicks = CUT_DOWN_TICKS;
+            leaveBuilding(building);
         }
     }
 
@@ -6557,7 +6565,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             if (this.timeout <= 0) {
                 this.godzilla.restFromDemolition(); // (taking too long: he gives up on it)
             } else {
-                this.godzilla.demolishing = null;
+                this.godzilla.leaveBuilding(this.godzilla.demolishing);
             }
         }
     }

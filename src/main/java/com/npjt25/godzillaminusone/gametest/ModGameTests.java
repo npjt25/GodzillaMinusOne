@@ -2492,7 +2492,11 @@ public final class ModGameTests {
         BlockPos base = helper.absolutePos(new BlockPos(4, floor + 1, 10));
         BlockPos tooHigh = new BlockPos(4, floor + kept + 1, 10);
         godzilla.knockDown(base);
+        String[] gone = {null};
         helper.onEachTick(() -> {
+            if (gone[0] == null && !helper.getBlockState(tooHigh.below()).is(Blocks.STONE_BRICKS)) {
+                gone[0] = "at " + helper.getTick() + ": " + godzilla.whatHesAt();
+            }
             helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, godzilla.getBoundingBox().inflate(160.0),
                     e -> e != godzilla && !(e instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
             godzilla.setTarget(null);
@@ -2503,12 +2507,48 @@ public final class ModGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(helper.getBlockState(tooHigh).isAir(), "the tower should be knocked down to " + kept + " blocks");
-            helper.assertTrue(helper.getBlockState(tooHigh.below()).is(Blocks.STONE_BRICKS), "he should only knock it down to size: " + godzilla.whatHesAt());
+            helper.assertTrue(helper.getBlockState(tooHigh.below()).is(Blocks.STONE_BRICKS), "he should only knock it down to size: " + gone[0]);
             helper.assertFalse(godzilla.isDemolishing(), "then he should move on");
             helper.assertTrue(godzilla.getDemolitionRest() > (Config.DEMOLITION_INTERVAL.get() - 5) * 20,
                     "and leave buildings alone for demolitionIntervalSeconds, rest " + godzilla.getDemolitionRest());
             remove(godzilla);
         });
+    }
+
+    /**
+     * A building with nothing left on it to knock down (he's walked through its top, say): he gives up on it, and doesn't
+     * walk down what's left in the same breath.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_demolish_nothing", timeoutTicks = 400)
+    public static void whatHeLeavesStandingIsLeftHoweverHeStops(GameTestHelper helper) {
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        int floor = floorY(helper);
+        for (int y = floor + 1; y <= floor + GodzillaEntity.keptHeight(); y++) {
+            helper.setBlock(new BlockPos(4, y, 10), Blocks.STONE_BRICKS.defaultBlockState());
+        }
+        godzilla.knockDown(helper.absolutePos(new BlockPos(4, floor + 1, 10)));
+        int[] since = {0};
+        helper.onEachTick(() -> {
+            godzilla.setTarget(null);
+            godzilla.tickCount = 39;    // (what's round his feet cleared every tick)
+            helper.assertTrue(helper.getBlockState(new BlockPos(4, floor + GodzillaEntity.keptHeight(), 10)).is(Blocks.STONE_BRICKS),
+                    "he should leave it standing, " + since[0] + " ticks after giving up on it");
+            if (!godzilla.isDemolishing() && ++since[0] == 8) {
+                remove(godzilla);
+                helper.succeed();
+            }
+        });
+    }
+
+    // TEMPORARY: the same again and again
+    @net.minecraft.gametest.framework.GameTestGenerator
+    public static List<net.minecraft.gametest.framework.TestFunction> demolitions() {
+        List<net.minecraft.gametest.framework.TestFunction> all = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            all.add(new net.minecraft.gametest.framework.TestFunction("gmo_zz_demolish_" + i, "zz_demolish_" + i, GodzillaMinusOne.MODID + ":" + FLOOR,
+                    net.minecraft.world.level.block.Rotation.NONE, 400, 0L, true, ModGameTests::heKnocksTallBuildingsDownToSize));
+        }
+        return all;
     }
 
     /**

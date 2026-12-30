@@ -873,6 +873,9 @@ public class TakaoGameTests {
             }
             int now = t[0]++;
             g.setHealth(g.getMaxHealth());
+            if (g.getY() < sea.base.getY() - 2.0) {
+                g.moveTo(sea.at(125.0, -12.0, 0.0));    // (wandered off the edge of it, to the world below: back in)
+            }
             if (now == 20) {
                 ship.guns().setMode(TakaoGuns.Mode.AUTOMATIC);
             }
