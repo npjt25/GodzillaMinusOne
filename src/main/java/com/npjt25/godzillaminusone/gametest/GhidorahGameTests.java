@@ -81,6 +81,7 @@ public class GhidorahGameTests {
         BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
         force(helper, Vec3.atCenterOf(base), 4, true);
         for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, -1, 48))) {
+            level.setBlock(p.below(), Blocks.BEDROCK.defaultBlockState(), 2);      // (one of stone on nothing's a roof: it goes through it)
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         }
         GhidorahEntity g = ModEntities.GHIDORAH.get().create(level);
@@ -97,7 +98,7 @@ public class GhidorahGameTests {
     /** The platform gone again. */
     private static void platformGone(GameTestHelper helper) {
         BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
-        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -1, -48), base.offset(12, -1, 48))) {
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, -2, -48), base.offset(12, -1, 48))) {
             helper.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
     }
