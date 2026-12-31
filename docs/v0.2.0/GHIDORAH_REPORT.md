@@ -48,6 +48,8 @@ sound, damage, 15 to 20 second recharge), meteor, struggle, spear and resurrecti
 | Stopped by walls its legs would clear | Its whole 24 by 46 block box had to fit | Only its legs, and its chest against cliffs, are stopped |
 | Its feet weren't where the server thought | Each side kept its own count of its stride, and the server's restarted whenever it stopped | One count, from the ground it's really covered, shared with every client |
 | Flying behind a plane, never biting | It closed to 10 blocks and fell back | It bites |
+| Standing for good with its chest in a cliff | Turning beside a wall put its chest inside, and from there the wall no longer counted | A wall ahead stops it wherever its chest is, so it notices it's stuck and flies over |
+| Flying into the side of a hill after a plane | It looked at the ground straight ahead, under its middle, every 14 to 19 blocks | It looks as wide as its body, round the way it's turning, every 4 to 6 blocks |
 
 ## Settings
 
@@ -65,12 +67,38 @@ added: `ghidorahAccuracyOnFoot` (85%) already does that.
 
 ## Tests
 
-RESULTS
+### Run and passed
+
+(The last full run isn't in yet; its numbers go here.)
+
+Game tests of what's new (a real server, no picture): walking through 50 villagers and animals; the foot's own reach; walking through a building;
+over a wall it can't break; down through roofs; crashing on houses, and with `mobGriefing` off (nothing broken); on a Shinden's tail, biting it
+once, diving on it, flying beside it and cutting in; biting an Emily, once, without bringing her down; its lightning leading a moving plane; over a
+ridge in its way; leaving off when the plane's gone, and being forced down in the middle of a hunt; a Shinden flown into it taking a fifteenth.
+Its older tests (half health, the spear, the ritual, the meteor, where its bite lands, accuracy on foot) ran with them.
+
+In the game itself, with pictures looked at: over a crowd, through a house, down onto a street of houses, on a Shinden's tail, biting, beside it,
+cutting in, diving, low over the land, firing, and both settings pages. The stride drawn stayed within 1 tick of 48 of the server's.
+
+### Not tested, only written and compiled
+
+- Two aircraft at once, changing aircraft, a pilot getting out in the air, slowing down on purpose.
+- Losing it behind a hill, and its searching. Low over the sea.
+- Landing on a glass roof or a thin platform. A tank or hostile mobs round its feet.
+- A real server with several players, and how heavy it is on one. The limits on its work are in the code; nobody timed them.
+- Other mods' aircraft.
+
+### Worth trying yourself
+
+- Fly a Shinden past it and turn hard: whether it feels dangerous but fair is yours to judge. The speeds are on the second settings page.
+- Lead it over real mountains and a real village.
+- Fight it with a friend in a second plane.
 
 ## Known limits
 
 - An aircraft has no roll or pitch it can read, only its position and movement.
 - Other mods' aircraft are recognised if they carry somebody, aren't creatures, and are off the ground. None was tested.
+- It clears hills with its body and legs. A wing tip can still pass through a peak beside it.
 - A landing or crash smashes what's built and trees, not hills. Only the crater goes into the ground.
 - `ghidorahAggressivePursuitSpeedMultiplier` and the others are of the aircraft's cruising speed. Far faster modded aircraft will simply outrun it.
 
@@ -79,7 +107,10 @@ RESULTS
 **Java, new** (`src/main/java/com/npjt25/godzillaminusone/`): `entity/GhidorahBody`, `entity/GhidorahHunt`, `client/harness/HuntScenes`.
 
 **Java, changed:** `entity/GhidorahEntity`, `entity/WyvernPose`, `entity/Destruction` (footprints), `entity/Collapse` (its switch),
-`client/render/GhidorahModel`, `client/ModConfigScreen`, `client/harness/ShotsHarness`, `gametest/GhidorahGameTests`, `Config`.
+`client/render/GhidorahModel`, `client/ModConfigScreen`, `client/harness/ShotsHarness`, `Config`.
+
+**Tests changed:** `gametest/GhidorahGameTests`, `gametest/GhidorahMeteorGameTests`, `gametest/ModGameTests`, `gametest/OdoGameTests`, `entity/OdoChecks`,
+`client/harness/GGhidorahScenes`. In `entity/EmilyEntity` one method was made public for a test, nothing else.
 
 **Animation:** `animations/entity/ghidorah.animation.json`. New: `fly_bite`, made by `tools/make_wyvern.py`. The others are untouched.
 
