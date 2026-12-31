@@ -31,7 +31,7 @@ public class ModConfigScreen extends Screen {
 
     @Nullable
     private final Screen parent;
-    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm; 3: its clouds and light, messages and black rain; 4: graphics, sound and what destruction leaves; 5, 6: the Odo Island Monster. */
+    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm; 3: its clouds and light, messages and black rain; 4: graphics, sound and what destruction leaves; 5, 6: the Odo Island Monster; 7, 8: Ghidorah. */
     private final int page;
 
     public ModConfigScreen(@Nullable Screen parent) {
@@ -40,7 +40,7 @@ public class ModConfigScreen extends Screen {
 
     public ModConfigScreen(@Nullable Screen parent, int page) {
         super(Component.translatable(page == 1 ? KEY + ".encounters.title" : page == 2 ? KEY + ".storm.title" : page == 3 ? KEY + ".sky.title"
-                : page == 4 ? KEY + ".graphics.title" : page >= 5 ? KEY + ".odo.title" : KEY + ".title"));
+                : page == 4 ? KEY + ".graphics.title" : page >= 7 ? KEY + ".wyvern.title" : page >= 5 ? KEY + ".odo.title" : KEY + ".title"));
         this.parent = parent;
         this.page = page;
     }
@@ -61,6 +61,10 @@ public class ModConfigScreen extends Screen {
         }
         if (this.page == 4) {
             graphics();
+            return;
+        }
+        if (this.page >= 7) {
+            wyvern();
             return;
         }
         if (this.page >= 5) {
@@ -371,7 +375,49 @@ public class ModConfigScreen extends Screen {
         tenths(left, y + 3 * row, Config.ODO_ACCELERATION, 10, 1, 50, 1, "odo_acceleration", ".seconds");
         tenths(right, y + 3 * row, Config.ODO_DECELERATION, 10, 1, 50, 1, "odo_deceleration", ".seconds");
         tenths(left, y + 4 * row, Config.ODO_BITE_PADDING, 100, 0, 600, 25, "odo_bite_padding", ".blocks");
-        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(5))
+        bottom(5, "wyvern", 7);
+    }
+
+    /** Ghidorah, the one-headed one: what it does (7), and how far, how fast and how often (8). */
+    private void wyvern() {
+        int left = this.width / 2 - 155;
+        int right = this.width / 2 + 5;
+        int row = 22;
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        if (this.page == 7) {
+            plain(left, y, Config.SPEC, Config.GHIDORAH_TRAMPLING, "wyvern_trampling");
+            plain(right, y, Config.SPEC, Config.GHIDORAH_DISPLACEMENT, "wyvern_displacement");
+            plain(left, y + row, Config.SPEC, Config.GHIDORAH_STUCK_RECOVERY, "wyvern_stuck_recovery");
+            plain(right, y + row, Config.SPEC, Config.GHIDORAH_BODY_BREAKS, "wyvern_body_breaks");
+            plain(left, y + 2 * row, Config.SPEC, Config.GHIDORAH_LANDING_BREAKS, "wyvern_landing_breaks");
+            plain(right, y + 2 * row, Config.SPEC, Config.GHIDORAH_COLLAPSE, "wyvern_collapse");
+            plain(left, y + 3 * row, Config.SPEC, Config.GHIDORAH_PURSUIT, "wyvern_pursuit");
+            plain(right, y + 3 * row, Config.SPEC, Config.GHIDORAH_AIR_BITE, "wyvern_air_bite");
+            plain(left, y + 4 * row, Config.SPEC, Config.GHIDORAH_INTERCEPTION, "wyvern_interception");
+            plain(right, y + 4 * row, Config.SPEC, Config.GHIDORAH_DIVE, "wyvern_dive");
+            plain(left, y + 5 * row, Config.SPEC, Config.GHIDORAH_PARALLEL, "wyvern_parallel");
+            plain(right, y + 5 * row, Config.SPEC, Config.GHIDORAH_LOW, "wyvern_low");
+            plain(left, y + 6 * row, Config.SPEC, Config.GHIDORAH_LEADS, "wyvern_leads");
+            plain(right, y + 6 * row, Config.SPEC, Config.GHIDORAH_FLIGHT, "wyvern_flight");
+            bottom(6, "wyvern.more", 8);
+            return;
+        }
+        tenths(left, y, Config.GHIDORAH_SEES, 1, 50, 1000, 25, "wyvern_sees", ".blocks");
+        tenths(right, y, Config.GHIDORAH_HEARS, 1, 50, 1000, 25, "wyvern_hears", ".blocks");
+        tenths(left, y + row, Config.GHIDORAH_KEEPS, 1, 100, 1500, 50, "wyvern_keeps", ".blocks");
+        addSlider(new NumberSlider(right, y + row, Config.SPEC, Config.GHIDORAH_REMEMBERS, 5, 120, 5, "wyvern_remembers", ModConfigScreen::time));
+        tenths(left, y + 2 * row, Config.GHIDORAH_SPEED_NORMAL, 100, 50, 200, 5, "wyvern_speed_normal", ".percent");
+        tenths(right, y + 2 * row, Config.GHIDORAH_SPEED_CLOSING, 100, 50, 250, 5, "wyvern_speed_closing", ".percent");
+        tenths(left, y + 3 * row, Config.GHIDORAH_SPEED_AGGRESSIVE, 100, 50, 250, 5, "wyvern_speed_aggressive", ".percent");
+        tenths(right, y + 3 * row, Config.GHIDORAH_SPEED_DIVE, 100, 50, 300, 5, "wyvern_speed_dive", ".percent");
+        tenths(left, y + 4 * row, Config.GHIDORAH_BITE_COOLDOWN_MIN, 10, 10, 600, 5, "wyvern_bite_cooldown_min", ".seconds");
+        tenths(right, y + 4 * row, Config.GHIDORAH_BITE_COOLDOWN_MAX, 10, 10, 600, 5, "wyvern_bite_cooldown_max", ".seconds");
+        tenths(left, y + 5 * row, Config.GHIDORAH_BANK, 1, 0, 60, 5, "wyvern_bank", ".degrees");
+        tenths(right, y + 5 * row, Config.GHIDORAH_BANK_MOST, 1, 0, 80, 5, "wyvern_bank_most", ".degrees");
+        addSlider(new NumberSlider(left, y + 6 * row, Config.SPEC, Config.GHIDORAH_TRAMPLE_TICKS, 1, 20, 1, "wyvern_trample_ticks", n -> Component.literal(Integer.toString(n))));
+        addSlider(new NumberSlider(right, y + 6 * row, Config.SPEC, Config.GHIDORAH_ACCURACY, 50, 100, 5, "wyvern_accuracy",
+                percent -> Component.translatable(KEY + ".percent", percent)));
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(7))
                 .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())

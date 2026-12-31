@@ -1518,6 +1518,29 @@ def fly_lightning(t):
     return p
 
 
+FLY_BITE_LEN = 1.7
+FLY_BITE_SHUT = 0.95        # its jaws close (GhidorahEntity.AIR_BITE_TICK)
+LUNGE_NECK = [76, 78, 80, 82, 84, 86, 88, 90]                   # thrown straight out ahead
+
+
+def fly_bite(t):
+    """Snapping at a plane as it flies: its head drawn back, its neck gathered (to 0.3 s), its jaws opening (0.6) as it
+    throws its neck out, shut at the end of it (FLY_BITE_SHUT), the shock of it taken up (1.5), and on; a beat of its
+    wings all the while, the downstroke driving the lunge."""
+    p = mg.Pose()
+    flight_body(p, t, FLY_BITE_LEN, t / FLY_BITE_LEN, heave=1.2, own_neck=False)
+    draw = window(t, 0.0, 0.28, 0.42, 0.72)
+    lunge = smooth((t - 0.48) / (FLY_BITE_SHUT - 0.05 - 0.48)) * (1.0 - smooth((t - 1.08) / 0.5))
+    give = window(t, 0.94, 1.04, 1.1, 1.45)
+    jaw = 42 * window(t, 0.26, 0.58, 0.84, FLY_BITE_SHUT) + 3 * give
+    dirs = [b + (-40 if i < 4 else 24) * draw + (c - b) * lunge - 8 * give * math.sin(math.pi * (i + 1) / 8)
+            for i, (b, c) in enumerate(zip(FLY_NECK, LUNGE_NECK))]
+    neck_to(p, dirs, 4.0 - 14 * draw + 6 * lunge - 7 * give, jaw=jaw)
+    p.add('root', 'position', [0.0, 0.0, 4 * draw - 9 * lunge])
+    WINGS.flap(p, t, FLY_BITE_LEN, top=60.0, bottom=-38.0, power=0.9)
+    return p
+
+
 BITE_LEN = 1.65
 BITE_SHUT = 0.85            # its jaws close (GhidorahEntity.BITE_TICK)
 
@@ -1955,6 +1978,7 @@ CLIPS = {
     'land': (land, LAND_LEN, False),
     'lightning': (lightning, LIGHTNING_LEN, False),
     'fly_lightning': (fly_lightning, LIGHTNING_LEN, False),
+    'fly_bite': (fly_bite, FLY_BITE_LEN, False),
     'bite': (bite, BITE_LEN, False),
     'stomp': (stomp, STOMP_LEN, False),
     'descent': (descent, DESCENT_LEN, True),

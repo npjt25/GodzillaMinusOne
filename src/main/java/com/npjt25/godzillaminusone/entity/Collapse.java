@@ -184,7 +184,7 @@ public final class Collapse {
      * left of it there is looked over in a moment.
      */
     public static void undermined(ServerLevel level, @Nullable LivingEntity by, AABB where, Vec3 push) {
-        if (!Config.STRUCTURAL_COLLAPSE.get()) {
+        if (!Config.STRUCTURAL_COLLAPSE.get() || by instanceof GhidorahEntity && !Config.GHIDORAH_COLLAPSE.get()) {
             return;
         }
         for (Look look : LOOKS) {

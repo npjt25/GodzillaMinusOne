@@ -183,6 +183,8 @@ public final class ShotsHarness {
                         ReplayScenes.script();
                     } else if (SCENE.equals("odo")) {
                         OdoScenes.script();
+                    } else if (SCENE.equals("hunt")) {
+                        HuntScenes.script();
                     } else if (SCENE.equals("beams")) {
                         BeamScenes.script();
                         GGhidorahScenes.script();

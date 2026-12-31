@@ -79,7 +79,7 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
         turn("head", m.lookPitch(0.0, partial) * HEAD_SHARE * gaze + 14.0 * stretch + 8.0 * sniff,
                 (m.lookYaw(0.0, partial) * gaze + round) * HEAD_SHARE,
                 13.0 * Math.max(curious, m.habit(GhidorahEntity.TILT, partial)) + 2.0 * hurt * LivingMotion.wander(t, 50.0, seed));
-        turn("jaw", 11.0 * m.habit(GhidorahEntity.OPEN_JAW, partial) + 5.0 * stretch + hurt * (4.0 + 3.0 * Math.sin(t * 0.16)), 0.0, 0.0);
+        turn("jaw", entity.agape + 11.0 * m.habit(GhidorahEntity.OPEN_JAW, partial) + 5.0 * stretch + hurt * (4.0 + 3.0 * Math.sin(t * 0.16)), 0.0, 0.0);
         double shut = m.habit(GhidorahEntity.BLINK, partial);
         if (shut > 0.0) {
             getBone("eyes").ifPresent(b -> {

@@ -221,6 +221,10 @@ jobs:
           - with: odo
             mods: ''
             scene: odo
+          # (Ghidorah on its feet, brought down, and after a plane; its settings)
+          - with: hunt
+            mods: ''
+            scene: hunt
           # (King Ghidorah's storm, from his entrance to its going; and his entrance again with the shader pack on)
           - with: storm
             mods: ''
@@ -381,7 +385,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|odo\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|odo\|hunt\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

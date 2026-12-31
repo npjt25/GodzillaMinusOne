@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (475 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (502 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -135,6 +135,33 @@ Sections:
 | ghidorah | `ghidorahMaxHealth` | `1000.0` | 2.0 to 1_000_000.0 |  | Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the Lightning Rod Spear still can). |
 | ghidorah | `ghidorahAccuracyOnFoot` | `85` | 50 to 100 |  | How many of Ghidorah's attacks at a player on foot are aimed true at them (percent): the rest it misjudges, overshoots or thinks better of, never two running. Its attacks at villagers, golems, other mobs and anything driven or sailed (whoever's in it) are always aimed true. A true one can still be dodged. |
 | ghidorah | `ghidorahBiteRadius` | `3.75` | 2.0 to 7.0 |  | How close to Ghidorah's closing jaws something has to be to be bitten (blocks). |
+| ghidorah | `enableGhidorahPassiveTrampling` | `true` |  |  | Ghidorah (the one-headed one) crushes what its feet come down on as it walks, without stopping to stamp on it. |
+| ghidorah | `enableGhidorahMobDisplacement` | `true` |  |  | What's beside Ghidorah's legs as it walks is pushed out of their way. |
+| ghidorah | `enableGhidorahImprovedStuckRecovery` | `true` |  |  | Ghidorah, getting nowhere, works out what's stopping it and gets by step by step: pushes small creatures aside, steps round, breaks through, and only then takes off. Off: it takes off. |
+| ghidorah | `enableGhidorahPhysicalDestruction` | `true` |  |  | Each part of Ghidorah's body (feet, legs, chest, neck, claws, wings, tail) breaks what it really touches. Off: whatever's built in the box round it is trodden flat, as before. Either way only as mobGriefing and godzillaBreaksBlocks allow. |
+| ghidorah | `enableGhidorahLandingDestruction` | `true` |  |  | Ghidorah coming down breaks what's round its feet, more the harder it lands; brought down out of the sky it smashes a wide crater of ruin. |
+| ghidorah | `enableGhidorahStructuralCollapse` | `true` |  |  | What Ghidorah leaves without support falls in (only while enableStructuralCollapse is on too). |
+| ghidorah | `enableGhidorahAircraftPursuit` | `true` |  |  | Ghidorah hunts aircraft with its whole repertoire: from behind, from the side, from above, beside the cockpit, low over the land, and looks for one it's lost. Off: it only hangs on their tail. |
+| ghidorah | `enableGhidorahAerialBite` | `true` |  |  | Ghidorah bites aircraft in the air. |
+| ghidorah | `enableGhidorahAerialInterception` | `true` |  |  | Ghidorah cuts in on aircraft from the side. |
+| ghidorah | `enableGhidorahDivingAttack` | `true` |  |  | Ghidorah climbs above aircraft and dives on them. |
+| ghidorah | `enableGhidorahParallelFlight` | `true` |  |  | Ghidorah now and then flies beside an aircraft's cockpit for a few seconds. |
+| ghidorah | `enableGhidorahLowAltitudePursuit` | `true` |  |  | Ghidorah follows aircraft down low, over treetops and roofs. |
+| ghidorah | `enableGhidorahPredictiveLightning` | `true` |  |  | Ghidorah aims its lightning where an aircraft will be when it fires, and follows it (slowly) with the beam. |
+| ghidorah | `enableGhidorahAdvancedFlightPhysics` | `true` |  |  | Ghidorah takes time to gather speed, slow down, bank and pull out of a dive as it hunts aircraft. |
+| ghidorah | `ghidorahAircraftDetectionRange` | `400.0` | 50.0 to 1000.0 |  | How far off Ghidorah sees an aircraft (blocks). |
+| ghidorah | `ghidorahAircraftEngineDetectionRange` | `500.0` | 50.0 to 1000.0 |  | How far off it hears one with its engine running, in sight or not (blocks). |
+| ghidorah | `ghidorahAircraftPursuitRange` | `800.0` | 100.0 to 1500.0 |  | How far it follows one before it gives up (blocks). (It only goes where the world's loaded.) |
+| ghidorah | `ghidorahAircraftMemorySeconds` | `25` | 5 to 120 |  | How long it looks for an aircraft it's lost. |
+| ghidorah | `ghidorahNormalPursuitSpeedMultiplier` | `1.05` | 0.5 to 2.0 |  | How fast it goes after an aircraft, next to that aircraft's cruising speed. |
+| ghidorah | `ghidorahClosingSpeedMultiplier` | `1.15` | 0.5 to 2.5 |  | ...closing in on it. |
+| ghidorah | `ghidorahAggressivePursuitSpeedMultiplier` | `1.25` | 0.5 to 2.5 |  | ...attacking it. |
+| ghidorah | `ghidorahDivingSpeedMultiplier` | `1.45` | 0.5 to 3.0 |  | ...diving on it. |
+| ghidorah | `ghidorahAerialBiteCooldownMin` | `4.0` | 1.0 to 60.0 |  | Between its bites in the air, at the least (seconds). |
+| ghidorah | `ghidorahAerialBiteCooldownMax` | `7.0` | 1.0 to 60.0 |  | ...and at the most. |
+| ghidorah | `ghidorahNormalBankAngle` | `30.0` | 0.0 to 60.0 |  | How far over it banks, turning in flight (degrees). |
+| ghidorah | `ghidorahMaximumBankAngle` | `55.0` | 0.0 to 80.0 |  | ...and in a hard turn after an aircraft. |
+| ghidorah | `ghidorahPassiveTramplingIntervalTicks` | `3` | 1 to 20 |  | How often what's at its feet is looked at (ticks; its feet coming down always are). |
 | ghidorah | `ghidorahResurrectsAs` | `"godzillaminusone:king_ghidorah"` |  |  | What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays pending, the server log and nearby players are told) until it's set right. |
 | ghidorah | `ghidorahTransformation` | `true` |  |  | When what rises is King Ghidorah: Ghidorah's corpse lies still for 10 seconds, then turns into him in sight (two more necks and heads growing out of its shoulders, its tail splitting in two, his golden scales coming through its hide, his back spikes and wings coming out; he gets up and roars), rather than him appearing in its place at its end. |
 | ghidorah | `kingGhidorahDestroysNearestVillage` | `true` |  |  | Risen from Ghidorah, King Ghidorah makes for the nearest village (or settlement registered with /godzilla settlement register) and destroys it, its villagers and its buildings, his anti-gravity beams first, before anything else; then the next, and the next. Whoever hurts him he turns on. (What he breaks: as anywhere, with mobGriefing and godzillaBreaksBlocks.) |

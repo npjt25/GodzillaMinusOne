@@ -273,6 +273,33 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
     public static final ForgeConfigSpec.IntValue GHIDORAH_ACCURACY;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRAMPLING;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_DISPLACEMENT;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_STUCK_RECOVERY;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_BODY_BREAKS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_LANDING_BREAKS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_COLLAPSE;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_PURSUIT;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_AIR_BITE;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_INTERCEPTION;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_DIVE;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_PARALLEL;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_LOW;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_LEADS;
+    public static final ForgeConfigSpec.BooleanValue GHIDORAH_FLIGHT;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_SEES;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_HEARS;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_KEEPS;
+    public static final ForgeConfigSpec.IntValue GHIDORAH_REMEMBERS;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_SPEED_NORMAL;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_SPEED_CLOSING;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_SPEED_AGGRESSIVE;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_SPEED_DIVE;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_COOLDOWN_MIN;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_COOLDOWN_MAX;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BANK;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BANK_MOST;
+    public static final ForgeConfigSpec.IntValue GHIDORAH_TRAMPLE_TICKS;
     public static final ForgeConfigSpec.BooleanValue PROCEDURAL_MOVEMENT;
     public static final ForgeConfigSpec.BooleanValue GODZILLA_INSTINCTS;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION_SHAKE;
@@ -919,6 +946,90 @@ public final class Config {
         GHIDORAH_BITE_RADIUS = BUILDER
                 .comment("How close to Ghidorah's closing jaws something has to be to be bitten (blocks).")
                 .defineInRange("ghidorahBiteRadius", 3.75, 2.0, 7.0);
+        GHIDORAH_TRAMPLING = BUILDER
+                .comment("Ghidorah (the one-headed one) crushes what its feet come down on as it walks, without stopping to stamp on it.")
+                .define("enableGhidorahPassiveTrampling", true);
+        GHIDORAH_DISPLACEMENT = BUILDER
+                .comment("What's beside Ghidorah's legs as it walks is pushed out of their way.")
+                .define("enableGhidorahMobDisplacement", true);
+        GHIDORAH_STUCK_RECOVERY = BUILDER
+                .comment("Ghidorah, getting nowhere, works out what's stopping it and gets by step by step: pushes small creatures aside, steps round,",
+                        "breaks through, and only then takes off. Off: it takes off.")
+                .define("enableGhidorahImprovedStuckRecovery", true);
+        GHIDORAH_BODY_BREAKS = BUILDER
+                .comment("Each part of Ghidorah's body (feet, legs, chest, neck, claws, wings, tail) breaks what it really touches. Off: whatever's built",
+                        "in the box round it is trodden flat, as before. Either way only as mobGriefing and godzillaBreaksBlocks allow.")
+                .define("enableGhidorahPhysicalDestruction", true);
+        GHIDORAH_LANDING_BREAKS = BUILDER
+                .comment("Ghidorah coming down breaks what's round its feet, more the harder it lands; brought down out of the sky it smashes a wide crater of ruin.")
+                .define("enableGhidorahLandingDestruction", true);
+        GHIDORAH_COLLAPSE = BUILDER
+                .comment("What Ghidorah leaves without support falls in (only while enableStructuralCollapse is on too).")
+                .define("enableGhidorahStructuralCollapse", true);
+        GHIDORAH_PURSUIT = BUILDER
+                .comment("Ghidorah hunts aircraft with its whole repertoire: from behind, from the side, from above, beside the cockpit, low over the land,",
+                        "and looks for one it's lost. Off: it only hangs on their tail.")
+                .define("enableGhidorahAircraftPursuit", true);
+        GHIDORAH_AIR_BITE = BUILDER
+                .comment("Ghidorah bites aircraft in the air.")
+                .define("enableGhidorahAerialBite", true);
+        GHIDORAH_INTERCEPTION = BUILDER
+                .comment("Ghidorah cuts in on aircraft from the side.")
+                .define("enableGhidorahAerialInterception", true);
+        GHIDORAH_DIVE = BUILDER
+                .comment("Ghidorah climbs above aircraft and dives on them.")
+                .define("enableGhidorahDivingAttack", true);
+        GHIDORAH_PARALLEL = BUILDER
+                .comment("Ghidorah now and then flies beside an aircraft's cockpit for a few seconds.")
+                .define("enableGhidorahParallelFlight", true);
+        GHIDORAH_LOW = BUILDER
+                .comment("Ghidorah follows aircraft down low, over treetops and roofs.")
+                .define("enableGhidorahLowAltitudePursuit", true);
+        GHIDORAH_LEADS = BUILDER
+                .comment("Ghidorah aims its lightning where an aircraft will be when it fires, and follows it (slowly) with the beam.")
+                .define("enableGhidorahPredictiveLightning", true);
+        GHIDORAH_FLIGHT = BUILDER
+                .comment("Ghidorah takes time to gather speed, slow down, bank and pull out of a dive as it hunts aircraft.")
+                .define("enableGhidorahAdvancedFlightPhysics", true);
+        GHIDORAH_SEES = BUILDER
+                .comment("How far off Ghidorah sees an aircraft (blocks).")
+                .defineInRange("ghidorahAircraftDetectionRange", 400.0, 50.0, 1000.0);
+        GHIDORAH_HEARS = BUILDER
+                .comment("How far off it hears one with its engine running, in sight or not (blocks).")
+                .defineInRange("ghidorahAircraftEngineDetectionRange", 500.0, 50.0, 1000.0);
+        GHIDORAH_KEEPS = BUILDER
+                .comment("How far it follows one before it gives up (blocks). (It only goes where the world's loaded.)")
+                .defineInRange("ghidorahAircraftPursuitRange", 800.0, 100.0, 1500.0);
+        GHIDORAH_REMEMBERS = BUILDER
+                .comment("How long it looks for an aircraft it's lost.")
+                .defineInRange("ghidorahAircraftMemorySeconds", 25, 5, 120);
+        GHIDORAH_SPEED_NORMAL = BUILDER
+                .comment("How fast it goes after an aircraft, next to that aircraft's cruising speed.")
+                .defineInRange("ghidorahNormalPursuitSpeedMultiplier", 1.05, 0.5, 2.0);
+        GHIDORAH_SPEED_CLOSING = BUILDER
+                .comment("...closing in on it.")
+                .defineInRange("ghidorahClosingSpeedMultiplier", 1.15, 0.5, 2.5);
+        GHIDORAH_SPEED_AGGRESSIVE = BUILDER
+                .comment("...attacking it.")
+                .defineInRange("ghidorahAggressivePursuitSpeedMultiplier", 1.25, 0.5, 2.5);
+        GHIDORAH_SPEED_DIVE = BUILDER
+                .comment("...diving on it.")
+                .defineInRange("ghidorahDivingSpeedMultiplier", 1.45, 0.5, 3.0);
+        GHIDORAH_BITE_COOLDOWN_MIN = BUILDER
+                .comment("Between its bites in the air, at the least (seconds).")
+                .defineInRange("ghidorahAerialBiteCooldownMin", 4.0, 1.0, 60.0);
+        GHIDORAH_BITE_COOLDOWN_MAX = BUILDER
+                .comment("...and at the most.")
+                .defineInRange("ghidorahAerialBiteCooldownMax", 7.0, 1.0, 60.0);
+        GHIDORAH_BANK = BUILDER
+                .comment("How far over it banks, turning in flight (degrees).")
+                .defineInRange("ghidorahNormalBankAngle", 30.0, 0.0, 60.0);
+        GHIDORAH_BANK_MOST = BUILDER
+                .comment("...and in a hard turn after an aircraft.")
+                .defineInRange("ghidorahMaximumBankAngle", 55.0, 0.0, 80.0);
+        GHIDORAH_TRAMPLE_TICKS = BUILDER
+                .comment("How often what's at its feet is looked at (ticks; its feet coming down always are).")
+                .defineInRange("ghidorahPassiveTramplingIntervalTicks", 3, 1, 20);
         WYVERN_RESURRECTS_AS = BUILDER
                 .comment("What rises when Ghidorah's resurrection ritual ends (the last lightning strike on its corpse): an entity",
                         "id. Exactly one is spawned. If the id isn't an entity in this game, the corpse waits (the ritual stays",

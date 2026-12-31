@@ -63,6 +63,14 @@ public final class Destruction {
         crush(level, breaker, foot, yaw, halfWidth, halfLength, 1.0, walkFloorY(breaker));
     }
 
+    /** The print a foot leaves in passing (Ghidorah's): one block deep, and no deeper for being trodden in again. */
+    static void print(ServerLevel level, LivingEntity breaker, Vec3 foot, float yaw, double halfWidth, double halfLength) {
+        BlockPos under = BlockPos.containing(foot.x, breaker.getY() - 0.5, foot.z);
+        if (level.getBlockState(under).isCollisionShapeFullBlock(level, under)) {
+            crush(level, breaker, foot, yaw, halfWidth, halfLength, 0.5, walkFloorY(breaker));
+        }
+    }
+
     /**
      * The crater Godzilla's stomp leaves, and King Ghidorah's ({@code scale} his size): his footprint stompCraterScale times as wide, as long
      * and as deep. (An attack, not a step: it breaks the ground wherever his blows do, whatever walkBreaksFromY is.)
@@ -1275,7 +1283,7 @@ public final class Destruction {
      * for a hillside, and climb up onto them. (One block thick over the air; or a wall's thickness across; or the corner of
      * one: a hill has more of itself behind it, whichever way it faces.)
      */
-    private static boolean isHousing(ServerLevel level, int x, int y, int z, BlockState state) {
+    static boolean isHousing(ServerLevel level, int x, int y, int z, BlockState state) {
         if (!isBuildingBlock(state) && !state.is(Blocks.SNOW_BLOCK) && !state.is(BlockTags.ICE)) {
             return false;
         }

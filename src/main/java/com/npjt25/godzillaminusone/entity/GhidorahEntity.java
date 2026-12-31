@@ -149,6 +149,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int THREAT_TICKS = 32;
     /** Getting its balance back after an attack that hit nothing (ticks). */
     private static final int MISSED_TICKS = 12;
+    /** Its bite in the air (animation.ghidorah.fly_bite), its jaws shut at AIR_BITE_TICK. */
+    public static final int AIR_BITE_TICKS = 34;
+    public static final int AIR_BITE_TICK = 19;
     public static final int STOMP_TICKS = 34;
     public static final int STOMP_TICK = 20;
     public static final int ROAR_TICKS = 64;
@@ -243,7 +246,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final float LIGHTNING_DAMAGE = 40.0F;
     private static final float LIGHTNING_POWER = 4.0F;
     private static final float BITE_DAMAGE = 60.0F;
-    private static final float STOMP_DAMAGE = 45.0F;
+    static final float STOMP_DAMAGE = 45.0F;
 
     // ------------------------------------------------------------------ what it's doing
     /**
@@ -262,6 +265,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     public static final int ACTION_ROAR = 4;
     /** Its wings half opened, its jaws snapped at whoever's there. */
     public static final int ACTION_THREAT = 5;
+    /** Its bite at an aircraft, flying. */
+    public static final int ACTION_AIR_BITE = 6;
 
     /** What it's about: how it carries itself, and how it goes after what it's after. */
     public enum Mood { CALM, INVESTIGATING, STALKING, HUNTING, AGITATED, INJURED }
@@ -284,6 +289,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Walking (the server's say: what its walk animation goes by, so it doesn't flicker between walking and standing). */
     private static final EntityDataAccessor<Integer> DATA_MOOD = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_WALKING = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Where the server has its feet in their stride (ticks of its walk clip), every few ticks: the client's keep to it. */
+    private static final EntityDataAccessor<Float> DATA_STRIDE_AT = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.FLOAT);
+    /** What it's at, hunting an aircraft (GhidorahHunt.Maneuver). */
+    private static final EntityDataAccessor<Integer> DATA_MANEUVER = SynchedEntityData.defineId(GhidorahEntity.class, EntityDataSerializers.INT);
 
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.ghidorah.idle");
     private static final String WALK_CLIP = "animation.ghidorah.walk";
@@ -302,6 +311,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay("animation.ghidorah.land").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.lightning").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation FLY_LIGHTNING = RawAnimation.begin().thenPlay("animation.ghidorah.fly_lightning").thenLoop("animation.ghidorah.fly_flap");
+    private static final RawAnimation FLY_BITE = RawAnimation.begin().thenPlay("animation.ghidorah.fly_bite").thenLoop("animation.ghidorah.fly_flap");
     private static final RawAnimation BITE = RawAnimation.begin().thenPlay("animation.ghidorah.bite").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("animation.ghidorah.stomp").thenLoop("animation.ghidorah.idle");
     private static final RawAnimation DESCENT = RawAnimation.begin().thenLoop("animation.ghidorah.descent");
@@ -345,6 +355,33 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private int struggleTurns;
     private int stepTurns;
     private double walkClock;
+    private float walkedYaw;
+    /** Its feet and the rest of its body, on what they meet; and its hunting of aircraft. */
+    private final GhidorahBody body = new GhidorahBody(this);
+    private final GhidorahHunt hunt = new GhidorahHunt(this);
+    /** How it's drawn this tick (place()). */
+    @Nullable
+    private ModelPoses.Pose pose;
+    private int posedAt = -1;
+    /** The fastest it's been sinking lately (blocks a tick): how hard it comes down. */
+    private double sunk;
+    /** Brought down, still sliding on. */
+    private Vec3 slide = Vec3.ZERO;
+    /** What of what's built it last broke through, coming down (ticks since). */
+    private int crashedThrough;
+    /** Its lightning at an aircraft: the way it's drawn, and whether it's struck it. */
+    @Nullable
+    private Vec3 ray;
+    private boolean rayStruck;
+    /** Aircraft its jaws have been on before. */
+    private final java.util.Set<UUID> mauled = new java.util.HashSet<>();
+    /** Getting by what's stopping it: how far it was from what it's after when it was stopped; round it, this side, this long; on past what's under it. */
+    private double stuckAt;
+    private boolean held;
+    private double detourSide = 1.0;
+    private int detour;
+    private int overTicks;
+    private int walkOn;
     private int stayFor = 400;
     private boolean passing;
     /** The player who last hurt it: whom it's after, above all, while they're about (saved). */
@@ -493,6 +530,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_RITUAL_START, 0);
         this.entityData.define(DATA_GLIDE, false);
         this.entityData.define(DATA_WALKING, false);
+        this.entityData.define(DATA_STRIDE_AT, 0.0F);
+        this.entityData.define(DATA_MANEUVER, 0);
         this.entityData.define(DATA_MOOD, Mood.CALM.ordinal());
     }
 
@@ -599,7 +638,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         boolean flying = phase == Phase.AIR || phase == Phase.APPROACH || phase == Phase.TAKEOFF || phase == Phase.ENTRANCE
                 || phase == Phase.BREAKOUT;
         setNoGravity(flying);
-        this.noPhysics = flying && phase != Phase.TAKEOFF;
+        this.noPhysics = flying && phase != Phase.TAKEOFF || phase == Phase.DESCENT;      // (falling: through what it breaks, down to the land)
+        if (phase != Phase.AIR && phase != Phase.TAKEOFF) {
+            this.hunt.end();
+        }
+        this.stuckTicks = 0;
+        this.detour = 0;
+        this.walkOn = 0;
         if (!flying) {
             this.entityData.set(DATA_ROLL, 0.0F);
             this.entityData.set(DATA_PITCH, 0.0F);
@@ -617,8 +662,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private void setAction(int action) {
         this.action = action;
         this.actionTicks = 0;
-        this.inTheWay = null;
-        this.underfoot = null;
+        this.ray = null;
+        this.rayStruck = false;
         this.aim = null;
         this.misjudged = null;
         this.bitten.clear();
@@ -807,42 +852,35 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return true;
     }
 
-    /** This long getting nowhere on the ground, or stood over what it's after (ticks), and it does something about it. */
-    private static final int STUCK_TICKS = 40;
-    /** ...or this long over a mob that neither its bite nor its stomp has got. */
-    private static final int STUCK_CLOSE_TICKS = 100;
+    /** Whether it can see {@code e}, however far off (through what's loaded). */
+    boolean sees(Entity e) {
+        Vec3 from = position().add(local(new Vec3(0.0, isAirborne() ? MOUTH_FLYING.y : MOUTH_STANDING.y + 4.0, 0.0)));
+        Vec3 to = e.getBoundingBox().getCenter().subtract(from);
+        return level() instanceof ServerLevel level && BeamPath.cast(level, this, from, to.normalize(), to.length()).getType() == HitResult.Type.MISS;
+    }
+
+    /** Its bite at the aircraft it's after, in the air. */
+    boolean startAirBite() {
+        if (this.phase != Phase.AIR || this.action != ACTION_NONE) {
+            return false;
+        }
+        setAction(ACTION_AIR_BITE);
+        return true;
+    }
+
+    /**
+     * Getting nowhere on the ground, this long after it was stopped (ticks): what's small at its feet is pushed out of
+     * its way; it steps round to one side; what can be broken there is; it flies over it; it tries the other way.
+     */
+    private static final int STUCK_SHOVE = 10;
+    private static final int STUCK_ROUND = 20;
+    private static final int STUCK_BREAK = 30;
+    private static final int STUCK_FLY = 50;
+    private static final int STUCK_REROUTE = 80;
+    /** This long over a mob that neither its bite nor its stomp has got, it walks on over it, and comes back. */
+    private static final int OVER_IT_TICKS = 100;
+    private static final int WALK_ON_TICKS = 70;
     private int stuckTicks;
-    /** What its lightning's at, to be rid of it, whether or not it's recharged. */
-    @Nullable
-    private Entity inTheWay;
-
-    /** What its stomp's at, that's by its feet, whoever it's after. */
-    @Nullable
-    private Entity underfoot;
-
-    /** The nearest creature its stomp, with the stride it takes into it, would come down on, or null. */
-    @Nullable
-    private Entity byItsFeet(ServerLevel level) {
-        Entity nearest = null;
-        for (Entity e : level.getEntities(this, getBoundingBox().inflate(16.0, 0.0, 16.0), GhidorahEntity::treadsOn)) {
-            if (Math.abs(e.getY() - getY()) < 6.0 && stompable(e.position(), 8.5) && (nearest == null || distanceToSqr(e) < distanceToSqr(nearest))) {
-                nearest = e;
-            }
-        }
-        return nearest;
-    }
-
-    /** The nearest creature or vehicle up against it: not a player, nor one of its own size. */
-    @Nullable
-    private Entity upAgainstIt(ServerLevel level) {
-        Entity nearest = null;
-        for (Entity e : level.getEntities(this, getBoundingBox().inflate(8.0), GhidorahEntity::canClear)) {
-            if (nearest == null || distanceToSqr(e) < distanceToSqr(nearest)) {
-                nearest = e;
-            }
-        }
-        return nearest;
-    }
 
     /** Small enough to be trodden on, and not a player's nor a vehicle: what's by its feet (or King Ghidorah's) is stamped on, whoever it's after. */
     static boolean treadsOn(Entity e) {
@@ -863,6 +901,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** Whether its lightning breath has recharged (LIGHTNING_RECHARGE after its last). */
     public boolean lightningReady() {
         return this.lightningCooldown <= 0;
+    }
+
+    /** (The harness: it fires as soon as it can.) */
+    public void readyLightning() {
+        this.lightningCooldown = 0;
     }
 
     /** (Game tests: just fired, so it's its teeth and feet for now.) */
@@ -909,6 +952,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             clientTick();
             return;
         }
+        walked();
         if (inMeteor() && this.anchor != null) {
             setPos(this.anchor.x, this.anchor.y, this.anchor.z);       // (and held there after the game's moving it)
             setDeltaMovement(Vec3.ZERO);
@@ -951,7 +995,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             findTarget(level);
         }
         if (this.phase == Phase.GROUND || this.phase == Phase.LANDING || this.phase == Phase.STRUGGLE || this.phase == Phase.RECOVER) {
-            if (this.tickCount % (Math.abs(this.stride) > 0.05 || this.horizontalCollision ? 5 : 10) == 0) {
+            if (this.tickCount % (Math.abs(this.stride) > 0.05 || this.horizontalCollision ? 5 : Config.GHIDORAH_BODY_BREAKS.get() ? 40 : 10) == 0) {
                 treadDown(level);
             }
         }
@@ -970,6 +1014,15 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
         }
         tickAction(level);
+        this.sunk = Math.max(this.sunk * 0.97, -getDeltaMovement().y);
+        int broken = this.body.tick(level, breaksBlocks(level));
+        if (broken >= 12 && (this.phase == Phase.APPROACH || this.phase == Phase.DESCENT) && this.tickCount - this.crashedThrough > 6) {
+            // (down through a floor)
+            this.crashedThrough = this.tickCount;
+            sound(SoundEvents.GENERIC_EXPLODE, position(), 12.0F, 0.6F);
+            ModNetwork.shake(level, position(), 80.0, 0.8F, 0.4F);
+            dust(level, position(), 12.0, 24);
+        }
         tickMood(level);
         tickGaze(level);
         if (this.walkHold > 0) {
@@ -991,7 +1044,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.passCooldown--;
     }
 
-    private double speedFactor() {
+    double speedFactor() {
         return Config.BOSS_FLIGHT_SPEED.get() / 100.0;
     }
 
@@ -1023,7 +1076,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
         if (planeOf(getTarget()) == null) {
             for (Player p : level.players()) {
-                if (planeOf(p) != null && isPrey(p) && distanceToSqr(p) < 200.0 * 200.0) {
+                Entity plane = isPrey(p) ? planeOf(p) : null;
+                if (plane != null && (Config.GHIDORAH_PURSUIT.get() ? this.hunt.senses(plane) : distanceToSqr(p) < 200.0 * 200.0)) {
                     setTarget(p);
                     return;
                 }
@@ -1065,11 +1119,19 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     @Nullable
     private Entity planeOf(@Nullable LivingEntity t) {
         Entity on = t == null ? null : t.getRootVehicle();
-        return (on instanceof ShindenEntity || on instanceof EmilyEntity) && !grounded(t) ? on : null;
+        if (on == null || on == t || !GhidorahHunt.isAircraft(on) || on instanceof EmilyEntity e && e.chase() != null) {
+            return null;        // (nor one Godzilla Minus Zero's chasing)
+        }
+        // (skimming the ground or the sea at speed, it's flying too)
+        return !grounded(t) || t == this.tracked && !on.onGround() && this.trackedGoing.horizontalDistance() > 0.7 ? on : null;
     }
 
     /** Whether it stays after {@code t}: still alive and about (not too far off, not a creative player or a spectator). */
     private boolean keeps(LivingEntity t) {
+        Entity plane = Config.GHIDORAH_PURSUIT.get() ? planeOf(t) : null;
+        if (plane != null) {
+            return t.isAlive() && t.level() == level() && !t.isSpectator() && !(t instanceof Player p && Peace.spares(p)) && this.hunt.keeps(plane);
+        }
         return t.isAlive() && !t.isRemoved() && !t.isSpectator() && !(t instanceof Player p && Peace.spares(p))
                 && distanceToSqr(t) < 260.0 * 260.0 && t.level() == level();
     }
@@ -1140,6 +1202,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** How far it's walked (ticks of its walk at its own speed): where its feet are in their stride. */
     private double walked;
     private double walkedBefore;
+    /** (client side) How far its jaws hang open beside a cockpit (degrees). */
+    public float agape;
+    private float strideSeen;
+    /** (client side) How far its stride is from where the server has it (ticks of it), as it's eased back. */
+    public double strideOff;
     private long lastFired = Long.MIN_VALUE / 2;
 
     private void motionTick() {
@@ -1153,12 +1220,25 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.walkedBefore = this.walked;
         double turned = Math.abs(Mth.wrapDegrees(getYRot() - this.yRotO)) * Mth.DEG_TO_RAD * TURN_ARM;
         this.walked += ((ahead < 0.0 ? Math.min(ahead, -turned) : Math.max(ahead, turned))) / WALK_SPEED;
+        if (p == Phase.GROUND) {
+            // (its feet where the server has them, which is where they come down on things)
+            float at = this.entityData.get(DATA_STRIDE_AT);
+            if (at != this.strideSeen) {
+                this.strideSeen = at;
+                double round = 2.0 * WALK_STEP_TICKS;
+                double off = at - this.walked;
+                this.strideOff = off - Math.round(off / round) * round;
+            }
+            this.walked += this.strideOff * 0.2;
+            this.strideOff *= 0.8;
+        }
         float gaze = switch (p) {
             case GROUND, AIR, APPROACH, LANDING -> a == ACTION_NONE ? 1.0F : a == ACTION_LIGHTNING ? 0.45F : a == ACTION_THREAT ? 0.6F : 0.0F;
             case STRUGGLE -> struggleStage(phaseAge(0.0F)) == 2 ? 1.0F : 0.25F;
             default -> 0.0F;
         };
         Mood m = getMood();
+        this.agape = Mth.approach(this.agape, flying && getManeuver() == GhidorahHunt.Maneuver.PARALLEL_FLIGHT ? 9.0F : 0.0F, 0.7F);
         boolean own = Config.PROCEDURAL_MOVEMENT.get();
         this.motion.tick(getYRot(), Mth.wrapDegrees(this.yHeadRot - getYRot()), getXRot(), getY() - this.yo,
                 own && a == ACTION_NONE && (p == Phase.GROUND && !walking() || flying) && (m == Mood.CALM || m == Mood.INJURED),
@@ -1359,8 +1439,47 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         Vec3 on = Vec3.directionFromRotation(0.0F, getYRot()).scale(this.stride < 0.0 ? -3.0 : this.stride > 0.05 ? 3.0 : 0.0);
-        AABB box = getBoundingBox().expandTowards(on).inflate(1.0, 0.0, 1.0);
+        // (its legs: the rest of it breaks what it really meets, GhidorahBody)
+        AABB box = (Config.GHIDORAH_BODY_BREAKS.get() ? legs() : getBoundingBox()).expandTowards(on).inflate(1.0, 0.0, 1.0);
         Destruction.trample(level, this, box, Mth.floor(box.maxY), true, 600, null);
+    }
+
+    /** Where its two legs are, near enough, under and behind it: what stands in the way of its walking. */
+    private AABB legs() {
+        Vec3 middle = position().add(local(new Vec3(0.0, 0.0, -8.5)));
+        return new AABB(middle.x - 7.0, middle.y, middle.z - 7.0, middle.x + 7.0, middle.y + 22.0, middle.z + 7.0);
+    }
+
+    /** On its feet it's its legs that walk into things, not the box round all of it; and its chest, that a cliff stops. */
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, Vec3 by) {
+        if (level().isClientSide || this.noPhysics || isAirborne() || isDeadOrDying() || !Config.GHIDORAH_BODY_BREAKS.get()) {
+            super.move(type, by);
+            return;
+        }
+        this.held = false;
+        if (by.horizontalDistanceSqr() > 1.0E-6) {
+            Vec3 c = position().add(local(new Vec3(0.0, 16.0, 3.0)));
+            AABB chest = new AABB(c, c).inflate(5.0);
+            if (blocked(chest.move(by.x, 0.0, by.z)) && !blocked(chest)) {
+                by = new Vec3(0.0, by.y, 0.0);
+                this.held = true;
+                this.body.pressed = true;
+            }
+        }
+        setBoundingBox(legs());
+        super.move(type, by);
+        setBoundingBox(makeBoundingBox());
+    }
+
+    private boolean blocked(AABB box) {
+        return level().getBlockCollisions(this, box).iterator().hasNext();
+    }
+
+    /** Nothing small stands in its way: it's trodden on, or pushed aside (GhidorahBody). */
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return super.canCollideWith(other) && other.getBbWidth() > 8.0F;
     }
 
     /** On its feet, at {@code want} of its walk (below 0: backwards), gathering way and losing it over half a second or so. */
@@ -1369,9 +1488,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         go(this.stride * WALK_SPEED);
         if (Math.abs(this.stride) > 0.12 || Math.abs(this.turning) > 0.7F) {
             this.walkHold = 6;
-            walkStep(Math.max(Math.abs(this.stride), Math.abs(this.turning) * Mth.DEG_TO_RAD * TURN_ARM / WALK_SPEED));
-        } else {
-            this.walkClock = 0.0;
         }
     }
 
@@ -1408,14 +1524,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             stride(0.0);
             return;
         }
-        if (this.stompCooldown <= 0) {
-            Entity e = byItsFeet(level);
-            if (e != null) {
-                this.stompCooldown = STOMP_COOLDOWN / 3;        // (straight on to the next)
-                startStomp();
-                this.underfoot = e;
-                return;
-            }
+        if (this.walkOn > 0) {
+            this.walkOn--;
+            turn(0.0F);
+            stride(1.0);
+            return;
         }
         if (target == null) {
             if (this.stayTicks > 900 || this.destination != null) {
@@ -1433,8 +1546,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             }
             return;
         }
-        if (planeOf(target) != null) {
-            takeOff();
+        Entity plane = planeOf(target);
+        if (plane != null) {
+            if (!Config.GHIDORAH_PURSUIT.get() || this.hunt.noticed(plane)) {
+                takeOff();
+            } else {
+                turnTowards(target.position(), 1.2F);       // (its head up after it first)
+                stride(0.0);
+            }
             return;
         }
         double d = horizontal(target.position());
@@ -1483,23 +1602,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             takeOff();
             return;
         }
-        // stuck: something up against it holding it up, or a mob at its feet none of its attacks has got: its lightning, at once;
-        // nothing alive there, only walls: up and over
-        boolean close = d <= BITE_FAR;
-        boolean stuck = close ? target instanceof Mob
-                : Math.abs(this.stride) > 0.3 && Math.hypot(getX() - this.xo, getZ() - this.zo) < WALK_SPEED * 0.25 * Math.abs(this.stride);
-        this.stuckTicks = stuck ? this.stuckTicks + 1 : 0;
-        if (this.stuckTicks >= (close ? STUCK_CLOSE_TICKS : STUCK_TICKS)) {
-            this.stuckTicks = 0;
-            Entity e = close && canClear(target) ? target : upAgainstIt(level);
-            if (e != null && startLightning()) {
-                this.inTheWay = e;
-                return;
-            }
-            if (!close) {
-                takeOff();
-                return;
-            }
+        // something small it can't get at with its teeth or its foot: on over it, and round
+        this.overTicks = d <= BITE_FAR && target instanceof Mob ? this.overTicks + 1 : 0;
+        if (this.overTicks > OVER_IT_TICKS) {
+            this.overTicks = 0;
+            this.walkOn = WALK_ON_TICKS;
+        }
+        if (d > BITE_FAR && unstick(level, target, d)) {
+            return;
         }
         // walk up to it (to its bite's reach), turning as it goes; in under its jaws, on over it to stamp on it, or back from it
         // till its foot's ready again
@@ -1510,6 +1620,56 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         } else {
             stride(d >= BITE_NEAR + 2.0 || off >= 70.0F ? 0.0 : this.stompCooldown <= 0 ? 0.7 : -0.6);
         }
+    }
+
+    /** Held up on its way to what it's after, {@code d} blocks off: one thing after another to get by, till it's under way again. True: it's doing one of them. */
+    private boolean unstick(ServerLevel level, LivingEntity target, double d) {
+        boolean stopped = Math.abs(this.stride) > 0.3
+                && Math.hypot(getX() - this.xo, getZ() - this.zo) < WALK_SPEED * 0.25 * Math.abs(this.stride) || this.held;
+        if (this.stuckTicks == 0) {
+            this.detour = 0;
+            if (!stopped) {
+                return false;
+            }
+            this.stuckAt = d;
+        } else if (d < this.stuckAt - 4.0) {
+            this.stuckTicks = 0;        // (on its way again)
+            return false;
+        }
+        this.stuckTicks++;
+        if (!Config.GHIDORAH_STUCK_RECOVERY.get()) {
+            if (this.stuckTicks > 40) {
+                takeOff();
+                return true;
+            }
+            return false;
+        }
+        if (this.stuckTicks == STUCK_SHOVE) {
+            this.body.clearFeet(level);
+        } else if (this.stuckTicks == STUCK_ROUND) {
+            this.detourSide = -this.detourSide;
+            this.detour = STUCK_BREAK - STUCK_ROUND;
+        } else if (this.stuckTicks >= STUCK_BREAK && this.stuckTicks < STUCK_FLY && this.stuckTicks % 5 == 0) {
+            treadDown(level);
+            this.body.pressed = true;
+        } else if (this.stuckTicks == STUCK_FLY && (stopped || this.horizontalCollision)) {
+            // (something solid: it's never something small it takes off for, that can't stop it)
+            takeOff();
+            return true;
+        } else if (this.stuckTicks >= STUCK_REROUTE) {
+            this.detourSide = -this.detourSide;
+            this.detour = 60;
+            this.stuckTicks = 1;
+            this.stuckAt = d;
+        }
+        if (this.detour > 0) {
+            this.detour--;
+            Vec3 way = target.position().subtract(position()).multiply(1.0, 0.0, 1.0).normalize().yRot((float) (this.detourSide * 1.1));
+            turnTowards(position().add(way.scale(30.0)), GROUND_TURN);
+            stride(1.0);
+            return true;
+        }
+        return false;
     }
 
     /** Where it begins a bite from (blocks from what it's after): its reach (JAW_BITE), and as far as it goes for it in its lunge. */
@@ -1538,15 +1698,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     /** What its feet do in what it's at: brought to a stand, or its weight put into its bite or its stomp. */
     private void actOnFeet(@Nullable LivingEntity target) {
         int t = this.actionTicks;
-        if (this.inTheWay != null) {
-            turnTowards(this.inTheWay.position(), 8.0F);
-            stride(0.0);
-            return;
-        }
-        if (this.underfoot != null && this.action == ACTION_STOMP) {
-            attack(this.underfoot, t, STOMP_TICK, 2, STOMP_FOOT, STOMP_STRIDE, STOMP_STRIDE_SPEED);
-            return;
-        }
         if (target == null || this.scripted && this.action != ACTION_LIGHTNING) {
             turn(0.0F);
             stride(0.0);
@@ -1579,14 +1730,14 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      * will be, and on (or back) from tick {@code from} so that it comes down on that, no further than {@code most} nor
      * faster than {@code speed}. At a player on foot it's settled a moment before (BITE_COMMIT): they can dodge it.
      */
-    private void attack(Entity target, int t, int hits, int from, Vec3 at, double most, double speed) {
+    private void attack(LivingEntity target, int t, int hits, int from, Vec3 at, double most, double speed) {
         if (t >= hits) {
             turn(0.0F);
             stride(0.0);
             return;
         }
         if (!onFoot(target) || t <= hits - (BITE_TICK - BITE_COMMIT) || this.aim == null) {
-            this.aim = target instanceof LivingEntity e && e != this.underfoot ? lead(e, hits - t) : target.position();
+            this.aim = lead(target, hits - t);
         }
         if (hits == BITE_TICK || seen(this.aim).z > 6.0) {
             turnTowards(this.aim, GROUND_TURN);
@@ -1691,8 +1842,6 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 }
                 at = this.threat == null ? null : this.threat.getEyePosition();
             }
-        } else if (this.inTheWay != null) {
-            at = this.inTheWay.getBoundingBox().getCenter();
         } else if (target != null) {
             at = target.getEyePosition();
         } else if (this.heard != null) {
@@ -1764,9 +1913,20 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         Entity plane = this.scripted ? null : planeOf(target);
+        if (plane == null && target == null && !this.scripted && this.hunt.search(level)) {
+            this.entityData.set(DATA_GLIDE, true);
+            return;
+        }
+        if (plane == null) {
+            this.hunt.end();
+        }
         if (plane != null) {
             glide = false;
-            tail(plane);
+            if (Config.GHIDORAH_PURSUIT.get()) {
+                this.hunt.tick(level, plane);
+            } else {
+                tail(plane);
+            }
         } else if (this.action == ACTION_LIGHTNING) {
             // firing from the air: on as it was, its head turned on what it's after
             glide = false;
@@ -1854,24 +2014,83 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         way = way.length() > 0.2 ? way.normalize() : Vec3.directionFromRotation(0.0F, plane.getYRot());
         boolean firing = this.action == ACTION_LIGHTNING;
         double gap = firing || lightningReady() ? TAIL_FIRE : TAIL_CLOSE + 4.0 * (1.0 - Math.cos(this.stayTicks * 0.05));
-        Vec3 jaws = mouth().subtract(position());
-        Vec3 want = plane.position().subtract(way.scale(gap)).subtract(jaws);
-        want = new Vec3(want.x, Math.max(want.y, groundAt(position()) + 4.0), want.z);
-        Vec3 v = going.add(want.subtract(position()).scale(0.15));
         double most = Math.max(flightSpeed() * 1.5, going.length() * 1.5 * Math.min(1.0, speedFactor()));
-        v = getDeltaMovement().lerp(v.length() > most ? v.normalize().scale(most) : v, 0.3);
-        setDeltaMovement(v);
         float turn = Mth.wrapDegrees(yawTo(plane.position()) - getYRot());
-        faceTowards(plane.position(), 7.0F);
-        bank(Mth.clamp(turn * 3.0F, -45.0F, 45.0F), (float) Mth.clamp(-Math.atan2(v.y, Math.max(0.2, v.horizontalDistance())) * Mth.RAD_TO_DEG, -28.0, 50.0));
-        // (as it was going, when it leaves off)
-        this.turning = 0.0F;
-        this.pace = 1.0;
-        this.rising = Mth.clamp(v.y, -1.1, 0.9);
+        keepUp(plane.position().subtract(way.scale(gap)), plane.position(), going, most, groundAt(position()) + 4.0);
         double away = mouth().distanceTo(plane.position());
         if (!firing && lightningReady() && away > TAIL_FIRE - 4.0 && away < 110.0 && Math.abs(turn) < 30.0F && hasLineOfSight(getTarget())) {
             startLightning();
         }
+    }
+
+    /**
+     * Flying with something: its mouth to {@code mouthAt}, itself turned to {@code facing}, going as it goes ({@code going}),
+     * at no more than {@code most} blocks a tick, and no lower than {@code floor}.
+     */
+    void keepUp(Vec3 mouthAt, Vec3 facing, Vec3 going, double most, double floor) {
+        Vec3 want = mouthAt.subtract(mouth().subtract(position()));
+        want = new Vec3(want.x, Math.max(want.y, floor), want.z);
+        Vec3 v = going.add(want.subtract(position()).scale(0.15));
+        Vec3 more = getDeltaMovement().lerp(v.length() > most ? v.normalize().scale(most) : v, 0.3).subtract(getDeltaMovement());
+        if (Config.GHIDORAH_FLIGHT.get() && more.length() > 0.14) {
+            more = more.normalize().scale(0.14);        // (it's too heavy to dart about)
+        }
+        v = getDeltaMovement().add(more);
+        setDeltaMovement(v);
+        float turn = Mth.wrapDegrees(yawTo(facing) - getYRot());
+        faceTowards(facing, 5.0F);
+        float over = Config.GHIDORAH_BANK_MOST.get().floatValue();
+        bank(Mth.clamp(turn * 3.0F, -over, over), (float) Mth.clamp(-Math.atan2(v.y, Math.max(0.2, v.horizontalDistance())) * Mth.RAD_TO_DEG, -28.0, 50.0));
+        // (as it was going, when it leaves off)
+        this.turning = 0.0F;
+        this.pace = v.horizontalDistance() / flightSpeed();
+        this.rising = Mth.clamp(v.y, -1.9, 1.3);
+    }
+
+    // (what GhidorahHunt flies it by)
+    Vec3 trackedGoing() {
+        return this.trackedGoing;
+    }
+
+    double airspeed() {
+        return this.pace * flightSpeed();
+    }
+
+    double rising() {
+        return this.rising;
+    }
+
+    boolean badlyHurt() {
+        return failing();
+    }
+
+    /** On, turning towards {@code turn} degrees a tick by {@code give} of the way, at {@code speed}, {@code up}; banked {@code roll}. */
+    void flyOn(float turn, float give, double speed, double up, float roll) {
+        this.turning += (turn - this.turning) * give;
+        setYawAll(getYRot() + this.turning);
+        this.pace = speed / flightSpeed();
+        this.rising = up;
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(speed);
+        setDeltaMovement(fwd.x, up, fwd.z);
+        bank(roll, (float) Mth.clamp(-Math.atan2(up, Math.max(0.2, speed)) * Mth.RAD_TO_DEG, -28.0, 60.0));
+    }
+
+    void showManeuver(GhidorahHunt.Maneuver m) {
+        this.entityData.set(DATA_MANEUVER, m.ordinal());
+    }
+
+    /** What it's at, hunting an aircraft (either side). */
+    public GhidorahHunt.Maneuver getManeuver() {
+        return GhidorahHunt.Maneuver.values()[Mth.clamp(this.entityData.get(DATA_MANEUVER), 0, GhidorahHunt.Maneuver.values().length - 1)];
+    }
+
+    /** (Game tests and the harness.) */
+    public GhidorahHunt hunt() {
+        return this.hunt;
+    }
+
+    int getActionTicks() {
+        return this.actionTicks;
     }
 
     /** How long it's hung on its wings just over the ground, coming down, to turn to what it's after; and how long it may (ticks). */
@@ -1899,7 +2118,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         double f = speedFactor();
         double ground = landAt(position());
         double height = getY() - ground;
-        if (height < 16.0 && this.phaseTicks % 4 == 0) {
+        if (height < 16.0 && this.phaseTicks % 4 == 0 && !Config.GHIDORAH_BODY_BREAKS.get()) {
             treadDown(level);       // (down through whatever's built there)
         }
         this.entityData.set(DATA_GLIDE, true);
@@ -1934,11 +2153,19 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             setDeltaMovement(fwd.x, -Math.min(0.9 * Math.max(0.6, f), 0.1 + height * 0.05), fwd.z);
             bank(0.0F, -8.0F);
         }
-        if (height <= 2.5 || this.phaseTicks > 600) {
+        if (height <= 0.6 || this.phaseTicks > 600) {
+            double hard = Mth.clamp(this.sunk + getDeltaMovement().horizontalDistance() * 0.4, 0.0, 1.0);
+            boolean onThem = this.landingAhead && target != null;
             setPos(getX(), ground, getZ());
             setDeltaMovement(Vec3.ZERO);
             setPhase(Phase.LANDING);
             treadDown(level);
+            if (Config.GHIDORAH_LANDING_BREAKS.get()) {
+                // each foot, as far round as it's come down hard: settling, landing, or down on what it's after
+                double r = onThem ? Mth.lerp(hard, 8.0, 12.0) : target != null ? Mth.lerp(hard, 5.0, 8.0) : Mth.lerp(hard, 3.0, 5.0);
+                this.body.strike(place("sole_r"), r, r * 1.5, 6);
+                this.body.strike(place("sole_l"), r, r * 1.5, 6);
+            }
             landingStomp(level);
             this.landingAhead = false;
             this.recovering = this.overshooting ? 30 : 0;      // (past them: a moment to get its feet under it)
@@ -1958,6 +2185,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             double d = e.position().subtract(at).horizontalDistance();
             if (d < LANDING_STOMP_HURT) {
                 e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this), STOMP_DAMAGE * 0.5F);
+                this.body.hit(e);
             }
             fling(e, at, 1.4 * (1.0 - d / LANDING_STOMP_PUSH * 0.7), 0.5 * (1.0 - d / LANDING_STOMP_PUSH * 0.7));
         }
@@ -1984,8 +2212,17 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         float worse = Math.min(1.0F, t / (float) FALTER_TICKS);
         this.entityData.set(DATA_ROLL, (6.0F + 16.0F * worse) * Mth.sin(t * 0.19F) + 6.0F * worse * Mth.sin(t * 0.43F));
         this.entityData.set(DATA_PITCH, 4.0F + 24.0F * worse * worse + 5.0F * Mth.sin(t * 0.27F));
-        if (onGround() || isInWater() || getY() - groundAt(position()) < 0.6 || this.phaseTicks > 600) {
+        double land = landAt(position());
+        BlockPos under = BlockPos.containing(getX(), getY() - 1.0, getZ());
+        boolean stopped = getY() > land && !level.getBlockState(under).getCollisionShape(level, under).isEmpty()
+                && !Destruction.canBreak(level, under, level.getBlockState(under), this);      // (something nothing breaks)
+        if (stopped || isInWater() || getY() + getDeltaMovement().y < land + 0.6 || this.phaseTicks > 600) {
+            this.slide = getDeltaMovement().multiply(0.7, 0.0, 0.7);
+            if (!stopped && !isInWater()) {
+                setPos(getX(), Math.max(land, getY() - 4.0), getZ());
+            }
             touchDown(level);
+            crash(level);
         }
     }
 
@@ -2001,9 +2238,36 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         dust(level, position(), 26.0, 120);
     }
 
+    /** Out of the sky onto the ground: everything built round where it's come down smashed outward, a crater under it, what's near thrown back. */
+    private void crash(ServerLevel level) {
+        Vec3 at = position();
+        double hard = Mth.clamp(this.sunk / 1.5, 0.0, 1.0);
+        if (Config.GHIDORAH_LANDING_BREAKS.get() && breaksBlocks(level)) {
+            double r = Mth.lerp(hard, CRASH_LEAST, CRASH_MOST);
+            this.body.strike(at, r, r, 12);
+            Destruction.crater(level, this, at, 8.0, 3);
+        }
+        for (Entity e : struck(level, at, CRASH_PUSH)) {
+            double d = e.position().subtract(at).horizontalDistance();
+            if (d < CRASH_HURT) {
+                e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this), STOMP_DAMAGE);
+                this.body.hit(e);
+            }
+            fling(e, at, 2.0 * (1.0 - d / CRASH_PUSH * 0.8), 0.7 * (1.0 - d / CRASH_PUSH * 0.7));
+        }
+        ModNetwork.shake(level, at, 200.0, (float) (2.0 + hard), 1.5F);
+    }
+
+    /** Crashing: how far round it smashes what's built, hurts what's there, and throws back the rest (blocks). */
+    private static final double CRASH_LEAST = 15.0;
+    private static final double CRASH_MOST = 22.0;
+    private static final double CRASH_HURT = 8.0;
+    private static final double CRASH_PUSH = 24.0;
+
     private void tickStruggle(ServerLevel level) {
         Vec3 v = getDeltaMovement();
-        setDeltaMovement(0.0, v.y, 0.0);
+        setDeltaMovement(this.slide.x, v.y, this.slide.z);
+        this.slide = this.slide.lengthSqr() < 0.0025 ? Vec3.ZERO : this.slide.scale(0.86);
         if (this.phaseTicks % 60 == 20) {
             sound(struggleSound(), mouth(), 14.0F, 1.0F);
         }
@@ -2037,8 +2301,18 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private void tickAction(ServerLevel level) {
         int t = this.actionTicks;
         switch (this.action) {
+            case ACTION_AIR_BITE -> {
+                airBite(level, t);
+                if (t >= AIR_BITE_TICKS) {
+                    setAction(ACTION_NONE);
+                }
+            }
             case ACTION_LIGHTNING -> {
-                if (t == LIGHTNING_FIRE_TICK - LIGHTNING_COMMIT && getTarget() != null && onFoot(getTarget()) && this.inTheWay == null) {
+                Entity plane = this.phase == Phase.AIR && !this.scripted && Config.GHIDORAH_LEADS.get() ? planeOf(getTarget()) : null;
+                if (plane != null) {
+                    aimRay(level, plane, t);
+                }
+                if (t == LIGHTNING_FIRE_TICK - LIGHTNING_COMMIT && getTarget() != null && onFoot(getTarget())) {
                     // (at a player on foot, where they'd be if they kept on: it doesn't swing after them once it's drawn)
                     this.aim = aimAt(mouth(), getTarget()).add(this.trackedGoing.scale(LIGHTNING_COMMIT));
                 }
@@ -2094,7 +2368,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** Where its mouth is now (as it fires: standing or flying). */
     public Vec3 mouth() {
-        return position().add(local(isAirborne() || this.phase == Phase.AIR ? MOUTH_FLYING : MOUTH_STANDING));
+        if (!isAirborne() && this.phase != Phase.AIR) {
+            return position().add(local(MOUTH_STANDING));
+        }
+        return ModelPoses.world(position(), getYRot(), WyvernPose.tilted(new Vec3(-MOUTH_FLYING.x, MOUTH_FLYING.y, MOUTH_FLYING.z), getFlightPitch(), getRoll()));
     }
 
     /**
@@ -2104,11 +2381,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      */
     private void fireLightning(ServerLevel level) {
         Vec3 from = mouth();
-        Entity clear = this.inTheWay;
         LivingEntity target = getTarget();
-        Vec3 dir = target != null ? (this.aim != null ? this.aim : aimAt(from, target)).subtract(from).normalize()
+        Vec3 dir = this.ray != null ? this.ray : target != null ? (this.aim != null ? this.aim : aimAt(from, target)).subtract(from).normalize()
                 : Vec3.directionFromRotation(this.phase == Phase.AIR ? 30.0F : 15.0F, getYRot());
-        BeamPath.Strike strike = clear != null ? new BeamPath.Strike(clear.getBoundingBox().getCenter(), true) : lightningStrike(level, from, dir);
+        BeamPath.Strike strike = lightningStrike(level, from, dir);
         Vec3 impact = strike.at();
         this.entityData.set(DATA_BEAM_END, impact.toVector3f());
         this.entityData.set(DATA_BEAM_STRUCK, strike.struck());
@@ -2116,14 +2392,55 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         if (!strike.struck()) {
             return;             // (nothing in its way: gone into the distance)
         }
-        if (clear != null) {
-            clear.hurt(damageSources().indirectMagic(this, this), Float.MAX_VALUE);       // (at one stroke)
-        }
+        burst(level, impact);
+        this.rayStruck = this.ray != null && target != null && Blasts.distanceSqrToBox(target.getRootVehicle().getBoundingBox(), impact) < 4.0;
+    }
+
+    /** Its lightning striking home: an explosion, and what's there hurt. */
+    private void burst(ServerLevel level, Vec3 impact) {
         level.explode(this, impact.x, impact.y, impact.z, LIGHTNING_POWER, Level.ExplosionInteraction.MOB);
         for (LivingEntity e : Blasts.inBox(level, LivingEntity.class, new AABB(impact, impact).inflate(4.0), e -> e != this)) {
             e.hurt(damageSources().lightningBolt(), LIGHTNING_DAMAGE);
         }
         sound(SoundEvents.LIGHTNING_BOLT_IMPACT, impact, 20.0F, 0.8F);
+    }
+
+    /** How far off to a side its lightning goes from the way it's facing (degrees), and how fast it's brought round: gathering, and while it blazes. */
+    private static final double RAY_WIDE = 60.0;
+    private static final double RAY_GATHERING = 6.0;
+    private static final double RAY_BLAZING = 1.2;
+
+    /**
+     * Its lightning at an aircraft: brought round, from straight ahead, to where that will be as it fires; and after it,
+     * slowly, while it blazes, so a hard turn takes it out of its way. It strikes it once at the most.
+     */
+    private void aimRay(ServerLevel level, Entity plane, int t) {
+        int end = LIGHTNING_FIRE_TICK + LIGHTNING_FIRE_TICKS;
+        if (t >= end) {
+            return;
+        }
+        Vec3 from = mouth();
+        Vec3 ahead = Vec3.directionFromRotation(getFlightPitch(), getYRot());
+        if (this.ray == null) {
+            this.ray = ahead;
+        }
+        Vec3 want = plane.getBoundingBox().getCenter().add(this.trackedGoing.scale(Math.max(0, LIGHTNING_FIRE_TICK - t))).subtract(from).normalize();
+        if (Math.acos(Mth.clamp(want.dot(ahead), -1.0, 1.0)) * Mth.RAD_TO_DEG < RAY_WIDE) {
+            double off = Math.acos(Mth.clamp(want.dot(this.ray), -1.0, 1.0)) * Mth.RAD_TO_DEG;
+            double most = t <= LIGHTNING_FIRE_TICK ? RAY_GATHERING : RAY_BLAZING;
+            this.ray = off <= most ? want : this.ray.lerp(want, most / off).normalize();
+        }
+        if (t <= LIGHTNING_FIRE_TICK) {
+            return;
+        }
+        BeamPath.Strike strike = lightningStrike(level, from, this.ray);
+        this.entityData.set(DATA_BEAM_END, strike.at().toVector3f());
+        this.entityData.set(DATA_BEAM_STRUCK, strike.struck());
+        boolean there = strike.struck() && Blasts.distanceSqrToBox(plane.getBoundingBox(), strike.at()) < 4.0;
+        if (there && !this.rayStruck) {
+            this.rayStruck = true;
+            burst(level, strike.at());
+        }
     }
 
     /**
@@ -2181,6 +2498,44 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** How hard its jaws are on an aircraft: a Shinden's shaken (its second bite of the same one brings it down), an Emily's holed (blocks of health). */
+    private static final float AIR_BITE_SHINDEN = 3.0F;
+    private static final float AIR_BITE_SHINDEN_AGAIN = 5.0F;
+    private static final float AIR_BITE_EMILY = 60.0F;
+    private static final float AIR_BITE_OTHER = 15.0F;
+
+    /** Its bite in the air: as its jaws shut, the aircraft it's after, if they're really on it (all of it: an Emily's every part), once. */
+    private void airBite(ServerLevel level, int t) {
+        if (t == AIR_BITE_TICK) {
+            sound(ModSounds.GHIDORAH_BITE.get(), airJaws(t / 20.0), 20.0F, 1.0F);
+        }
+        LivingEntity target = getTarget();
+        Entity plane = target == null ? null : target.getRootVehicle();
+        if (Math.abs(t - AIR_BITE_TICK) > 2 || plane == null || plane == target || !GhidorahHunt.isAircraft(plane) || !this.bitten.isEmpty()) {
+            return;
+        }
+        Vec3 now = airJaws(t / 20.0);
+        // (since last tick, as the aircraft sees it: both have moved on meanwhile)
+        Vec3 was = airJaws((t - 1) / 20.0).subtract(getDeltaMovement()).add(this.trackedGoing);
+        double r = Config.GHIDORAH_BITE_RADIUS.get();
+        List<AABB> boxes = plane instanceof EmilyEntity e ? Arrays.stream(e.getParts()).map(Entity::getBoundingBox).toList() : List.of(plane.getBoundingBox());
+        for (int s = 0; s <= 4; s++) {
+            Vec3 jaw = was.lerp(now, s / 4.0);
+            for (AABB box : boxes) {
+                if (Blasts.distanceSqrToBox(box, jaw) <= r * r && open(level, jaw, box.getCenter())) {
+                    this.bitten.add(plane);
+                    boolean again = !this.mauled.add(plane.getUUID());
+                    plane.hurt(damageSources().mobAttack(this), plane instanceof ShindenEntity ? again ? AIR_BITE_SHINDEN_AGAIN : AIR_BITE_SHINDEN
+                            : plane instanceof EmilyEntity ? AIR_BITE_EMILY : AIR_BITE_OTHER);
+                    far(level, ParticleTypes.CRIT, jaw, 40, 2.5, 0.6);
+                    far(level, ParticleTypes.LARGE_SMOKE, jaw, 12, 1.5, 0.05);
+                    ModNetwork.shake(level, jaw, 48.0, 1.4F, 0.5F);
+                    return;
+                }
+            }
+        }
+    }
+
     /** Where its jaws are now, in its bite. */
     public Vec3 jaws() {
         return WyvernPose.jaws(position(), getYRot(), this.actionTicks / 20.0);
@@ -2222,7 +2577,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         });
     }
 
-    private static void fling(Entity e, Vec3 from, double out, double up) {
+    static void fling(Entity e, Vec3 from, double out, double up) {
         Vec3 away = e.position().subtract(from).multiply(1.0, 0.0, 1.0);
         away = away.lengthSqr() > 1.0E-6 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);
         e.push(away.x * out, up, away.z * out);
@@ -2245,6 +2600,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             float share = stompShare(d);
             if (share > 0.0F) {
                 any = true;
+                this.body.hit(e);
                 // (a villager, a golem: flat)
                 e.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, this),
                         treadsOn(e) ? Math.max(STOMP_DAMAGE, ((LivingEntity) e).getMaxHealth() * 5.0F) : STOMP_DAMAGE * share);
@@ -2305,7 +2661,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         setYawAll(getYRot() + (float) (this.turning * f));
         double pace = speed / flightSpeed();
         this.pace += Mth.clamp(pace - this.pace, -1.0 / FLY_SLOW, 1.0 / FLY_GATHER);
-        float roll = Mth.clamp(want * 15.0F, -52.0F, 52.0F);
+        float over = Config.GHIDORAH_BANK.get().floatValue();
+        float roll = Mth.clamp(want * 15.0F, -over, over);
         double climb = Mth.clamp((way.y - getY()) * 0.05, -1.1, 0.9);
         climb -= Math.max(0.0, Math.abs(getRoll()) - 32.0) / 20.0 * 0.3;
         this.rising += (climb - this.rising) * 0.12;
@@ -2331,7 +2688,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.yHeadRot = yaw + this.gazeYaw;
     }
 
-    private float yawTo(Vec3 p) {
+    float yawTo(Vec3 p) {
         return (float) (Mth.atan2(p.z - getZ(), p.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
@@ -2346,7 +2703,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     }
 
     /** Where its feet come down there: on the land under a house or a tree, not on its roof (unless it's to break nothing). */
-    private double landAt(Vec3 p) {
+    double landAt(Vec3 p) {
         int top = (int) groundAt(p);
         BlockPos at = BlockPos.containing(p.x, top - 1, p.z);
         if (!(level() instanceof ServerLevel level) || !breaksBlocks(level) || !level.getFluidState(at).isEmpty()) {
@@ -2360,7 +2717,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         return Config.GODZILLA_BREAKS_BLOCKS.get() && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this);
     }
 
-    private double groundAt(Vec3 p) {
+    double groundAt(Vec3 p) {
         return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.x), Mth.floor(p.z));
     }
 
@@ -2894,15 +3251,67 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Walking, a step each time a foot comes down (animation.ghidorah.walk: 2.4 s a stride, its feet down at 0.6 s and
-     * 1.8 s), its four step sounds in turn.
+     * How far it's really walked and turned since the last tick, on its feet: where they are in their stride
+     * (animation.ghidorah.walk: 2.4 s round, its feet down at 0.6 s and 1.8 s), a step each time one comes down, its four
+     * step sounds in turn.
      */
-    private void walkStep(double strides) {
-        double before = this.walkClock + WALK_STEP_TICKS * 0.5;
-        this.walkClock += strides;
-        if (Math.floor((this.walkClock + WALK_STEP_TICKS * 0.5) / WALK_STEP_TICKS) > Math.floor(before / WALK_STEP_TICKS)) {
+    private void walked() {
+        double turned = Math.abs(Mth.wrapDegrees(getYRot() - this.walkedYaw)) * Mth.DEG_TO_RAD * TURN_ARM;
+        this.walkedYaw = getYRot();
+        if (this.phase != Phase.GROUND || turned > 2.0) {
+            return;
+        }
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
+        double ahead = (getX() - this.xo) * fwd.x + (getZ() - this.zo) * fwd.z;
+        double before = this.walkClock;
+        this.walkClock += Mth.clamp((ahead < 0.0 ? Math.min(ahead, -turned) : Math.max(ahead, turned)) / WALK_SPEED, -8.0, 8.0);
+        if (this.walkHold > 0 && Math.floor((this.walkClock + WALK_STEP_TICKS * 0.5) / WALK_STEP_TICKS)
+                != Math.floor((before + WALK_STEP_TICKS * 0.5) / WALK_STEP_TICKS)) {
             sound(inTurn(ModSounds.GHIDORAH_STEP, this.stepTurns++), position(), this.mood == Mood.STALKING ? 6.0F : 12.0F, 1.0F);
         }
+        if (this.tickCount % 4 == 0) {
+            double round = 2.0 * WALK_STEP_TICKS;
+            this.entityData.set(DATA_STRIDE_AT, (float) (this.walkClock - Math.floor(this.walkClock / round) * round));
+        }
+    }
+
+    /** Where a place on it (WyvernPose) is now, as it's drawn. (The server's.) */
+    Vec3 place(String point) {
+        if (this.posedAt != this.tickCount || this.pose == null) {
+            this.posedAt = this.tickCount;
+            double t = this.phaseTicks / 20.0;
+            double a = this.actionTicks / 20.0;
+            this.pose = switch (this.phase) {
+                case GROUND -> switch (this.action) {
+                    case ACTION_LIGHTNING -> WyvernPose.of("lightning", a);
+                    case ACTION_BITE -> WyvernPose.of("bite", a);
+                    case ACTION_STOMP -> WyvernPose.of("stomp", a);
+                    case ACTION_ROAR -> WyvernPose.of("roar", a);
+                    case ACTION_THREAT -> WyvernPose.of("threat", a);
+                    default -> walking() ? WyvernPose.of("walk", Math.floorMod((long) Math.floor(this.walkClock * 16.0), 2L * WALK_STEP_TICKS * 16L) / 320.0)
+                            : WyvernPose.of("idle", 0.0);
+                };
+                case TAKEOFF -> WyvernPose.of("takeoff", t);
+                case AIR -> this.action == ACTION_LIGHTNING ? WyvernPose.of("fly_lightning", a) : this.action == ACTION_AIR_BITE ? WyvernPose.of("fly_bite", a)
+                        : WyvernPose.of(this.getDeltaMovement().y < -1.2 ? "fly_dive" : "fly_glide", 0.0);
+                case APPROACH -> WyvernPose.of(getY() - groundAt(position()) < BRAKE_HEIGHT ? "fly_land" : "fly_glide", 0.0);
+                case LANDING -> WyvernPose.of("land", t);
+                case DESCENT -> WyvernPose.of("descent", t);
+                case STRUGGLE -> WyvernPose.of("struggle", t);
+                case RECOVER -> WyvernPose.of("recover", t);
+                default -> WyvernPose.of("idle", 0.0);
+            };
+        }
+        return ModelPoses.world(position(), getYRot(), tilt(this.pose.at(point, WyvernPose.SCALE)));
+    }
+
+    private Vec3 tilt(Vec3 p) {
+        return isAirborne() ? WyvernPose.tilted(p, getFlightPitch(), getRoll()) : p;
+    }
+
+    /** Where its jaws are {@code seconds} into its bite in the air, it being where it is now. */
+    Vec3 airJaws(double seconds) {
+        return ModelPoses.world(position(), getYRot(), tilt(WyvernPose.jaws(WyvernPose.of("fly_bite", seconds))));
     }
 
     /** Ticks between its steps, walking (half its 2.4 s stride). */
@@ -3016,7 +3425,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         boolean flying = this.phase == Phase.AIR || this.phase == Phase.APPROACH || this.phase == Phase.ENTRANCE
                 || this.phase == Phase.BREAKOUT || this.phase == Phase.TAKEOFF && this.phaseTicks >= TAKEOFF_LIFT;
         setNoGravity(flying);
-        this.noPhysics = flying;
+        this.noPhysics = flying || this.phase == Phase.DESCENT;
         if (hasCustomName()) {
             this.bossEvent.setName(getDisplayName());
         }
@@ -3047,7 +3456,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 case ENTRANCE -> ENTRANCE;
                 case BREAKOUT -> BREAKOUT;
                 case TAKEOFF -> TAKEOFF;
-                case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : FLIGHT.get(this.rhythm.clip());
+                case AIR -> action == ACTION_LIGHTNING ? FLY_LIGHTNING : action == ACTION_AIR_BITE ? FLY_BITE : FLIGHT.get(this.rhythm.clip());
                 case APPROACH -> FLIGHT.get(this.rhythm.clip());
                 case LANDING -> LAND;
                 case DESCENT -> DESCENT;

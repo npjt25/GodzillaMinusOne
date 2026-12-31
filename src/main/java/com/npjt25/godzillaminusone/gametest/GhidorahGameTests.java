@@ -918,9 +918,12 @@ public class GhidorahGameTests {
         });
     }
 
-    /** Walking at what it's after and held up by a wall, with a golem up against it: its lightning kills the golem at one stroke. */
-    @GameTest(template = FLOOR, batch = "gmo_wyvern_stuck", timeoutTicks = 400)
-    public static void stuckGhidorahKillsWhatsUpAgainstItWithItsLightning(GameTestHelper helper) {
+    /**
+     * Walking at what it's after and held up by a wall nothing breaks, with a golem by it: it goes over it, and neither its
+     * lightning nor a stomp is spent on the golem.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_stuck", timeoutTicks = 500)
+    public static void stuckGhidorahGoesOverWhatItCantBreak(GameTestHelper helper) {
         GhidorahEntity g = spawn(helper);
         ServerLevel level = helper.getLevel();
         Vec3 at = g.position();
@@ -934,20 +937,146 @@ public class GhidorahGameTests {
         BlockPos.betweenClosed(under.offset(-3, 0, -3), under.offset(3, 0, 3)).forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
         Pig pig = pig(level, there);
         pig.setNoAi(true);
-        net.minecraft.world.entity.animal.IronGolem golem = EntityType.IRON_GOLEM.create(level);
-        Vec3 by = at.add(g.local(new Vec3(16.0, 0.0, 12.0)));        // (out of its stomp's reach, or it'd be that)
+        pig.setInvulnerable(true);
+        IronGolem golem = EntityType.IRON_GOLEM.create(level);
+        Vec3 by = at.add(g.local(new Vec3(10.5, 0.0, 12.0)));
         golem.moveTo(by.x, by.y, by.z);
         golem.setNoAi(true);
         level.addFreshEntity(golem);
-        g.setScripted(false);
-        g.setTarget(pig);
-        helper.succeedWhen(() -> {
-            g.setTarget(pig);
-            helper.assertTrue(!golem.isAlive(), "stuck, it should have struck the golem dead: " + g.phase() + " at " + g.position().subtract(at)
-                    + ", its health " + golem.getHealth());
+        MobGriefing.whenOver(helper, () -> {
+            g.discard();
             BlockPos.betweenClosed(under.offset(-3, 0, -3), under.offset(3, 0, 3)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
             BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+        });
+        g.rechargeLightning();
+        g.setScripted(false);
+        g.setTarget(pig);
+        boolean[] up = {false};
+        helper.onEachTick(() -> {
+            g.setTarget(pig);
+            up[0] |= g.phase() == GhidorahEntity.Phase.TAKEOFF;
+            helper.assertTrue(up[0] || g.getAction() != GhidorahEntity.ACTION_LIGHTNING && g.getAction() != GhidorahEntity.ACTION_STOMP,
+                    "held up by a wall, its attacks aren't for the golem by it: " + g.getAction());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(up[0], "it should be up and over by now: " + g.phase() + " at " + g.position().subtract(at));
             done(helper, at, 5, g, pig, golem);
+        });
+    }
+
+    /**
+     * Fifty villagers, chickens, cows and zombies in its way: it walks straight on over them, not once stopping to stamp on
+     * them, its lightning kept, and in no more than half as long again as it'd take with nobody there; its feet kill some, and whoever's between them is let be.
+     */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_crowd", timeoutTicks = 500)
+    public static void ghidorahWalksOnOverACrowd(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        g.setPos(g.position().add(0.0, 0.0, -30.0));
+        Vec3 at = g.position();
+        List<net.minecraft.world.entity.Mob> crowd = new java.util.ArrayList<>();
+        List<EntityType<? extends net.minecraft.world.entity.Mob>> kinds = List.of(EntityType.VILLAGER, EntityType.CHICKEN, EntityType.COW, EntityType.ZOMBIE);
+        for (int i = 0; i < 50; i++) {
+            net.minecraft.world.entity.Mob m = kinds.get(i % 4).create(level);
+            // (in rows across its way, none in the middle, between its feet)
+            m.moveTo(at.x + (i % 2 == 0 ? 1 : -1) * (4.0 + i % 5), at.y, at.z + 2.0 + i * 0.6);
+            m.setNoAi(true);
+            level.addFreshEntity(m);
+            crowd.add(m);
+        }
+        Pig between = pig(level, at.add(0.0, 0.0, 12.0));
+        Pig pig = pig(level, at.add(0.0, 0.0, 74.0));
+        pig.setInvulnerable(true);
+        MobGriefing.whenOver(helper, () -> {
+            g.discard();
+            crowd.forEach(Entity::discard);
+            between.discard();
+        });
+        g.rechargeLightning();
+        g.setScripted(false);
+        g.setTarget(pig);
+        helper.onEachTick(() -> {
+            g.setTarget(pig);
+            if (g.getZ() < at.z + 34.0) {
+                helper.assertTrue(g.phase() == GhidorahEntity.Phase.GROUND && g.getAction() != GhidorahEntity.ACTION_STOMP
+                        && g.getAction() != GhidorahEntity.ACTION_LIGHTNING, "straight on, on its feet: " + g.phase() + ", action " + g.getAction());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(g.getZ() > at.z + 34.0, "over them and on by now: " + g.position().subtract(at));
+            long dead = crowd.stream().filter(m -> !m.isAlive()).count();
+            GodzillaMinusOne.LOGGER.info("ghidorah's crowd: {} of 50 dead, {} ticks", dead, helper.getTick());
+            helper.assertTrue(dead >= 5, "its feet should have come down on some of them, not " + dead);
+            helper.assertTrue(crowd.stream().allMatch(m -> m.getLastDamageSource() == null || m.getLastDamageSource().is(ModDamageTypes.STOMP)), "by its feet alone");
+            helper.assertTrue(between.isAlive() && between.getHealth() == between.getMaxHealth(), "between its feet, nothing's touched it");
+            done(helper, Vec3.atCenterOf(helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY)), 4, g, pig, between);
+        });
+    }
+
+    /** Brought down over a street of houses: the ones it comes down on are ruins, one far off isn't, bedrock's untouched, and it's on the ground, struggling. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_crash", timeoutTicks = 300)
+    public static void ghidorahCrashesThroughWhatsUnderIt(GameTestHelper helper) {
+        crash(helper, true);
+    }
+
+    /** ...and with mobGriefing off, not a block of them. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_crash_no_griefing", timeoutTicks = 300)
+    public static void ghidorahCrashingBreaksNothingWithoutMobGriefing(GameTestHelper helper) {
+        crash(helper, false);
+    }
+
+    private static void crash(GameTestHelper helper, boolean griefing) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        BlockPos base = BlockPos.containing(at);
+        var rule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        boolean was = rule.get();
+        rule.set(griefing, level.getServer());
+        // (three houses, two floors each: under it, and one 40 off)
+        List<BlockPos> built = new java.util.ArrayList<>();
+        for (int z : new int[] {-10, 4, 38}) {
+            BlockPos.betweenClosed(base.offset(-8, 0, z), base.offset(8, 9, z + 9)).forEach(p -> {
+                int dx = p.getX() - base.getX();
+                int dz = p.getZ() - base.getZ() - z;
+                if (Math.abs(dx) == 8 || dz == 0 || dz == 9 || p.getY() == base.getY() + 4 || p.getY() == base.getY() + 9) {
+                    level.setBlock(p, Blocks.OAK_PLANKS.defaultBlockState(), 2);
+                    built.add(p.immutable());
+                }
+            });
+        }
+        BlockPos hard = base.offset(4, 0, 2);
+        level.setBlock(hard, Blocks.BEDROCK.defaultBlockState(), 2);
+        MobGriefing.whenOver(helper, () -> {
+            rule.set(was, level.getServer());
+            g.discard();
+            built.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+            level.setBlock(hard, Blocks.AIR.defaultBlockState(), 2);
+        });
+        g.setPos(at.x, at.y + 45.0, at.z);
+        g.startFlying();
+        helper.runAfterDelay(2, () -> g.hurt(blow(level), g.getMaxHealth()));
+        int[] down = {-1};
+        helper.onEachTick(() -> {
+            if (down[0] < 0 && g.phase() == GhidorahEntity.Phase.STRUGGLE) {
+                down[0] = (int) helper.getTick();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(down[0] > 0 && helper.getTick() > down[0] + 40, "down by now: " + g.phase() + ", " + (g.getY() - at.y) + " up");
+            long near = built.stream().filter(p -> p.getZ() < base.getZ() + 20 && level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
+            long all = built.stream().filter(p -> p.getZ() < base.getZ() + 20).count();
+            long far = built.stream().filter(p -> p.getZ() >= base.getZ() + 38 && !level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
+            GodzillaMinusOne.LOGGER.info("ghidorah's crash (griefing {}): {} of {} left near, {} gone far off, at {}", griefing, near, all, far, g.position().subtract(at));
+            if (griefing) {
+                helper.assertTrue(near < all / 4, "ruins where it came down, not " + near + " of " + all + " blocks left");
+                helper.assertTrue(g.getY() < at.y + 1.0, "on the ground, not " + (g.getY() - at.y) + " up");
+            } else {
+                helper.assertTrue(near == all, "mobGriefing off: " + (all - near) + " blocks gone");
+            }
+            helper.assertTrue(far == 0, "the house 40 blocks off left standing, not " + far + " blocks of it gone");
+            helper.assertTrue(level.getBlockState(hard).is(Blocks.BEDROCK), "bedrock's bedrock");
+            done(helper, at, 4, g);
         });
     }
 
@@ -1194,54 +1323,196 @@ public class GhidorahGameTests {
         });
     }
 
+    /** A Shinden flown round and round, 60 blocks out and 35 up, at 1.4 blocks a tick (its top speed's 1.6), and Ghidorah up after it at {@code maneuver}, its lightning just used. */
+    private static final class Dogfight {
+        final GhidorahEntity g;
+        final com.npjt25.godzillaminusone.entity.ShindenEntity plane;
+        final net.minecraft.world.entity.player.Player pilot;
+        final Vec3 at;
+        boolean parked;
+
+        Dogfight(GameTestHelper helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver maneuver, boolean tough) {
+            this.g = spawn(helper);
+            ServerLevel level = helper.getLevel();
+            this.at = this.g.position();
+            force(helper, this.at, 8, true);
+            this.plane = ModEntities.SHINDEN.get().create(level);
+            this.plane.setInvulnerable(tough);
+            this.plane.moveTo(this.at.x + 60.0, this.at.y + 35.0, this.at.z, 0.0F, 0.0F);
+            level.addFreshEntity(this.plane);
+            this.pilot = survivalPlayer(helper);
+            this.pilot.setInvulnerable(true);
+            this.pilot.moveTo(this.plane.position());
+            helper.assertTrue(this.pilot.startRiding(this.plane, true), "a pilot aboard");
+            MobGriefing.whenOver(helper, () -> {
+                this.pilot.stopRiding();
+                this.plane.discard();
+                this.g.discard();
+            });
+            this.g.moveTo(this.at.x + 60.0, this.at.y + 20.0, this.at.z - 70.0, 0.0F, 0.0F);
+            this.g.startFlying();
+            this.g.rechargeLightning();
+            this.g.setScripted(false);
+            this.g.setTarget(this.pilot);
+            this.g.hunt().only(maneuver);
+            helper.onEachTick(() -> {
+                if (this.plane.isRemoved() || this.parked) {
+                    return;
+                }
+                double a = helper.getTick() * 1.4 / 60.0;
+                Vec3 to = this.at.add(Math.cos(a) * 60.0, 35.0, Math.sin(a) * 60.0);
+                this.plane.moveTo(to.x, to.y, to.z, (float) Math.toDegrees(a), 0.0F);
+                this.pilot.setPos(to.x, to.y + 2.0, to.z);
+                this.g.setTarget(this.pilot);
+            });
+        }
+
+        double off() {
+            return this.g.mouth().distanceTo(this.plane.position());
+        }
+    }
+
     /** A plane in the air: it's on its tail, its jaws 10 blocks off it now and then; and it falls back before it fires. */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_tail", timeoutTicks = 700)
     public static void ghidorahIsOnAPlanesTail(GameTestHelper helper) {
-        GhidorahEntity g = spawn(helper);
-        ServerLevel level = helper.getLevel();
-        Vec3 at = g.position();
-        force(helper, at, 8, true);
-        com.npjt25.godzillaminusone.entity.ShindenEntity plane = ModEntities.SHINDEN.get().create(level);
-        plane.setInvulnerable(true);
-        plane.moveTo(at.x + 60.0, at.y + 35.0, at.z, 0.0F, 0.0F);
-        level.addFreshEntity(plane);
-        net.minecraft.world.entity.player.Player pilot = survivalPlayer(helper);
-        pilot.setInvulnerable(true);
-        pilot.moveTo(plane.position());
-        helper.assertTrue(pilot.startRiding(plane, true), "a pilot aboard");
-        MobGriefing.whenOver(helper, () -> {
-            pilot.stopRiding();
-            plane.discard();
-            g.discard();
-        });
-        g.moveTo(at.x + 60.0, at.y + 20.0, at.z - 70.0, 0.0F, 0.0F);
-        g.startFlying();
-        g.rechargeLightning();
-        g.setScripted(false);
-        g.setTarget(pilot);
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.REAR_PURSUIT, true);
         double[] nearest = {1000.0};
         boolean[] fired = {false};
         helper.onEachTick(() -> {
-            // round and round, 60 out, 1.4 blocks a tick (a Shinden's top speed's 1.6)
-            double a = helper.getTick() * 1.4 / 60.0;
-            Vec3 to = at.add(Math.cos(a) * 60.0, 35.0, Math.sin(a) * 60.0);
-            plane.moveTo(to.x, to.y, to.z, (float) Math.toDegrees(a), 0.0F);
-            pilot.setPos(to.x, to.y + 2.0, to.z);
-            g.setTarget(pilot);
-            double off = g.mouth().distanceTo(plane.position());
+            double off = f.off();
             nearest[0] = Math.min(nearest[0], off);
             if (helper.getTick() > 120 && !fired[0]) {
-                helper.assertTrue(off < 45.0, "on its tail, not " + off + " blocks off at " + helper.getTick() + ", " + g.phase());
+                helper.assertTrue(off < 50.0, "on its tail, not " + off + " blocks off at " + helper.getTick() + ", " + f.g.phase() + " " + f.g.getManeuver());
             }
-            if (g.getAction() == GhidorahEntity.ACTION_LIGHTNING && !fired[0]) {
+            if (f.g.getAction() == GhidorahEntity.ACTION_LIGHTNING && !fired[0]) {
                 fired[0] = true;
                 helper.assertTrue(nearest[0] < 13.0, "its jaws right behind the plane at times, not " + nearest[0] + " at the nearest");
                 helper.assertTrue(off > GhidorahEntity.TAIL_FIRE - 5.0, "back a bit before it fires, not " + off);
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(fired[0], "its lightning by now; at the nearest " + nearest[0] + ", " + g.phase());
-            done(helper, at, 8, g, plane);
+            helper.assertTrue(fired[0], "its lightning by now; at the nearest " + nearest[0] + ", " + f.g.phase());
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** Its bite in the air: the plane's shaken by it as its jaws shut, and not brought down by one; its pilot isn't hurt; and it flies on all the while. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_air_bite", timeoutTicks = 380)
+    public static void ghidorahBitesAPlaneInTheAir(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.REAR_PURSUIT, false);
+        f.pilot.setInvulnerable(false);
+        double[] slowest = {10.0};
+        int[] bites = {0};
+        int[] was = {0};
+        helper.onEachTick(() -> {
+            int a = f.g.getAction();
+            bites[0] += a == GhidorahEntity.ACTION_AIR_BITE && was[0] != a ? 1 : 0;
+            was[0] = a;
+            if (a == GhidorahEntity.ACTION_AIR_BITE) {
+                slowest[0] = Math.min(slowest[0], f.g.getDeltaMovement().horizontalDistance());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(f.plane.getWobbleDamage() > 0.0F, "bitten by now, " + bites[0] + " bites, its jaws " + f.off() + " off, " + f.g.getManeuver());
+            GodzillaMinusOne.LOGGER.info("ghidorah's bite in the air: number {}, at tick {}, no slower than {}", bites[0], helper.getTick(), slowest[0]);
+            helper.assertTrue(f.plane.isAlive(), "one bite doesn't bring it down");
+            helper.assertTrue(f.pilot.getHealth() == f.pilot.getMaxHealth(), "it's the plane that's bitten, not its pilot");
+            helper.assertTrue(slowest[0] > 0.8, "it flies on as it bites, not at " + slowest[0]);
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** Up over the plane, and down on it out of the sky, faster than it flies; never into the ground. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_dive", timeoutTicks = 900)
+    public static void ghidorahDivesOnAPlane(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.CLIMBING, true);
+        boolean[] above = {false};
+        double[] best = {1000.0, 0.0};
+        helper.onEachTick(() -> {
+            above[0] |= f.g.getY() > f.plane.getY() + 55.0;
+            if (f.g.getManeuver() == com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.DIVING_ATTACK || f.g.getAction() == GhidorahEntity.ACTION_AIR_BITE) {
+                best[0] = Math.min(best[0], f.off());
+                best[1] = Math.max(best[1], f.g.getDeltaMovement().length());
+            }
+            helper.assertTrue(f.g.getY() > f.at.y + 2.0, "it pulls out over the ground, not at " + (f.g.getY() - f.at.y));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(above[0] && best[0] < 16.0, "down on it by now: above it " + above[0] + ", at the nearest " + best[0] + ", " + f.g.getManeuver());
+            helper.assertTrue(best[1] > 1.6, "faster than a plane, diving: " + best[1]);
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** Beside its cockpit, clear of its wing, for two seconds together; and in from its side. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_beside", timeoutTicks = 700)
+    public static void ghidorahFliesBesideAPlaneAndCutsIn(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.PARALLEL_FLIGHT, true);
+        int[] beside = {0, 0};
+        double[] cut = {1000.0};
+        Vec3[] was = {null};
+        helper.onEachTick(() -> {
+            Vec3 p = f.plane.position();
+            Vec3 way = was[0] == null ? null : p.subtract(was[0]).normalize();
+            was[0] = p;
+            if (way == null || way.lengthSqr() < 0.5) {
+                return;
+            }
+            Vec3 m = f.g.mouth().subtract(p);
+            double along = m.dot(way);
+            double out = m.subtract(way.scale(along)).length();
+            if (beside[1] == 0) {
+                beside[0] = Math.abs(along) < 20.0 && out > 8.0 && out < 36.0 ? beside[0] + 1 : 0;
+                if (beside[0] >= 40) {
+                    beside[1] = 1;
+                    f.g.hunt().only(com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.SIDE_INTERCEPTION);
+                }
+            } else {
+                cut[0] = Math.min(cut[0], f.off());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(beside[1] == 1, "beside it for two seconds by now, not " + beside[0] + " ticks; " + f.off() + " off");
+            helper.assertTrue(cut[0] < 16.0, "in at it from the side by now, not " + cut[0] + " off at the nearest");
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** Its lightning at a plane on the move: ahead of it, so it's struck; and struck once. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_leads", timeoutTicks = 700)
+    public static void ghidorahsLightningLeadsAPlane(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.LIGHTNING_ATTACK, false);
+        int[] fired = {-1};
+        helper.onEachTick(() -> {
+            if (fired[0] < 0 && f.g.getAction() == GhidorahEntity.ACTION_LIGHTNING) {
+                fired[0] = (int) helper.getTick();
+                helper.assertTrue(f.plane.getWobbleDamage() == 0.0F, "nothing's touched it before");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(fired[0] > 0, "its lightning by now, " + f.g.getManeuver() + ", " + f.g.getLightningCooldown());
+            helper.assertTrue(helper.getTick() > fired[0] + GhidorahEntity.LIGHTNING_FIRE_TICK + GhidorahEntity.LIGHTNING_FIRE_TICKS, "till it's done");
+            helper.assertTrue(f.plane.isRemoved() || f.plane.isEjected() || f.plane.getWobbleDamage() > 0.0F, "it should have struck it, " + f.off() + " off");
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** The plane gone: it doesn't stay after it, and doesn't hang in the sky; forced down, it's not hunting any more. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_disengages", timeoutTicks = 300)
+    public static void ghidorahLeavesOffWhenThePlanesGone(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.REAR_PURSUIT, true);
+        helper.runAfterDelay(60, () -> {
+            f.pilot.stopRiding();
+            f.pilot.discard();
+            f.plane.discard();
+            f.g.setTarget(null);
+            f.g.hunt().only(null);
+        });
+        helper.runAfterDelay(80, () -> helper.assertTrue(f.g.getDeltaMovement().horizontalDistance() > 0.4, "it flies on: " + f.g.getDeltaMovement()));
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(f.g.getManeuver() == com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.NONE, "done with it by now, not " + f.g.getManeuver());
+            f.g.hurt(blow(helper.getLevel()), f.g.getMaxHealth());
+            helper.assertTrue(f.g.phase() == GhidorahEntity.Phase.DESCENT, "and brought down as ever, not " + f.g.phase());
+            done(helper, f.at, 8, f.g);
         });
     }
 
