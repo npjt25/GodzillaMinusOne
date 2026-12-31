@@ -1326,27 +1326,33 @@ public class GhidorahGameTests {
     /** A Shinden flown round and round, 60 blocks out and 35 up, at 1.4 blocks a tick (its top speed's 1.6), and Ghidorah up after it at {@code maneuver}, its lightning just used. */
     private static final class Dogfight {
         final GhidorahEntity g;
+        final Entity craft;
         final com.npjt25.godzillaminusone.entity.ShindenEntity plane;
         final net.minecraft.world.entity.player.Player pilot;
         final Vec3 at;
         boolean parked;
 
         Dogfight(GameTestHelper helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver maneuver, boolean tough) {
+            this(helper, maneuver, tough, ModEntities.SHINDEN.get());
+        }
+
+        Dogfight(GameTestHelper helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver maneuver, boolean tough, EntityType<?> type) {
             this.g = spawn(helper);
             ServerLevel level = helper.getLevel();
             this.at = this.g.position();
             force(helper, this.at, 8, true);
-            this.plane = ModEntities.SHINDEN.get().create(level);
-            this.plane.setInvulnerable(tough);
-            this.plane.moveTo(this.at.x + 60.0, this.at.y + 35.0, this.at.z, 0.0F, 0.0F);
-            level.addFreshEntity(this.plane);
+            this.craft = type.create(level);
+            this.plane = this.craft instanceof com.npjt25.godzillaminusone.entity.ShindenEntity s ? s : null;
+            this.craft.setInvulnerable(tough);
+            this.craft.moveTo(this.at.x + 60.0, this.at.y + 35.0, this.at.z, 0.0F, 0.0F);
+            level.addFreshEntity(this.craft);
             this.pilot = survivalPlayer(helper);
             this.pilot.setInvulnerable(true);
-            this.pilot.moveTo(this.plane.position());
-            helper.assertTrue(this.pilot.startRiding(this.plane, true), "a pilot aboard");
+            this.pilot.moveTo(this.craft.position());
+            helper.assertTrue(this.pilot.startRiding(this.craft, true), "a pilot aboard");
             MobGriefing.whenOver(helper, () -> {
                 this.pilot.stopRiding();
-                this.plane.discard();
+                this.craft.discard();
                 this.g.discard();
             });
             this.g.moveTo(this.at.x + 60.0, this.at.y + 20.0, this.at.z - 70.0, 0.0F, 0.0F);
@@ -1356,19 +1362,22 @@ public class GhidorahGameTests {
             this.g.setTarget(this.pilot);
             this.g.hunt().only(maneuver);
             helper.onEachTick(() -> {
-                if (this.plane.isRemoved() || this.parked) {
+                if (this.craft.isRemoved() || this.parked) {
                     return;
                 }
                 double a = helper.getTick() * 1.4 / 60.0;
                 Vec3 to = this.at.add(Math.cos(a) * 60.0, 35.0, Math.sin(a) * 60.0);
-                this.plane.moveTo(to.x, to.y, to.z, (float) Math.toDegrees(a), 0.0F);
+                if (this.craft instanceof com.npjt25.godzillaminusone.entity.EmilyEntity e) {
+                    e.floated(to);      // (moved by this, not by her engines)
+                }
+                this.craft.moveTo(to.x, to.y, to.z, (float) Math.toDegrees(a), 0.0F);
                 this.pilot.setPos(to.x, to.y + 2.0, to.z);
                 this.g.setTarget(this.pilot);
             });
         }
 
         double off() {
-            return this.g.mouth().distanceTo(this.plane.position());
+            return this.g.mouth().distanceTo(this.craft.position());
         }
     }
 
@@ -1418,6 +1427,44 @@ public class GhidorahGameTests {
             helper.assertTrue(f.plane.isAlive(), "one bite doesn't bring it down");
             helper.assertTrue(f.pilot.getHealth() == f.pilot.getMaxHealth(), "it's the plane that's bitten, not its pilot");
             helper.assertTrue(slowest[0] > 0.8, "it flies on as it bites, not at " + slowest[0]);
+            done(helper, f.at, 8, f.g, f.plane);
+        });
+    }
+
+    /** An Emily's bitten too, wherever on her its jaws meet her: hurt, once, and flying on. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_emily_bite", timeoutTicks = 500)
+    public static void ghidorahBitesAnEmily(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.REAR_PURSUIT, false, ModEntities.EMILY.get());
+        var emily = (com.npjt25.godzillaminusone.entity.EmilyEntity) f.craft;
+        float whole = emily.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(emily.getHealth() < whole, "bitten by now, its jaws " + f.off() + " off, " + f.g.getManeuver() + ", action " + f.g.getAction());
+            helper.assertTrue(emily.isAlive() && emily.getHealth() > whole * 0.5F, "one bite doesn't bring her down: " + emily.getHealth() + " of " + whole);
+            helper.assertTrue(f.g.getAction() == GhidorahEntity.ACTION_AIR_BITE, "by its jaws, not " + f.g.getAction());
+            done(helper, f.at, 8, f.g, f.craft);
+        });
+    }
+
+    /** A ridge across its way, higher than it's flying after the plane: over it, never through it. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_ridge", timeoutTicks = 700)
+    public static void ghidorahFliesOverARidgeAfterAPlane(GameTestHelper helper) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.REAR_PURSUIT, true);
+        ServerLevel level = helper.getLevel();
+        BlockPos low = BlockPos.containing(f.at).offset(-76, 0, -6);
+        BlockPos high = low.offset(32, 26, 12);
+        BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2));
+        MobGriefing.whenOver(helper, () -> BlockPos.betweenClosed(low, high).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2)));
+        double[] lowest = {1000.0};
+        helper.onEachTick(() -> {
+            Vec3 p = f.g.position();
+            if (p.x > low.getX() && p.x < high.getX() + 1 && p.z > low.getZ() && p.z < high.getZ() + 1) {
+                lowest[0] = Math.min(lowest[0], p.y - high.getY() - 1.0);
+            }
+            helper.assertTrue(lowest[0] > 0.0, "over the ridge, not " + -lowest[0] + " into it");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getTick() > 560 && lowest[0] < 1000.0, "twice round, and over it");
+            GodzillaMinusOne.LOGGER.info("ghidorah over a ridge: {} blocks over it at the least", lowest[0]);
             done(helper, f.at, 8, f.g, f.plane);
         });
     }

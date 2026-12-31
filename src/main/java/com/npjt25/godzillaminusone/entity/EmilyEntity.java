@@ -785,7 +785,7 @@ public class EmilyEntity extends Entity implements GeoEntity {
     private int floating;
 
     /** Floated along to {@code to} in his anti-gravity beam, all her way lost, rolling slowly. */
-    void floated(Vec3 to) {
+    public void floated(Vec3 to) {
         this.floating = 3;
         EmilyFlight f = this.flight;
         f.pitch = EmilyFlight.approach(f.pitch, 7.0 * Math.sin(this.tickCount * 0.05), 0.5);

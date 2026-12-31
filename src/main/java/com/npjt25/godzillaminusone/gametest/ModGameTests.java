@@ -1859,7 +1859,8 @@ public final class ModGameTests {
             did[1] |= odo.isStomping();
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(did[0] && did[1], "bitten " + did[0] + ", stomped " + did[1] + "; " + odo.debugState());
+            helper.assertTrue(did[0] && did[1], "bitten " + did[0] + ", stomped " + did[1] + "; the pig " + prey.position().subtract(odo.position())
+                    + " from him, he faces " + odo.yBodyRot + "; " + odo.debugState());
             remove(odo, prey);
             release.run();
         });

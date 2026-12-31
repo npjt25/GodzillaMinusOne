@@ -127,8 +127,8 @@ final class HuntScenes {
                     mob(level, EntityType.COW, at);
                 }
             }
-            house(level, AT.add(-14.0, 0.0, 12.0));
-            house(level, AT.add(4.0, 0.0, 14.0));
+            house(level, AT.add(-5.0, 0.0, 12.0));         // (squarely in its way)
+            house(level, AT.add(4.0, 0.0, 30.0));          // (its left foot's)
             aboard = mob(level, EntityType.VILLAGER, AT.add(0.0, 0.0, 25.0));
             aboard.setInvulnerable(true);
         });
