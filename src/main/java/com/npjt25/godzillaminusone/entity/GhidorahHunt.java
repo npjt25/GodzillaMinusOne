@@ -518,7 +518,7 @@ public final class GhidorahHunt {
      * The highest there is under it, behind its legs and on its way, as wide as it is, and {@code over} it: three seconds on, round the way it's
      * turning, in steps no hill fits between (what's loaded; looked at every few ticks).
      */
-    private double clear(ServerLevel level, double over) {
+    double clear(ServerLevel level, double over) {
         if (this.it.tickCount - this.landAt >= 3 || this.it.tickCount < this.landAt) {
             int since = this.it.tickCount - this.landAt;
             this.landAt = this.it.tickCount;

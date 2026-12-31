@@ -1474,7 +1474,8 @@ public class GhidorahGameTests {
             if (p.x > low.getX() && p.x < high.getX() + 1 && p.z > low.getZ() && p.z < high.getZ() + 1) {
                 lowest[0] = Math.min(lowest[0], p.y - high.getY() - 1.0);
             }
-            helper.assertTrue(lowest[0] > 0.0, "over the ridge, not " + -lowest[0] + " into it");
+            helper.assertTrue(lowest[0] > 0.0, "over the ridge, not " + -lowest[0] + " into it: tick " + helper.getTick() + ", at "
+                    + p.subtract(f.at) + ", going " + f.g.getDeltaMovement() + ", " + f.g.getManeuver() + ", action " + f.g.getAction());
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(helper.getTick() > 560 && lowest[0] < 1000.0, "twice round, and over it");

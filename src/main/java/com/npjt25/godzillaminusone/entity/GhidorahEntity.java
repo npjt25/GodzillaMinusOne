@@ -2034,7 +2034,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         double gap = firing || lightningReady() ? TAIL_FIRE : TAIL_CLOSE + 4.0 * (1.0 - Math.cos(this.stayTicks * 0.05));
         double most = Math.max(flightSpeed() * 1.5, going.length() * 1.5 * Math.min(1.0, speedFactor()));
         float turn = Mth.wrapDegrees(yawTo(plane.position()) - getYRot());
-        keepUp(plane.position().subtract(way.scale(gap)), plane.position(), going, most, groundAt(position()) + 4.0);
+        keepUp(plane.position().subtract(way.scale(gap)), plane.position(), going, most, this.hunt.clear((ServerLevel) level(), 4.0));
         double away = mouth().distanceTo(plane.position());
         if (!firing && lightningReady() && away > TAIL_FIRE - 4.0 && away < 110.0 && Math.abs(turn) < 30.0F && hasLineOfSight(getTarget())) {
             startLightning();
@@ -2055,6 +2055,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             more = more.normalize().scale(0.14);        // (it's too heavy to dart about)
         }
         v = getDeltaMovement().add(more);
+        if (getY() < floor) {
+            // (up over a hill in time, however far behind it is: catching up takes nearly all it's got)
+            v = new Vec3(v.x, Math.max(v.y, Math.min(getDeltaMovement().y + 0.1, Mth.clamp((floor - getY()) * 0.15, 0.15, 1.3))), v.z);
+        }
         setDeltaMovement(v);
         float turn = Mth.wrapDegrees(yawTo(facing) - getYRot());
         faceTowards(facing, 5.0F);

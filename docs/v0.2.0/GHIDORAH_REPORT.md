@@ -78,7 +78,7 @@ ridge in its way; leaving off when the plane's gone, and being forced down in th
 Its older tests (half health, the spear, the ritual, the meteor, where its bite lands, accuracy on foot) ran with them.
 
 In the game itself, with pictures looked at: over a crowd, through a house, down onto a street of houses, on a Shinden's tail, biting, beside it,
-cutting in, diving, low over the land, firing, and both settings pages. The stride drawn stayed within 1 tick of 48 of the server's.
+cutting in, diving, low over the land, firing, and both settings pages. The stride drawn stayed within about 2 ticks of 48 of the server's.
 
 ### Not tested, only written and compiled
 
