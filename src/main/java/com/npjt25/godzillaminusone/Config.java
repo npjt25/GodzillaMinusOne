@@ -61,6 +61,33 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue MINE_BLAST_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue PILOT_BLAST_DAMAGE;
 
+    // ---- The Odo Island Monster (entity.OdoIslandMonsterEntity)
+    public static final ForgeConfigSpec.BooleanValue ODO_ADVANCED;
+    public static final ForgeConfigSpec.BooleanValue ODO_STEALTH;
+    public static final ForgeConfigSpec.BooleanValue ODO_SOUND;
+    public static final ForgeConfigSpec.BooleanValue ODO_STALKING;
+    public static final ForgeConfigSpec.BooleanValue ODO_MANNERISMS;
+    public static final ForgeConfigSpec.BooleanValue ODO_PROCEDURAL;
+    public static final ForgeConfigSpec.BooleanValue ODO_MOMENTUM;
+    public static final ForgeConfigSpec.BooleanValue ODO_LIGHT_REACTION;
+    public static final ForgeConfigSpec.BooleanValue ODO_ENVIRONMENT;
+    public static final ForgeConfigSpec.BooleanValue ODO_HITS;
+    public static final ForgeConfigSpec.BooleanValue ODO_OVERSHOOT;
+    public static final ForgeConfigSpec.BooleanValue ODO_GRAB;
+    public static final ForgeConfigSpec.IntValue ODO_SEARCH_MIN;
+    public static final ForgeConfigSpec.IntValue ODO_SEARCH_MAX;
+    public static final ForgeConfigSpec.IntValue ODO_STALK_MIN;
+    public static final ForgeConfigSpec.IntValue ODO_STALK_MAX;
+    public static final ForgeConfigSpec.DoubleValue ODO_BITE_PADDING;
+    public static final ForgeConfigSpec.DoubleValue ODO_STOMP_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue ODO_STOMP_PUSH;
+    public static final ForgeConfigSpec.DoubleValue ODO_ACCURACY;
+    public static final ForgeConfigSpec.DoubleValue ODO_GRAB_CHANCE;
+    public static final ForgeConfigSpec.IntValue ODO_GRAB_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue ODO_GRAB_THROW;
+    public static final ForgeConfigSpec.DoubleValue ODO_ACCELERATION;
+    public static final ForgeConfigSpec.DoubleValue ODO_DECELERATION;
+
     // ---- Playing as Godzilla / the Odo Island Monster (Walkers or ReMorphed)
     public static final ForgeConfigSpec.BooleanValue PLAYER_GODZILLA_BREAKS_BLOCKS;
     public static final ForgeConfigSpec.BooleanValue PLAYER_GODZILLA_FOOTPRINTS;
@@ -2065,6 +2092,86 @@ public final class Config {
                 .comment("Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many",
                         "times, his golden beams raking it, before he comes down and goes on on foot. 0: he doesn't.")
                 .defineInRange("villageAerialPasses", 2, 0, 8);
+        BUILDER.pop();
+
+        BUILDER.comment("The Odo Island Monster").push("odo_island_monster");
+        ODO_ADVANCED = BUILDER
+                .comment("He thinks before he acts: something moves and he stops and stares; he goes to look, slowly; he gives up on whoever he",
+                        "can't get at; whoever gets out of his sight he looks for where he last saw them. Off: he goes straight for them.")
+                .define("enableOdoAdvancedBehavior", true);
+        ODO_STEALTH = BUILDER
+                .comment("He has to see you to know where you are: less far in the dark, crouched, off to one side of him or behind something. Off:",
+                        "anyone within 32 blocks with nothing in between.")
+                .define("enableOdoStealthDetection", true);
+        ODO_SOUND = BUILDER
+                .comment("He hears: footsteps (not crouched ones), doors, chests, blocks broken and placed, splashes, engines, guns, explosions.")
+                .define("enableOdoSoundDetection", true);
+        ODO_STALKING = BUILDER
+                .comment("He sometimes creeps up on someone who hasn't seen him before he goes for them.")
+                .define("enableOdoStalking", true);
+        ODO_MANNERISMS = BUILDER
+                .comment("What he does with nothing to do: looks about, sniffs the ground, tilts his head, blinks, twitches his tail...")
+                .define("enableOdoIdleMannerisms", true);
+        ODO_PROCEDURAL = BUILDER
+                .comment("His head, neck, body and tail each move a little after the last, over his animations.")
+                .define("enableOdoProceduralMovement", true);
+        ODO_MOMENTUM = BUILDER
+                .comment("He takes a moment to get up to speed, to stop and to come round.")
+                .define("enableOdoMovementMomentum", true);
+        ODO_LIGHT_REACTION = BUILDER
+                .comment("A searchlight in his eyes, he starts back from it (two seconds) before he roars at it.")
+                .define("enableOdoSearchlightReaction", true);
+        ODO_ENVIRONMENT = BUILDER
+                .comment("Dust, leaves and splashes at his feet, the ground shaking near them; villagers run indoors from him.")
+                .define("enableOdoEnvironmentalEffects", true);
+        ODO_HITS = BUILDER
+                .comment("His bite hurts who his jaws really shut on, his stomp who his foot really comes down on. Off: anyone near enough to them.")
+                .define("enableOdoImprovedHitRegistration", true);
+        ODO_OVERSHOOT = BUILDER
+                .comment("At a full run he can't always pull up for a player on foot who gets out of his way: he goes on past.")
+                .define("enableOdoPlayerOvershoot", true);
+        ODO_GRAB = BUILDER
+                .comment("Now and then he snatches someone up in his jaws, shakes them and throws them (nobody bigger than a player or a villager).")
+                .define("enableOdoGrabAndThrow", true);
+        ODO_SEARCH_MIN = BUILDER
+                .comment("Whoever he was after out of his sight, how long he looks for them, at the least.")
+                .defineInRange("odoSearchDurationMinSeconds", 15, 1, 300);
+        ODO_SEARCH_MAX = BUILDER
+                .comment("...and at the most (longer in a frenzy: till that's over).")
+                .defineInRange("odoSearchDurationMaxSeconds", 30, 1, 600);
+        ODO_STALK_MIN = BUILDER
+                .comment("How long he creeps up on someone before he goes for them, at the least.")
+                .defineInRange("odoStalkingDurationMinSeconds", 3, 1, 60);
+        ODO_STALK_MAX = BUILDER
+                .comment("...and at the most.")
+                .defineInRange("odoStalkingDurationMaxSeconds", 12, 1, 120);
+        ODO_BITE_PADDING = BUILDER
+                .comment("How near his teeth (blocks) whoever he's biting at is bitten; half a block for anyone else.")
+                .defineInRange("odoBiteHitboxPadding", 2.25, 0.0, 6.0);
+        ODO_STOMP_RADIUS = BUILDER
+                .comment("How far from his foot his stomp hurts (blocks): all of it within 2.5, half further out.")
+                .defineInRange("odoStompDamageRadius", 4.0, 0.5, 12.0);
+        ODO_STOMP_PUSH = BUILDER
+                .comment("...and how far it still knocks back.")
+                .defineInRange("odoStompKnockbackRadius", 6.0, 0.5, 16.0);
+        ODO_ACCURACY = BUILDER
+                .comment("How often he judges a player on foot, on the move, right (never wrong twice running; never wrong about anyone else).")
+                .defineInRange("odoPlayerTargetAccuracy", 0.90, 0.0, 1.0);
+        ODO_GRAB_CHANCE = BUILDER
+                .comment("How many of his bites are a grab instead, where he can.")
+                .defineInRange("odoGrabChance", 0.10, 0.0, 1.0);
+        ODO_GRAB_COOLDOWN = BUILDER
+                .comment("...and how long till the next one.")
+                .defineInRange("odoGrabCooldownSeconds", 30, 0, 3600);
+        ODO_GRAB_THROW = BUILDER
+                .comment("...and how far he throws them (blocks, about).")
+                .defineInRange("odoGrabThrowDistance", 9.0, 0.0, 32.0);
+        ODO_ACCELERATION = BUILDER
+                .comment("How long he takes to get up to a full run.")
+                .defineInRange("odoMovementAccelerationSeconds", 1.0, 0.1, 5.0);
+        ODO_DECELERATION = BUILDER
+                .comment("...and to stop from one (half as long again in a frenzy).")
+                .defineInRange("odoMovementDecelerationSeconds", 0.8, 0.1, 5.0);
         BUILDER.pop();
     }
 

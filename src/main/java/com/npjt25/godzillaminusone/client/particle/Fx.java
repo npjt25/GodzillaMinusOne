@@ -1,9 +1,11 @@
 package com.npjt25.godzillaminusone.client.particle;
 
 import com.npjt25.godzillaminusone.ClientConfig;
+import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.client.ClientFx;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
+import com.npjt25.godzillaminusone.entity.OdoPose;
 import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.registry.ModParticles;
 import net.minecraft.client.Minecraft;
@@ -13,6 +15,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -102,9 +105,21 @@ public final class Fx {
         } else if (entity instanceof OdoIslandMonsterEntity odo) {
             switch (effect) {
                 case "odo_stomp" -> {
-                    Vec3 foot = odo.locator(OdoIslandMonsterEntity.LEFT_FOOT.x, 0.2, OdoIslandMonsterEntity.LEFT_FOOT.z);
+                    Vec3 foot = odo.locator(OdoPose.STOMPING_FOOT.x, 0.2, OdoPose.STOMPING_FOOT.z);
                     groundRing(foot, 14.0F, 10, 0xA3FFFFFF);
                     dust(foot, 10, 0.8F);
+                    odoStep(odo, foot, 1.6F);
+                }
+                case "odo_step" -> {
+                    // (which foot, and how hard: 0 creeping, 1 walking, 2 running)
+                    boolean running = locator.endsWith("2");
+                    odoStep(odo, odo.locator(locator.startsWith("r") ? 2.15 : -2.15, 0.2, running ? 3.6 : 2.2), running ? 1.0F : locator.endsWith("1") ? 0.55F : 0.15F);
+                }
+                case "odo_skid" -> {
+                    // pulling up: his feet dug in
+                    if (Config.ODO_ENVIRONMENT.get()) {
+                        dust(odo.locator(rand(-2.5, 2.5), 0.1, rand(1.0, 3.5)), 2, 0.5F);
+                    }
                 }
                 case "odo_smoke" -> {
                     // smoke rising off the burnt body
@@ -118,6 +133,43 @@ public final class Fx {
             }
         } else if (entity instanceof ShindenEntity shinden && effect.equals("gun_flash")) {
             gunFlash(shinden, locator.equals("locator2") ? 0.69 : -0.69);
+        }
+    }
+
+    /** The Odo Island Monster's foot down: what he's trodden in thrown up, and the ground shaking under anyone near. */
+    private static void odoStep(OdoIslandMonsterEntity odo, Vec3 foot, float hard) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !Config.ODO_ENVIRONMENT.get()) {
+            return;
+        }
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double away = eye.distanceTo(foot);
+        if (away > 128.0) {
+            return;
+        }
+        if (away < 40.0) {
+            double near = 1.0 - away / 40.0;
+            ClientFx.shake((float) (0.35 * hard * near * near), 0.3F);
+        }
+        BlockPos at = BlockPos.containing(foot);
+        if (level.getFluidState(at).is(FluidTags.WATER)) {
+            splash(new Vec3(foot.x, at.getY() + 1.0, foot.z), 0.5, 2.5, envCount(Math.round(18.0F * hard)));
+            return;
+        }
+        if (hard > 0.3F) {
+            dust(foot, envCount(Math.round(4.0F * hard)), 0.45F);
+        }
+        // (the ground under it, and any plants it came down in or brushed past)
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 2, 1))) {
+            BlockState state = level.getBlockState(pos);
+            boolean plant = state.is(BlockTags.LEAVES) || state.is(BlockTags.REPLACEABLE);
+            if (state.isAir() || !plant && pos.getY() >= at.getY() || RANDOM.nextFloat() > (plant ? 0.7F : 0.5F)) {
+                continue;
+            }
+            for (int i = envCount(plant ? 4 : 2); i > 0; i--) {
+                level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + RANDOM.nextDouble(), foot.y + 0.2 + (plant ? rand(0.0, 1.5) : 0.0),
+                        pos.getZ() + RANDOM.nextDouble(), rand(-0.15, 0.15), 0.2 * hard, rand(-0.15, 0.15));
+            }
         }
     }
 

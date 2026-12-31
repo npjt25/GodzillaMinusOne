@@ -110,6 +110,7 @@ public final class PlayerOdoControls {
         LivingEntity shape = Shapes.shapeOf(player);
         if (shape instanceof OdoIslandMonsterEntity odo) {
             odo.prepareAsShape(player, odo.isRunning());
+            odo.cutAction();        // (his bite takes longer than he waits between two: the next from its beginning)
         }
         if (shape instanceof GeoEntity geo) {
             geo.triggerAnim("action", msg.animation());

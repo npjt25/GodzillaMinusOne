@@ -31,7 +31,7 @@ public class ModConfigScreen extends Screen {
 
     @Nullable
     private final Screen parent;
-    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm; 3: its clouds and light, messages and black rain; 4: graphics, sound and what destruction leaves. */
+    /** 0: the monsters' own settings; 1: Pursuit &amp; Encounters (0.2.0: his visits, the siren, the radar, Ghidorah's meteor); 2: King Ghidorah's storm; 3: its clouds and light, messages and black rain; 4: graphics, sound and what destruction leaves; 5, 6: the Odo Island Monster. */
     private final int page;
 
     public ModConfigScreen(@Nullable Screen parent) {
@@ -40,7 +40,7 @@ public class ModConfigScreen extends Screen {
 
     public ModConfigScreen(@Nullable Screen parent, int page) {
         super(Component.translatable(page == 1 ? KEY + ".encounters.title" : page == 2 ? KEY + ".storm.title" : page == 3 ? KEY + ".sky.title"
-                : page == 4 ? KEY + ".graphics.title" : KEY + ".title"));
+                : page == 4 ? KEY + ".graphics.title" : page >= 5 ? KEY + ".odo.title" : KEY + ".title"));
         this.parent = parent;
         this.page = page;
     }
@@ -61,6 +61,10 @@ public class ModConfigScreen extends Screen {
         }
         if (this.page == 4) {
             graphics();
+            return;
+        }
+        if (this.page >= 5) {
+            odo();
             return;
         }
         // two columns of eight rows, clear of the Done button even on a small window
@@ -329,12 +333,70 @@ public class ModConfigScreen extends Screen {
         plain(left, y + 7 * row, Config.SPEC, Config.SHOCKWAVES_SHATTER, "shockwaves_shatter");
         addSlider(new NumberSlider(right, y + 7 * row, Config.SPEC, Config.AFTERMATH_MINUTES, 0, 60, 5, "aftermath",
                 minutes -> minutes == 0 ? CommonComponents.OPTION_OFF : Component.translatable(KEY + ".minutes", minutes)));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(3))
+        bottom(3, "odo", 5);
+    }
+
+    /** The Odo Island Monster: what he does (5), and how long, how far and how quick (6). */
+    private void odo() {
+        int left = this.width / 2 - 155;
+        int right = this.width / 2 + 5;
+        int row = 22;
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        if (this.page == 5) {
+            plain(left, y, Config.SPEC, Config.ODO_ADVANCED, "odo_advanced");
+            plain(right, y, Config.SPEC, Config.ODO_STALKING, "odo_stalking");
+            plain(left, y + row, Config.SPEC, Config.ODO_STEALTH, "odo_stealth");
+            plain(right, y + row, Config.SPEC, Config.ODO_SOUND, "odo_sound");
+            plain(left, y + 2 * row, Config.SPEC, Config.ODO_LIGHT_REACTION, "odo_light");
+            plain(right, y + 2 * row, Config.SPEC, Config.ODO_MANNERISMS, "odo_mannerisms");
+            plain(left, y + 3 * row, Config.SPEC, Config.ODO_PROCEDURAL, "odo_procedural");
+            plain(right, y + 3 * row, Config.SPEC, Config.ODO_MOMENTUM, "odo_momentum");
+            plain(left, y + 4 * row, Config.SPEC, Config.ODO_ENVIRONMENT, "odo_environment");
+            plain(right, y + 4 * row, Config.SPEC, Config.ODO_HITS, "odo_hits");
+            plain(left, y + 5 * row, Config.SPEC, Config.ODO_OVERSHOOT, "odo_overshoot");
+            tenths(right, y + 5 * row, Config.ODO_ACCURACY, 100, 0, 100, 5, "odo_accuracy", ".percent");
+            plain(left, y + 6 * row, Config.SPEC, Config.ODO_GRAB, "odo_grab");
+            tenths(right, y + 6 * row, Config.ODO_GRAB_CHANCE, 100, 0, 100, 1, "odo_grab_chance", ".percent");
+            addSlider(new NumberSlider(left, y + 7 * row, Config.SPEC, Config.ODO_GRAB_COOLDOWN, 0, 300, 5, "odo_grab_cooldown", ModConfigScreen::time));
+            tenths(right, y + 7 * row, Config.ODO_GRAB_THROW, 1, 0, 32, 1, "odo_grab_throw", ".blocks");
+            bottom(4, "odo.more", 6);
+            return;
+        }
+        addSlider(new NumberSlider(left, y, Config.SPEC, Config.ODO_SEARCH_MIN, 1, 120, 1, "odo_search_min", ModConfigScreen::time));
+        addSlider(new NumberSlider(right, y, Config.SPEC, Config.ODO_SEARCH_MAX, 1, 120, 1, "odo_search_max", ModConfigScreen::time));
+        addSlider(new NumberSlider(left, y + row, Config.SPEC, Config.ODO_STALK_MIN, 1, 60, 1, "odo_stalk_min", ModConfigScreen::time));
+        addSlider(new NumberSlider(right, y + row, Config.SPEC, Config.ODO_STALK_MAX, 1, 60, 1, "odo_stalk_max", ModConfigScreen::time));
+        tenths(left, y + 2 * row, Config.ODO_STOMP_RADIUS, 10, 5, 120, 5, "odo_stomp_radius", ".blocks");
+        tenths(right, y + 2 * row, Config.ODO_STOMP_PUSH, 10, 5, 160, 5, "odo_stomp_push", ".blocks");
+        tenths(left, y + 3 * row, Config.ODO_ACCELERATION, 10, 1, 50, 1, "odo_acceleration", ".seconds");
+        tenths(right, y + 3 * row, Config.ODO_DECELERATION, 10, 1, 50, 1, "odo_deceleration", ".seconds");
+        tenths(left, y + 4 * row, Config.ODO_BITE_PADDING, 100, 0, 600, 25, "odo_bite_padding", ".blocks");
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(5))
                 .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 + 5, this.height - 40, WIDTH, 20)
                 .build());
+    }
+
+    /** Back, on to page {@code next}, and Done. */
+    private void bottom(int back, String name, int next) {
+        addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(back))
+                .bounds(this.width / 2 - 155, this.height - 40, 70, 20)
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable(KEY + "." + name + ".open"), button -> open(next))
+                .tooltip(Tooltip.create(Component.translatable(KEY + "." + name + ".open.tooltip")))
+                .bounds(this.width / 2 - 80, this.height - 40, 160, 20)
+                .build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
+                .bounds(this.width / 2 + 85, this.height - 40, 70, 20)
+                .build());
+    }
+
+    /** A gameplay setting that isn't a whole number, slid along in {@code of}ths of one (a percentage: hundredths, shown whole). */
+    private void tenths(int x, int y, ForgeConfigSpec.DoubleValue setting, int of, int min, int max, int step, String name, String unit) {
+        addSlider(new NumberSlider(x, y, Config.SPEC, (int) Math.round(setting.get() * of), n -> setting.set(n / (double) of), min, max, step, name,
+                n -> Component.translatable(KEY + unit, unit.equals(".percent") || of == 1 ? Integer.toString(n) : Double.toString(n / (double) of))));
     }
 
     private void percent(int x, int y, ForgeConfigSpec.DoubleValue setting, int min, int max, String name) {

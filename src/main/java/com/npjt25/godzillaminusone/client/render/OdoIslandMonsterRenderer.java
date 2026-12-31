@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
@@ -23,17 +22,10 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  */
 public class OdoIslandMonsterRenderer extends GeoEntityRenderer<OdoIslandMonsterEntity> {
     public static final float SCALE = 2.0F;
-    private static final ResourceLocation NORMAL = GodzillaMinusOne.id("textures/entity/odo_island_monster.png");
-    private static final ResourceLocation BURNT = GodzillaMinusOne.id("textures/entity/odo_island_monster_burnt.png");
     private static final ResourceLocation EMBERS = GodzillaMinusOne.id("textures/entity/odo_island_monster_burnt_glow.png");
 
     public OdoIslandMonsterRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(GodzillaMinusOne.id("odo_island_monster")) {
-            @Override
-            public ResourceLocation getTextureResource(OdoIslandMonsterEntity entity) {
-                return entity.isBurnt() ? BURNT : NORMAL;
-            }
-        });
+        super(context, new OdoIslandMonsterModel());
         withScale(SCALE);
         this.shadowRadius = 3.5F;
         addRenderLayer(new GlowLayer(this));

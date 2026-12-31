@@ -333,6 +333,11 @@ public abstract class ModelPoses {
         return p;
     }
 
+    /** How bone {@code name} is turned at rest, degrees, as the geometry file has it. */
+    protected final double[] rest(String name) {
+        return this.bones.get(this.index.get(name)).turn;
+    }
+
     /** Whether he has a place called {@code name}. */
     public boolean has(String name) {
         return this.points.containsKey(name);

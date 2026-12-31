@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (450 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (475 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -28,6 +28,7 @@ Sections:
 - `first_contact`: Godzilla Minus Zero and King Ghidorah meeting for the first time (42.4 seconds): they stare each other down and roar, Godzilla charges up from the tip of his tail, King Ghidorah takes off and dodges his breath, and it goes off up in the clouds.
 - `king_ghidorah_round_one`: King Ghidorah finishing Godzilla Minus Zero off at the end of their first round (26.65 seconds): from behind, two of his heads holding him, two gravity beams point blank. Then Godzilla lies there his minute, as ever he's brought down, and gets up.
 - `king_ghidorah_storm`: King Ghidorah's storm: his entrance out of it, and his journeys from village to village inside it (0.2.0). All of these are the server's (or the world's, playing alone); how it looks and sounds to you is in the client settings.
+- `odo_island_monster`: The Odo Island Monster
 
 | Section | Setting | Default | Range | New in 0.2.0 | What it does |
 |---|---|---|---|---|---|
@@ -481,6 +482,31 @@ Sections:
 | king_ghidorah_storm | `villageDepartureDelayMaxSeconds` | `20.0` | 0.0 to 600.0 |  | ...and at the most. |
 | king_ghidorah_storm | `villageAttackMaxSeconds` | `600` | 30 to 7200 |  | He's done with a village once his beams have been at it and it has no villagers left; or after this long, whatever's left of it. |
 | king_ghidorah_storm | `villageAerialPasses` | `2` | 0 to 8 |  | Destroying a village he takes to the air over it now and then: he circles it, and sweeps in over it this many times, his golden beams raking it, before he comes down and goes on on foot. 0: he doesn't. |
+| odo_island_monster | `enableOdoAdvancedBehavior` | `true` |  |  | He thinks before he acts: something moves and he stops and stares; he goes to look, slowly; he gives up on whoever he can't get at; whoever gets out of his sight he looks for where he last saw them. Off: he goes straight for them. |
+| odo_island_monster | `enableOdoStealthDetection` | `true` |  |  | He has to see you to know where you are: less far in the dark, crouched, off to one side of him or behind something. Off: anyone within 32 blocks with nothing in between. |
+| odo_island_monster | `enableOdoSoundDetection` | `true` |  |  | He hears: footsteps (not crouched ones), doors, chests, blocks broken and placed, splashes, engines, guns, explosions. |
+| odo_island_monster | `enableOdoStalking` | `true` |  |  | He sometimes creeps up on someone who hasn't seen him before he goes for them. |
+| odo_island_monster | `enableOdoIdleMannerisms` | `true` |  |  | What he does with nothing to do: looks about, sniffs the ground, tilts his head, blinks, twitches his tail... |
+| odo_island_monster | `enableOdoProceduralMovement` | `true` |  |  | His head, neck, body and tail each move a little after the last, over his animations. |
+| odo_island_monster | `enableOdoMovementMomentum` | `true` |  |  | He takes a moment to get up to speed, to stop and to come round. |
+| odo_island_monster | `enableOdoSearchlightReaction` | `true` |  |  | A searchlight in his eyes, he starts back from it (two seconds) before he roars at it. |
+| odo_island_monster | `enableOdoEnvironmentalEffects` | `true` |  |  | Dust, leaves and splashes at his feet, the ground shaking near them; villagers run indoors from him. |
+| odo_island_monster | `enableOdoImprovedHitRegistration` | `true` |  |  | His bite hurts who his jaws really shut on, his stomp who his foot really comes down on. Off: anyone near enough to them. |
+| odo_island_monster | `enableOdoPlayerOvershoot` | `true` |  |  | At a full run he can't always pull up for a player on foot who gets out of his way: he goes on past. |
+| odo_island_monster | `enableOdoGrabAndThrow` | `true` |  |  | Now and then he snatches someone up in his jaws, shakes them and throws them (nobody bigger than a player or a villager). |
+| odo_island_monster | `odoSearchDurationMinSeconds` | `15` | 1 to 300 |  | Whoever he was after out of his sight, how long he looks for them, at the least. |
+| odo_island_monster | `odoSearchDurationMaxSeconds` | `30` | 1 to 600 |  | ...and at the most (longer in a frenzy: till that's over). |
+| odo_island_monster | `odoStalkingDurationMinSeconds` | `3` | 1 to 60 |  | How long he creeps up on someone before he goes for them, at the least. |
+| odo_island_monster | `odoStalkingDurationMaxSeconds` | `12` | 1 to 120 |  | ...and at the most. |
+| odo_island_monster | `odoBiteHitboxPadding` | `2.25` | 0.0 to 6.0 |  | How near his teeth (blocks) whoever he's biting at is bitten; half a block for anyone else. |
+| odo_island_monster | `odoStompDamageRadius` | `4.0` | 0.5 to 12.0 |  | How far from his foot his stomp hurts (blocks): all of it within 2.5, half further out. |
+| odo_island_monster | `odoStompKnockbackRadius` | `6.0` | 0.5 to 16.0 |  | ...and how far it still knocks back. |
+| odo_island_monster | `odoPlayerTargetAccuracy` | `0.90` | 0.0 to 1.0 |  | How often he judges a player on foot, on the move, right (never wrong twice running; never wrong about anyone else). |
+| odo_island_monster | `odoGrabChance` | `0.10` | 0.0 to 1.0 |  | How many of his bites are a grab instead, where he can. |
+| odo_island_monster | `odoGrabCooldownSeconds` | `30` | 0 to 3600 |  | ...and how long till the next one. |
+| odo_island_monster | `odoGrabThrowDistance` | `9.0` | 0.0 to 32.0 |  | ...and how far he throws them (blocks, about). |
+| odo_island_monster | `odoMovementAccelerationSeconds` | `1.0` | 0.1 to 5.0 |  | How long he takes to get up to a full run. |
+| odo_island_monster | `odoMovementDecelerationSeconds` | `0.8` | 0.1 to 5.0 |  | ...and to stop from one (half as long again in a frenzy). |
 
 ## This computer (client) (`config/godzillaminusone-client.toml`)
 

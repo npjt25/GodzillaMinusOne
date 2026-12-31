@@ -151,7 +151,7 @@ public final class ModGameTests {
     }
 
     /** The layer of the test floor (the template sits one block above the test's structure block). */
-    private static int floorY(GameTestHelper helper) {
+    static int floorY(GameTestHelper helper) {
         for (int y = -1; y <= 3; y++) {
             if (helper.getBlockState(new BlockPos(4, y, 4)).is(Blocks.STONE)) {
                 return y;
@@ -166,7 +166,7 @@ public final class ModGameTests {
      * to (x1, z1) loaded and ticking and carves a sealed room of air there, {@code height} blocks high, walled in
      * stone; the returned action lets go of the chunks it forced.
      */
-    private static Runnable room(GameTestHelper helper, int floor, int x0, int z0, int x1, int z1, int height) {
+    static Runnable room(GameTestHelper helper, int floor, int x0, int z0, int x1, int z1, int height) {
         BlockPos a = helper.absolutePos(new BlockPos(x0 - 1, floor, z0 - 1));
         BlockPos b = helper.absolutePos(new BlockPos(x1 + 1, floor, z1 + 1));
         List<long[]> chunks = new ArrayList<>();
@@ -194,7 +194,7 @@ public final class ModGameTests {
      * blocks still flying as rubble. (An atomic breath test's ruins once buried the Odo Island Monster of the test after
      * it, in the corridor it had just cleared.)
      */
-    private static void remove(Entity... entities) {
+    static void remove(Entity... entities) {
         for (Entity entity : entities) {
             entity.discard();
         }
@@ -1458,7 +1458,7 @@ public final class ModGameTests {
         });
     }
 
-    private static OdoIslandMonsterEntity spawnOdo(GameTestHelper helper, int floor, int z) {
+    static OdoIslandMonsterEntity spawnOdo(GameTestHelper helper, int floor, int z) {
         return spawnOdo(helper, floor, 4.5, z);
     }
 
@@ -1643,6 +1643,8 @@ public final class ModGameTests {
         operator.setYRot(0.0F); // looking south, down the corridor at him
         operator.setXRot(0.0F);
         helper.assertFalse(odo.getTarget() == operator, "he shouldn't be after anyone yet");
+        boolean[] startled = {false};
+        helper.onEachTick(() -> startled[0] |= odo.isStartled() && !odo.isStridingRoar());
         helper.succeedWhen(() -> {
             helper.assertTrue(light.isLit(), "manned, the searchlight should be lit");
             helper.assertTrue(odo.getHuntedLight() == light, "caught in the beam he should go for the searchlight first: him at "
@@ -1651,7 +1653,8 @@ public final class ModGameTests {
                     + light.beamHit().getLocation() + ", " + light.tickCount + " ticks old, worked by " + light.getOperator());
             helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_ANGRY, "he should be enraged");
             helper.assertTrue(odo.isFrenzied(), "a searchlight should send him into a frenzy");
-            helper.assertTrue(odo.isStridingRoar(), "caught in the beam he should roar at once, striding at the light");
+            helper.assertTrue(odo.isStridingRoar(), "...and then roar, striding at the light");
+            helper.assertTrue(startled[0], "caught in the beam he should start back from it first");
             helper.assertTrue(light.getLights().size() >= 2, "the beam should light up a pool around where it lands, lights "
                     + light.getLights());
             // his jaws come down on it: it's smashed, and he goes looking for whoever was working it (he doesn't know
