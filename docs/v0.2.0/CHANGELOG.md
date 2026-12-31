@@ -15,6 +15,7 @@ starts at its defaults, and no preset is applied until you choose one.
   sideways like an ordinary mob.
 - **The Odo monster's searchlight jumpscare is back,** after the owner's clip: the light finds him, he whips round to it, rears up roaring with his
   arms out, then drops his head and charges it. Two seconds from light to charge.
+- **The Odo monster no longer flashes an attack's first pose for a frame** when he comes into view partway through it.
 - **Minus Zero breaches higher** as his chase after the Emily begins, by about 9 blocks, and then goes after her as before.
 
 ## Thirtieth round: no monsters on Peaceful

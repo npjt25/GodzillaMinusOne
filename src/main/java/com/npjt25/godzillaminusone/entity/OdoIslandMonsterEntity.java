@@ -57,6 +57,8 @@ import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
+import software.bernie.geckolib.core.animatable.model.CoreGeoModel;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.AnimationState;
@@ -64,9 +66,11 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.keyframe.event.ParticleKeyframeEvent;
 import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
 import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.state.BoneSnapshot;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -1614,6 +1618,16 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 }
                 return state.setAndContinue(MOVES[move.ordinal()]);
             });
+        }
+
+        /** (GeckoLib draws a clip's first pose for the frame it starts on, however far into the move he is as he comes into view: on to where he is.) */
+        @Override
+        public void process(CoreGeoModel<OdoIslandMonsterEntity> model, AnimationState<OdoIslandMonsterEntity> state, Map<String, CoreGeoBone> bones,
+                            Map<String, BoneSnapshot> snapshots, double seekTime, boolean crashWhenCantFindBone) {
+            super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
+            if (getAnimationState() == State.TRANSITIONING && getCurrentAnimation() != null) {
+                super.process(model, state, bones, snapshots, seekTime, crashWhenCantFindBone);
+            }
         }
 
         void cut() {
