@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.harness;
 import com.npjt25.godzillaminusone.client.ModConfigScreen;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.ShindenEntity;
 import com.npjt25.godzillaminusone.registry.ModDamageTypes;
 import com.npjt25.godzillaminusone.registry.ModEntities;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -23,6 +25,7 @@ import java.util.function.BooleanSupplier;
 
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.camera;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.check;
+import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.checkServer;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.commands;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.log;
 import static com.npjt25.godzillaminusone.client.harness.ShotsHarness.once;
@@ -98,13 +101,32 @@ final class HuntScenes {
         watch("life_2_", 5, 60);
         once("life: the camera back", () -> view(null, null));
         clear();
-        camera("life: there again", AT.add(60.0, 20.0, 20.0), AT, 70);
-        server("life: another village", HuntScenes::villageOf);
-        commands("summon godzillaminusone:ghidorah 3000 -60 2960");
-        until("life: another", () -> onClient() != null, 200);
-        watch("life_3_", 16, 130);
-        once("life: the camera back again", () -> view(null, null));
+        for (boolean zero : new boolean[] {false, true}) {
+            death(zero);
+        }
         commands("forceload remove all");
+    }
+
+    /** Either Godzilla dying, by /kill: he collapses and lies there. */
+    private static void death(boolean zero) {
+        String name = zero ? "zero" : "one";
+        camera("life: " + name + " dying", AT.add(75.0, 26.0, 45.0), AT.add(0.0, 16.0, 0.0), 70);
+        server("life: " + name, level -> {
+            GodzillaEntity g = (zero ? ModEntities.GODZILLA_MINUS_ZERO.get() : ModEntities.GODZILLA.get()).create(level);
+            g.moveTo(AT.x, AT.y, AT.z, 0.0F, 0.0F);
+            g.skipIntro();
+            g.setNoAi(true);
+            level.addFreshEntity(g);
+        });
+        waitTicks(60);
+        shot("life_3_" + name + "_a_stands");
+        server("life: " + name + " killed", level -> level.getEntities(EntityTypeTest.forClass(GodzillaEntity.class), e -> true).forEach(GodzillaEntity::kill));
+        for (String at : new String[] {"b", "c", "d", "e"}) {
+            waitTicks(at.equals("e") ? 60 : 12);
+            shot("life_3_" + name + "_" + at);
+        }
+        waitTicks(100);
+        checkServer("life: " + name + " gone after it", level -> level.getEntities(EntityTypeTest.forClass(GodzillaEntity.class), e -> true).isEmpty() ? null : "still there");
     }
 
     private static void villageOf(ServerLevel level) {

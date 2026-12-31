@@ -904,8 +904,8 @@ Two scenes, both in the world itself: you can walk, fly and film round them as y
   seconds he tears it down towards them, and **up against a wall he bites into it: his bite bites through whatever is
   built where his jaws close.** (Before, polished stone and deepslate counted as rock to him, and harder blocks such as
   deepslate bricks didn't give at all, so he stood stuck behind them.)
-- **Lit by a searchlight someone is working, he goes for the light**: he starts back from it and turns to it, then shrieks, and
-  he **strides at the light as he roars** (his roar with his legs walking: `animation.odo.roar_stride`), then charges
+- **Lit by a searchlight someone is working, he goes for the light**: he whips round to it, rears up roaring with his
+  arms out (`animation.odo.light_reaction`), then drops his head and charges
   it, bites or stomps it to pieces (glass shattering, the iron frame clanging down). Then **he hunts whoever was
   working it, but he doesn't know where they are**: he searches round where they were (for 45 seconds), stopping to
   look about him, until he sees them (or they hit him). If the searchlight is up on or inside a building, he

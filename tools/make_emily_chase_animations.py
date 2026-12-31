@@ -131,6 +131,8 @@ RATE = Curve((0, 0.30), (2, 0.42), (4, 0.50), (6, 0.50), (7.1, 0.42), (8.2, 0.42
              (31.0, 0.56), (END, 0.46), (END + SUBMERGE, 0.5))
 
 # how far his model's origin (its hips are 7 units under it) is above the water, blocks
+# ...and how much higher than the film has him he comes up out of it, breaching (the owner's: a bit higher)
+BREACH = Curve((6.0, 0.0), (7.15, 9.0), (7.6, 7.6), (8.7, 0.0))
 RISE = Curve((0, -41.5), (1, -41.2), (2, -40.7), (3, -40.0), (3.9, -39.4), (4.2, -38.2), (4.8, -34.4), (5.4, -30.8), (5.9, -28.4), (6.3, -21.5), (6.7, -13.6), (7.1, -10.2),
              (7.4, -9.6), (7.9, -8.8), (8.5, -7.8), (9.1, -7.4), (9.5, -7.4), (10.1, -5.8), (11.0, -4.2), (S0, -3.4), (S1, -3.4),
              (29.6, -3.0), (30.0, -2.4), (30.4, -0.6), (30.75, 0.4), (31.0, 0.0), (31.4, -2.6), (31.9, -6.6), (32.4, -9.0), (END, -9.6),
@@ -192,7 +194,7 @@ def motion(t):
         # each joint a little after the one before it, and further: the stroke running down his tail
         lift = LIFT(t - 0.06 * i) if t > 0.6 else LIFT(t)
         p.rot(bone, SWIM_TAIL[i] * lift, sweep * (0.45 + 0.23 * i) * math.sin(w - 0.62 * i), 0.0)
-    return p, RISE(t) + 0.35 * fast * math.sin(2.0 * w + 0.8)
+    return p, RISE(t) + BREACH(t) + 0.35 * fast * math.sin(2.0 * w + 0.8)
 
 
 def ambush(t):

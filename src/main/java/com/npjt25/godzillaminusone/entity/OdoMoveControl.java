@@ -40,6 +40,12 @@ final class OdoMoveControl extends MoveControl {
         this.quickest = most;
     }
 
+    /** Whips round to face {@code yaw}: in a quarter of a second, whatever his weight. */
+    void whip(float yaw) {
+        this.turning = 0.0F;
+        this.odo.setYRot(this.odo.getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - this.odo.getYRot()) * 0.5F, -45.0F, 45.0F));
+    }
+
     /** Off to {@code x}, {@code z}: pulling up as he gets there, but no slower than {@code least} blocks a tick. */
     void go(double x, double z, double modifier, double least) {
         setWantedPosition(x, this.odo.getY(), z, modifier);

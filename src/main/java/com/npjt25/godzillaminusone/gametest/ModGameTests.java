@@ -1644,7 +1644,7 @@ public final class ModGameTests {
         operator.setXRot(0.0F);
         helper.assertFalse(odo.getTarget() == operator, "he shouldn't be after anyone yet");
         boolean[] startled = {false};
-        helper.onEachTick(() -> startled[0] |= odo.isStartled() && !odo.isStridingRoar());
+        helper.onEachTick(() -> startled[0] |= odo.isStartled());
         helper.succeedWhen(() -> {
             helper.assertTrue(light.isLit(), "manned, the searchlight should be lit");
             helper.assertTrue(odo.getHuntedLight() == light, "caught in the beam he should go for the searchlight first: him at "
@@ -1653,8 +1653,7 @@ public final class ModGameTests {
                     + light.beamHit().getLocation() + ", " + light.tickCount + " ticks old, worked by " + light.getOperator());
             helper.assertTrue(odo.getState() == OdoIslandMonsterEntity.STATE_ANGRY, "he should be enraged");
             helper.assertTrue(odo.isFrenzied(), "a searchlight should send him into a frenzy");
-            helper.assertTrue(odo.isStridingRoar(), "...and then roar, striding at the light");
-            helper.assertTrue(startled[0], "caught in the beam he should start back from it first");
+            helper.assertTrue(startled[0] && !odo.isStartled(), "...round on it roaring, and then be done with that");
             helper.assertTrue(light.getLights().size() >= 2, "the beam should light up a pool around where it lands, lights "
                     + light.getLights());
             // his jaws come down on it: it's smashed, and he goes looking for whoever was working it (he doesn't know
@@ -3267,6 +3266,32 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /** However he dies (/kill here), Godzilla collapses and lies there before he's gone: he isn't toppled over and gone in a second. */
+    @GameTest(template = FLOOR, batch = "gmo_godzilla_dies", timeoutTicks = 260)
+    public static void godzillaCollapsesAsHeDies(GameTestHelper helper) {
+        GodzillaEntity godzilla = spawnActiveGodzilla(helper);
+        godzilla.kill();
+        helper.assertTrue(godzilla.isDeadOrDying() && godzilla.getPhase() == GodzillaEntity.Phase.COLLAPSING, "dying, he should collapse, was " + godzilla.getPhase());
+        helper.runAfterDelay(GodzillaEntity.DYING_TICKS - 20, () ->
+                helper.assertTrue(!godzilla.isRemoved() && godzilla.getPhase() == GodzillaEntity.Phase.DEAD, "he should be lying there, was " + godzilla.getPhase()));
+        helper.runAfterDelay(GodzillaEntity.DYING_TICKS + 20, () -> {
+            helper.assertTrue(godzilla.isRemoved(), "he should be gone by now, dead " + godzilla.deathTime);
+            helper.succeed();
+        });
+    }
+
+    /** A joint's turn, told either of its two ways, comes out the way nearest its clip's (King Ghidorah's heads swung round when it didn't). */
+    @GameTest(template = FLOOR, batch = "gmo_pose_near", timeoutTicks = 20)
+    public static void aJointsTurnIsToldTheWayNearestItsClip(GameTestHelper helper) {
+        org.joml.Vector3f clip = new org.joml.Vector3f(-0.49F, 2.01F, -1.0F);      // (Ghidorah's folded shoulder: past a quarter turn)
+        org.joml.Vector3f told = new org.joml.Vector3f().set(com.npjt25.godzillaminusone.entity.Turns.zyx(
+                new org.joml.Quaterniond().rotationZYX(clip.z, clip.y, clip.x), new org.joml.Vector3d()));
+        helper.assertTrue(told.distance(clip) > 1.0F, "told the other way by itself, was " + told);
+        org.joml.Vector3f near = com.npjt25.godzillaminusone.client.render.PoseBlend.near(told, clip);
+        helper.assertTrue(near.distance(clip) < 1.0E-3F, "the clip's own way, was " + near);
+        helper.succeed();
+    }
+
     /** Ghidorah's eyes lie in their sockets: their bone has no turn of its own (the head's once more sank them behind its lids). */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_eyes", timeoutTicks = 20)
     public static void ghidorahsEyesLieInTheirSockets(GameTestHelper helper) {
@@ -3650,6 +3675,36 @@ public final class ModGameTests {
             }
             helper.assertTrue(lights == 0, "his beams' light should go with him, " + lights + " left");
             helper.succeed();
+        });
+    }
+
+    /** His gravity beams never go out behind him: he's round to what's behind him by the time they fire, and it come in under his chins, they still go ahead of him. */
+    @GameTest(template = FLOOR, batch = "gmo_ghidorah_beams_ahead", timeoutTicks = 120)
+    public static void kingGhidorahNeverFiresBehindHim(GameTestHelper helper) {
+        KingGhidorahEntity ghidorah = spawnGhidorah(helper);
+        float was = ghidorah.yBodyRot;
+        Vec3 behind = ghidorah.locator(new Vec3(5.0, 10.0, -60.0));
+        ghidorah.startBeam(behind);
+        int[] fired = {0};
+        helper.onEachTick(() -> {
+            if (!ghidorah.isFiring(KingGhidorahEntity.Head.MIDDLE)) {
+                return;
+            }
+            Vec3 forward = Vec3.directionFromRotation(0.0F, ghidorah.yBodyRot);
+            if (++fired[0] == 1) {
+                helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(ghidorah.yBodyRot - was)) > 120.0F, "round to it as he fires, from " + was + " to " + ghidorah.yBodyRot);
+            }
+            for (Vec3 aim : new Vec3[] {ghidorah.getAim(), ghidorah.position(), ghidorah.locator(new Vec3(30.0, 0.0, -40.0)), ghidorah.locator(new Vec3(0.0, 0.0, 45.0))}) {
+                for (KingGhidorahEntity.Head head : KingGhidorahEntity.Head.values()) {
+                    Vec3 mouth = ghidorah.beamMouth(head);
+                    double on = ghidorah.beamEnd(head, mouth, aim).subtract(mouth).dot(forward);
+                    helper.assertTrue(on > -2.0, head + "'s beam at " + aim + " goes " + on + " ahead of its mouth");
+                }
+            }
+            if (fired[0] == 5) {
+                remove(ghidorah);
+                helper.succeed();
+            }
         });
     }
 

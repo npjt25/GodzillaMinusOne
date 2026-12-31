@@ -516,7 +516,7 @@ Sections:
 | odo_island_monster | `enableOdoIdleMannerisms` | `true` |  |  | What he does with nothing to do: looks about, sniffs the ground, tilts his head, blinks, twitches his tail... |
 | odo_island_monster | `enableOdoProceduralMovement` | `true` |  |  | His head, neck, body and tail each move a little after the last, over his animations. |
 | odo_island_monster | `enableOdoMovementMomentum` | `true` |  |  | He takes a moment to get up to speed, to stop and to come round. |
-| odo_island_monster | `enableOdoSearchlightReaction` | `true` |  |  | A searchlight in his eyes, he starts back from it (two seconds) before he roars at it. |
+| odo_island_monster | `enableOdoSearchlightReaction` | `true` |  |  | A searchlight finds him: he whips round to it, rears up roaring, then drops his head and charges it. Off: he strides at it as he roars. |
 | odo_island_monster | `enableOdoEnvironmentalEffects` | `true` |  |  | Dust, leaves and splashes at his feet, the ground shaking near them; villagers run indoors from him. |
 | odo_island_monster | `enableOdoImprovedHitRegistration` | `true` |  |  | His bite hurts who his jaws really shut on, his stomp who his foot really comes down on. Off: anyone near enough to them. |
 | odo_island_monster | `enableOdoPlayerOvershoot` | `true` |  |  | At a full run he can't always pull up for a player on foot who gets out of his way: he goes on past. |

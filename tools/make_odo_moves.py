@@ -9,7 +9,7 @@ the add-on's own clips (as they were at BEFORE in this repository's history, so 
   * bite (1.2 s): a precise snap; bite2 (1.5 s): a sweep of his head across, an arm with it. Their jaws shut at SHUT and
     SHUT2: OdoPose reads these very clips on the server, so what's drawn is what bites.
   * grab (3.5 s): down, his jaws round someone, up, shaken, thrown.
-  * light_reaction (2 s): the beam in his eyes, then round to it, up to where animation.odo.roar_stride begins.
+  * light_reaction (2 s): the beam finds him: whips round to it, rears up roaring, then his head down and at it (his run).
 """
 import json
 import math
@@ -310,28 +310,36 @@ def grab_pose(old, t):
     return p
 
 
-def startled_pose(old_angry, stride, t):
-    """The beam in his eyes: his head thrown back from it (0.3), turned off it (0.8), slowly back round to it (1.5), and
-    his shoulders and his neck up, his mouth opening (2): on into his striding roar."""
+def startled_pose(old_angry, stride, run, t):
+    """The beam finds him: his head whips up and round to it, his jaws flung wide by half a second; reared right up over it,
+    his arms out, roaring, his head shaking (to 1.55); then his head and his chest dropped low and forward, on into his run."""
     p = Pose(old_angry, t)
-    p.turn[INDEX["bone5"]] = [keyed(t, (0.0, 4.0), (0.12, 26.0), (0.4, 14.0), (0.8, 17.0), (1.5, 9.0), (2.0, 26.0)), 0.0, 0.0]
-    recoil = keyed(t, (0.0, 0.0), (0.18, 1.0), (0.55, 0.55), (1.5, 0.15), (2.0, 0.0))
-    away = keyed(t, (0.1, 0.0), (0.62, 1.0), (0.85, 1.0), (1.5, 0.0))
-    up = keyed(t, (1.35, 0.0), (2.0, 1.0))
-    p.swing("bone2", -7.0 * recoil - 5.0 * up, 3.0 * away, 0.0)
-    p.swing("bone4", -5.0 * recoil - 3.0 * up, 4.0 * away, 0.0)
-    p.swing("bone10", -10.0 * recoil - 7.0 * up, 9.0 * away, 0.0)
-    p.swing("bone11", -5.0 * recoil + 3.0 * up, 9.0 * away, 0.0)
-    p.swing("bone12", 6.0 * recoil + 6.0 * away - 2.0 * up, 12.0 * away, 9.0 * away)
+    roar = Pose(stride, 0.6 + 0.5 * t)
+    k = smooth(t, 0.05, 0.42)
+    p.turn += (roar.turn - p.turn) * k
+    p.move += (roar.move - p.move) * k
+    p.turn[INDEX["bone12"]][2] = 0.0
+    p.turn[INDEX["bone5"]] = [keyed(t, (0.0, 6.0), (0.12, 14.0), (0.42, 74.0), (1.55, 70.0), (2.0, 26.0)), 0.0, 0.0]
+    up = keyed(t, (0.08, 0.0), (0.5, 1.0), (1.45, 0.85), (1.75, 0.0))
+    whip = keyed(t, (0.0, 0.0), (0.14, 1.0), (0.42, 0.0))
+    p.swing("bone2", -25.0 * up + 5.0 * whip, 7.0 * whip, 0.0)
+    p.swing("bone4", -7.0 * up, 5.0 * whip, 0.0)
+    p.swing("bone10", -9.0 * up + 8.0 * whip, 12.0 * whip, 0.0)
+    p.swing("bone11", -7.0 * up + 6.0 * whip, 12.0 * whip, 0.0)
+    shake = up * math.sin(t * 34.0)
+    p.swing("bone12", 22.0 * up, 14.0 * whip + 2.2 * shake, 8.0 * whip + 3.0 * math.sin(t * 27.0) * up)
     for side, shoulder, elbow in ((1.0, "bone52", "bone53"), (-1.0, "bone37", "bone38")):
-        p.swing(shoulder, -16.0 * recoil - 12.0 * up, side * 8.0 * recoil, side * (-7.0 * recoil - 9.0 * up))
-        p.swing(elbow, -16.0 * recoil - 6.0 * up, 0.0, 0.0)
+        p.swing(shoulder, -18.0 * up, side * 14.0 * up, side * -20.0 * up)
+        p.swing(elbow, -10.0 * up, 0.0, 0.0)
     for i, joint in enumerate(TAIL):
-        p.swing(joint, 2.0 * recoil, (2.0 + 0.6 * i) * math.sin(t * 2.6 - 0.5 * i) * smooth(t, 0.0, 0.3) * (1.0 - smooth(t, 1.7, 2.0)), 0.0)
-    k = smooth(t, 1.75, 2.0) * 0.5
-    then = Pose(stride, 0.0)
+        p.swing(joint, -3.5 * up, -(5.0 + 1.0 * i) * whip + (1.5 + 0.5 * i) * math.sin(t * 5.0 - 0.6 * i) * up, 0.0)
+    k = smooth(t, 1.5, 2.0)
+    then = Pose(run, 0.0)
     p.turn += (then.turn - p.turn) * k
     p.move += (then.move - p.move) * k
+    low = keyed(t, (1.45, 0.0), (1.8, 1.0), (2.0, 0.6))
+    p.swing("bone2", 9.0 * low, 0.0, 0.0)
+    p.swing("bone10", 10.0 * low, 0.0, 0.0)
     return p
 
 
@@ -349,7 +357,7 @@ def main():
     out["animation.odo.bite"] = bake(1.2, lambda t: bite_pose(old["bite"], t), sounds=[(SHUT, "odo.bite")])
     out["animation.odo.bite2"] = bake(1.5, lambda t: sweep_pose(old["bite2"], t), sounds=[(SHUT2, "odo.bite")])
     out["animation.odo.grab"] = bake(3.5, lambda t: grab_pose(old["bite"], t), sounds=[(0.9, "odo.bite")])
-    out["animation.odo.light_reaction"] = bake(2.0, lambda t: startled_pose(old["idle_angry"], old["roar_stride"], t), but=legs)
+    out["animation.odo.light_reaction"] = bake(2.0, lambda t: startled_pose(old["idle_angry"], old["roar_stride"], out["animation.odo.run"], t), but=legs)
     for name in ("walk", "run"):            # (a leg flipped over from one frame to the next: his solver's gone wrong)
         for bone in LEGS["r"][:4] + LEGS["l"][:4]:
             turns = np.array(list(out["animation.odo." + name]["bones"][bone]["rotation"].values()))

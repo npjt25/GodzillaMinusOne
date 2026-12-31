@@ -3,6 +3,20 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-first round: glitches put right
+
+- **Animations no longer jerk or twist as one goes over into another.** The maths library the game comes with (JOML 1.10.5) has a sign wrong in the
+  function that turns a joint's rotation into angles. A joint turned far to one side, such as Ghidorah's folded shoulders, could be drawn up to half a
+  turn out during every fade. The mod now works it out itself (`entity/Turns.java`).
+- **King Ghidorah's heads stay steady as a scene ends.** They took the long way round from the scene's pose to his own.
+- **Ghidorah has its eyes back.** An earlier round had tilted them twice, which sank them behind its lids.
+- **King Ghidorah never fires behind himself.** He turns to where he's aiming, and backs off first if it's too close under his necks.
+- **Godzilla's death animation is back,** both Godzillas, however they die: he collapses, lies there, and only then is gone. He used to topple over
+  sideways like an ordinary mob.
+- **The Odo monster's searchlight jumpscare is back,** after the owner's clip: the light finds him, he whips round to it, rears up roaring with his
+  arms out, then drops his head and charges it. Two seconds from light to charge.
+- **Minus Zero breaches higher** as his chase after the Emily begins, by about 9 blocks, and then goes after her as before.
+
 ## Thirtieth round: no monsters on Peaceful
 
 - **On Peaceful none of the six monsters can come into the world at all,** by egg, command, encounter, meteor or storm. They used to appear for a

@@ -41,10 +41,10 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
         getBone("meteor").ifPresent(b -> b.setHidden(!meteor));
         if (entity.motion().alive()) {      // (not a shape a player's in, nor one in a picture: they aren't ticked)
             float partial = state.getPartialTick();
-            this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(), entity.tickCount + partial);
             if (Config.PROCEDURAL_MOVEMENT.get() && !entity.isDeadOrDying() && !entity.inEntrance()) {
                 live(entity, entity.motion(), partial);
             }
+            this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(), entity.tickCount + partial);
         }
         // its wing membranes stretched over its wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);

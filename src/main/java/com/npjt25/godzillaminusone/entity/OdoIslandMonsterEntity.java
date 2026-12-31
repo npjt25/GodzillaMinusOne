@@ -79,8 +79,8 @@ import java.util.UUID;
  *       or one in his own sight within {@link #SIGHT_RANGE}), he roars, then runs down whoever spotted him, faster,
  *       biting and stomping harder and twice as often, and doesn't let up for {@link #FRENZY_TICKS} ticks, crashing
  *       through whatever is in his way.</li>
- *   <li>Caught in the beam of a searchlight someone is working, he starts back from it, turns to it ({@link OdoMove#REACT}),
- *       roars and strides at the light as he roars (animation.odo.roar_stride: tools/make_odo_roar_stride.py), then
+ *   <li>Caught in the beam of a searchlight someone is working, he whips round to it and rears up roaring ({@link OdoMove#REACT}),
+ *       then
  *       charges the searchlight and smashes it. He calms down a moment, looking about him where it was
  *       ({@link #LOOK_ABOUT_TICKS}). Then he hunts whoever was working it: he doesn't know where they are, he searches
  *       round where they were ({@link #SEARCH_TICKS}) until he sees them. (A searchlight sweeping on its own, with nobody
@@ -133,9 +133,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private static final double RUNS_TILL = 9.0;
     /** His jaws come down about this far ahead of him. */
     private static final double BITES_AT = 7.0;
-    /** Caught in another beam this soon, he doesn't start back from it (or, sooner still, roar at it) again. */
-    private static final int LIGHT_KNOWN = 30 * 20;
+    /** Caught in another beam this soon, he goes straight for it: he's only just roared at one. */
     private static final int LIGHT_ROARED = 12 * 20;
+    /** This far into his roar at a searchlight (seconds, OdoMove.REACT) his head's down and he's off at it. */
+    private static final double LIGHT_CHARGE = 1.6;
     /** The searchlight he's after hasn't been on him this long: another may draw him off it. */
     private static final int LIGHT_OFF = 60;
     /** A player looking at him from this far away (with nothing in between) sets him off... */
@@ -237,10 +238,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** Whoever was working it: he goes after them next. */
     @Nullable
     private LivingEntity lightOperator;
-    /** When the light he's after was last on him, when he last started back from one, and roared at one; how many there've been. */
-    private int litAt = -LIGHT_KNOWN;
-    private int startedAt = -LIGHT_KNOWN;
-    private int roaredAt = -LIGHT_KNOWN;
+    /** When the light he's after was last on him, and when he last roared at one; how many there've been. */
+    private int litAt = -LIGHT_ROARED;
+    private int roaredAt = -LIGHT_ROARED;
     private int lights;
     /** His roar is the stride at the searchlight (he moves as he roars). */
     private boolean striding;
@@ -450,39 +450,34 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         this.attacks.cancel();
         super.setTarget(null);
         this.lights++;
-        if (Config.ODO_LIGHT_REACTION.get() && this.tickCount - this.startedAt >= LIGHT_KNOWN) {
-            // it catches him in the eyes: he starts back from it first, turns to it, and then (strideAtLight)
-            this.startedAt = this.tickCount;
-            this.roarTicks = 0;
-            this.attacks.react(this.lights > 1 ? 1.35 : 1.0);
-        } else if (!Config.ODO_LIGHT_REACTION.get() || this.tickCount - this.roaredAt >= LIGHT_ROARED) {
-            lookAtLight(light, 180.0F);
-            strideAtLight();
+        if (this.tickCount - this.roaredAt < LIGHT_ROARED) {
+            return;
         }
-    }
-
-    /** Over the start it gave him: at it, if it's still there. */
-    void startled() {
-        if (getHuntedLight() != null && !this.fleeing) {
-            strideAtLight();
-        }
-    }
-
-    /** His roar, striding at the light as he roars: madder at every one of them. */
-    private void strideAtLight() {
         this.roaredAt = this.tickCount;
-        this.roarTicks = STRIDE_ROAR_TICKS;
         this.roarCooldown = 200;
         this.roarSound = null;
-        this.striding = true;
-        triggerAnim("action", "roar_stride");
+        if (Config.ODO_LIGHT_REACTION.get()) {
+            // round to it at once, reared up roaring; then his head down, and at it (LightGoal)
+            this.roarTicks = 0;
+            this.attacks.react();
+        } else {
+            lookAtLight(light, 180.0F);
+            this.roarTicks = STRIDE_ROAR_TICKS;
+            this.striding = true;
+            triggerAnim("action", "roar_stride");
+        }
         if (level() instanceof ServerLevel level) {
             roarOut(level, ModSounds.ODO_SPOTTED.get());
             ModNetwork.shake(level, position(), 48.0, Math.min(1.3F, 0.6F + 0.2F * this.lights), 0.6F);
         }
     }
 
-    /** Whether he's starting back from a searchlight, not roaring at it yet (for the game tests). */
+    /** Whether he's done roaring at the searchlight, and off at it, his head coming down. */
+    private boolean chargingLight() {
+        return getMove() == OdoMove.REACT && moveSeconds(0.0F) > LIGHT_CHARGE;
+    }
+
+    /** Whether he's rounding on a searchlight that's just found him, reared up roaring. */
     public boolean isStartled() {
         return getMove() == OdoMove.REACT;
     }
@@ -955,7 +950,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     /** Standing to roar, or at a move that has his feet: he goes nowhere (OdoMoveControl pulls him up). */
     boolean planted() {
-        return this.roarTicks > 0 && !this.striding || this.attacks.busy() && !this.attacks.closing();
+        return this.roarTicks > 0 && !this.striding || this.attacks.busy() && !this.attacks.closing() && !chargingLight();
     }
 
     // ------------------------------------------------------------------ ticking
@@ -2007,11 +2002,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 return;
             }
             Vec3 at = light.position();
-            if (this.odo.isStartled()) {
-                // (his head aside from it, OdoMove.REACT; then all of him round to it)
-                if (this.odo.moveSeconds(0.0F) > 0.8) {
-                    this.odo.legs.face(yawTo(at), 6.0F);
-                }
+            if (this.odo.isStartled() && !this.odo.chargingLight()) {
+                this.odo.legs.whip(yawTo(at));
                 return;
             }
             this.odo.getLookControl().setLookAt(light.getX(), light.getY() + SearchlightEntity.LENS_HEIGHT, light.getZ(), 30.0F, 30.0F);

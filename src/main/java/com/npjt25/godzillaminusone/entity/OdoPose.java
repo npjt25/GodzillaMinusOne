@@ -87,7 +87,7 @@ public final class OdoPose extends ModelPoses {
     /** ...turned further as the world has it: nose down, round to his right, his right side down (degrees). */
     public static void swung(Quaterniond parent, Vector3d r, double down, double right, double roll) {
         Quaterniond by = new Quaterniond().rotateY(-Math.toRadians(right)).rotateX(-Math.toRadians(down)).rotateZ(-Math.toRadians(roll));
-        new Quaterniond(parent).conjugate().mul(by).mul(parent).mul(new Quaterniond().rotationZYX(r.z, r.y, r.x)).getEulerAnglesZYX(r);
+        Turns.zyx(new Quaterniond(parent).conjugate().mul(by).mul(parent).mul(new Quaterniond().rotationZYX(r.z, r.y, r.x)), r);
     }
 
     /** How his neck's to be bent for {@code move} to shut on {@code target} (right, up, ahead of him): {down, aside, how far off it'll still be}. */

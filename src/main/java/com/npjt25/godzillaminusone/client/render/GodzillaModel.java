@@ -91,9 +91,16 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
                 continue;
             }
             // (as GeckoLib puts a clip's values on a bone: x and y the other way round from the file's)
-            bone.setRotX(Mth.lerp(k, bone.getRotX(), bone.getInitialSnapshot().getRotX() - (float) Math.toRadians(turn[0])));
-            bone.setRotY(Mth.lerp(k, bone.getRotY(), bone.getInitialSnapshot().getRotY() - (float) Math.toRadians(turn[1])));
-            bone.setRotZ(Mth.lerp(k, bone.getRotZ(), bone.getInitialSnapshot().getRotZ() + (float) Math.toRadians(turn[2])));
+            float x = bone.getInitialSnapshot().getRotX() - (float) Math.toRadians(turn[0]);
+            float y = bone.getInitialSnapshot().getRotY() - (float) Math.toRadians(turn[1]);
+            float z = bone.getInitialSnapshot().getRotZ() + (float) Math.toRadians(turn[2]);
+            if (k < 1.0F) {     // (the turn as a whole: angle by angle, King Ghidorah's heads swung right round as a scene let go of him)
+                PoseBlend.turn(bone, new org.joml.Quaternionf().rotationZYX(z, y, x), k);
+            } else {
+                bone.setRotX(x);
+                bone.setRotY(y);
+                bone.setRotZ(z);
+            }
             bone.setPosX(Mth.lerp(k, bone.getPosX(), (float) move[0]));
             bone.setPosY(Mth.lerp(k, bone.getPosY(), (float) move[1]));
             bone.setPosZ(Mth.lerp(k, bone.getPosZ(), (float) move[2]));

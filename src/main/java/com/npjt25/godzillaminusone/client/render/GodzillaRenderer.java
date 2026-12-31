@@ -861,4 +861,17 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             this.godzilla.renderPass(Pass.BEAM, poseStack, entity, model, buffers, RenderType.waterMask(), partialTick, 1.0F, 1.0F, 1.0F);
         }
     }
+
+    /** Dead, he collapses and lies as it left him (no toppling over sideways as other mobs do). */
+    @Override
+    protected float getDeathMaxRotation(GodzillaEntity animatable) {
+        return 0.0F;
+    }
+
+    /** Red as he's hurt; not all the while he lies there dead. */
+    @Override
+    public int getPackedOverlay(GodzillaEntity animatable, float u, float partialTick) {
+        return net.minecraft.client.renderer.texture.OverlayTexture.pack(net.minecraft.client.renderer.texture.OverlayTexture.u(u),
+                net.minecraft.client.renderer.texture.OverlayTexture.v(animatable.hurtTime > 0));
+    }
 }

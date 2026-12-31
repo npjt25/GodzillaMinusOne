@@ -245,10 +245,4 @@ public class GodzillaMinusZeroRenderer extends GodzillaRenderer {
         // (his Full Power beam: as bright as his two lasers together, from the moment he fires)
         return Mth.clamp((seconds - (this.fullPower ? FIRE : SURGE)) / 0.15F, 0.0F, 1.0F);
     }
-
-    /** Fallen for good, he lies as his collapse left him (no toppling over sideways as other mobs do). */
-    @Override
-    protected float getDeathMaxRotation(GodzillaEntity animatable) {
-        return 0.0F;
-    }
 }

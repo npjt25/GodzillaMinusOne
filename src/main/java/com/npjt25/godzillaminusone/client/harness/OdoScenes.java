@@ -168,7 +168,7 @@ final class OdoScenes {
         }
     }
 
-    /** A searchlight on him: he starts back from it, then strides at it roaring. */
+    /** A searchlight on him: he whips round, rears up roaring, then drops his head to charge. */
     private static void light() {
         look("the light on him", 20.0, 7.0, 16.0, 0.0, 5.5, 1.0);
         server("odo: a searchlight, 100 blocks on", level -> {
@@ -180,14 +180,12 @@ final class OdoScenes {
                 odo.spottedBy(light, null);
             }
         });
-        for (double at : new double[] {0.3, 1.2}) {
-            until("odo: his start " + at, () -> onClient() != null && onClient().getMove() == OdoMove.REACT && onClient().moveSeconds(0.0F) >= at, 200);
+        for (double at : new double[] {0.2, 0.7, 1.3, 1.85}) {
+            until("odo: his roar at it " + at, () -> onClient() != null && onClient().getMove() == OdoMove.REACT && onClient().moveSeconds(0.0F) >= at, 200);
             shot("odo_3_light_" + (int) Math.round(at * 100.0));
         }
         until("odo: over it", () -> onClient() != null && onClient().getMove() == OdoMove.NONE, 200);
-        waitTicks(40);
-        shot("odo_4_striding_roar");
-        waitTicks(100);
+        waitTicks(20);
     }
 
     /** At a run at the light, past the camera. */

@@ -43,10 +43,6 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
     public void setCustomAnimations(KingGhidorahEntity entity, long instanceId, AnimationState<KingGhidorahEntity> state) {
         super.setCustomAnimations(entity, instanceId, state);
         boolean alive = entity.motion().alive();        // (not a shape a player's in, nor a statue: they aren't ticked)
-        if (alive) {
-            this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(),
-                    entity.tickCount + state.getPartialTick());
-        }
         float t = (entity.tickCount + state.getPartialTick()) / 20.0F + (entity.getId() % 97);
         // (his entrance has its heads' every move worked out: they're left to it; anything else he does, they settle)
         // (and Roar 2's necks and heads are all its own: no looking about over it)
@@ -129,6 +125,13 @@ public class KingGhidorahModel extends DefaultedEntityGeoModel<KingGhidorahEntit
             live(entity, entity.motion(), state.getPartialTick());
         }
         aimAlongBeams(entity, state.getPartialTick());
+        if (alive) {
+            // (last, so his heads' own looking about goes over from one move into the next too, not only his clips)
+            this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(),
+                    entity.tickCount + state.getPartialTick());
+        }
+        // (none of it GeckoLib's doing: next frame it puts back what no clip moves; left marked, his heads' turns piled up)
+        getAnimationProcessor().getRegisteredBones().forEach(software.bernie.geckolib.core.animatable.model.CoreGeoBone::resetStateChanges);
         // his wing membranes stretched over his wings as they are now (whatever the animation, or a blend between two)
         WingWebs.solve(this);
     }

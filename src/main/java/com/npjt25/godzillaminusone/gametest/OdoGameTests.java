@@ -367,7 +367,33 @@ public class OdoGameTests {
         });
     }
 
-    /** With his start at a searchlight off (enableOdoSearchlightReaction), he roars at it at once, as he did. */
+    /** A searchlight behind him finds him: round to it in under half a second, roaring, and at a run at it within two and a half. */
+    @GameTest(template = FLOOR, batch = "gmo_odo_jumpscare", timeoutTicks = 80)
+    public static void aSearchlightHasHimRoundAndAtIt(GameTestHelper helper) {
+        int floor = ModGameTests.floorY(helper);
+        Runnable release = ModGameTests.room(helper, floor, -7, -4, 15, 54, 16);
+        OdoIslandMonsterEntity odo = ModGameTests.spawnOdo(helper, floor, 4);
+        SearchlightEntity light = helper.spawn(ModEntities.SEARCHLIGHT.get(), new Vec3(4.5, floor + 1, 50.5));
+        Vec3 to = light.position().subtract(odo.position());
+        float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+        odo.setYRot(yaw + 170.0F);
+        Vec3 from = odo.position();
+        odo.spottedBy(light, null);
+        helper.assertTrue(odo.isStartled(), "roaring at once: " + odo.debugState());
+        helper.runAfterDelay(9, () -> helper.assertTrue(Math.abs(Mth.wrapDegrees(odo.getYRot() - yaw)) < 12.0F,
+                "facing it, was " + Mth.wrapDegrees(odo.getYRot() - yaw) + " degrees off"));
+        helper.runAfterDelay(26, () -> helper.assertTrue(odo.position().distanceTo(from) < 2.0, "standing there to roar: " + odo.position().distanceTo(from)));
+        helper.runAfterDelay(60, () -> {
+            double gone = from.distanceTo(light.position()) - odo.position().distanceTo(light.position());
+            helper.assertTrue(!odo.isStartled() && gone > 6.0, "well on his way to it: " + gone + ", " + odo.debugState());
+            light.discard();
+            ModGameTests.remove(odo);
+            release.run();
+            helper.succeed();
+        });
+    }
+
+    /** With his jumpscare at a searchlight off (enableOdoSearchlightReaction), he roars at it at once, as he did. */
     @GameTest(template = FLOOR, batch = "gmo_odo_no_start", timeoutTicks = 40)
     public static void withoutHisStartHeRoarsAtOnce(GameTestHelper helper) {
         int floor = ModGameTests.floorY(helper);
@@ -390,7 +416,7 @@ public class OdoGameTests {
         helper.succeed();
     }
 
-    /** Whoever worked the light gone from it, and it switched off, as he starts back from it: he's seen where it is, and smashes it. */
+    /** Whoever worked the light gone from it, and it switched off, as he rounds on it: he's seen where it is, and smashes it. */
     @GameTest(template = FLOOR, batch = "gmo_odo_light_out", timeoutTicks = 400)
     public static void theLightGoingOutDoesntSaveIt(GameTestHelper helper) {
         int floor = ModGameTests.floorY(helper);
@@ -401,7 +427,7 @@ public class OdoGameTests {
         operator.setNoAi(true);
         odo.spottedBy(light, operator);
         helper.runAtTickTime(helper.getTick() + 15, () -> {
-            helper.assertTrue(odo.isStartled(), "starting back from it");
+            helper.assertTrue(odo.isStartled(), "rounding on it");
             light.setSwitchedOn(false);
             operator.discard();
         });

@@ -15,7 +15,7 @@ public enum OdoMove {
     STOMP("stomp", 2.0, 1.0833, 1.0833, 1.0833),
     /** Snatched up, shaken and thrown. */
     GRAB("grab", 3.5, 0.74, 1.0, 0.92),
-    /** A searchlight in his eyes. */
+    /** A searchlight's found him: round to it, reared up roaring, then his head down to charge it. */
     REACT("light_reaction", 2.0, 0.0, 0.0, 0.0);
 
     /** From here on a bite goes where it's going, whatever whoever it's meant for does. */

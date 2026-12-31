@@ -195,10 +195,8 @@ final class OdoAttacks {
     }
 
     /** The searchlight in his eyes: {@code quicker} than the first time. */
-    void react(double quicker) {
+    void react() {
         begin(OdoMove.REACT, null, this.odo.position());
-        this.pace = quicker;
-        this.odo.showMove(this.move, this.pace);
     }
 
     private void begin(OdoMove by, @Nullable LivingEntity target, Vec3 at) {
@@ -294,9 +292,6 @@ final class OdoAttacks {
         rest(missed ? 12 + this.odo.getRandom().nextInt(10) : done == OdoMove.STOMP ? 4 : 0);
         this.odo.showMove(OdoMove.NONE, 1.0);
         this.foe = null;
-        if (done == OdoMove.REACT) {
-            this.odo.startled();
-        }
     }
 
     /** Which way he's to face while he's winding up (degrees), or NaN: he's committed. */

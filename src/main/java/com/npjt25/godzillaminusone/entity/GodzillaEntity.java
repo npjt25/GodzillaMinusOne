@@ -1358,6 +1358,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 }
             }
             case DEAD -> {
+                if (isDeadOrDying()) {
+                    break;                      // (he's not getting up: tickDeath)
+                }
                 if (this.defeat == Defeat.FALL) {
                     if (this.phaseTicks >= FALLEN_TICKS) {
                         fallForGood();
@@ -4609,7 +4612,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             setPhase(Phase.COLLAPSING);
             return;
         }
+        if (!level().isClientSide) {
+            if (getPhase() == Phase.COLLAPSING || getPhase() == Phase.DEAD) {
+                this.deathTime = DYING_TICKS - 20;      // (down already)
+            } else {
+                setPhase(Phase.COLLAPSING);
+            }
+        }
         super.die(source);
+    }
+
+    /** However he dies: his collapse, and lying there a while, before he's gone (not toppled over and gone in a second, as a mob is). */
+    public static final int DYING_TICKS = COLLAPSE_TICKS + 60;
+
+    @Override
+    protected void tickDeath() {
+        if (++this.deathTime >= DYING_TICKS && !level().isClientSide && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);      // (its puff of smoke)
+            remove(RemovalReason.KILLED);
+        }
     }
 
     /**
@@ -4797,6 +4818,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             this.lastHurtByPlayerTime = 100; // (the credit for bringing him down, a while ago now)
         }
         setHealth(0.0F);
+        this.deathTime = DYING_TICKS - 20;
         super.die(source);
     }
 

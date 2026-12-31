@@ -12,7 +12,7 @@ Godzilla are as they were. So is his chasing speed: he chases players a fifth sl
 | **Hearing** | Steps (a crouching player's only from 3 blocks), sprinting, doors, chests, blocks broken and placed, splashes, shots, guns, engines, explosions. Each has its own range. Walls muffle those further off. He only knows roughly where. |
 | **Memory** | Out of his sight, he goes by where he last saw or heard you and which way you were going, then searches for 15 to 30 seconds. |
 | **Stalking** | Sometimes he creeps up on someone who hasn't seen him, stopping now and then, for 3 to 12 seconds. |
-| **Searchlight** | He starts back (2 seconds), then roars and comes for it. If its operator leaves or it goes out, he still smashes it, idles 5 seconds looking about where it was, then looks for the player. |
+| **Searchlight** | He whips round to it, rears up roaring, then charges it (2 seconds in all). If its operator leaves or it goes out, he still smashes it, idles 5 seconds looking about where it was, then looks for the player. |
 | **Grab and throw** | One bite in ten where he can, at most every 30 seconds: up in his jaws, shaken, thrown about 9 blocks. Always lets go; never enough to kill by itself. |
 | **Movement** | About a second to reach a run, about 0.8 to stop. He slows for sharp turns and can overrun a player who dodges, but never villagers, golems or vehicles. |
 | **Body** | His head turns first; neck, body and tail follow, each a little later. Breathing, blinking, sniffing, tilting his head, scratching at the ground, claws, tail. |

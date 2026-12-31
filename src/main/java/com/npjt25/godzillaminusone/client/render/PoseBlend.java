@@ -1,7 +1,10 @@
 package com.npjt25.godzillaminusone.client.render;
 
+import com.npjt25.godzillaminusone.entity.Turns;
 import net.minecraft.util.Mth;
+import org.joml.Quaterniond;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 
@@ -19,6 +22,7 @@ public final class PoseBlend<T> {
         int key;
         float from = Float.NaN;
         float over;
+        float at;
         Map<String, float[]> last = new HashMap<>();
         Map<String, float[]> start = Map.of();
     }
@@ -28,10 +32,12 @@ public final class PoseBlend<T> {
     /** {@code bones} as the clip has them now, at {@code time} (ticks), blended from what was drawn when {@code key} last changed, over {@code over} ticks. */
     public void apply(T who, Collection<? extends CoreGeoBone> bones, int key, float over, float time) {
         Drawn d = this.drawn.get(who);
-        if (d == null) {
+        // (not drawn for a while, or another by the same id, which is all the game tells two apart by: nothing to go over from)
+        if (d == null || time < d.at - 1.0F || time > d.at + 20.0F) {
             this.drawn.put(who, d = new Drawn());
             d.key = key;
         }
+        d.at = time;
         if (key != d.key) {
             d.key = key;
             d.from = time;
@@ -84,9 +90,26 @@ public final class PoseBlend<T> {
 
     /** {@code bone} turned {@code k} of the way to {@code to}, the short way round. */
     static void turn(CoreGeoBone bone, Quaternionf to, float k) {
-        Vector3f r = new Quaternionf().rotationZYX(bone.getRotZ(), bone.getRotY(), bone.getRotX()).slerp(to, k).getEulerAnglesZYX(new Vector3f());
+        Vector3f was = new Vector3f(bone.getRotX(), bone.getRotY(), bone.getRotZ());
+        Vector3f r = near(new Vector3f().set(Turns.zyx(new Quaterniond(new Quaternionf().rotationZYX(was.z, was.y, was.x).slerp(to, k)),
+                new Vector3d())), was);
         bone.setRotX(r.x);
         bone.setRotY(r.y);
         bone.setRotZ(r.z);
+    }
+
+    /**
+     * The turn {@code r} (about z, y, x), told the way nearest {@code to}: every turn can be told two ways, half a turn
+     * apart on every axis, and what's added to one angle after (a head's glance, a wing's beat) goes the other way on
+     * the wrong one.
+     */
+    public static Vector3f near(Vector3f r, Vector3f to) {
+        Vector3f a = new Vector3f(wrap(r.x, to.x), wrap(r.y, to.y), wrap(r.z, to.z));
+        Vector3f b = new Vector3f(wrap(r.x + Mth.PI, to.x), wrap(Mth.PI - r.y, to.y), wrap(r.z + Mth.PI, to.z));
+        return a.distanceSquared(to) <= b.distanceSquared(to) ? a : b;
+    }
+
+    private static float wrap(float a, float to) {
+        return a + Mth.TWO_PI * Math.round((to - a) / Mth.TWO_PI);
     }
 }

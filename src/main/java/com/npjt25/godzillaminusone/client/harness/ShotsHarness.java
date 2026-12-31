@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.harness;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.client.CameraPlacement;
+import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -494,6 +496,9 @@ public final class ShotsHarness {
             CommandSourceStack source = server.createCommandSourceStack();
             for (String command : commands) {
                 server.getCommands().performPrefixedCommand(source, command);
+                if (command.startsWith("kill ")) {      // (a Godzilla takes his time dying: cleared away, he's gone)
+                    level.getEntities(EntityTypeTest.forClass(GodzillaEntity.class), GodzillaEntity::isDeadOrDying).forEach(Entity::discard);
+                }
             }
         });
     }

@@ -2230,7 +2230,7 @@ public final class Config {
                 .comment("He takes a moment to get up to speed, to stop and to come round.")
                 .define("enableOdoMovementMomentum", true);
         ODO_LIGHT_REACTION = BUILDER
-                .comment("A searchlight in his eyes, he starts back from it (two seconds) before he roars at it.")
+                .comment("A searchlight finds him: he whips round to it, rears up roaring, then drops his head and charges it. Off: he strides at it as he roars.")
                 .define("enableOdoSearchlightReaction", true);
         ODO_ENVIRONMENT = BUILDER
                 .comment("Dust, leaves and splashes at his feet, the ground shaking near them; villagers run indoors from him.")

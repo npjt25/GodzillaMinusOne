@@ -37,6 +37,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -1056,6 +1057,12 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * stops them. His lift's beams end at what they hold.
      */
     public BeamPath.Strike beamStrike(Head head, Vec3 from, Vec3 aim) {
+        boolean ahead = true;
+        if (getAction() == ACTION_BEAM) {
+            Vec3 before = before(from, aim);
+            ahead = before == aim;
+            aim = before;
+        }
         Vec3 fwd = aim.subtract(from);
         Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x).normalize();
         boolean lift = getAction() == ACTION_LIFT;
@@ -1065,9 +1072,26 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         if (lift || dir.lengthSqr() < 1.0) {
             return new BeamPath.Strike(through, true);
         }
-        boolean stopped = this.entityData.get(DATA_AIM_STOPS);
+        boolean stopped = ahead && this.entityData.get(DATA_AIM_STOPS);
         BlockHitResult hit = BeamPath.cast(level(), this, from, dir.normalize(), stopped ? dir.length() : BeamPath.REACH);
         return hit.getType() == HitResult.Type.MISS ? new BeamPath.Strike(stopped ? through : hit.getLocation(), stopped) : new BeamPath.Strike(hit.getLocation(), true);
+    }
+
+    /** How far round from the way he faces a beam leaves his mouth at most (degrees), and at least how far ahead of it it's aimed then. */
+    public static final float BEAM_ROUND = 60.0F;
+    private static final double BEAM_AHEAD = 8.0;
+
+    /** {@code aim}, unless it's come round behind the mouth his beam's from (what he fires at in under his chins, say): then as far round as it goes. */
+    private Vec3 before(Vec3 from, Vec3 aim) {
+        Vec3 way = aim.subtract(from);
+        double flat = way.horizontalDistance();
+        float round = flat < 1.0E-3 ? 180.0F : Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F - this.yBodyRot);
+        if (Math.abs(round) <= BEAM_ROUND) {
+            return aim;
+        }
+        // (behind him: straight on; off to his side: as far to that side as his heads go)
+        float to = Math.abs(round) > 120.0F ? 0.0F : Math.signum(round) * BEAM_ROUND;
+        return from.add(Vec3.directionFromRotation(0.0F, this.yBodyRot + to).scale(Math.max(flat, BEAM_AHEAD))).add(0.0, way.y, 0.0);
     }
 
     /** As wide as this (blocks), what his gravity beams are aimed at stops them; anything smaller, they go on through. */
@@ -2783,18 +2807,33 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** How far off (blocks) what his beams are aimed at should be: his mouths, his necks stretched out to fire, are 36 ahead of him. */
+    private static final double BEAM_ROOM = 50.0;
+
+    /** Drawing his beams in, too near what they're for: he surges back from it till there's room for them ahead of his heads. */
+    private void makeRoom(ServerLevel level, int t) {
+        Vec3 to = getAim().subtract(position()).multiply(1.0, 0.0, 1.0);
+        double off = to.length();
+        if (t >= Head.MIDDLE.fireAt || off >= BEAM_ROOM || isNoAi() || isFlying()) {
+            return;
+        }
+        Vec3 away = off < 1.0 ? Vec3.directionFromRotation(0.0F, getYRot()).scale(-1.0) : to.scale(-1.0 / off);
+        smashBlocks(level, away);
+        move(MoverType.SELF, away.scale((BEAM_ROOM - off) / (Head.MIDDLE.fireAt - t)));
+    }
+
     private void beamTick(ServerLevel level, int action, int t, @Nullable LivingEntity target) {
         // (Godzilla come into sight as he fires at something else: they don't swing round onto him)
         LivingEntity follow = action == ACTION_LIFT ? this.lifted : target instanceof GodzillaEntity && target != this.beamFor ? null : target;
-        if (action == ACTION_LIFT && this.throwAt != null) {
-            faceTowards(this.throwAt.position());
-        } else if (action == ACTION_LIFT && this.liftAt != null) {
-            faceTowards(this.liftAt);
-        }
         if (follow != null && follow.isAlive() && t < beamEndAt(action)) {
             // the aim follows what it's after (a step behind, the beams: at once, the lift)
             Vec3 c = follow.getBoundingBox().getCenter();
             this.entityData.set(DATA_AIM, (action == ACTION_LIFT ? c : getAim().lerp(c, 0.15)).toVector3f());
+        }
+        if (!this.raiding) {
+            // (himself, to what they're aimed at and nobody else, and round to it by the time they're out: he never fires behind him)
+            faceTowards(getAim(), Head.MIDDLE.fireAt - 2 - t);
+            makeRoom(level, t);
         }
         this.entityData.set(DATA_AIM_STOPS, action == ACTION_BEAM && follow != null && follow.isAlive() && follow.getBbWidth() >= STOPS_BEAMS
                 && follow.getBoundingBox().inflate(1.0).contains(getAim()));
@@ -4514,13 +4553,19 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
     }
 
     protected void faceTowards(Vec3 point) {
+        faceTowards(point, 0);
+    }
+
+    /** The same, faster if he must to be round to it {@code within} so many ticks (0 or less: at his own pace). */
+    private void faceTowards(Vec3 point, int within) {
         double dx = point.x - getX();
         double dz = point.z - getZ();
         if (dx * dx + dz * dz < 1.0E-4) {
             return;
         }
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-        float turned = Mth.approachDegrees(getYRot(), yaw, turnRate());
+        float rate = Math.max(turnRate(), within > 0 ? Math.abs(Mth.wrapDegrees(yaw - getYRot())) / within : 0.0F);
+        float turned = Mth.approachDegrees(getYRot(), yaw, rate);
         setYRot(turned);
         this.yBodyRot = turned;
         this.yHeadRot = turned;
@@ -5442,12 +5487,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
                 if (!g.isFlying()) {
                     g.getMoveControl().setWantedPosition(g.getX(), g.getY(), g.getZ(), 0.0);
                 }
-                LivingEntity target = g.getTarget();
-                int action = g.getAction();
-                if (target != null && (action == ACTION_BEAM || action == ACTION_LIFT && g.liftAt == null)) {
-                    g.faceTowards(target.position());
-                }
-                return;
+                return;         // (firing, beamTick turns him)
             }
             LivingEntity target = g.getTarget();
             if (target == null) {
