@@ -941,7 +941,8 @@ public final class Config {
         GHIDORAH_ACCURACY = BUILDER
                 .comment("How many of Ghidorah's attacks at a player on foot are aimed true at them (percent): the rest it misjudges,",
                         "overshoots or thinks better of, never two running. Its attacks at villagers, golems, other mobs and anything",
-                        "driven or sailed (whoever's in it) are always aimed true. A true one can still be dodged.")
+                        "driven or sailed (whoever's in it) are always aimed true, but for its lightning at an aircraft: 35 percent of",
+                        "that strikes. A true one can still be dodged.")
                 .defineInRange("ghidorahAccuracyOnFoot", 85, 50, 100);
         GHIDORAH_BITE_RADIUS = BUILDER
                 .comment("How close to Ghidorah's closing jaws something has to be to be bitten (blocks).")

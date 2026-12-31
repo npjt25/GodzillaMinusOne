@@ -726,7 +726,7 @@
   "config.godzillaminusone.wyvern_trample_ticks": "Feet Checked Every: %s Ticks",
   "config.godzillaminusone.wyvern_trample_ticks.tooltip": "How often what's at its feet is looked at (ticks; its feet coming down always are).",
   "config.godzillaminusone.wyvern_accuracy": "Accuracy: %s",
-  "config.godzillaminusone.wyvern_accuracy.tooltip": "How often it judges a player on foot right. (It never misses anyone else.)",
+  "config.godzillaminusone.wyvern_accuracy.tooltip": "How often it judges a player on foot right. (It never misses anyone else, but its lightning strikes a plane only 35% of the time.)",
   "config.godzillaminusone.odo.title": "The Odo Island Monster",
   "config.godzillaminusone.odo.open": "Odo Island Monster...",
   "config.godzillaminusone.odo.open.tooltip": "How he hunts, sees, hears, moves and attacks.",

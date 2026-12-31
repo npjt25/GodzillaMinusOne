@@ -76,7 +76,7 @@ Some tests failed on the way here. Where the mod was at fault, it's under Bugs f
 |---|---|
 | Its bite takes 1.65 s and lands between its drawn jaws, once, never through a wall. | T C |
 | Its stomp hurts in rings round the foot that lands. | T |
-| 85% of its attacks at a player on foot are aimed true, never two misjudged running. At villagers, tanks, riders and beasts: always. (`ghidorahAccuracyOnFoot`) | T |
+| 85% of its attacks at a player on foot are aimed true, never two misjudged running. At villagers, tanks, riders and beasts: always. Its lightning at a plane: 35%. (`ghidorahAccuracyOnFoot`) | T |
 | Its lightning takes 15 s to recharge. | T |
 | It gathers way, slows and turns over several ticks, turns its head first, and banks before it turns in the air. | S |
 | Moods and habits, and six stages of struggle before it gets up at half health. Health rules, the spear and the ritual are as they were. | T (health, spear, ritual) C (stages) |

@@ -3,6 +3,11 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-second round: Ghidorah's lightning at planes
+
+- **35% of Ghidorah's lightning breath at a player in a plane strikes.** All of it used to be aimed true. One that's to miss goes by 8 to 12
+  blocks clear of the wings. On foot nothing's changed.
+
 ## Thirty-first round: glitches put right
 
 - **Animations no longer jerk or twist as one goes over into another.** The maths library the game comes with (JOML 1.10.5) has a sign wrong in the

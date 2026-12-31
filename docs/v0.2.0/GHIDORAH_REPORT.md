@@ -84,7 +84,7 @@ change 510 of 510, 583 of 584 and 510 of 512 passed. The three that failed:
 
 Game tests of what's new (a real server, no picture): walking through 50 villagers and animals; the foot's own reach; walking through a building;
 over a wall it can't break; down through roofs; crashing on houses, and with `mobGriefing` off (nothing broken); on a Shinden's tail, biting it
-once, diving on it, flying beside it and cutting in; biting an Emily, once, without bringing her down; its lightning leading a moving plane; over a
+once, diving on it, flying beside it and cutting in; biting an Emily, once, without bringing her down; its lightning leading a moving plane, and going by one it's to miss (35% strikes); over a
 ridge in its way; leaving off when the plane's gone, and being forced down in the middle of a hunt; a Shinden flown into it taking a fifteenth.
 Its older tests (half health, the spear, the ritual, the meteor, where its bite lands, accuracy on foot) ran with them.
 

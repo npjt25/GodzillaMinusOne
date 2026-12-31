@@ -211,6 +211,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      */
     public static final double LIGHTNING_MISS_MIN = 8.0;
     public static final double LIGHTNING_MISS_MAX = 12.0;
+    /** How much of its lightning at anyone in an aircraft strikes it; the rest goes by beside it. */
+    public static final double LIGHTNING_AT_AIRCRAFT = 0.35;
     /**
      * After what it's after on foot, while that's on the ground and no further than this (blocks); further off (or up in
      * the air), it flies after it, gets in front of it and comes down there.
@@ -2445,7 +2447,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * Its lightning at an aircraft: brought round, from straight ahead, to where that will be as it fires; and after it,
-     * slowly, while it blazes, so a hard turn takes it out of its way. It strikes it once at the most.
+     * slowly, while it blazes. It strikes it once at the most; or, more often than not, goes by beside it (lightningTrue).
      */
     private void aimRay(ServerLevel level, Entity plane, int t) {
         int end = LIGHTNING_FIRE_TICK + LIGHTNING_FIRE_TICKS;
@@ -2456,11 +2458,17 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 ahead = Vec3.directionFromRotation(getFlightPitch(), getYRot());
         if (this.ray == null) {
             this.ray = ahead;
+            LivingEntity target = getTarget();
+            if (target != null && !lightningTrue(target)) {
+                this.misjudged = lightningAim(from, target, false).subtract(target.position());
+            }
         }
-        Vec3 want = plane.getBoundingBox().getCenter().add(this.trackedGoing.scale(Math.max(0, LIGHTNING_FIRE_TICK - t))).subtract(from).normalize();
+        Vec3 want = plane.getBoundingBox().getCenter().add(this.trackedGoing.scale(Math.max(0, LIGHTNING_FIRE_TICK - t)))
+                .add(this.misjudged == null ? Vec3.ZERO : this.misjudged).subtract(from).normalize();
         if (Math.acos(Mth.clamp(want.dot(ahead), -1.0, 1.0)) * Mth.RAD_TO_DEG < RAY_WIDE) {
             double off = Math.acos(Mth.clamp(want.dot(this.ray), -1.0, 1.0)) * Mth.RAD_TO_DEG;
-            double most = t <= LIGHTNING_FIRE_TICK ? RAY_GATHERING : RAY_BLAZING;
+            // (one that's to miss keeps beside it: it can't be flown into)
+            double most = t <= LIGHTNING_FIRE_TICK || this.misjudged != null ? RAY_GATHERING : RAY_BLAZING;
             this.ray = off <= most ? want : this.ray.lerp(want, most / off).normalize();
         }
         if (t <= LIGHTNING_FIRE_TICK) {
@@ -2478,10 +2486,15 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * Where its lightning from {@code from} at {@code target} is aimed, on the ground or from the air alike: true, or
-     * (now and then, at a player on foot: aimsTrue) to miss them (lightningAim).
+     * (now and then: lightningTrue) to miss them (lightningAim).
      */
     public Vec3 aimAt(Vec3 from, LivingEntity target) {
-        return lightningAim(from, target, aimsTrue(target));
+        return lightningAim(from, target, lightningTrue(target));
+    }
+
+    /** Whether its next lightning at {@code target} is to strike: LIGHTNING_AT_AIRCRAFT of it at anyone in an aircraft, else as any attack (aimsTrue). */
+    public boolean lightningTrue(LivingEntity target) {
+        return GhidorahHunt.isAircraft(target.getRootVehicle()) ? this.random.nextDouble() < LIGHTNING_AT_AIRCRAFT : aimsTrue(target);
     }
 
     /**
@@ -2497,7 +2510,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         Vec3 along = middle.subtract(from).multiply(1.0, 0.0, 1.0);
         along = along.lengthSqr() < 1.0e-6 ? Vec3.directionFromRotation(0.0F, getYRot()) : along.normalize();
         Vec3 side = new Vec3(-along.z, 0.0, along.x).scale(this.random.nextBoolean() ? 1.0 : -1.0);
-        double off = LIGHTNING_MISS_MIN + this.random.nextDouble() * (LIGHTNING_MISS_MAX - LIGHTNING_MISS_MIN);
+        double off = LIGHTNING_MISS_MIN + this.random.nextDouble() * (LIGHTNING_MISS_MAX - LIGHTNING_MISS_MIN)
+                + (target.isPassenger() ? target.getRootVehicle().getBbWidth() * 0.5 : 0.0);        // (clear of its wings)
         // (the ground beside their feet, off to one side across the line of fire: the beam comes down there, past them)
         return target.position().add(side.scale(off));
     }

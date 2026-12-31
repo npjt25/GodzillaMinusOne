@@ -77,6 +77,10 @@ public class GhidorahGameTests {
      * platform up in the open air over the test (24 blocks across, from 48 behind it to 48 ahead).
      */
     private static GhidorahEntity spawn(GameTestHelper helper) {
+        return spawn(helper, ModEntities.GHIDORAH.get().create(helper.getLevel()));
+    }
+
+    private static GhidorahEntity spawn(GameTestHelper helper, GhidorahEntity g) {
         ServerLevel level = helper.getLevel();
         BlockPos base = helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY);
         force(helper, Vec3.atCenterOf(base), 4, true);
@@ -96,7 +100,6 @@ public class GhidorahGameTests {
         if (!left.isEmpty()) {
             GodzillaMinusOne.LOGGER.info("ghidorah test {}: left there by another: {}", base, left);
         }
-        GhidorahEntity g = ModEntities.GHIDORAH.get().create(level);
         g.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(g);
         g.setScripted(true);
@@ -1351,7 +1354,12 @@ public class GhidorahGameTests {
         }
 
         Dogfight(GameTestHelper helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver maneuver, boolean tough, EntityType<?> type) {
-            this.g = spawn(helper);
+            this(helper, maneuver, tough, type, ModEntities.GHIDORAH.get().create(helper.getLevel()));
+        }
+
+        Dogfight(GameTestHelper helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver maneuver, boolean tough, EntityType<?> type,
+                 GhidorahEntity ghidorah) {
+            this.g = spawn(helper, ghidorah);
             ServerLevel level = helper.getLevel();
             this.at = this.g.position();
             force(helper, this.at, 8, true);
@@ -1539,10 +1547,44 @@ public class GhidorahGameTests {
         });
     }
 
-    /** Its lightning at a plane on the move: ahead of it, so it's struck; and struck once. */
+    /** Its lightning at a plane on the move, one that's to strike: ahead of it, so it's struck; and struck once. */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_leads", timeoutTicks = 700)
     public static void ghidorahsLightningLeadsAPlane(GameTestHelper helper) {
-        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.LIGHTNING_ATTACK, false);
+        lightningAtAPlane(helper, true);
+    }
+
+    /** ...and one that isn't: by beside it all the while it blazes, not touching it. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_passes_a_plane", timeoutTicks = 700)
+    public static void ghidorahsLightningGoesByAPlane(GameTestHelper helper) {
+        lightningAtAPlane(helper, false);
+    }
+
+    /** 35% of its lightning at a player in a plane strikes. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_plane_odds", timeoutTicks = 100)
+    public static void aThirdOrSoOfGhidorahsLightningStrikesAPlane(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        Vec3 at = g.position();
+        Entity plane = ModEntities.SHINDEN.get().create(helper.getLevel());
+        plane.moveTo(at.x, at.y + 30.0, at.z + 40.0);
+        net.minecraft.world.entity.player.Player player = helper.makeMockPlayer();
+        helper.assertTrue(player.startRiding(plane, true), "aboard");
+        int trues = 0;
+        for (int i = 0; i < 6000; i++) {
+            trues += g.lightningTrue(player) ? 1 : 0;
+        }
+        helper.assertTrue(trues > 1920 && trues < 2280, "35% of it, not " + trues / 60.0 + "%");
+        player.stopRiding();
+        done(helper, at, 2, g, plane);
+    }
+
+    private static void lightningAtAPlane(GameTestHelper helper, boolean strikes) {
+        Dogfight f = new Dogfight(helper, com.npjt25.godzillaminusone.entity.GhidorahHunt.Maneuver.LIGHTNING_ATTACK, false, ModEntities.SHINDEN.get(),
+                new GhidorahEntity(ModEntities.GHIDORAH.get(), helper.getLevel()) {
+                    @Override
+                    public boolean lightningTrue(net.minecraft.world.entity.LivingEntity target) {
+                        return strikes;
+                    }
+                });
         int[] fired = {-1};
         helper.onEachTick(() -> {
             if (fired[0] < 0 && f.g.getAction() == GhidorahEntity.ACTION_LIGHTNING) {
@@ -1553,7 +1595,8 @@ public class GhidorahGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(fired[0] > 0, "its lightning by now, " + f.g.getManeuver() + ", " + f.g.getLightningCooldown());
             helper.assertTrue(helper.getTick() > fired[0] + GhidorahEntity.LIGHTNING_FIRE_TICK + GhidorahEntity.LIGHTNING_FIRE_TICKS, "till it's done");
-            helper.assertTrue(f.plane.isRemoved() || f.plane.isEjected() || f.plane.getWobbleDamage() > 0.0F, "it should have struck it, " + f.off() + " off");
+            boolean struck = f.plane.isRemoved() || f.plane.isEjected() || f.plane.getWobbleDamage() > 0.0F;
+            helper.assertTrue(struck == strikes, "it should " + (strikes ? "" : "not ") + "have struck it, " + f.off() + " off");
             done(helper, f.at, 8, f.g, f.plane);
         });
     }

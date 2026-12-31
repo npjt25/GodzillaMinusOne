@@ -1234,7 +1234,8 @@ Flying, its wings span about 104 blocks.
 - **Its attacks**, each with its windup and cooldown: **lightning** from its mouth (a ray from its mouth the way its
   head is aimed, to the first thing or block in its way; an explosion there that breaks blocks only if `mobGriefing`
   is on; the beam drawn to it, **in the style of King Ghidorah's golden beams**, reaching over 200 blocks). Its lightning breath **recharges for 15 to 20 seconds** after each, on the ground and
-  in the air alike (an attack pass made meanwhile is a fly-by), and **at a player it's aimed true 40% of the time**:
+  in the air alike (an attack pass made meanwhile is a fly-by), and **at a player on foot it's aimed true 85%
+  of the time (`ghidorahAccuracyOnFoot`), and in a plane 35%, a miss going by 8 to 12 blocks clear of its wings**. On foot,
   otherwise it's aimed to miss: the beam comes down past them, **striking the ground 8 to 12 blocks to one side of
   them**, across the line of fire, clear of its blast (on the ground and from the air alike; other creatures it's
   aimed at, it aims true). Walking, its wing-arms keep to their stride (it walks on them): its walk is the server's
