@@ -189,7 +189,7 @@ public class OdoGameTests {
             }
         });
         helper.runAtTickTime(400, () -> {
-            helper.assertTrue(moves[0] >= 8, "at it again and again, not " + moves[0] + " times in 20 seconds: " + odo.debugState());
+            helper.assertTrue(moves[0] >= 8, "at it again and again, not " + moves[0] + " times in 20 seconds: " + OdoChecks.standing(odo, prey));
             float each = (float) odo.getAttributeValue(Attributes.ATTACK_DAMAGE);
             helper.assertTrue(lost(prey) > each && lost(prey) <= each * (moves[0] + 1.5F), moves[0] + " moves, " + lost(prey) + " damage");
             ModGameTests.remove(odo, prey);

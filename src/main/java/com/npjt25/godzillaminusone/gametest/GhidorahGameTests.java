@@ -84,6 +84,18 @@ public class GhidorahGameTests {
             level.setBlock(p.below(), Blocks.BEDROCK.defaultBlockState(), 2);      // (one of stone on nothing's a roof: it goes through it)
             level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
         }
+        // (what an earlier test's ruins left there)
+        java.util.Map<String, Integer> left = new java.util.TreeMap<>();
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, 0, -48), base.offset(12, 24, 48))) {
+            BlockState there = level.getBlockState(p);
+            if (!there.isAir()) {
+                left.merge(there.getBlock().getDescriptionId(), 1, Integer::sum);
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        if (!left.isEmpty()) {
+            GodzillaMinusOne.LOGGER.info("ghidorah test {}: left there by another: {}", base, left);
+        }
         GhidorahEntity g = ModEntities.GHIDORAH.get().create(level);
         g.moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0.0F, 0.0F);
         level.addFreshEntity(g);
@@ -865,7 +877,9 @@ public class GhidorahGameTests {
             helper.assertTrue(g.getZ() > at.z + ahead + 12.0, "through it by now: at " + g.position().subtract(at) + ", up against it " + g.horizontalCollision);
             helper.assertTrue(level.getBlockState(from.offset(12, 1, 1)).isAir(), "the wall's gone where it went");
             // (what's fallen of it may lie about a block deep: that's a road to him, Destruction.trample)
-            helper.assertTrue(g.getY() < at.y + 1.5, "on the ground, not up on it: " + (g.getY() - at.y));
+            helper.assertTrue(g.getY() < at.y + 1.5, "on the ground, not up on it: " + (g.getY() - at.y) + " at " + g.position().subtract(at) + ", on "
+                    + level.getBlockStates(g.getBoundingBox().move(0.0, -0.5, 0.0).setMaxY(g.getY() - 0.01)).filter(s -> !s.isAir())
+                    .collect(java.util.stream.Collectors.groupingBy(s -> s.getBlock().getDescriptionId(), java.util.stream.Collectors.counting())));
             done(helper, Vec3.atCenterOf(helper.absolutePos(new BlockPos(4, 0, 4)).atY(SKY)), 4, java.util.stream.Stream.concat(java.util.stream.Stream.of(g), java.util.Arrays.stream(others)).toArray(Entity[]::new));
         });
     }

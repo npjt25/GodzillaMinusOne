@@ -43,4 +43,10 @@ public final class OdoChecks {
     public static String mood(OdoIslandMonsterEntity odo) {
         return odo.mind().mood().name();
     }
+
+    /** How he stands to {@code prey}, for a test's message: what might be holding him back. */
+    public static String standing(OdoIslandMonsterEntity odo, LivingEntity prey) {
+        return "the pig " + prey.position().subtract(odo.position()) + " from him, he faces " + odo.getYRot() + ", his body " + odo.yBodyRot
+                + ", in reach to bite " + odo.inBiteReach(prey) + ", to stomp " + odo.inStompReach(prey) + ", ready " + odo.attacks().ready() + "; " + odo.debugState();
+    }
 }
