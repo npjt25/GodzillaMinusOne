@@ -119,7 +119,12 @@ final class HuntScenes {
         server("hunt: it, a crowd and two houses", level -> {
             spawn(level, AT.add(0.0, 0.0, -45.0));
             for (int i = 0; i < 40; i++) {
-                mob(level, i % 2 == 0 ? EntityType.VILLAGER : EntityType.COW, AT.add((i % 4 < 2 ? 1 : -1) * (3.0 + i % 7), 0.0, -30.0 + i * 0.7));
+                Vec3 at = AT.add((i % 4 < 2 ? 1 : -1) * (3.0 + i % 7), 0.0, -30.0 + i * 0.7);
+                if (i % 2 == 0) {
+                    mob(level, EntityType.VILLAGER, at);
+                } else {
+                    mob(level, EntityType.COW, at);
+                }
             }
             house(level, AT.add(-14.0, 0.0, 12.0));
             house(level, AT.add(4.0, 0.0, 14.0));
