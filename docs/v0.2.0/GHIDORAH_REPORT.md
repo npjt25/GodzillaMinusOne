@@ -69,7 +69,12 @@ added: `ghidorahAccuracyOnFoot` (85%) already does that.
 
 ### Run and passed
 
-(The last full run isn't in yet; its numbers go here.)
+It compiles, and all 367 game tests passed on the last code change (GitHub run 52947694905), as did all 18 checks of the hunt in the real game.
+The whole game's other checks passed on the change before it, which differs only in how it climbs over hills.
+
+- Through 50 mobs in its way: past them all in 5.4 seconds, 34 dead under its feet by then, never stopping, stomping or firing.
+- Over a ridge in its way: 7.4 blocks clear at the least.
+- Crashing with `mobGriefing` off: not one block of the houses broken.
 
 Game tests of what's new (a real server, no picture): walking through 50 villagers and animals; the foot's own reach; walking through a building;
 over a wall it can't break; down through roofs; crashing on houses, and with `mobGriefing` off (nothing broken); on a Shinden's tail, biting it
