@@ -217,6 +217,10 @@ jobs:
           - with: rivals
             mods: ''
             scene: rivals
+          # (the Odo Island Monster: his moves, his start at a searchlight, his run, his settings)
+          - with: odo
+            mods: ''
+            scene: odo
           # (King Ghidorah's storm, from his entrance to its going; and his entrance again with the shader pack on)
           - with: storm
             mods: ''

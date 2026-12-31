@@ -181,6 +181,8 @@ public final class ShotsHarness {
                         RivalScenes.script();
                     } else if (SCENE.equals("replay")) {
                         ReplayScenes.script();
+                    } else if (SCENE.equals("odo")) {
+                        OdoScenes.script();
                     } else if (SCENE.equals("beams")) {
                         BeamScenes.script();
                         GGhidorahScenes.script();

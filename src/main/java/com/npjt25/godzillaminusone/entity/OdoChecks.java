@@ -17,6 +17,12 @@ public final class OdoChecks {
         odo.enterFrenzy(at);
     }
 
+    /** Where the server has the hinge of his jaw, {@code seconds} into his bite. */
+    public static Vec3 jaw(OdoIslandMonsterEntity odo, double seconds) {
+        double[] aim = odo.aimed();
+        return OdoIslandMonsterEntity.world(odo.position(), odo.yBodyRot, OdoPose.jaws(odo.getMove(), seconds, aim[0], aim[1]).hinge());
+    }
+
     /** The game time his move began at. */
     public static int began(OdoIslandMonsterEntity odo) {
         return odo.moveBegan();

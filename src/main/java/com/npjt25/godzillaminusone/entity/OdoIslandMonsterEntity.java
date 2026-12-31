@@ -22,7 +22,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -1632,7 +1631,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
     @Nullable
     private Actions actions() {
-        return getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action") instanceof Actions a ? a : null;
+        AnimationController<?> controller = getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action");
+        return controller instanceof Actions a ? a : null;
     }
 
     /** What's playing over his legs, if anything's been triggered (a roar; a player's bite), cut short. */
@@ -1766,8 +1766,14 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** How his neck's bent for the move he's at (OdoPose), {down, aside}. */
     public double[] aim(float partial) {
         double k = getMove().aims(moveSeconds(partial));
-        return new double[] {this.entityData.get(DATA_DOWN) * k, this.entityData.get(DATA_ASIDE) * k};
+        double[] aim = aimed();
+        return new double[] {aim[0] * k, aim[1] * k};
     }
+
+    double[] aimed() {
+        return new double[] {this.entityData.get(DATA_DOWN), this.entityData.get(DATA_ASIDE)};
+    }
+
 
     /** The tick he's being drawn at (his own; or, a player's shape, theirs). */
     public int drawnTick() {
