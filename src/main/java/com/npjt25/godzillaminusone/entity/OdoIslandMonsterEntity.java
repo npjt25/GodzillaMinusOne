@@ -1966,8 +1966,22 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                     return;
                 }
             }
-            // he stops short, so his jaws end up on them; too close for those (and not over them yet), round to them
-            Vec3 goal = this.odo.stompNext || d < BITES_AT ? at : at.subtract(to.scale((BITES_AT - 0.5) / d));
+            // he stops short, so his jaws end up on them
+            Vec3 goal = at.subtract(to.scale((BITES_AT - 0.5) / Math.max(d, 0.1)));
+            if (this.odo.stompNext || d < BITES_AT) {
+                // or (too close for those) where it's his foot that comes down on them, not they that end up between his feet;
+                // nearer than his foot, on over them, and round
+                if (d < OdoPose.STOMPING_FOOT.horizontalDistance() - 1.5) {
+                    this.odo.overrun = this.odo.locator(0.0, 0.0, 12.0);
+                    this.overrunFor = 60;
+                    return;
+                }
+                float yaw = attacks.towards(target, true);
+                goal = at.subtract(OdoIslandMonsterEntity.world(Vec3.ZERO, yaw, OdoPose.STOMPING_FOOT));
+                if (goal.subtract(this.odo.position()).horizontalDistance() < 1.5) {
+                    this.odo.legs.face(yaw, 8.0F);
+                }
+            }
             this.odo.legs.go(goal.x, goal.z, runs ? CHASE_SPEED : 1.0, going + 0.04);
         }
     }

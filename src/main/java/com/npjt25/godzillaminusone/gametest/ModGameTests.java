@@ -2818,14 +2818,16 @@ public final class ModGameTests {
         helper.assertTrue(SeaAround.affects(fish) && !SeaAround.affects(dolphin), "fish, not dolphins");
         AABB pool = new AABB(helper.absolutePos(new BlockPos(0, floor, 0)), helper.absolutePos(new BlockPos(8, floor + depth + 6, 16))).inflate(2.0);
         double surface = helper.absolutePos(new BlockPos(0, floor + depth, 0)).getY() + 8.0 / 9.0;
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool.inflate(16.0)).forEach(Entity::discard);     // (some other test's)
         boolean[] gone = {false};
         helper.succeedWhen(() -> {
             helper.assertFalse(fish.isAlive(), "the fish by him should have died");
             List<FishCorpseEntity> bodies = helper.getLevel().getEntitiesOfClass(FishCorpseEntity.class, pool);
             helper.assertTrue(bodies.size() == 1, "one fish, one body: " + bodies.size());
             // (fish or bones: whatever else lies about there, some other test dropped)
-            helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool, i -> i.getItem().is(net.minecraft.tags.ItemTags.FISHES)
-                    || i.getItem().is(Items.BONE_MEAL)).isEmpty(), "nothing dropped");
+            List<ItemEntity> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool, i -> i.getItem().is(net.minecraft.tags.ItemTags.FISHES)
+                    || i.getItem().is(Items.BONE_MEAL));
+            helper.assertTrue(dropped.isEmpty(), "nothing dropped, but " + dropped.stream().map(i -> i.getItem() + " aged " + i.getAge()).toList());
             helper.assertTrue(dolphin.isAlive(), "the dolphin should take no harm");
             FishCorpseEntity body = bodies.get(0);
             helper.assertTrue(body.fish() instanceof net.minecraft.world.entity.animal.TropicalFish was
