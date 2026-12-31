@@ -2037,12 +2037,13 @@ def creature(name):
 
 def eyes_apart(m):
     """Its eyes made a bone of their own on its head, so it can blink (GhidorahModel: squashed shut into their dark
-    sockets). After everything's laid out and painted: not a cube nor a pixel of it changed."""
+    sockets). After everything's laid out and painted: not a cube nor a pixel of it changed. No turn of its own: it
+    has the head's already, and the same again sinks its eyes behind its lower lids."""
     head = next(b for b in m.bones if b['name'] == 'head')
     eyes = [c for c in head['cubes'] if c['kind'] == 'eye']
     head['cubes'] = [c for c in head['cubes'] if c['kind'] != 'eye']
     y = sum(c['origin'][1] + c['size'][1] / 2 for c in eyes) / len(eyes)
-    m.bones.append({**{k: v for k, v in head.items() if k != 'cubes'}, 'name': 'eyes', 'parent': 'head',
+    m.bones.append({**{k: v for k, v in head.items() if k not in ('cubes', 'rotation')}, 'name': 'eyes', 'parent': 'head',
                     'pivot': [head['pivot'][0], y, head['pivot'][2]], 'cubes': eyes})
 
 

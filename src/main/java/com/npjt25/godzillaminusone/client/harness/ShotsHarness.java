@@ -185,6 +185,8 @@ public final class ShotsHarness {
                         OdoScenes.script();
                     } else if (SCENE.equals("hunt")) {
                         HuntScenes.script();
+                    } else if (SCENE.equals("life")) {
+                        HuntScenes.life();
                     } else if (SCENE.equals("beams")) {
                         BeamScenes.script();
                         GGhidorahScenes.script();

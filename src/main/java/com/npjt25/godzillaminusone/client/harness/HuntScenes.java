@@ -74,6 +74,84 @@ final class HuntScenes {
         commands("forceload remove all");
     }
 
+    /**
+     * Ghidorah left to itself round a village (CI's "life" jobs, with and without a shader pack and the Physics Mod):
+     * a picture every few seconds, and where its wings' joints are as drawn; out of sight and back; then the way an egg
+     * brings it.
+     */
+    static void life() {
+        commands("gamerule doMobSpawning false", "gamerule mobGriefing true", "gamerule doMobLoot false", "time set 6000", "weather clear",
+                "difficulty normal", "forceload add 2880 2880 3120 3120");
+        camera("life: there", AT.add(60.0, 20.0, 20.0), AT, 70);
+        waitTicks(60);
+        server("life: a village, and it", level -> {
+            villageOf(level);
+            spawn(level, AT.add(0.0, 0.0, -50.0));
+            ghidorah.setScripted(false);
+        });
+        until("life: it on the client", () -> onClient() != null, 200);
+        watch("life_1_", 11, 100);
+        commands("tp @a 5000 -40 5000");
+        waitTicks(100);
+        camera("life: back", AT.add(60.0, 20.0, 20.0), AT, 70);
+        until("life: it on the client again", () -> onClient() != null, 300);
+        watch("life_2_", 5, 60);
+        once("life: the camera back", () -> view(null, null));
+        clear();
+        camera("life: there again", AT.add(60.0, 20.0, 20.0), AT, 70);
+        server("life: another village", HuntScenes::villageOf);
+        commands("summon godzillaminusone:ghidorah 3000 -60 2960");
+        until("life: another", () -> onClient() != null, 200);
+        watch("life_3_", 16, 130);
+        once("life: the camera back again", () -> view(null, null));
+        commands("forceload remove all");
+    }
+
+    private static void villageOf(ServerLevel level) {
+        for (int i = 0; i < 6; i++) {
+            house(level, AT.add(i % 2 == 0 ? -20.0 : 12.0, 0.0, -14.0 + (i / 2) * 18.0));
+            EntityType.VILLAGER.spawn(level, BlockPos.containing(AT.add(i * 3.0 - 8.0, 0.0, i * 6.0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        }
+        EntityType.IRON_GOLEM.spawn(level, BlockPos.containing(AT.add(4.0, 0.0, -8.0)), net.minecraft.world.entity.MobSpawnType.COMMAND);
+    }
+
+    /** {@code n} pictures of it, {@code every} so many ticks, followed from in front and to one side. */
+    private static void watch(String name, int n, int every) {
+        for (int i = 0; i < n; i++) {
+            int[] left = {every};
+            until(name + i, () -> {
+                GhidorahEntity g = onClient();
+                if (g != null) {
+                    Vec3 middle = g.position().add(0.0, 18.0, 0.0);
+                    double a = Math.toRadians(g.yBodyRot + 35.0);
+                    view(middle.add(-Math.sin(a) * 62.0, 8.0, Math.cos(a) * 62.0), middle);
+                    if (left[0] % 20 == 0) {
+                        ShotsHarness.keepPlayerAt(middle.add(-Math.sin(a) * 70.0, 20.0, Math.cos(a) * 70.0));
+                    }
+                }
+                return --left[0] <= 0;
+            }, every + 20);
+            once(name + i + ": its joints", HuntScenes::joints);
+            shot(name + (char) ('a' + i));
+        }
+    }
+
+    private static void joints() {
+        GhidorahEntity g = onClient();
+        if (g == null) {
+            log("life: gone");
+            return;
+        }
+        StringBuilder s = new StringBuilder("life: " + g.getPhase() + " action " + g.getAction() + " walking " + (g.walkAnimation.speed() > 0.05F) + " key " + g.blendKey());
+        if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(g) instanceof software.bernie.geckolib.renderer.GeoEntityRenderer<?> r) {
+            for (String b : new String[] {"wing_shoulder_l", "wing_upper_l", "wing_fore_l", "wing_hand_l", "wing_finger1_l", "tail_1", "tail_8"}) {
+                r.getGeoModel().getBone(b).ifPresent(x -> s.append(String.format(" %s %.0f %.0f %.0f x%.2f", b, Math.toDegrees(x.getRotX()),
+                        Math.toDegrees(x.getRotY()), Math.toDegrees(x.getRotZ()), x.getScaleX())));
+            }
+        }
+        log(s.toString());
+    }
+
     private static void spawn(ServerLevel level, Vec3 at) {
         GhidorahEntity g = ModEntities.GHIDORAH.get().create(level);
         if (g == null) {

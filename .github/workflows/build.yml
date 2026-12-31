@@ -225,6 +225,14 @@ jobs:
           - with: hunt
             mods: ''
             scene: hunt
+          # (Ghidorah left to itself, and again with a shader pack and the Physics Mod, as the owner plays)
+          - with: life
+            mods: ''
+            scene: life
+          - with: life-shaders
+            mods: oculus embeddium physicsmod
+            shaderpack: complementary-reimagined
+            scene: life
           # (King Ghidorah's storm, from his entrance to its going; and his entrance again with the shader pack on)
           - with: storm
             mods: ''
@@ -385,7 +393,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|odo\|hunt\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|odo\|hunt\|life\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

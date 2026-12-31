@@ -3267,6 +3267,22 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    /** Ghidorah's eyes lie in their sockets: their bone has no turn of its own (the head's once more sank them behind its lids). */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_eyes", timeoutTicks = 20)
+    public static void ghidorahsEyesLieInTheirSockets(GameTestHelper helper) {
+        int seen = 0;
+        for (com.google.gson.JsonElement b : resourceJson("/assets/godzillaminusone/geo/entity/ghidorah.geo.json").getAsJsonArray("minecraft:geometry")
+                .get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            com.google.gson.JsonObject bone = b.getAsJsonObject();
+            if (bone.get("name").getAsString().equals("eyes")) {
+                seen = bone.getAsJsonArray("cubes").size();
+                helper.assertTrue(bone.get("parent").getAsString().equals("head") && !bone.has("rotation"), "the eyes turned only as the head is");
+            }
+        }
+        helper.assertTrue(seen == 2, "two eyes, were " + seen);
+        helper.succeed();
+    }
+
     /** His model, texture, animations and sounds are all there and wired up (mono sounds, so they come from him). */
     @GameTest(template = FLOOR, batch = "gmo_ghidorah_assets", timeoutTicks = 20)
     public static void kingGhidorahsAssetsAreWiredUp(GameTestHelper helper) {
