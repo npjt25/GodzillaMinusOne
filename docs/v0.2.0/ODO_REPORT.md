@@ -35,7 +35,8 @@ Godzilla are as they were. So is his chasing speed: he chases players a fifth sl
 | Extra work on the server | Two separate searches for blocks to break in the same tick | One pass, and each monster looks round on its own tick |
 
 Found and fixed while testing this version: a late position packet made him flicker between standing and running, and attack animations drifted
-from the server's timing because they were read off the world clock.
+from the server's timing because they were read off the world clock. His thigh flipped sideways for a moment as his foot landed at a run, and there was a
+spot between his jaws and his foot where he'd stand without attacking; now he walks on until his foot reaches.
 
 ## Tests
 
@@ -45,7 +46,8 @@ Three kinds, and they aren't the same thing:
 - **In-game pictures** run the real client with software rendering, check numbers every frame, and take screenshots, which were looked at.
 - **Not tested** was written and compiled, and needs you to try it.
 
-Results: not in yet; this line is replaced when the run finishes.
+Results, on the build you were sent: it compiled, all 357 game tests passed, and the 33 in-game checks of him passed. In a crowd of six, he cost the
+server about 0.4 ms a tick each.
 
 | Asked for | How it was checked |
 |---|---|
