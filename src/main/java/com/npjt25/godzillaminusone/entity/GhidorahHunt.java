@@ -511,14 +511,30 @@ public final class GhidorahHunt {
 
     // ------------------------------------------------------------------ flying
 
-    /** The highest there is under it and on its way, and {@code over} it (what's loaded; looked at every few ticks). */
+    /** Which way it was going when it last looked out for the land (radians). */
+    private double headed;
+
+    /**
+     * The highest there is under it, behind its legs and on its way, as wide as it is, and {@code over} it: three seconds on, round the way it's
+     * turning, in steps no hill fits between (what's loaded; looked at every few ticks).
+     */
     private double clear(ServerLevel level, double over) {
         if (this.it.tickCount - this.landAt >= 3 || this.it.tickCount < this.landAt) {
+            int since = this.it.tickCount - this.landAt;
             this.landAt = this.it.tickCount;
             this.land = level.getMinBuildHeight();
-            Vec3 v = this.it.getDeltaMovement().multiply(1.0, 0.0, 1.0);
-            for (int t = 0; t <= 60; t += 10) {
-                this.land = Math.max(this.land, this.it.groundAt(this.it.position().add(v.scale(t))));
+            Vec3 v = this.it.getDeltaMovement();
+            double pace = v.horizontalDistance();
+            double way = pace > 0.05 ? Math.atan2(v.z, v.x) : Math.toRadians(this.it.getYRot() + 90.0F);
+            double turns = since > 0 && since < 10 ? Mth.clamp(Math.IEEEremainder(way - this.headed, Math.PI * 2.0) / since, -0.07, 0.07) : 0.0;
+            this.headed = way;
+            Vec3 on = this.it.position().subtract(Math.cos(way) * 8.0, 0.0, Math.sin(way) * 8.0);
+            for (int t = -3; t <= 60; t += 3) {
+                for (int side = -8; side <= 8; side += 8) {
+                    this.land = Math.max(this.land, this.it.groundAt(on.add(-Math.sin(way) * side, 0.0, Math.cos(way) * side)));
+                }
+                on = t < 0 ? this.it.position() : on.add(Math.cos(way) * pace * 3.0, 0.0, Math.sin(way) * pace * 3.0);
+                way += t < 0 ? 0.0 : turns * 3.0;
             }
         }
         return this.land + over;

@@ -1852,6 +1852,10 @@ public final class ModGameTests {
         Pig prey = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 1, 20.5));
         prey.setNoAi(true);
         prey.setInvulnerable(true);
+        // (thrown, a pig without a mind of its own hangs in the air where he can't get at it)
+        boolean grabs = Config.ODO_GRAB.get();
+        Config.ODO_GRAB.set(false);
+        MobGriefing.whenOver(helper, () -> Config.ODO_GRAB.set(grabs));
         boolean[] did = new boolean[2];
         helper.onEachTick(() -> {
             odo.setTarget(prey);

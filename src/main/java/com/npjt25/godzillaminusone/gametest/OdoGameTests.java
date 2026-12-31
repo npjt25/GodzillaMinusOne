@@ -172,6 +172,10 @@ public class OdoGameTests {
         OdoIslandMonsterEntity odo = ModGameTests.spawnOdo(helper, floor, 4);
         Pig prey = pig(helper, odo, 0.0, 0.0, 9.0);
         OdoChecks.frenzy(odo, prey);
+        // (thrown, a pig without a mind of its own hangs in the air where he can't get at it)
+        boolean grabs = Config.ODO_GRAB.get();
+        Config.ODO_GRAB.set(false);
+        MobGriefing.whenOver(helper, () -> Config.ODO_GRAB.set(grabs));
         int[] moves = {0, 0};
         OdoMove[] at = {OdoMove.NONE};
         int[] start = {0};
