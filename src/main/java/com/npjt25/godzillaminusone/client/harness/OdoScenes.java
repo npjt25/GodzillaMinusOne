@@ -131,7 +131,7 @@ final class OdoScenes {
         });
         for (double at : seconds) {
             until(name + " " + at, () -> onClient() != null && onClient().getMove() == move && onClient().moveSeconds(0.0F) >= at, 200);
-            if (move == OdoMove.BITE && at == 0.75) {
+            if (move == OdoMove.BITE && at == 1.0) {
                 check("odo: his jaws drawn where the server shut them", OdoScenes::atTheMouth);
             }
             shot(name + "_" + (int) Math.round(at * 100.0));
@@ -145,20 +145,23 @@ final class OdoScenes {
         waitTicks(30);
     }
 
-    /** His mouth as the client draws him is where OdoAttacks has it on the server. */
+    /** How far his jaw's been drawn from where the server has it, at most, as his jaws came down on something and shut. */
+    private static double jawOff = -1.0;
+
     @Nullable
     private static String atTheMouth() {
-        OdoIslandMonsterEntity odo = onClient();
-        GeoBone jaw = odo == null ? null : bone(odo, "bone5");
-        if (jaw == null) {
-            return "not drawn";
-        }
+        log(String.format("odo: his jaw drawn at most %.2f from where the server has it", jawOff));
+        // (his breathing's on top: a block, of his 14)
+        return jawOff < 0.0 ? "not watched" : jawOff < 1.5 ? null : jawOff + " off";
+    }
+
+    /** (A frame of it.) */
+    private static void jaw(OdoIslandMonsterEntity odo) {
         double t = odo.moveSeconds(Minecraft.getInstance().getFrameTime());
-        Vec3 meant = OdoChecks.jaw(odo, Math.min(t, OdoMove.BITE.length));
-        double off = place(odo, jaw).distanceTo(meant);
-        log(String.format("odo: %.2f s into it his jaw's drawn %.2f from where the server has it", t, off));
-        // (what's drawn is as of the last frame, his breathing on top: a block, of his 14)
-        return off < 1.5 ? null : off + " off";
+        GeoBone jaw = bone(odo, "bone5");
+        if (jaw != null && odo.getMove() == OdoMove.BITE && t > 0.5 && t < 0.9) {
+            jawOff = Math.max(jawOff, place(odo, jaw).distanceTo(OdoChecks.jaw(odo, t)));
+        }
     }
 
     /** A searchlight on him: he starts back from it, then strides at it roaring. */
@@ -198,6 +201,7 @@ final class OdoScenes {
             slid = gone = 0.0;
         });
         until("odo: past the camera", () -> onClient() != null && onClient().getZ() > AT.z + 40.0, 200);
+        once("odo: at it", () -> log("odo: running: " + (onClient() == null ? "gone" : onClient().drawnState())));
         shot("odo_5_running_a");
         waitTicks(4);
         shot("odo_5_running_b");
@@ -266,6 +270,7 @@ final class OdoScenes {
                 }
             }
         }
+        jaw(odo);
         Vec3 here = odo.getPosition(mc.getFrameTime());
         double low = Double.MAX_VALUE;
         int down = -1;

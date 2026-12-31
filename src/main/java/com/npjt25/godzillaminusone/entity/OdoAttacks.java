@@ -499,7 +499,7 @@ final class OdoAttacks {
     /** Where whoever's in his jaws is, {@code at} seconds into it. */
     static Vec3 mouth(OdoIslandMonsterEntity odo, double at, double down, double aside) {
         OdoPose.Jaws jaws = OdoPose.jaws(OdoMove.GRAB, at, down, aside);
-        return OdoIslandMonsterEntity.world(odo.position(), odo.yBodyRot, jaws.teeth().add(jaws.teeth().subtract(jaws.hinge()).scale(0.2)));
+        return OdoIslandMonsterEntity.world(odo.position(), odo.yBodyRot, jaws.teeth());
     }
 
     /** Someone held can't just get down; someone leaving the game is let go of first (or he'd leave with them). */

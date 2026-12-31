@@ -3,6 +3,29 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-eighth round: the Odo Island Monster, hunter
+
+Only him: Godzilla, the Ghidorahs and everything else are as they were. What was tested and how is in [ODO_REPORT.md](ODO_REPORT.md).
+
+- **His bites and stomps hurt what they touch.** His jaws are followed through the bite as they're drawn, and hurt whoever they shut on, once, as they
+  shut. They don't reach through walls. His stomp comes from the foot that comes down (it used to come from beside the other one): all of it within
+  2.5 blocks, half to 4, only a push to 6.
+- **A player on foot can dodge.** He's committed from half way into a bite, and misjudges about one in ten at someone on the move, never twice
+  running. Villagers, golems, tanks and planes he doesn't miss.
+- **In a frenzy each attack finishes** before the next begins. They used to cut each other short.
+- **He grabs and throws,** now and then: up in his jaws for a second and a half, then nine blocks off. At most every 30 seconds, and never enough
+  to kill by itself.
+- **His feet stay where he puts them.** He takes about a second to get to a run, pulls up over a few blocks, slows for sharp turns, and can
+  overrun someone who dodges.
+- **His head leads, and his neck, body and tail follow,** each a little later. He breathes, blinks, sniffs, tilts his head, scratches at the ground,
+  and carries himself by his mood.
+- **He can be hidden from.** He sees less in the dark, off to one side, behind cover, and when you crouch. He hears steps, doors, broken blocks, guns,
+  engines and explosions, walls muffling them. Losing you, he goes where he last saw or heard you, and searches for 15 to 30 seconds.
+- **He may stare, come to look, or creep up on you** before he charges.
+- **A searchlight makes him start back first,** then roar and come for it. A second light no longer makes him begin again.
+- **Lighter on the server:** each of them looks round on its own tick, and he breaks what's in his way in one pass instead of two.
+- **25 settings,** all in a section of their own and on two pages of the settings screen.
+
 ## Twenty-seventh round: Ghidorah in villages, and after planes; the Odo Island Monster
 
 - **Ghidorah comes down through a village, not onto it.** It took rooftops for the ground, came down on them, and could hang over them on its

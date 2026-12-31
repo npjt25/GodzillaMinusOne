@@ -31,6 +31,13 @@ public class OdoIslandMonsterRenderer extends GeoEntityRenderer<OdoIslandMonster
         addRenderLayer(new GlowLayer(this));
     }
 
+    @Override
+    public void preRender(PoseStack poseStack, OdoIslandMonsterEntity odo, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer,
+                          boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+        odo.drawnPartial = partialTick;
+        super.preRender(poseStack, odo, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+    }
+
     private static class GlowLayer extends GeoRenderLayer<OdoIslandMonsterEntity> {
         GlowLayer(OdoIslandMonsterRenderer renderer) {
             super(renderer);

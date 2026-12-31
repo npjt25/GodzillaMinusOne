@@ -1591,7 +1591,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             if (getAnimationState() != State.RUNNING || playing != WALK && playing != RUN) {
                 return t;
             }
-            double strides = Mth.lerp(tick - Math.floor(tick), this.animatable.strideO, this.animatable.stride);
+            double strides = Mth.lerp(this.animatable.drawnPartial, this.animatable.strideO, this.animatable.stride);
             return playing == WALK ? (strides * 0.5 - Math.floor(strides * 0.5)) * WALK_TICKS : (strides - Math.floor(strides)) * RUN_TICKS;
         }
     }
@@ -1625,7 +1625,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             double t = super.adjustTick(tick);
             OdoMove move = this.animatable.getMove();
             return getAnimationState() == State.RUNNING && move != OdoMove.NONE && getCurrentRawAnimation() == MOVES[move.ordinal()]
-                    ? Math.min(this.animatable.moveSeconds((float) (tick - Math.floor(tick))), move.length - 0.001) * 20.0 : t;
+                    ? Math.min(this.animatable.moveSeconds(this.animatable.drawnPartial), move.length - 0.001) * 20.0 : t;
         }
     }
 
@@ -1633,6 +1633,15 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private Actions actions() {
         AnimationController<?> controller = getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().get("action");
         return controller instanceof Actions a ? a : null;
+    }
+
+    /** For the in-game checks: what each of his controllers is playing, and his strides. */
+    public String drawnState() {
+        StringBuilder s = new StringBuilder();
+        getAnimatableInstanceCache().getManagerForId(getId()).getAnimationControllers().forEach((name, c) -> s.append(name).append(' ')
+                .append(c.getAnimationState()).append(' ').append(c.getCurrentAnimation() == null ? "-" : c.getCurrentAnimation().animation().name())
+                .append(c.isPlayingTriggeredAnimation() ? " (triggered)" : "").append(", "));
+        return s + String.format("stride %.2f, running %b, pace %.2f, drawn as %d", this.stride, isRunning(), this.pace, this.doing);
     }
 
     /** What's playing over his legs, if anything's been triggered (a roar; a player's bite), cut short. */
@@ -1682,6 +1691,8 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private boolean pacing;
     private double pace;
     private int drawnTick;
+    /** How far into the tick he's being drawn (set by his renderer: GeckoLib's own clock isn't at the same point of a tick as the world's). */
+    public float drawnPartial;
     @Nullable
     private LivingMotion motion;
     private double breathed;

@@ -128,7 +128,7 @@ public class OdoIslandMonsterModel extends DefaultedEntityGeoModel<OdoIslandMons
             double right = here - before[0] + still * (0.6 + 0.8 * tense) * LivingMotion.wander(t - 5.0 * i, 45.0 - 15.0 * tense, seed + 1.0)
                     + (i > 5 ? 8.0 * twitch * Math.sin(t * 0.9 - i) : 0.0);
             before[0] = here;
-            OdoPose.swung(parent, r, Mth.clamp(14.0 * m.climbLag(TRAILS[i] * 0.6, partial), -3.0, 3.0), right, 0.0);
+            OdoPose.swung(parent, r, Mth.clamp(14.0 * m.climbLag(TRAILS[i] * 0.6, partial), -1.5, 1.5), right, 0.0);
         });
 
         if (habits <= 0.0) {

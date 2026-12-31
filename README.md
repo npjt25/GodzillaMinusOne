@@ -888,19 +888,23 @@ Two scenes, both in the world itself: you can walk, fly and film round them as y
 
 ### Odo Island Monster
 
-- Godzilla's first form from Odo Island: Monster122's Godzillasaurus, **14 blocks tall** and 29 long, 600
-  health. Crouched and leaning forward on huge bent legs, head held low in front on a thick curved neck, clawed
+- Godzilla's first form from Odo Island: Monster122's Godzillasaurus, **14 blocks tall** and 29 long. Crouched and leaning forward on huge bent legs, head held low in front on a thick curved neck, clawed
   hands hanging, a long tail behind, jagged plates rising high over his back, and a grey and brown scaly hide.
   His walk, roar, two bites (one with a swipe of his arm), stomp and burnt pose are the add-on's animations.
-- Left alone he wanders and ignores you, but get within about 16 blocks and he **charges**: he runs you down,
-  crashing through trees and fences, and **bites** or **stomps** you.
+- **He hunts.** Left alone he wanders, looks about him and noses round. He sees you further off in the light, in front of him and on the run, and
+  less in the dark, crouched, behind cover or off to one side; behind him, not at all. He hears steps (not a crouching player's), doors, blocks
+  broken and placed, guns, engines and explosions, and walls muffle them. He may stop and stare, come to look, creep up on you, or charge.
+- **He can lose you.** Out of his sight he knows no more than where he last saw or heard you. He goes there and searches for 15 to 30 seconds.
+- **His jaws and his foot hurt what they touch,** once, as they land, never through a wall. On foot you can dodge: he's committed half way into a
+  bite, and misjudges about one in ten. Now and then he **picks someone up and throws them** nine blocks.
+- **Settings:** the `odo_island_monster` section of the config, and two pages of the settings screen.
 - **Buildings don't stop him.** Whatever is built in his way gives as he walks into it (brick, stone bricks, deepslate
   bricks and tiles, polished stone, concrete, iron..., anything short of obsidian; not the ground: rock and earth as
   the world made them, which he climbs). Going for someone with a building between them, if he makes no headway for 2
   seconds he tears it down towards them, and **up against a wall he bites into it: his bite bites through whatever is
   built where his jaws close.** (Before, polished stone and deepslate counted as rock to him, and harder blocks such as
   deepslate bricks didn't give at all, so he stood stuck behind them.)
-- **Lit by a searchlight someone is working, he goes for the light**: a jumpscare, his shriek at once and a thud, and
+- **Lit by a searchlight someone is working, he goes for the light**: he starts back from it and turns to it, then shrieks, and
   he **strides at the light as he roars** (his roar with his legs walking: `animation.odo.roar_stride`), then charges
   it, bites or stomps it to pieces (glass shattering, the iron frame clanging down). Then **he hunts whoever was
   working it, but he doesn't know where they are**: he searches round where they were (for 45 seconds), stopping to
@@ -912,9 +916,9 @@ Two scenes, both in the world itself: you can walk, fly and film round them as y
   close (12 blocks) while he's after the light draws him off it, onto them. A searchlight sweeping on its own
   doesn't bother him.
 - **Spotted, he goes into a frenzy**: seen by a player (a player looking at him
-  from up to 64 blocks away, or one he can see within 32), or hurt by one, he roars and comes for them: a third
+  from up to 64 blocks away, or one he makes out for himself), or hurt by one, he roars and comes for them: a third
   faster, biting and stomping 60% harder and twice as often, crashing through wooden doors too, and he
-  doesn't let up for 90 seconds, even when they're out of sight. **Once he's killed a player, he calms down** and
+  doesn't let up for 90 seconds while he can find them. **Once he's killed a player, he calms down** and
   goes back to wandering.
 - **As hard to kill as the Wither**: its 300 health and armour 4 (0.1.0's 600 and 16 gone). **Down to a quarter of
   his health he gives up**: he runs for the sea (the nearest open water 4 blocks deep or more, the sea before a
