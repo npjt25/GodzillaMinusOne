@@ -263,13 +263,14 @@ final class OdoScenes {
             if (before == null || since <= 0.0) {
                 continue;
             }
-            for (int i = 0; i < 3; i++) {
-                // (a frame's worth of a tick at least: two frames in quick succession aren't a jump)
-                double speed = Math.abs(Mth.wrapDegrees(v[i] - before[i])) / Math.max(since, 0.5);
-                if (speed > fastest) {
-                    fastest = speed;
-                    fastestOf = String.format("%s %s, %.2f ticks, at %s %.2f s", name, "xyz".charAt(i), since, odo.getMove(), odo.moveSeconds(0.0F));
-                }
+            // (how far it's really turned, not each angle: the same turn can be told in quite different ones)
+            double turned = Math.toDegrees(turn(before).difference(turn(v)).angle());
+            // (a frame's worth of a tick at least: two frames in quick succession aren't a jump)
+            double speed = Math.abs(Mth.wrapDegrees(turned)) / Math.max(since, 0.5);
+            if (speed > fastest) {
+                fastest = speed;
+                fastestOf = String.format("%s, %.2f ticks, at %s %.2f s, from %.0f %.0f %.0f to %.0f %.0f %.0f, drawn as %s", name, since, odo.getMove(),
+                        odo.moveSeconds(0.0F), before[0], before[1], before[2], v[0], v[1], v[2], odo.drawnState());
             }
         }
         jaw(odo);
@@ -295,6 +296,10 @@ final class OdoScenes {
         was = here;
         foot[0] = feet[0];
         foot[1] = feet[1];
+    }
+
+    private static org.joml.Quaterniond turn(double[] degrees) {
+        return new org.joml.Quaterniond().rotationZYX(Math.toRadians(degrees[2]), Math.toRadians(degrees[1]), Math.toRadians(degrees[0]));
     }
 
     /** Where a joint of his is, as last drawn. (A tracked bone's place is in blocks already, his scale in it.) */
