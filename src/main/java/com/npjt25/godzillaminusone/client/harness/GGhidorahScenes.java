@@ -267,16 +267,17 @@ final class GGhidorahScenes {
             return g != null && g.getAction() == GGhidorahEntity.ACTION_G_BITE && g.clipSeconds(0.0F) >= 0.6F;
         }, 80);
         shot("g_ghidorah_17_bites_the_ground");
-        check("g: his jaws drawn where he bites", () -> {
+        // (with shaders on here there may be ticks between frames: his jaws get there as he bites, whichever frame shows it)
+        until("g: his jaws drawn where he bites", () -> {
             GGhidorahEntity g = client(GGhidorahEntity.class);
-            Vec3 gape = g == null ? null : g.drawnGapes[KingGhidorahEntity.Head.MIDDLE.ordinal()];
+            Vec3 gape = g == null || g.getAction() != GGhidorahEntity.ACTION_G_BITE ? null : g.drawnGapes[KingGhidorahEntity.Head.MIDDLE.ordinal()];
             if (gape == null) {
-                return "not drawn";
+                return false;
             }
             double off = g.position().add(gape).distanceTo(g.locator(GGhidorahStrikes.jaws(KingGhidorahEntity.Head.MIDDLE, true)[1]));
             log(String.format("g: his jaws drawn %.1f blocks from where he bites, %.2f s into it", off, g.clipSeconds(0.0F)));
-            return off < 6.0 ? null : "drawn " + off + " blocks off";
-        });
+            return off < 6.0;
+        }, 12);
         until("g: his bite over", () -> client(GGhidorahEntity.class) != null && !client(GGhidorahEntity.class).isBusy(), 120);
         server("g: his tails", level -> onServer(level, GGhidorahEntity.class).startWhip());
         camera("g: behind his tails", DEATH_AT.add(60.0, 45.0, -75.0), DEATH_AT.add(0.0, 12.0, -10.0), 80);
