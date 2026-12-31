@@ -170,7 +170,7 @@ public final class KingGhidorahConquest extends SavedData {
             }
             // (and simulated a little further on too: he isn't put back only to fly straight out again)
             Vec3 on = d > 1.0 ? new Vec3(dx, 0.0, dz).scale(Math.min(d, 48.0) / d) : Vec3.ZERO;
-            if (level.isPositionEntityTicking(BlockPos.containing(f.x, level.getSeaLevel(), f.z))
+            if (!Peace.in(level) && level.isPositionEntityTicking(BlockPos.containing(f.x, level.getSeaLevel(), f.z))
                     && level.isPositionEntityTicking(BlockPos.containing(f.x + on.x, level.getSeaLevel(), f.z + on.z))
                     && putBack(level, f)) {
                 data.fliers.remove(f);

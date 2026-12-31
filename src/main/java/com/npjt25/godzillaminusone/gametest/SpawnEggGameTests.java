@@ -107,7 +107,7 @@ public class SpawnEggGameTests {
         });
     }
 
-    /** On Peaceful the mod's monsters go as the game's own do, whoever brought them; on Easy they stay. */
+    /** On Peaceful the mod's monsters there go, as the game's own do, and none can be brought, not for a tick; on Easy they stay. */
     @GameTest(template = "test_floor", batch = "gmo_peaceful", timeoutTicks = 100)
     public static void onPeacefulEveryMonsterDespawns(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -136,6 +136,17 @@ public class SpawnEggGameTests {
             for (Mob monster : all) {
                 helper.assertTrue(monster.isRemoved(), "on Peaceful, " + monster.getType().toShortString() + " is still there");
             }
+            for (Supplier<? extends EntityType<?>> type : eggs().keySet()) {
+                Mob monster = (Mob) type.get().create(level);
+                monster.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+                all.add(monster);
+                boolean came = level.addFreshEntity(monster);
+                helper.assertTrue(!came && level.getEntity(monster.getUUID()) == null, "on Peaceful, " + type.get().toShortString() + " got into the world");
+            }
+            Mob pig = EntityType.PIG.create(level);
+            pig.moveTo(at.x, at.y, at.z, 0.0F, 0.0F);
+            all.add(pig);
+            helper.assertTrue(level.addFreshEntity(pig), "on Peaceful, a pig still comes");
             helper.succeed();
         });
     }

@@ -1091,7 +1091,7 @@ public final class GhidorahMeteor extends SavedData {
      */
     @Nullable
     private static ServerPlayer watch(ServerLevel level, Meteor m) {
-        if (!level.isLoaded(m.origin) || m.phase < 2) {
+        if (Peace.in(level) || !level.isLoaded(m.origin) || m.phase < 2) {
             return null;
         }
         double range = Config.METEOR_ACTIVATION_DISTANCE.get();
@@ -1235,7 +1235,7 @@ public final class GhidorahMeteor extends SavedData {
 
     /** Ghidorah put back into the world, curled up in his hollow, to break out (GhidorahEntity.startBreakout). */
     private static boolean release(ServerLevel level, Meteor m) {
-        if (!level.isPositionEntityTicking(m.origin)) {
+        if (Peace.in(level) || !level.isPositionEntityTicking(m.origin)) {
             return false;
         }
         GhidorahEntity g = m.ghidorah == null ? null : level.getEntity(m.ghidorah) instanceof GhidorahEntity found ? found : null;
@@ -1672,7 +1672,7 @@ public final class GhidorahMeteor extends SavedData {
             m.vx = at.x;
             m.vz = at.z;
             BlockPos here = BlockPos.containing(at.x, level.getSeaLevel(), at.z);
-            if (level.isPositionEntityTicking(here)) {
+            if (!Peace.in(level) && level.isPositionEntityTicking(here)) {
                 int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.getX(), here.getZ());
                 m.vy = ground + m.cruise;
                 materialize(level, m);

@@ -8,13 +8,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The mod's monsters on Peaceful: there are none. The game does away with them there as with any other, at once; whoever
- * spawned one is told why it's gone.
+ * The mod's monsters on Peaceful: there are none. Those there go as the game's own do, and none comes into the world,
+ * however it's brought; whoever tried is told why.
  */
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID)
 public final class Peace {
@@ -27,12 +28,19 @@ public final class Peace {
         return player.isCreative() || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL;
     }
 
-    /** One spawned on Peaceful: whoever's near is told why it's gone again. */
+    public static boolean in(Level level) {
+        return level.getDifficulty() == Difficulty.PEACEFUL;
+    }
+
+    /** None is let into the world on Peaceful; whoever's near one just spawned is told why it didn't come. */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         Entity e = event.getEntity();
-        if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || level.getDifficulty() != Difficulty.PEACEFUL
-                || !KaijuEncounterManager.isMonster(e)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !in(level) || !KaijuEncounterManager.isMonster(e)) {
+            return;
+        }
+        event.setCanceled(true);
+        if (event.loadedFromDisk()) {
             return;
         }
         long now = level.getGameTime();

@@ -3,6 +3,14 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirtieth round: no monsters on Peaceful
+
+- **On Peaceful none of the six monsters can come into the world at all,** by egg, command, encounter, meteor or storm. They used to appear for a
+  moment and then vanish. Any already there when you switch still despawn, as Minecraft's own monsters do.
+- **What was on its way waits.** A sleeping meteor doesn't wake, a coming encounter holds, and a Godzilla Minus One who went back to the sea keeps
+  his record, wounds and all, until the world is on Easy, Normal or Hard.
+- The commands that begin an encounter, a meteor or King Ghidorah's entrance say so on Peaceful instead of starting.
+
 ## Twenty-ninth round: Ghidorah on its feet, coming down, and after aircraft
 
 Only the one-headed Ghidorah: King Ghidorah and G-Ghidorah are as they were. What was tested and how is in [GHIDORAH_REPORT.md](GHIDORAH_REPORT.md).

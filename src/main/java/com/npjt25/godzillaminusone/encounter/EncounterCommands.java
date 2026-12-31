@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.Peace;
 import com.npjt25.godzillaminusone.entity.EmilyChaseController;
 import com.npjt25.godzillaminusone.entity.EmilyChasePlan;
 import com.npjt25.godzillaminusone.entity.EmilyEntity;
@@ -155,6 +156,8 @@ public final class EncounterCommands {
         return Commands.literal(word).requires(s -> s.hasPermission(2));
     }
 
+    static final String PEACEFUL = "The world is on Peaceful, so none of the monsters can come. Set the difficulty to Easy or higher.";
+
     private static int reply(CommandContext<CommandSourceStack> c, boolean ok, String text) {
         if (ok) {
             c.getSource().sendSuccess(() -> Component.literal(text), true);
@@ -187,6 +190,9 @@ public final class EncounterCommands {
     private static int start(CommandContext<CommandSourceStack> c, EncounterData.Type type, @Nullable ServerPlayer player,
                              @Nullable Boolean minusZero) {
         ServerLevel level = c.getSource().getLevel();
+        if (Peace.in(level)) {
+            return reply(c, false, PEACEFUL);
+        }
         ServerPlayer who = player != null ? player : c.getSource().getPlayer();
         BlockPos at = BlockPos.containing(c.getSource().getPosition());
         EncounterData.Active a = KaijuEncounterManager.start(level, type, who, at, false, minusZero);
@@ -354,6 +360,9 @@ public final class EncounterCommands {
     /** Its encounter here on to {@code stage} (if there's none, an investigation for whoever ran it, begun there). */
     private static int stage(CommandContext<CommandSourceStack> c, EncounterData.Stage stage) {
         ServerLevel level = c.getSource().getLevel();
+        if (Peace.in(level)) {
+            return reply(c, false, PEACEFUL);
+        }
         List<EncounterData.Active> list = active(c);
         EncounterData.Active a = list.isEmpty() ? null : list.get(0);
         if (a == null) {
@@ -471,6 +480,9 @@ public final class EncounterCommands {
     }
 
     private static int summon(CommandContext<CommandSourceStack> c, Vec3 at) {
+        if (Peace.in(c.getSource().getLevel())) {
+            return reply(c, false, PEACEFUL);
+        }
         GhidorahMeteor.Meteor m = GhidorahMeteor.summon(c.getSource().getLevel(), at, c.getSource().getPlayer(), null, null);
         return reply(c, true, "Ghidorah's meteor is coming down at " + m.origin.getX() + " " + m.origin.getZ() + ".");
     }

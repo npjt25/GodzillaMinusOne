@@ -2,6 +2,7 @@ package com.npjt25.godzillaminusone.encounter;
 
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
+import com.npjt25.godzillaminusone.entity.Peace;
 import com.npjt25.godzillaminusone.entity.GhidorahEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
@@ -96,7 +97,7 @@ public final class KaijuEncounterManager {
         EncounterData data = EncounterData.get(server);
         ResourceLocation dim = level.dimension().location();
         for (EncounterData.Active a : data.active(dim)) {
-            if (!a.paused) {
+            if (!a.paused && !Peace.in(level)) {
                 step(level, data, a);
             }
         }
@@ -746,6 +747,9 @@ public final class KaijuEncounterManager {
     /** Puts him in the world where he's come to (as near it as there's a good place), and returns him (null: nowhere). */
     @Nullable
     private static GodzillaEntity appear(ServerLevel level, EncounterData.Active a) {
+        if (Peace.in(level)) {
+            return null;        // (before one who's been away is taken from his record: his wounds would be lost)
+        }
         BlockPos spot = null;
         boolean water = false;
         int bestScore = Integer.MIN_VALUE;

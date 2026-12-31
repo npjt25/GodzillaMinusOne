@@ -5,6 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.npjt25.godzillaminusone.Config;
+import com.npjt25.godzillaminusone.entity.Peace;
 import com.npjt25.godzillaminusone.entity.KingGhidorahEntity;
 import com.npjt25.godzillaminusone.entity.KingGhidorahStormScript;
 import com.npjt25.godzillaminusone.registry.ModEntities;
@@ -46,6 +47,9 @@ final class StormCommands {
     private static int enter(CommandContext<CommandSourceStack> c, @Nullable KingGhidorahEntity king) {
         ServerLevel level = c.getSource().getLevel();
         Vec3 at = c.getSource().getPosition();
+        if (Peace.in(level)) {
+            return reply(c, false, EncounterCommands.PEACEFUL);
+        }
         if (!KingGhidorahStormController.skyFor(level)) {
             return reply(c, false, "There's no sky here for a storm.");
         }
