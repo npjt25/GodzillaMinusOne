@@ -148,12 +148,14 @@ def plant(p, side, phase, step, duty, middle, lift):
     ids = [INDEX[b] for b in (thigh, shin, ankle, foot)]
     hip = INDEX[thigh]
     first = np.r_[p.turn[ids, 0], p.turn[hip, 2]]
+    # (his hip's roll dear: with his leg near straight a hair's breadth sideways would take a great deal of it, and flip it over)
+    dear = np.array([0.02, 0.02, 0.02, 0.02, 0.3])
 
     def off(x):
         p.turn[ids, 0], p.turn[hip, 2] = x[:4], x[4]
         at = p.at(foot, ball)
         R = p.matrix(foot)[:3, :3] @ want.T
-        return np.r_[(at[2] - ahead) * 40.0, (at[1] - up) * 40.0, (at[0] - rest[0]) * 20.0, math.degrees(math.atan2(R[2, 1], R[2, 2])) * 0.8, (x - first) * 0.02]
+        return np.r_[(at[2] - ahead) * 40.0, (at[1] - up) * 40.0, (at[0] - rest[0]) * 20.0, math.degrees(math.atan2(R[2, 1], R[2, 2])) * 0.8, (x - first) * dear]
 
     off(least_squares(off, first, method="lm").x)
     for toe in toes:
@@ -348,9 +350,12 @@ def main():
     out["animation.odo.bite2"] = bake(1.5, lambda t: sweep_pose(old["bite2"], t), sounds=[(SHUT2, "odo.bite")])
     out["animation.odo.grab"] = bake(3.5, lambda t: grab_pose(old["bite"], t), sounds=[(0.9, "odo.bite")])
     out["animation.odo.light_reaction"] = bake(2.0, lambda t: startled_pose(old["idle_angry"], old["roar_stride"], t), but=legs)
+    for name in ("walk", "run"):            # (a leg flipped over from one frame to the next: his solver's gone wrong)
+        for bone in LEGS["r"][:4] + LEGS["l"][:4]:
+            turns = np.array(list(out["animation.odo." + name]["bones"][bone]["rotation"].values()))
+            assert np.abs(np.diff(turns, axis=0)).max() < 15.0, (name, bone)
     with open(path, "w") as f:
-        json.dump(data, f, separators=(",", ":"))
-        f.write("\n")
+        json.dump(data, f, indent=1)
     print("wrote", path)
 
 

@@ -1,7 +1,6 @@
 package com.npjt25.godzillaminusone.client.harness;
 
 import com.npjt25.godzillaminusone.client.ModConfigScreen;
-import com.npjt25.godzillaminusone.client.render.OdoIslandMonsterRenderer;
 import com.npjt25.godzillaminusone.entity.OdoChecks;
 import com.npjt25.godzillaminusone.entity.OdoIslandMonsterEntity;
 import com.npjt25.godzillaminusone.entity.OdoMove;
@@ -300,10 +299,10 @@ final class OdoScenes {
         foot[1] = feet[1];
     }
 
-    /** Where a joint of his is, as last drawn. (A tracked bone's place is in the model's own size.) */
+    /** Where a joint of his is, as last drawn. (A tracked bone's place is in blocks already, his scale in it.) */
     private static Vec3 place(OdoIslandMonsterEntity odo, GeoBone bone) {
         Vector3d p = bone.getLocalPosition();
-        return odo.getPosition(Minecraft.getInstance().getFrameTime()).add(new Vec3(p.x, p.y, p.z).scale(OdoIslandMonsterRenderer.SCALE));
+        return odo.getPosition(Minecraft.getInstance().getFrameTime()).add(p.x, p.y, p.z);
     }
 
     @Nullable
