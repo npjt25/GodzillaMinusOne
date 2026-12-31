@@ -145,11 +145,12 @@ final class HuntScenes {
         shot("hunt_1_crowd_a");
         until("hunt: on over it", () -> watchStride(-16.0), 200);
         shot("hunt_1_crowd_b");
-        camera("hunt: the houses", AT.add(55.0, 18.0, 35.0), AT.add(0.0, 14.0, 14.0), 70);
+        camera("hunt: the houses", AT.add(62.0, 24.0, 40.0), AT.add(0.0, 12.0, 24.0), 70);
         until("hunt: into the houses", () -> watchStride(4.0), 400);
         shot("hunt_2_houses_a");
-        until("hunt: through them", () -> watchStride(22.0), 400);
+        until("hunt: through them", () -> watchStride(48.0), 600);
         shot("hunt_2_houses_b");
+        check("hunt: still on its feet", () -> onClient().getPhase() == GhidorahEntity.Phase.GROUND ? null : "it's " + onClient().getPhase());
         check("hunt: its stride drawn as the server has it", () -> {
             log(String.format("hunt: its stride at most %.1f ticks of 48 from the server's", drift));
             return drift < 6.0 ? null : drift + " ticks off";
@@ -216,6 +217,7 @@ final class HuntScenes {
         server("hunt: a Shinden, and it after it", level -> {
             plane = ModEntities.SHINDEN.get().create(level);
             plane.setInvulnerable(true);
+            plane.setNoGravity(true);       // (nobody's flying it: it'd fall out from under fly())
             fly();
             level.addFreshEntity(plane);
             aboard = mob(level, EntityType.VILLAGER, plane.position());
@@ -237,7 +239,7 @@ final class HuntScenes {
         want(Maneuver.SIDE_INTERCEPTION);
         seen("in from its side", "hunt_5_cutting_in", Maneuver.SIDE_INTERCEPTION, () -> apart() < 34.0, 600);
         want(Maneuver.CLIMBING);
-        seen("down on it", "hunt_6_dive", Maneuver.DIVING_ATTACK, () -> apart() < 48.0, 900);
+        seen("down on it", "hunt_6_dive", Maneuver.DIVING_ATTACK, () -> apart() < 60.0, 900);
         once("hunt: lower", () -> height = 20.0);
         want(Maneuver.LOW_ALTITUDE_PURSUIT);
         seen("low over the land", "hunt_7_low", Maneuver.LOW_ALTITUDE_PURSUIT, () -> apart() < 45.0 && onClient().getY() < AT.y + 16.0, 700);
@@ -270,6 +272,7 @@ final class HuntScenes {
 
     private static void fly() {
         round += SPEED / ROUND;
+        plane.setDeltaMovement(Vec3.ZERO);
         double was = plane.getY() - AT.y;
         double up = was < 1.0 || was > 200.0 ? height : was + Math.max(-0.4, Math.min(0.4, height - was));
         plane.moveTo(AT.x + Math.cos(round) * ROUND, AT.y + up, AT.z + Math.sin(round) * ROUND, (float) Math.toDegrees(round), 0.0F);

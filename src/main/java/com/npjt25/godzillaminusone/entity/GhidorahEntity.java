@@ -1230,7 +1230,9 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             if (at != this.strideSeen) {
                 this.strideSeen = at;
                 double round = 2.0 * WALK_STEP_TICKS;
-                double off = at - this.walked;
+                // (less what its body here has still to go to where the server has it)
+                double behind = this.lerpSteps > 0 ? (this.lerpX - getX()) * fwd.x + (this.lerpZ - getZ()) * fwd.z : 0.0;
+                double off = at - behind / WALK_SPEED - this.walked;
                 this.strideOff = off - Math.round(off / round) * round;
             }
             this.walked += this.strideOff * 0.2;
@@ -1473,11 +1475,12 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.held = false;
         if (by.horizontalDistanceSqr() > 1.0E-6) {
             Vec3 c = position().add(local(new Vec3(0.0, 16.0, 3.0)));
-            AABB chest = new AABB(c, c).inflate(5.0);
-            if (blocked(chest.move(by.x, 0.0, by.z)) && !blocked(chest)) {
-                by = new Vec3(0.0, by.y, 0.0);
-                this.held = true;
+            boolean x = barred(c, by.x, 0.0);
+            boolean z = barred(c, 0.0, by.z);
+            if (x || z) {
+                this.held = Math.abs(by.x) > Math.abs(by.z) ? x : z;
                 this.body.pressed = true;
+                by = new Vec3(x ? 0.0 : by.x, by.y, z ? 0.0 : by.z);
             }
         }
         setBoundingBox(legs());
@@ -1485,8 +1488,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         setBoundingBox(makeBoundingBox());
     }
 
-    private boolean blocked(AABB box) {
-        return level().getBlockCollisions(this, box).iterator().hasNext();
+    /** Whether something solid's in its chest's way, going so (along one axis): in the front half of it too, that turning may have put into a wall. */
+    private boolean barred(Vec3 chest, double x, double z) {
+        return Math.abs(x + z) > 1.0E-3 && level().getBlockCollisions(this, new AABB(chest, chest.add(x + Math.signum(x) * 5.0, 0.0, z + Math.signum(z) * 5.0))
+                .inflate(x == 0.0 ? 3.0 : 0.0, 5.0, z == 0.0 ? 3.0 : 0.0)).iterator().hasNext();
     }
 
     /** Nothing small stands in its way: it's trodden on, or pushed aside (GhidorahBody). */

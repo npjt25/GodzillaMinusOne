@@ -168,13 +168,17 @@ public class GhidorahMeteorGameTests {
             float health = g.getHealth();
             helper.assertTrue(!g.hurt(level.damageSources().generic(), 100.0F) && g.getHealth() == health, "he can't be hurt breaking out");
         });
+        // (till he's out: once he's up, what his neck goes through breaks, glass and all)
+        helper.runAfterDelay(200 + GhidorahMeteor.AWAKENING_TICKS + GhidorahEntity.BREAKOUT_TICKS - 5, () -> {
+            helper.assertTrue(GhidorahMeteor.ghidorah(level, meteor[0]).phase() == GhidorahEntity.Phase.BREAKOUT, "still breaking out");
+            helper.assertTrue(level.getBlockState(glass[0]).is(Blocks.GLASS), "only its own rock should go as he breaks out");
+        });
         int out = 200 + GhidorahMeteor.AWAKENING_TICKS + GhidorahEntity.BREAKOUT_TICKS + 20;
         helper.runAfterDelay(out, () -> {
             GhidorahMeteor.Meteor m = meteor[0];
             int after = rock(level, m);
             double left = after / (double) before[0];
             helper.assertTrue(left > 0.2 && left < 0.85, "some of it should be left standing (" + Math.round(left * 100) + "% is)");
-            helper.assertTrue(level.getBlockState(glass[0]).is(Blocks.GLASS), "only its own rock should go as he breaks out");
             GhidorahEntity g = GhidorahMeteor.ghidorah(level, m);
             helper.assertTrue(g != null && g.phase() != GhidorahEntity.Phase.BREAKOUT, "he should be out, roaring or away, not "
                     + (g == null ? "gone" : g.phase()));

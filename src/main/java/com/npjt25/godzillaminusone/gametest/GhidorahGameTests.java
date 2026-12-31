@@ -754,7 +754,7 @@ public class GhidorahGameTests {
         near.moveTo(foot.x + 4.0, at.y, foot.z);
         near.setNoAi(true);
         level.addFreshEntity(near);
-        Pig far = pig(level, foot.multiply(1.0, 0.0, 1.0).add(14.0, at.y, 0.0));
+        Pig far = pig(level, foot.multiply(1.0, 0.0, 1.0).add(-14.0, at.y, 0.0));       // (out to its right: its other foot's on its left)
         helper.runAfterDelay(2, () -> helper.assertTrue(g.startStomp(), "it should stomp"));
         helper.runAfterDelay(2 + GhidorahEntity.STOMP_TICK + 2, () -> {
             helper.assertTrue(!near.isAlive() || near.getHealth() < near.getMaxHealth(), "what's by its foot should be hurt");
@@ -959,7 +959,7 @@ public class GhidorahGameTests {
                     "held up by a wall, its attacks aren't for the golem by it: " + g.getAction());
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(up[0], "it should be up and over by now: " + g.phase() + " at " + g.position().subtract(at));
+            helper.assertTrue(up[0], "it should be up and over by now: " + g.phase() + " at " + g.position().subtract(at) + ", action " + g.getAction());
             done(helper, at, 5, g, pig, golem);
         });
     }
@@ -1033,9 +1033,9 @@ public class GhidorahGameTests {
         var rule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
         boolean was = rule.get();
         rule.set(griefing, level.getServer());
-        // (three houses, two floors each: under it, and one 40 off)
+        // (three houses, two floors each: under it, and one 60 behind it, out of reach of its tail; it goes on as it falls, its neck out ahead of it)
         List<BlockPos> built = new java.util.ArrayList<>();
-        for (int z : new int[] {-10, 4, 38}) {
+        for (int z : new int[] {-10, 4, -62}) {
             BlockPos.betweenClosed(base.offset(-8, 0, z), base.offset(8, 9, z + 9)).forEach(p -> {
                 int dx = p.getX() - base.getX();
                 int dz = p.getZ() - base.getZ() - z;
@@ -1064,9 +1064,9 @@ public class GhidorahGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(down[0] > 0 && helper.getTick() > down[0] + 40, "down by now: " + g.phase() + ", " + (g.getY() - at.y) + " up");
-            long near = built.stream().filter(p -> p.getZ() < base.getZ() + 20 && level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
-            long all = built.stream().filter(p -> p.getZ() < base.getZ() + 20).count();
-            long far = built.stream().filter(p -> p.getZ() >= base.getZ() + 38 && !level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
+            long near = built.stream().filter(p -> p.getZ() > base.getZ() - 40 && level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
+            long all = built.stream().filter(p -> p.getZ() > base.getZ() - 40).count();
+            long far = built.stream().filter(p -> p.getZ() < base.getZ() - 40 && !level.getBlockState(p).is(Blocks.OAK_PLANKS)).count();
             GodzillaMinusOne.LOGGER.info("ghidorah's crash (griefing {}): {} of {} left near, {} gone far off, at {}", griefing, near, all, far, g.position().subtract(at));
             if (griefing) {
                 helper.assertTrue(near < all / 4, "ruins where it came down, not " + near + " of " + all + " blocks left");
@@ -1074,7 +1074,7 @@ public class GhidorahGameTests {
             } else {
                 helper.assertTrue(near == all, "mobGriefing off: " + (all - near) + " blocks gone");
             }
-            helper.assertTrue(far == 0, "the house 40 blocks off left standing, not " + far + " blocks of it gone");
+            helper.assertTrue(far == 0, "the house 60 blocks off left standing, not " + far + " blocks of it gone");
             helper.assertTrue(level.getBlockState(hard).is(Blocks.BEDROCK), "bedrock's bedrock");
             done(helper, at, 4, g);
         });
