@@ -70,7 +70,13 @@ added: `ghidorahAccuracyOnFoot` (85%) already does that.
 ### Run and passed
 
 It compiles, and all 367 game tests passed on the last code change (GitHub run 52947694905), as did all 18 checks of the hunt in the real game.
-The whole game's other checks passed on the change before it, which differs only in how it climbs over hills.
+The whole game's other checks (three long runs) all passed on the change before it, which differs only in how it climbs over hills. On the last
+change 510 of 510, 583 of 584 and 510 of 512 passed. The three that failed:
+
+- "Its jaws drawn where the server bites", 4.8 blocks off, limit 4. With enough frames drawn in the bite it measures 0.3, in another run of the
+  same code too; that run drew too few to tell.
+- King Ghidorah not seen after his egg and after `/summon` on Easy, in one run of three. Most likely his storm entrance had come back on in that
+  run's settings, which has him up in the clouds at first. Not proved. His code wasn't changed.
 
 - Through 50 mobs in its way: past them all in 5.4 seconds, 34 dead under its feet by then, never stopping, stomping or firing.
 - Over a ridge in its way: 7.4 blocks clear at the least.
