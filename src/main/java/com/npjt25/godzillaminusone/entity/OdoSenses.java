@@ -65,7 +65,7 @@ public final class OdoSenses {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onEvent(VanillaGameEvent event) {
-        if (!THERE.isEmpty() && !event.getLevel().isClientSide) {
+        if (!event.getLevel().isClientSide && !THERE.isEmpty()) {
             Entity by = event.getContext() == null ? null : event.getContext().sourceEntity();
             double range = carries(event.getVanillaEvent(), by);
             if (range > 0.0) {
@@ -85,7 +85,7 @@ public final class OdoSenses {
     }
 
     private static void gun(Level level, @Nullable Holder<SoundEvent> sound, Vec3 at, @Nullable Entity by) {
-        if (THERE.isEmpty() || level.isClientSide || sound == null) {
+        if (level.isClientSide || THERE.isEmpty() || sound == null) {      // (the set is the server thread's)
             return;
         }
         ResourceLocation name = sound.value().getLocation();

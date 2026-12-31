@@ -1774,7 +1774,6 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         return new double[] {this.entityData.get(DATA_DOWN), this.entityData.get(DATA_ASIDE)};
     }
 
-
     /** The tick he's being drawn at (his own; or, a player's shape, theirs). */
     public int drawnTick() {
         return this.drawnTick;
@@ -1787,10 +1786,11 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         boolean triggered = actions != null && actions.isPlayingTriggeredAnimation();
         RawAnimation playing = triggered ? actions.getCurrentRawAnimation() : null;
         // (0 to 3 standing, on edge, walking, running; 4 burnt; 5 roaring; 6 biting; 7 stomping; 8 starting back)
-        int now = isBurnt() ? 4 : move == OdoMove.STOMP || playing == MOVES[OdoMove.STOMP.ordinal()] ? 7 : move == OdoMove.REACT ? 8
-                : move != OdoMove.NONE || triggered && playing != ROAR && playing != ROAR_STRIDE ? 6 : triggered ? 5
+        // (whatever's been triggered is what's drawn, a tick before he's known to be done with what he was at)
+        int now = isBurnt() ? 4 : triggered ? playing == ROAR || playing == ROAR_STRIDE ? 5 : playing == MOVES[OdoMove.STOMP.ordinal()] ? 7 : 6
+                : move == OdoMove.STOMP ? 7 : move == OdoMove.REACT ? 8 : move != OdoMove.NONE ? 6
                 : this.pacing ? isRunning() ? 3 : 2 : getState() == STATE_ANGRY ? 1 : 0;
-        int key = now * 31 + (move != OdoMove.NONE ? this.entityData.get(DATA_MOVE_START) * 17 : 0);
+        int key = now * 31 + (move != OdoMove.NONE && !triggered ? this.entityData.get(DATA_MOVE_START) * 17 : 0);
         if (key != this.blendKey) {
             this.blendKey = key;
             int was = this.doing;
@@ -1832,11 +1832,9 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     /** One of his goals: every tick, his legs and (but for his strolls) his head. */
     private abstract static class OdoGoal extends Goal {
         protected final OdoIslandMonsterEntity odo;
-        protected final OdoMoveControl legs;
 
         OdoGoal(OdoIslandMonsterEntity odo) {
             this.odo = odo;
-            this.legs = odo.legs;
             setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
         }
 
@@ -1901,16 +1899,16 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                             : at.subtract(to.scale((BITES_AT - 1.0) / d));
                     Vec3 left = spot.subtract(this.odo.position());
                     if (left.x * to.x + left.z * to.z > 0.0) {
-                        this.legs.go(spot.x, spot.z, 1.0, attacks.going().length());
+                        this.odo.legs.go(spot.x, spot.z, 1.0, attacks.going().length());
                     }
                 }
                 if (!Float.isNaN(yaw)) {
-                    this.legs.face(yaw, 8.0F);
+                    this.odo.legs.face(yaw, 8.0F);
                 }
                 return;
             }
             if (this.odo.roarTicks > 0) {
-                this.legs.face(yawTo(at), 4.0F);
+                this.odo.legs.face(yawTo(at), 4.0F);
                 return;
             }
             if (this.odo.overrun != null) {
@@ -1918,7 +1916,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 if (--this.overrunFor <= 0 || this.odo.horizontalCollision || on.horizontalDistanceSqr() < 16.0) {
                     this.odo.overrun = null;
                 } else {
-                    this.legs.go(this.odo.overrun.x, this.odo.overrun.z, CHASE_SPEED, 0.0);
+                    this.odo.legs.go(this.odo.overrun.x, this.odo.overrun.z, CHASE_SPEED, 0.0);
                     return;
                 }
             }
@@ -1928,7 +1926,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 this.odo.stompNext = false;
             }
             if (this.odo.inStompReach(target) || !this.odo.stompNext && this.odo.inBiteReach(target)) {
-                this.legs.face(yawTo(at), 8.0F);
+                this.odo.legs.face(yawTo(at), 8.0F);
                 if (attacks.ready()) {
                     this.odo.overran = false;
                     this.odo.startAttack(target);
@@ -1949,7 +1947,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             }
             // he stops short, so his jaws end up on them; too close for those (and not over them yet), round to them
             Vec3 goal = this.odo.stompNext || d < BITES_AT ? at : at.subtract(to.scale((BITES_AT - 0.5) / d));
-            this.legs.go(goal.x, goal.z, runs ? CHASE_SPEED : 1.0, going + 0.04);
+            this.odo.legs.go(goal.x, goal.z, runs ? CHASE_SPEED : 1.0, going + 0.04);
         }
     }
 
@@ -1977,21 +1975,21 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             if (this.odo.isStartled()) {
                 // (his head aside from it, OdoMove.REACT; then all of him round to it)
                 if (this.odo.moveSeconds(0.0F) > 0.8) {
-                    this.legs.face(yawTo(at), 6.0F);
+                    this.odo.legs.face(yawTo(at), 6.0F);
                 }
                 return;
             }
             this.odo.getLookControl().setLookAt(light.getX(), light.getY() + SearchlightEntity.LENS_HEIGHT, light.getZ(), 30.0F, 30.0F);
             if (this.odo.roarTicks > 0) {
                 if (this.odo.striding && !this.odo.inReachOfLight(light)) {
-                    this.legs.go(at.x, at.z, 0.9, 0.0);     // (striding at it as he roars)
+                    this.odo.legs.go(at.x, at.z, 0.9, 0.0);     // (striding at it as he roars)
                 } else {
-                    this.legs.face(yawTo(at), 8.0F);
+                    this.odo.legs.face(yawTo(at), 8.0F);
                 }
                 return;
             }
             if (this.odo.inReachOfLight(light)) {
-                this.legs.face(yawTo(at), 8.0F);
+                this.odo.legs.face(yawTo(at), 8.0F);
                 if (this.odo.attacks.ready()) {
                     this.odo.attackLight(light);
                 }
@@ -2003,7 +2001,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             // building he goes right up to, tearing his way in and bringing down what it stands on
             boolean raised = light.getY() > this.odo.getY() + 5.0;
             Vec3 goal = to.lengthSqr() > 100.0 && !raised ? at.subtract(to.normalize().scale(8.0)) : at;
-            this.legs.go(goal.x, goal.z, RUN_SPEED, 0.15);
+            this.odo.legs.go(goal.x, goal.z, RUN_SPEED, 0.15);
         }
     }
 
@@ -2042,7 +2040,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             Vec3 way = Vec3.directionFromRotation(0.0F, yaw).scale(16.0);
             this.odo.getLookControl().setLookAt(this.odo.getX() + way.x, this.odo.getY() + 3.0, this.odo.getZ() + way.z, 8.0F, 20.0F);
             // (the rest of him after his head, not so far)
-            this.legs.face(yaw - side * 0.4F, 2.0F);
+            this.odo.legs.face(yaw - side * 0.4F, 2.0F);
         }
 
         @Override
@@ -2088,7 +2086,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
             biteThroughWall();
             // (quick to where he lost them, slowing as he comes near; quietly from there)
             double left = this.odo.position().subtract(this.spot).horizontalDistance();
-            this.legs.go(this.spot.x, this.spot.z, !this.been && left > 16.0 ? 1.3 : 0.9, 0.0);
+            this.odo.legs.go(this.spot.x, this.spot.z, !this.been && left > 16.0 ? 1.3 : 0.9, 0.0);
         }
     }
 
@@ -2106,7 +2104,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
 
         @Override
         public void tick() {
-            this.odo.mind.prowl(this.legs);
+            this.odo.mind.prowl(this.odo.legs);
         }
     }
 
@@ -2134,7 +2132,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
                 away = away.lengthSqr() > 1.0E-4 ? away.normalize() : new Vec3(1.0, 0.0, 0.0);
                 goal = this.odo.position().add(away.scale(16.0));
             }
-            this.legs.go(goal.x, goal.z, RUN_SPEED, 0.3);
+            this.odo.legs.go(goal.x, goal.z, RUN_SPEED, 0.3);
             // (over his shoulder at whoever's after him, now and then)
             Vec3 at = near != null && this.odo.tickCount % 110 < 30 ? near.position() : goal;
             this.odo.getLookControl().setLookAt(at.x, this.odo.getEyeY(), at.z, 8.0F, 8.0F);
@@ -2202,7 +2200,7 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         @Override
         public void tick() {
             if (this.destination != null) {
-                this.legs.go(this.destination.x, this.destination.z, this.pace, 0.0);
+                this.odo.legs.go(this.destination.x, this.destination.z, this.pace, 0.0);
             }
         }
 

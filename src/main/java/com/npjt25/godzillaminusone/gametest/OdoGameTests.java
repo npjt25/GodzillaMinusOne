@@ -25,6 +25,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -382,5 +384,80 @@ public class OdoGameTests {
         ModGameTests.remove(odo);
         release.run();
         helper.succeed();
+    }
+
+    /** Whoever worked the light gone from it, and it switched off, as he starts back from it: he's seen where it is, and smashes it. */
+    @GameTest(template = FLOOR, batch = "gmo_odo_light_out", timeoutTicks = 400)
+    public static void theLightGoingOutDoesntSaveIt(GameTestHelper helper) {
+        int floor = ModGameTests.floorY(helper);
+        Runnable release = ModGameTests.room(helper, floor, -7, -4, 15, 34, 16);
+        OdoIslandMonsterEntity odo = ModGameTests.spawnOdo(helper, floor, 4);
+        SearchlightEntity light = helper.spawn(ModEntities.SEARCHLIGHT.get(), new Vec3(4.5, floor + 1, 26.5));
+        Pig operator = helper.spawn(EntityType.PIG, new Vec3(4.5, floor + 1, 30.5));
+        operator.setNoAi(true);
+        odo.spottedBy(light, operator);
+        helper.runAtTickTime(helper.getTick() + 15, () -> {
+            helper.assertTrue(odo.isStartled(), "starting back from it");
+            light.setSwitchedOn(false);
+            operator.discard();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(light.isRemoved(), "smashed all the same: " + odo.debugState());
+            helper.assertTrue(odo.isLookingAbout() && !odo.isSearching() && odo.getTarget() == null, "then after nobody: " + odo.debugState());
+            ModGameTests.remove(odo);
+            release.run();
+        });
+    }
+
+    /** Six of them at once, all in a frenzy after something with a house round it: what they take of a tick (50 ms of it). */
+    @GameTest(template = FLOOR, batch = "gmo_odo_crowd", timeoutTicks = 300)
+    public static void aCrowdOfThemDoesntHoldUpTheGame(GameTestHelper helper) {
+        int floor = ModGameTests.floorY(helper);
+        Runnable release = ModGameTests.room(helper, floor, -30, -8, 38, 50, 16);
+        List<Entity> all = new ArrayList<>();
+        ModGameTests.spawnOdo(helper, floor, 4).discard();
+        List<OdoIslandMonsterEntity> odos = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            OdoIslandMonsterEntity odo = helper.spawn(ModEntities.ODO_ISLAND_MONSTER.get(), new Vec3(-23.5 + 11 * i, floor + 1, 0.5));
+            BlockPos house = new BlockPos(-24 + 11 * i, floor + 1, 30);
+            for (BlockPos p : BlockPos.betweenClosed(house.offset(-3, 0, -3), house.offset(3, 7, 3))) {
+                if (Math.abs(p.getX() - house.getX()) == 3 || Math.abs(p.getZ() - house.getZ()) == 3 || p.getY() == house.getY() + 7) {
+                    helper.setBlock(p, Blocks.OAK_PLANKS.defaultBlockState());
+                }
+            }
+            Pig prey = pig(helper, odo, 0.0, 0.0, 30.0);
+            OdoChecks.frenzy(odo, prey);
+            odos.add(odo);
+            all.add(odo);
+            all.add(prey);
+        }
+        // (a second tick of theirs each tick, timed: the world gives them the other)
+        long[] took = {0L, 0L, 0L};
+        helper.onEachTick(() -> {
+            if (took[1] >= 200) {
+                return;
+            }
+            long from = System.nanoTime();
+            for (OdoIslandMonsterEntity odo : odos) {
+                odo.tick();
+            }
+            long ns = System.nanoTime() - from;
+            took[0] += ns;
+            took[1]++;
+            took[2] = Math.max(took[2], ns);
+        });
+        helper.runAtTickTime(220, () -> {
+            double each = took[0] / 1.0E6 / took[1] / odos.size();
+            GodzillaMinusOne.LOGGER.info(String.format("odo crowd: %.3f ms a tick each of six, the most for all six at once %.1f ms", each, took[2] / 1.0E6));
+            int hurt = 0;
+            for (Entity e : all) {
+                hurt += e instanceof Pig pig && lost(pig) > 0.0F ? 1 : 0;
+            }
+            helper.assertTrue(hurt >= 5, "each through the house and at its prey, not " + hurt);
+            helper.assertTrue(each < 2.0, each + " ms a tick each");
+            ModGameTests.remove(all.toArray(new Entity[0]));
+            release.run();
+            helper.succeed();
+        });
     }
 }

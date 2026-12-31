@@ -381,7 +381,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|odo\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

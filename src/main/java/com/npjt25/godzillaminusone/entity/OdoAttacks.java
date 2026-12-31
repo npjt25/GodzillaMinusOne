@@ -273,7 +273,7 @@ final class OdoAttacks {
         } else if (this.move == OdoMove.STOMP && was < this.move.shut && this.seconds >= this.move.shut) {
             this.odo.footDown(level, foot(), STOMP_FULL);
         }
-        if (this.seconds >= this.move.length || this.move == OdoMove.GRAB && this.held == null && this.seconds >= OdoMove.GRAB_MISSED) {
+        if (this.seconds >= this.move.length || this.move == OdoMove.GRAB && this.struck.isEmpty() && this.seconds >= OdoMove.GRAB_MISSED) {
             end();
         }
     }

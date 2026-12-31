@@ -73,7 +73,6 @@ final class OdoScenes {
         once("odo: watching every joint of his, every frame", () -> ShotsHarness.eachFrame = OdoScenes::watch);
         shot("odo_1_standing");
         move(OdoMove.BITE, 1.0, 7.0, 0.35, 0.75, 1.0);
-        check("odo: his jaws drawn where the server shut them", OdoScenes::atTheMouth);
         move(OdoMove.SWEEP, 0.0, 7.5, 0.5, OdoMove.SWEEP.shut, 1.2);
         move(OdoMove.STOMP, 2.0, 4.0, 0.8, 1.1, 1.6);
         move(OdoMove.GRAB, 0.0, 6.8, 0.6, 1.8, 2.5, 3.0);
@@ -132,6 +131,9 @@ final class OdoScenes {
         });
         for (double at : seconds) {
             until(name + " " + at, () -> onClient() != null && onClient().getMove() == move && onClient().moveSeconds(0.0F) >= at, 200);
+            if (move == OdoMove.BITE && at == 0.75) {
+                check("odo: his jaws drawn where the server shut them", OdoScenes::atTheMouth);
+            }
             shot(name + "_" + (int) Math.round(at * 100.0));
         }
         checkServer(name + ": the pig hurt", level -> {
