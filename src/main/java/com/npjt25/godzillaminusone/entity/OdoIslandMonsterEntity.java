@@ -308,6 +308,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         if (DATA_STATE.equals(accessor) && isBurnt()) {
             this.burntSinceTick = this.tickCount;
         }
+        if (DATA_MOVE_START.equals(accessor) && level().isClientSide) {
+            // (by his own ticks from here on: the world's clock jumps whenever the server puts it right)
+            this.moveFrom = this.tickCount - (this.tickCount > 2 ? 0 : (int) level().getGameTime() - this.entityData.get(DATA_MOVE_START));
+        }
         if (DATA_MOVE_START.equals(accessor) && level().isClientSide && getMove() != OdoMove.NONE) {
             Actions actions = actions();
             if (actions != null) {
@@ -551,13 +555,14 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
         return this.legs.speed();
     }
 
-    /** The move he's at, and how far into its clip he is (seconds): the same on both sides, by the world's clock. */
+    /** The move he's at, and how far into its clip he is (seconds). */
     public OdoMove getMove() {
         return OdoMove.values()[Mth.clamp(this.entityData.get(DATA_MOVE), 0, MOVES.length - 1)];
     }
 
     public double moveSeconds(float partialTick) {
-        return Math.max(0.0, ((int) level().getGameTime() - this.entityData.get(DATA_MOVE_START) + partialTick) * this.entityData.get(DATA_MOVE_PACE) / 20.0);
+        int ticks = level().isClientSide ? this.tickCount - this.moveFrom : (int) level().getGameTime() - this.entityData.get(DATA_MOVE_START);
+        return Math.max(0.0, (ticks + partialTick) * this.entityData.get(DATA_MOVE_PACE) / 20.0);
     }
 
     int moveBegan() {
@@ -1689,8 +1694,11 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private double stride;
     private double strideO;
     private boolean pacing;
+    private int stillTicks;
     private double pace;
     private int drawnTick;
+    /** (Client side) the tick of his the move he's at began on. */
+    private int moveFrom;
     /** How far into the tick he's being drawn (set by his renderer: GeckoLib's own clock isn't at the same point of a tick as the world's). */
     public float drawnPartial;
     @Nullable
@@ -1715,8 +1723,10 @@ public class OdoIslandMonsterEntity extends Monster implements GeoEntity {
     private void paced(double blocks, float degrees, boolean footed, int tick) {
         this.drawnTick = tick;
         double by = blocks > 4.0 ? 0.0 : Math.max(blocks, Math.abs(degrees) * STEPS_ROUND);        // (put somewhere else: not walked)
-        this.pacing = by > (this.pacing ? 0.015 : 0.03);
-        this.pace = by;
+        // (his place comes in packets, now and then a tick late: he's not stopped till he's been still a few)
+        this.stillTicks = by > (this.pacing ? 0.015 : 0.03) ? 0 : this.stillTicks + 1;
+        this.pacing = this.stillTicks == 0 || this.pacing && this.stillTicks < 4;
+        this.pace = Mth.lerp(0.4, this.pace, by);
         this.strideO = this.stride;
         if (!this.pacing) {
             return;

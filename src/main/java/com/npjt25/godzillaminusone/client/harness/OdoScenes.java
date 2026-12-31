@@ -160,7 +160,12 @@ final class OdoScenes {
         double t = odo.moveSeconds(Minecraft.getInstance().getFrameTime());
         GeoBone jaw = bone(odo, "bone5");
         if (jaw != null && odo.getMove() == OdoMove.BITE && t > 0.5 && t < 0.9) {
-            jawOff = Math.max(jawOff, place(odo, jaw).distanceTo(OdoChecks.jaw(odo, t)));
+            Vec3 drawn = place(odo, jaw).subtract(AT);
+            Vec3 meant = OdoChecks.jaw(odo, t).subtract(AT);
+            if (drawn.distanceTo(meant) > jawOff) {
+                jawOff = drawn.distanceTo(meant);
+                log(String.format("odo: %.2f s: his jaw drawn at %s, meant at %s", t, drawn, meant));
+            }
         }
     }
 
