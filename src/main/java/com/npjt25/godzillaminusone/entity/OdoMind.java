@@ -186,13 +186,16 @@ final class OdoMind {
 
     // ------------------------------------------------------------------ what he hears
 
-    /** Something at {@code at} that carries {@code range} blocks, he being within it; made by {@code by}, if anyone. */
+    /** Something at {@code at} that carries {@code range} blocks; made by {@code by}, if anyone. */
     void hear(Vec3 at, double range, @Nullable Entity by) {
         if (this.odo.isBurnt() || !this.odo.isAlive() || this.odo.isFleeing() || this.odo.getHuntedLight() != null || this.odo.isLookingAbout()
                 || this.odo.isNoAi() || by != null && by.getId() == this.leftBe && this.odo.tickCount < this.leftBeUntil) {
             return;
         }
         double d = this.odo.position().distanceTo(at);
+        if (d >= range) {
+            return;
+        }
         if (d > range * 0.55) {
             // (a wall between: not so far)
             HitResult hit = this.odo.level().clip(new ClipContext(at, this.odo.eyes(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.odo));

@@ -109,7 +109,7 @@ public final class OdoSenses {
             return;
         }
         for (OdoIslandMonsterEntity odo : THERE) {
-            if (odo.level() == level && odo != by && odo.distanceToSqr(at) < range * range) {
+            if (odo.level() == level && odo != by) {
                 odo.mind().hear(at, range, by);
             }
         }
