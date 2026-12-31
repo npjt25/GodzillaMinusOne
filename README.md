@@ -1223,9 +1223,14 @@ Flying, its wings span about 104 blocks.
 - **On the ground and in the air.** What it's after on the ground, it **chases on foot**; if they get far off (beyond 90
   blocks, or up in the air), it **takes off after them**, flies to get **in front of them**, and **comes down there
   with a stomp, 8 blocks in front of them, facing them** (the ground shakes and what's close is pushed back; only right
-  under it is anyone hurt). After someone in the air, it circles them banking into its turns and makes attack passes
-  (lightning from the air); with no one about, it comes down of its own accord. How fast: **Boss Flight Speed**
+  under it is anyone hurt). With no one about, it comes down of its own accord. How fast: **Boss Flight Speed**
   (config screen, or `bossFlightSpeedPercent`), read by the server every tick, so a change takes hold mid-flight.
+- **Its feet and its body.** Walking, what a foot comes down on is crushed, small mobs beside it are pushed aside, and nothing small stops it. Its legs,
+  chest, claws, neck and tail break what's built where they touch it (its wings only glass and leaves), and it lands through roofs, the harder the
+  more it smashes. Never bedrock, nor anything with mobGriefing off.
+- **After aircraft** (the Shinden, the Emily, and other mods' that carry a player in the air): it follows behind and bites at the tail, cuts in from
+  the side, climbs and dives, flies beside the cockpit, follows low, and drops back to fire lightning ahead of where the aircraft's going. A bite
+  damages the aircraft, not its pilot, and one doesn't bring down a healthy one. It loses you after 25 seconds out of its sight and hearing.
 - **Its attacks**, each with its windup and cooldown: **lightning** from its mouth (a ray from its mouth the way its
   head is aimed, to the first thing or block in its way; an explosion there that breaks blocks only if `mobGriefing`
   is on; the beam drawn to it, **in the style of King Ghidorah's golden beams**, reaching over 200 blocks). Its lightning breath **recharges for 15 to 20 seconds** after each, on the ground and
@@ -1239,7 +1244,7 @@ Flying, its wings span about 104 blocks.
   can't hurt it** (anything the game counts as a projectile, any Projectile entity, this mod's Torrid and machine guns, and
   for gun mods: damage types named for bullets, guns or shots, and anything fired at it that's neither living nor an
   explosion; no gun mod is installed in this mod's test setups, so those last are matched by name and by what hit it,
-  not tested against a particular mod). Blows still hurt it, as does the spear. If it's flying, it's forced down; on
+  not tested against a particular mod). Blows still hurt it, as does the spear. If it's flying, it's forced down and crashes, leaving a crater and ruins round it; on
   the ground it's pinned struggling for 800 ticks counted from when it hits the ground (hitting it meanwhile doesn't
   start them again), then gets up with **a sixth of its health back** (half and a sixth) and takes off. Once it's up,
   everything hurts it again, guns included, and half its health brings it down again. Lost, it circles where it last

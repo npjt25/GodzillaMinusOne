@@ -47,6 +47,9 @@ public final class GhidorahHunt {
     /** It'll fly no slower and no faster than this, whatever it's after (blocks a tick). */
     private static final double SLOWEST = 0.6;
     private static final double FASTEST = 3.5;
+    /** The fastest it comes down on something (blocks a tick); and how much of what it's too low by it climbs in a tick. */
+    private static final double SINK = 1.7;
+    private static final double CLIMB = 0.06;
     /** How far ahead it reckons where an aircraft will be, at most (ticks). */
     private static final double FORESIGHT = 60.0;
     /** This low over the land (blocks) an aircraft's down low. */
@@ -300,7 +303,8 @@ public final class GhidorahHunt {
                 }
             }
             case CLIMBING -> {
-                fly(level, ahead(40.0).add(0.0, 85.0, 0.0), speed(Config.GHIDORAH_SPEED_NORMAL.get()), false, 0.6, 16.0);
+                // (up over it and behind it: from straight above there's no coming down on it)
+                fly(level, ahead(40.0).subtract(way().scale(70.0)).add(0.0, 85.0, 0.0), speed(Config.GHIDORAH_SPEED_NORMAL.get()), false, 0.6, 16.0);
                 double up = this.it.getY() - this.at.y;
                 if (up > 60.0 && this.ticks >= this.now.least) {
                     to(Maneuver.DIVING_ATTACK);
@@ -342,7 +346,26 @@ public final class GhidorahHunt {
 
     /** Where its body is for its mouth to be at {@code mouth}. */
     private Vec3 bodyFor(Vec3 mouth) {
-        return mouth.subtract(this.it.mouth().subtract(this.it.position()));
+        Vec3 to = mouth.subtract(this.it.position());
+        return mouth.subtract(this.it.mouthFrom(GhidorahEntity.pitchOf(to.y - 19.0, to.horizontalDistance()), 0.0F));
+    }
+
+    /** On its way for its mouth to be where the aircraft will be, both there together: how soon at the soonest, no faster than this on the level. */
+    private double soonest(double top) {
+        double t = 10.0;
+        for (int i = 0; i < 3; i++) {
+            Vec3 to = bodyFor(ahead(t)).subtract(this.it.position());
+            t = Math.max(3.0, Math.max(to.horizontalDistance() / top, to.y < 0.0 ? -to.y / SINK : to.y / 1.1));
+        }
+        return t;
+    }
+
+    /** One tick towards that, in {@code t}. */
+    private void meet(ServerLevel level, double t, double top, double over) {
+        Vec3 at = this.it.position();
+        Vec3 to = bodyFor(ahead(t));
+        double up = Mth.clamp((to.y - at.y) / t, -SINK, 1.1);
+        fly(level, new Vec3(to.x, at.y + up / CLIMB, to.z), Mth.clamp(to.subtract(at).horizontalDistance() / t, SLOWEST, top), true, SINK, over);
     }
 
     /** Behind it, falling back and closing in; its jaws snapping at its tail when they've had their rest; its lightning, recharged, from further back. */
@@ -395,9 +418,9 @@ public final class GhidorahHunt {
             this.crossing = out > 45.0 || this.ticks > 90;
             return;
         }
-        double t = d / closing();
-        fly(level, bodyFor(ahead(t)), speed(aggressive()), true, 1.0, low ? 6.0 : 12.0);
-        if (strikeInPassing(d)) {
+        double t = soonest(speed(aggressive()));
+        meet(level, t, speed(aggressive()), low ? 6.0 : 12.0);
+        if (strikeInPassing(t)) {
             return;
         }
         if (over || out < -10.0 || d < 6.0) {
@@ -407,8 +430,9 @@ public final class GhidorahHunt {
 
     /** Down on it out of the sky, its wings folded; its jaws at it as it goes by; and pulled out under it, well over the land. */
     private void dive(ServerLevel level, double d, boolean low, boolean over) {
-        fly(level, bodyFor(ahead(d / closing())), speed(Config.GHIDORAH_SPEED_DIVE.get()), true, 1.9, low ? 7.0 : 12.0);
-        if (strikeInPassing(d)) {
+        double t = soonest(speed(Config.GHIDORAH_SPEED_DIVE.get()));
+        meet(level, t, speed(Config.GHIDORAH_SPEED_DIVE.get()), low ? 7.0 : 12.0);
+        if (strikeInPassing(t)) {
             return;
         }
         if (over || this.it.mouth().y < this.at.y - 6.0) {
@@ -417,8 +441,7 @@ public final class GhidorahHunt {
     }
 
     /** Its jaws opened when they'd be on it as they shut. */
-    private boolean strikeInPassing(double d) {
-        double in = (d - tailLength() * 0.5) / closing();
+    private boolean strikeInPassing(double in) {
         if (biteReady() && in < GhidorahEntity.AIR_BITE_TICK + 1.0 && in > 13.0 && this.it.startAirBite()) {
             to(Maneuver.CLOSE_RANGE_BITE);
             return true;
@@ -434,9 +457,12 @@ public final class GhidorahHunt {
         double shut = GhidorahEntity.AIR_BITE_TICK;
         if (passing) {
             Vec3 there = ahead(Math.max(0.0, shut - t));
-            fly(level, t < shut ? bodyFor(there) : this.it.position().add(heading().scale(60.0)).add(0.0, 12.0, 0.0),
-                    speed(this.before == Maneuver.DIVING_ATTACK ? Config.GHIDORAH_SPEED_DIVE.get() : aggressive()), true,
-                    this.before == Maneuver.DIVING_ATTACK && t < shut ? 1.9 : 0.6, 6.0);
+            double top = speed(this.before == Maneuver.DIVING_ATTACK ? Config.GHIDORAH_SPEED_DIVE.get() : aggressive());
+            if (t < shut) {
+                meet(level, Math.max(3.0, shut - t), top, 6.0);
+            } else {
+                fly(level, this.it.position().add(heading().scale(60.0)).add(0.0, 12.0, 0.0), top, true, 0.6, 6.0);
+            }
             if (t >= 6 && t < shut - 1.0) {
                 // (where its jaws will be, going on like this, from where they should be)
                 Vec3 miss = there.subtract(this.it.position().add(this.it.getDeltaMovement().scale(shut - t)).add(this.it.airJaws(shut / 20.0).subtract(this.it.position())));
@@ -511,7 +537,7 @@ public final class GhidorahHunt {
         double h = g.airspeed();
         h += Mth.clamp(speed - h, -top / (weight ? 60.0 : 8.0), top / (weight ? hard ? 45.0 : 80.0 : 8.0));
         double floor = clear(level, over);
-        double climb = Mth.clamp((Math.max(to.y, floor) - g.getY()) * 0.06, -sink, 1.1);
+        double climb = Mth.clamp((Math.max(to.y, floor) - g.getY()) * CLIMB, -sink, 1.1);
         // (pulled out of its dive in time: what it'd sink while it does)
         double drop = Math.max(0.0, -g.rising()) * Math.max(0.0, -g.rising()) / 0.18;
         if (g.getY() - drop < floor) {

@@ -1204,6 +1204,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private double walkedBefore;
     /** (client side) How far its jaws hang open beside a cockpit (degrees). */
     public float agape;
+    /** (client side) Gathering speed in the air, up to 1, or losing it, down to -1; and the tick before. */
+    private float surge;
+    private float surgeBefore;
+    private double flew;
     private float strideSeen;
     /** (client side) How far its stride is from where the server has it (ticks of it), as it's eased back. */
     public double strideOff;
@@ -1239,12 +1243,21 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         };
         Mood m = getMood();
         this.agape = Mth.approach(this.agape, flying && getManeuver() == GhidorahHunt.Maneuver.PARALLEL_FLIGHT ? 9.0F : 0.0F, 0.7F);
+        this.surgeBefore = this.surge;
+        double pace = Math.sqrt(dx * dx + dz * dz);
+        this.surge += ((flying ? (float) Mth.clamp((pace - this.flew) * 30.0, -1.0, 1.0) : 0.0F) - this.surge) * 0.07F;
+        this.flew = pace;
         boolean own = Config.PROCEDURAL_MOVEMENT.get();
         this.motion.tick(getYRot(), Mth.wrapDegrees(this.yHeadRot - getYRot()), getXRot(), getY() - this.yo,
                 own && a == ACTION_NONE && (p == Phase.GROUND && !walking() || flying) && (m == Mood.CALM || m == Mood.INJURED),
                 gaze, m == Mood.STALKING ? 1.0F : 0.0F, m == Mood.INVESTIGATING && !walking() ? 1.0F : 0.0F,
                 m == Mood.INJURED ? 1.0F : 0.0F, flying ? 1.0F : 0.0F,
                 flying ? (float) Mth.clamp(Math.sqrt(dx * dx + dz * dz) / FLY_SPEED, 0.0, 1.2) : 0.0F);
+    }
+
+    /** (client side) Gathering speed in the air, up to 1, or losing it, down to -1. */
+    public float surge(float partialTick) {
+        return Mth.lerp(partialTick, this.surgeBefore, this.surge);
     }
 
     /** What its body does of itself, for its model. */
@@ -2028,7 +2041,8 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      * at no more than {@code most} blocks a tick, and no lower than {@code floor}.
      */
     void keepUp(Vec3 mouthAt, Vec3 facing, Vec3 going, double most, double floor) {
-        Vec3 want = mouthAt.subtract(mouth().subtract(position()));
+        // (its head up or down as the way it's to go, not as it happens to be: that'd have it bobbing after its own mouth)
+        Vec3 want = mouthAt.subtract(mouthFrom(pitchOf(going.y, going.horizontalDistance()), getRoll()));
         want = new Vec3(want.x, Math.max(want.y, floor), want.z);
         Vec3 v = going.add(want.subtract(position()).scale(0.15));
         Vec3 more = getDeltaMovement().lerp(v.length() > most ? v.normalize().scale(most) : v, 0.3).subtract(getDeltaMovement());
@@ -2040,7 +2054,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         float turn = Mth.wrapDegrees(yawTo(facing) - getYRot());
         faceTowards(facing, 5.0F);
         float over = Config.GHIDORAH_BANK_MOST.get().floatValue();
-        bank(Mth.clamp(turn * 3.0F, -over, over), (float) Mth.clamp(-Math.atan2(v.y, Math.max(0.2, v.horizontalDistance())) * Mth.RAD_TO_DEG, -28.0, 50.0));
+        bank(Mth.clamp(turn * 3.0F, -over, over), pitchOf(v.y, v.horizontalDistance()));
         // (as it was going, when it leaves off)
         this.turning = 0.0F;
         this.pace = v.horizontalDistance() / flightSpeed();
@@ -2072,7 +2086,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         this.rising = up;
         Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(speed);
         setDeltaMovement(fwd.x, up, fwd.z);
-        bank(roll, (float) Mth.clamp(-Math.atan2(up, Math.max(0.2, speed)) * Mth.RAD_TO_DEG, -28.0, 60.0));
+        bank(roll, pitchOf(up, speed));
     }
 
     void showManeuver(GhidorahHunt.Maneuver m) {
@@ -2366,12 +2380,22 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         }
     }
 
+    /** Where its mouth is from where it is, flying so. */
+    Vec3 mouthFrom(float pitch, float roll) {
+        return ModelPoses.world(Vec3.ZERO, getYRot(), WyvernPose.tilted(new Vec3(-MOUTH_FLYING.x, MOUTH_FLYING.y, MOUTH_FLYING.z), pitch, roll));
+    }
+
+    /** How far its nose is down (degrees), going {@code up} and {@code on} (blocks a tick). */
+    static float pitchOf(double up, double on) {
+        return (float) Mth.clamp(-Math.atan2(up, Math.max(0.2, on)) * Mth.RAD_TO_DEG, -28.0, 60.0);
+    }
+
     /** Where its mouth is now (as it fires: standing or flying). */
     public Vec3 mouth() {
         if (!isAirborne() && this.phase != Phase.AIR) {
             return position().add(local(MOUTH_STANDING));
         }
-        return ModelPoses.world(position(), getYRot(), WyvernPose.tilted(new Vec3(-MOUTH_FLYING.x, MOUTH_FLYING.y, MOUTH_FLYING.z), getFlightPitch(), getRoll()));
+        return position().add(mouthFrom(getFlightPitch(), getRoll()));
     }
 
     /**

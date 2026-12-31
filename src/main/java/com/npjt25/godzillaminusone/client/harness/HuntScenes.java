@@ -59,6 +59,7 @@ final class HuntScenes {
         commands("gamerule doMobSpawning false", "gamerule mobGriefing true", "gamerule doMobLoot false", "time set 6000", "weather clear",
                 "forceload add 2880 2880 3120 3120");
         camera("hunt: there", AT.add(60.0, 20.0, 20.0), AT, 70);
+        once("hunt: every server tick", () -> MinecraftForge.EVENT_BUS.addListener(HuntScenes::everyTick));
         waitTicks(60);
         crowd();
         crash();
@@ -128,7 +129,7 @@ final class HuntScenes {
             }
             house(level, AT.add(-14.0, 0.0, 12.0));
             house(level, AT.add(4.0, 0.0, 14.0));
-            aboard = mob(level, EntityType.VILLAGER, AT.add(0.0, 0.0, 100.0));
+            aboard = mob(level, EntityType.VILLAGER, AT.add(0.0, 0.0, 25.0));
             aboard.setInvulnerable(true);
         });
         camera("hunt: the crowd", AT.add(48.0, 14.0, -8.0), AT.add(0.0, 12.0, -14.0), 70);
@@ -138,6 +139,7 @@ final class HuntScenes {
             ghidorah.rechargeLightning();
             ghidorah.setScripted(false);
             ghidorah.setTarget(aboard);
+            fleeing = true;
         });
         until("hunt: over the crowd", () -> watchStride(-28.0), 300);
         shot("hunt_1_crowd_a");
@@ -152,8 +154,13 @@ final class HuntScenes {
             log(String.format("hunt: its stride at most %.1f ticks of 48 from the server's", drift));
             return drift < 6.0 ? null : drift + " ticks off";
         });
+        once("hunt: caught up", () -> fleeing = false);
         clear();
     }
+
+    /** The villager it walks after is kept this far ahead of it: near enough to walk to, too far to bite. */
+    private static final double FLEES = 70.0;
+    private static volatile boolean fleeing;
 
     private static boolean watchStride(double z) {
         GhidorahEntity g = onClient();
@@ -186,15 +193,15 @@ final class HuntScenes {
             for (int i = 0; i < 6; i++) {
                 house(level, AT.add(i % 2 == 0 ? -15.0 : 5.0, 0.0, -20.0 + (i / 2) * 14.0));
             }
-            spawn(level, AT.add(0.0, 45.0, -30.0));
+            spawn(level, AT.add(0.0, 45.0, -12.0));
             ghidorah.startFlying();
         });
         camera("hunt: the street", AT.add(75.0, 26.0, 40.0), AT.add(0.0, 12.0, 0.0), 70);
         until("hunt: it on the client, up there", () -> onClient() != null, 200);
         server("hunt: brought down", level -> ghidorah.hurt(ModDamageTypes.source(level, ModDamageTypes.STOMP, null), ghidorah.getMaxHealth()));
-        until("hunt: falling", () -> onClient() != null && onClient().phase() == GhidorahEntity.Phase.DESCENT && onClient().getY() < AT.y + 25.0, 300);
+        until("hunt: falling", () -> onClient() != null && onClient().getPhase() == GhidorahEntity.Phase.DESCENT && onClient().getY() < AT.y + 25.0, 300);
         shot("hunt_3_falling");
-        until("hunt: down", () -> onClient() != null && onClient().phase() == GhidorahEntity.Phase.STRUGGLE, 200);
+        until("hunt: down", () -> onClient() != null && onClient().getPhase() == GhidorahEntity.Phase.STRUGGLE, 200);
         waitTicks(5);
         shot("hunt_3_crash_a");
         waitTicks(12);
@@ -221,13 +228,12 @@ final class HuntScenes {
             ghidorah.setScripted(false);
             ghidorah.setTarget(aboard);
         });
-        once("hunt: round and round", () -> MinecraftForge.EVENT_BUS.addListener(HuntScenes::everyTick));
         camera("hunt: up there", AT.add(0.0, 60.0, 0.0), AT.add(60.0, 75.0, 0.0), 75);
         until("hunt: both on the client", () -> onClient() != null && planeOnClient() != null, 200);
-        seen("on its tail", "hunt_4_tail", Maneuver.REAR_PURSUIT, () -> apart() < 40.0, 500);
+        seen("on its tail", "hunt_4_tail", Maneuver.REAR_PURSUIT, () -> apart() < 30.0 && onClient().getDeltaMovement().horizontalDistance() > 1.2, 500);
         seen("its jaws at it", "hunt_4_bite", Maneuver.CLOSE_RANGE_BITE, () -> onClient().getAction() == GhidorahEntity.ACTION_AIR_BITE && onClient().actionAge() >= GhidorahEntity.AIR_BITE_TICK - 1, 600);
         want(Maneuver.PARALLEL_FLIGHT);
-        seen("beside it", "hunt_5_beside", Maneuver.PARALLEL_FLIGHT, () -> onClient().agape > 8.0F && apart() < 36.0, 600);
+        seen("beside it", "hunt_5_beside", Maneuver.PARALLEL_FLIGHT, () -> onClient().agape > 8.0F && apart() < 30.0 && Math.abs(onClient().mouth().y - planeOnClient().getY()) < 8.0, 600);
         want(Maneuver.SIDE_INTERCEPTION);
         seen("in from its side", "hunt_5_cutting_in", Maneuver.SIDE_INTERCEPTION, () -> apart() < 34.0, 600);
         want(Maneuver.CLIMBING);
@@ -250,6 +256,10 @@ final class HuntScenes {
     }
 
     private static void everyTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.START && fleeing && ghidorah != null && aboard != null) {
+            aboard.moveTo(AT.x, AT.y, ghidorah.getZ() + FLEES);
+            ghidorah.setTarget(aboard);
+        }
         if (event.phase == TickEvent.Phase.START && plane != null) {
             fly();
             if (ghidorah != null && ghidorah.isAlive() && aboard != null) {

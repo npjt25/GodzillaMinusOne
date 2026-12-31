@@ -3,6 +3,25 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Twenty-ninth round: Ghidorah on its feet, coming down, and after aircraft
+
+Only the one-headed Ghidorah: King Ghidorah and G-Ghidorah are as they were. What was tested and how is in [GHIDORAH_REPORT.md](GHIDORAH_REPORT.md).
+
+- **Small mobs can't hold it up.** It used to stop and stamp on each one by its feet, over and over. Now it walks on: what a foot comes down on is
+  crushed, what's beside a foot is pushed aside, and what's between its feet is left alone.
+- **It gets itself unstuck** in steps: it pushes small mobs away, goes round, breaks what it can, flies over what it can't, then tries the other side.
+  It no longer spends its lightning on whatever it's up against.
+- **Its body breaks what it touches:** legs, chest, claws, neck and tail go through houses, its wings only through glass and leaves. Metal stands up to
+  all but its legs and chest. Each foot leaves a shallow print. Flying over a house does nothing to it.
+- **It lands through roofs,** and harder landings smash more. Brought down at half health, it **crashes**: a crater, houses within 15 to 22 blocks in
+  ruins, and a short slide before it starts struggling.
+- **It hunts aircraft** in more ways than from behind: cutting in from the side, climbing and diving, flying beside the cockpit to look in, and
+  following low over land and sea. It banks, gathers and loses speed with weight, and can be shaken off.
+- **It bites aircraft in the air.** One bite damages a healthy plane but doesn't bring it down. A second bite on the same Shinden does more.
+- **Its lightning leads an aircraft,** then follows it only slowly, so a hard turn as it fires can get you clear.
+- **It loses sight of you.** Out of its sight and hearing for 25 seconds, it gives up.
+- **27 settings,** on two pages of the settings screen.
+
 ## Twenty-eighth round: the Odo Island Monster, hunter
 
 Only him: Godzilla, the Ghidorahs and everything else are as they were. What was tested and how is in [ODO_REPORT.md](ODO_REPORT.md).

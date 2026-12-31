@@ -65,6 +65,10 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
         double sniff = m.habit(GhidorahEntity.SNIFF, partial) * standing;
         double stretch = m.habit(GhidorahEntity.STRETCH_NECK, partial);
         double low = Math.max(stalk, curious * 0.7) * standing;
+        // flying: stretched out as it gathers speed; its feet down and forward, its tail low, as it brakes
+        double surge = entity.surge(partial) * flying * gaze;
+        double haste = Math.max(0.0, surge);
+        double brake = Math.max(0.0, -surge);
 
         // its neck, each joint a little behind the one above it, its head first
         for (int i = 1; i <= NECK; i++) {
@@ -72,7 +76,7 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
             double share = NECK_SHARE[i - 1];
             double pitch = m.lookPitch(ago, partial) * share * gaze + (i <= 3 ? 9.0 : i >= 6 ? -7.0 : 0.0) * low
                     + (i <= 5 ? 13.0 : 2.0) * sniff - (i >= 5 ? 4.0 : 1.5) * stretch
-                    + hurt * 1.3 * Math.sin(t * 0.16 - i * 0.5);
+                    + hurt * 1.3 * Math.sin(t * 0.16 - i * 0.5) + (i <= 3 ? 2.5 : i >= 6 ? -2.5 : 0.0) * (haste - brake);
             double yaw = (m.lookYaw(ago, partial) * gaze + round) * share + 5.0 * sniff * Math.sin(t * 0.11 - i * 0.3) * (i >= 5 ? 1.0 : 0.0);
             turn("neck_" + i, pitch, yaw, 0.0);
         }
@@ -103,8 +107,8 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
         for (int i = 1; i <= TAIL; i++) {
             double most = 10.0 + 3.0 * i;
             double here = Mth.clamp(m.bodyLag(8.0 + (i - 1) * 12.0 / (TAIL - 1), partial), -most, most);
-            double pitch = Mth.clamp(m.climbLag(6.0 + i, partial) * 14.0, -14.0, 14.0) / TAIL;
-            turn("tail_" + i, pitch, here - before + (i > 7 ? 7.0 * twitch * Math.sin(t * 1.1 - i * 0.7) : 0.0), 0.0);
+            double pitch = Mth.clamp(m.climbLag(6.0 + i, partial) * 14.0, -14.0, 14.0) / TAIL - 1.6 * brake;
+            turn("tail_" + i, pitch, (here - before) * (1.0 - 0.5 * haste) + (i > 7 ? 7.0 * twitch * Math.sin(t * 1.1 - i * 0.7) : 0.0), 0.0);
             before = here;
         }
 
@@ -128,7 +132,7 @@ public class GhidorahModel extends DefaultedEntityGeoModel<GhidorahEntity> {
             turn("wing_finger3" + s, 0.0, 0.0, sign * (-2.5 * settle + fold * 0.5));
             turn("wing_claw" + s, 0.0, 0.0, sign * flex);
             turn("leg_toes" + s, flex * 0.5, 0.0, 0.0);
-            turn("leg_thigh" + s, 8.0 * Math.max(0.0, speed - 0.4) * flying, 0.0, 0.0);
+            turn("leg_thigh" + s, 8.0 * Math.max(0.0, speed - 0.4) * flying + 9.0 * haste - 16.0 * brake, 0.0, 0.0);
             double more = flying * (0.10 * LivingMotion.wander(t, 47.0, seed) + 0.05 * LivingMotion.wander(t, 31.0, seed + 2.0 * sign));
             double drop = falter * (side == 0 ? -4.0 : -15.0);
             getBone("wing_shoulder" + s).ifPresent(b -> {
