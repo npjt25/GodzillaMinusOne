@@ -87,7 +87,7 @@ public class GhidorahGameTests {
         // (what an earlier test's ruins left there)
         java.util.Map<String, Integer> left = new java.util.TreeMap<>();
         for (BlockPos p : BlockPos.betweenClosed(base.offset(-12, 0, -48), base.offset(12, 24, 48))) {
-            BlockState there = level.getBlockState(p);
+            net.minecraft.world.level.block.state.BlockState there = level.getBlockState(p);
             if (!there.isAir()) {
                 left.merge(there.getBlock().getDescriptionId(), 1, Integer::sum);
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
