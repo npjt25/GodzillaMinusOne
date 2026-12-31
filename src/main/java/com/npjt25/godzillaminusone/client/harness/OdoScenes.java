@@ -253,6 +253,12 @@ final class OdoScenes {
         double now = odo.tickCount + mc.getFrameTime();
         double since = now - lastFrame;
         lastFrame = now;
+        if (Float.isNaN(odo.drawnPartial)) {
+            last.clear();       // (out of the picture, so not drawn: his joints are as they were when he left it)
+            was = foot[0] = foot[1] = null;
+            return;
+        }
+        odo.drawnPartial = Float.NaN;       // (his renderer sets it each time it draws him)
         for (String name : JOINTS) {
             GeoBone bone = bone(odo, name);
             if (bone == null) {
