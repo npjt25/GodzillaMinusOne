@@ -55,6 +55,13 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
         if (entity.motion().alive() && Config.PROCEDURAL_MOVEMENT.get()) {        // (not a shape a player's in, nor a statue: they aren't ticked)
             live(entity, entity.motion(), partial);
         }
+        float sea = (float) entity.seaPosed(partial);
+        if (sea > 0.0F) {
+            // his breath at the surface of the sea has every joint of his, out of his swimming and back into it (aimed already;
+            // its beam isn't this one: GodzillaRenderer.renderSeaBeam)
+            pose(entity.seaPose(partial), sea);
+            return;
+        }
         float aim = entity.getAimPitch(animationState.getPartialTick());
         float yaw = entity.getAimYaw(animationState.getPartialTick());
         if (aim != 0.0F || yaw != 0.0F) {

@@ -475,3 +475,11 @@ how Minus Zero's drawn is the same).
 - **Changed:** `encounter/EncounterData.java` (whoever's away, saved with the world), `encounter/KaijuEncounterManager.java` (his going and coming
   back), `entity/GodzillaEntity.java`, `GodzillaMinusZeroEntity.java`, `Rivals.java`, `KingGhidorahEntity.java`, `GGhidorahEntity.java`,
   `GhidorahEntity.java`, `OdoIslandMonsterEntity.java`, `Peace.java`, `storm/CopperPyramid.java`, `Config.java`.
+
+## Thirty-fifth round (Godzilla Minus One's breath out of the sea)
+
+- **New:** `entity/SeaBreath.java` (its ticks, and how he holds himself in it: the server's and every client's), `client/SeaBreathEffects.java` (the
+  water, the light in it, what's heard), `sea_breath/motion.json` and the clip `animation.godzilla.sea_breath`, both by `tools/make_sea_breath.py`.
+- **Changed:** `entity/GodzillaEntity.java`, `KaijuBody.java`, `KingGhidorahEntity.java`, `client/BreathPresence.java`,
+  `client/TakaoEncounterEffects.java`, `client/render/GodzillaModel.java`, `GodzillaRenderer.java`.
+- **Tests:** `gametest/SeaBreathGameTests.java`, `client/harness/SeaBreathScenes.java`, CI's `seabreath` and `seabreath-shaders` jobs.

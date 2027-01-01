@@ -100,6 +100,7 @@ public final class ShotsHarness {
      * after an Emily, in a world that's all sea, 60 blocks deep), or "beams" (King Ghidorah's two beams, and G-Ghidorah's
      * scenes, in a flat world: with a shader pack on, CI's "beams-shaders" job), or "takao" (the Takao, on the chase's sea),
      * or "battle" (Godzilla Minus One's battle with her, from first to last, there too),
+     * or "seabreath" (his breath out of that sea),
      * or "rivals" (Godzilla Minus Zero's two scenes with King Ghidorah, in a flat world),
      * or "storm" (King Ghidorah's storm, from his entrance to its going, in a flat world; "storm-shaders", less of it, for a
      * shader pack), or "replay" (a world recorded and played back with ReForgedPlay Mod: CI's "replay" job).
@@ -179,6 +180,8 @@ public final class ShotsHarness {
                         TakaoScenes.script();
                     } else if (SCENE.equals("battle")) {
                         TakaoBattleScenes.script();
+                    } else if (SCENE.equals("seabreath")) {
+                        SeaBreathScenes.script();
                     } else if (SCENE.equals("rivals")) {
                         RivalScenes.script();
                     } else if (SCENE.equals("replay")) {
@@ -381,7 +384,7 @@ public final class ShotsHarness {
         WorldOptions options = new WorldOptions(1954L, false, false);
         log("creating world " + name);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
-                registries -> SCENE.equals("chase") || SCENE.equals("takao") || SCENE.equals("battle") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
+                registries -> SCENE.equals("chase") || SCENE.equals("takao") || SCENE.equals("battle") || SCENE.equals("seabreath") ? sea(registries) : registries.registryOrThrow(Registries.WORLD_PRESET)
                         .getHolderOrThrow(SCENE.equals("ocean") ? WorldPresets.NORMAL : WorldPresets.FLAT).value()
                         .createWorldDimensions());
     }

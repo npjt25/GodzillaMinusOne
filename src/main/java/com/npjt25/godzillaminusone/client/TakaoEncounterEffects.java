@@ -210,7 +210,7 @@ public final class TakaoEncounterEffects {
     }
 
     /** 0 before {@code from}, up to 1 at {@code full}, 1 till {@code fades}, back to 0 at {@code till}. */
-    private static double during(double n, double from, double full, double fades, double till) {
+    static double during(double n, double from, double full, double fades, double till) {
         return ramp(n, from, full) * (1.0 - ramp(n, fades, till));
     }
 
@@ -472,20 +472,24 @@ public final class TakaoEncounterEffects {
 
     /** The sea thrown up all round {@code at}, and rolling away from it. */
     private static void burst(Now now, Vec3 at, double radius, double hard) {
-        RandomSource random = now.random;
+        burst(now.level, now.sea, now.much, at, radius, hard);
+    }
+
+    static void burst(ClientLevel level, double sea, double much, Vec3 at, double radius, double hard) {
+        RandomSource random = level.random;
         Fx.groundRing(at, (float) (radius * 2.4), 30, 0x90FFFFFF);
-        for (int i = count(random, 60.0 * hard * now.much); i > 0; i--) {
+        for (int i = count(random, 60.0 * hard * much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
             Vec3 v = out.scale(0.15 + 0.5 * random.nextDouble()).add(0.0, (0.35 + 0.9 * random.nextDouble()) * Math.sqrt(hard), 0.0);
             spray(at.add(out.scale(radius * (0.45 + 0.4 * random.nextDouble()))), v, (float) (1.7 + hard * 0.7 * random.nextDouble()), 32, random);
         }
-        for (int i = count(random, 18.0 * hard * now.much); i > 0; i--) {
+        for (int i = count(random, 18.0 * hard * much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, now.sea, random);
+            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, sea, random);
         }
-        for (int i = count(random, 24.0 * hard * now.much); i > 0; i--) {
+        for (int i = count(random, 24.0 * hard * much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-            foam(now, at.add(out.scale(radius * (0.4 + 0.6 * random.nextDouble()))), out.scale(0.1 + 0.1 * random.nextDouble()), 2.0, 6.5, 130, 0.6F);
+            TakaoEffects.foam(level, at.add(out.scale(radius * (0.4 + 0.6 * random.nextDouble()))), out.scale(0.1 + 0.1 * random.nextDouble()), 2.0, 6.5, 130, 0.6F, random);
         }
     }
 
@@ -776,7 +780,7 @@ public final class TakaoEncounterEffects {
     // ------------------------------------------------------------------ the glow under her
 
     /** What colour the sea's lit {@code c} of the way (0 to 1) to his firing: a deep blue, then cyan, then nearly white. */
-    private static int lit(double c, double alpha) {
+    static int lit(double c, double alpha) {
         double[] deep = {0x08, 0x28, 0xE8};
         double[] cyan = {0x18, 0xB8, 0xFF};
         double[] white = {0xD0, 0xF6, 0xFF};
@@ -856,7 +860,7 @@ public final class TakaoEncounterEffects {
     }
 
     /** A sheet of light lying on the sea, {@code wide} blocks from its middle to where it's nothing. */
-    private static void sheet(Vec3 at, double wide, int colour, double alpha, RandomSource random) {
+    static void sheet(Vec3 at, double wide, int colour, double alpha, RandomSource random) {
         int rgb = colour & 0xFFFFFF;
         int full = (int) (Mth.clamp(alpha, 0.0, 1.0) * 255.0) << 24 | rgb;
         if (full >>> 24 > 2) {
@@ -1179,12 +1183,12 @@ public final class TakaoEncounterEffects {
         return seen.now == null || seen.now.him == null ? null : seen.now.him.at(point);
     }
 
-    private static void play(Following sound) {
+    static void play(Following sound) {
         Minecraft.getInstance().getSoundManager().play(sound);
     }
 
     /** A sound that goes where what makes it goes, and fades with how far off that is over {@code range} blocks, however long that is. */
-    private static final class Following extends AbstractTickableSoundInstance {
+    static final class Following extends AbstractTickableSoundInstance {
         private final double range;
         private final Supplier<Vec3> where;
         private final DoubleSupplier loud;
@@ -1244,7 +1248,7 @@ public final class TakaoEncounterEffects {
     }
 
     /** Mist and steam: the smoke's billows, white. (The chase's own mist is fainter than the game will draw, but in thick banks of it.) */
-    private static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
+    static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
         Fx.of(ModParticles.HEAVY_SMOKE).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to).friction(0.96F).soft().over(sea)
                 .spin((random.nextFloat() - 0.5F) * 0.02F).colors(0.0F, 0x00F4FAFB, 0.15F, alpha << 24 | 0xF4FAFB, 0.7F, alpha * 3 / 4 << 24 | 0xF0F6F8, 1.0F, 0x00EAF2F4).spawn();
         thrown++;

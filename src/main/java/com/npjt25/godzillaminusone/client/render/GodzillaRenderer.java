@@ -7,6 +7,7 @@ import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
 import com.npjt25.godzillaminusone.entity.RivalScene;
 import com.npjt25.godzillaminusone.entity.RivalSceneScript;
+import com.npjt25.godzillaminusone.entity.SeaBreath;
 import com.npjt25.godzillaminusone.entity.TakaoBattle;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterController;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
@@ -104,6 +105,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     private Pass pass = Pass.MODEL;
     /** The PLATES pass, in his first meeting with King Ghidorah: its tick (each plate lit from its own: RivalSceneScript#lit); NaN: any other time. */
     private double sceneTick = Double.NaN;
+    /** ...in his breath at the surface of the sea: its tick (SeaBreath#glow); NaN: any other time. */
+    private double seaTick = Double.NaN;
     /** How much of his upper jaw is drawn this frame (1: whole; GodzillaEntity#upperJaw). */
     private float upperJaw = 1.0F;
     private final Map<GeoCube, Boolean> upperJawCubes = new java.util.IdentityHashMap<>();
@@ -208,6 +211,9 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         if (battle != null) {
             renderBreathUnderHer(battle, poseStack, bufferSource, (float) (now % 100000.0));
         }
+        if (entity.isSeaBreathing()) {
+            renderSeaBeam(entity, poseStack, bufferSource, partialTick);
+        }
         if (entity instanceof GodzillaMinusZeroEntity zero && zero.scene().scene() != null) {
             renderSceneBeam(zero, zero.scene().scene(), poseStack, bufferSource, partialTick);
         }
@@ -262,10 +268,51 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 5.5F * width, 1.0F);
     }
 
+    /** His breath at the surface of the sea: from his open mouth, wherever that is, to whatever stops it; out in three ticks, thinning to nothing at its end. */
+    private void renderSeaBeam(GodzillaEntity entity, PoseStack poseStack, MultiBufferSource buffers, float partialTick) {
+        double n = entity.seaTick(partialTick);
+        if (n < SeaBreath.FIRE || n >= SeaBreath.STOP) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTick);
+        net.minecraft.world.phys.Vec3[] line = entity.seaBeam(partialTick);
+        net.minecraft.world.phys.Vec3 mouth = line[0].subtract(at);
+        net.minecraft.world.phys.Vec3 end = mouth.add(line[1].subtract(line[0]).scale(entity.getBeamReach(partialTick) * Mth.clamp((n - SeaBreath.FIRE + 0.5) / 3.0, 0.0, 1.0)));
+        float width = SCENE_BEAM * (float) Mth.clamp((SeaBreath.STOP - n) / 5.0, 0.0, 1.0);
+        GGhidorahRenderer.column(poseStack, buffers, mouth, end, width, (float) (n % 100000.0));
+        new EnergyBeams(poseStack, buffers, at).glow(mouth, end, (float) (3.4 * GGhidorahRenderer.COLUMN_HALF * width));
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 6.0F * width, 1.0F);
+    }
+
+    /**
+     * His plates in it, each from its own tick, from the tip of his tail to his neck: bluer at first and nearly white as he
+     * fires; his throat and mouth from his in-breath on; all of it dying out of him after.
+     */
+    private void renderSeaGlow(GodzillaEntity entity, PoseStack poseStack, BakedGeoModel model, MultiBufferSource buffers, float partialTick) {
+        double n = entity.seaTick(partialTick);
+        float hot = (float) TakaoBattle.ramp(n, 170.0, SeaBreath.FIRE);
+        RenderType plates = RenderType.eyes(plateGlow());
+        this.seaTick = n;
+        try {
+            renderPass(Pass.PLATES, poseStack, entity, model, buffers, plates, partialTick, Mth.lerp(hot, 0.7F, 1.0F), Mth.lerp(hot, 0.85F, 1.0F), 1.0F);
+            if (hot > 0.01F) {
+                renderPass(Pass.PLATES, poseStack, entity, model, buffers, plates, partialTick, 0.35F * hot, 0.75F * hot, hot);
+            }
+        } finally {
+            this.seaTick = Double.NaN;
+        }
+        float mouth = (float) (TakaoBattle.ramp(n, SeaBreath.INHALES, SeaBreath.FIRE) * (1.0 - TakaoBattle.ramp(n, SeaBreath.STOP, SeaBreath.STOP + 24)))
+                * (0.94F + 0.06F * Mth.sin((float) n * 0.9F));
+        for (float left = 2.2F * mouth; left > 0.01F; left -= 1.0F) {
+            float k = Math.min(1.0F, left);
+            renderPass(Pass.MOUTH, poseStack, entity, model, buffers, RenderType.eyes(MOUTH_GLOW), partialTick, k, k, k);
+        }
+    }
+
     /** His breath as he and King Ghidorah first meet is drawn whichever of it's in view, not only he. */
     @Override
     public boolean shouldRender(GodzillaEntity entity, net.minecraft.client.renderer.culling.Frustum frustum, double camX, double camY, double camZ) {
-        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity instanceof GodzillaMinusZeroEntity zero && zero.scene().scene() != null
+        return super.shouldRender(entity, frustum, camX, camY, camZ) || entity.isSeaBreathing() && entity.isBeamOn() || entity instanceof GodzillaMinusZeroEntity zero && zero.scene().scene() != null
                 && zero.scene().scene().beamEnd(zero.scene().scene().n(zero.level())) != null;
     }
 
@@ -366,7 +413,12 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
             }
             case PLATES -> {
                 Float time = plateTimes().get(name);
-                if (!Double.isNaN(this.sceneTick)) {
+                if (!Double.isNaN(this.seaTick)) {
+                    float glow = SeaBreath.get().glow(name, this.seaTick);
+                    if (glow > 0.01F) {
+                        super.renderCubesOfBone(poseStack, bone, buffer, packedLight, packedOverlay, glow * red, glow * green, glow * blue, 1.0F);
+                    }
+                } else if (!Double.isNaN(this.sceneTick)) {
                     float glow = (float) TakaoBattle.ramp(this.sceneTick - RivalSceneScript.of(RivalSceneScript.Kind.FIRST_CONTACT).lit(name), 0.0, 8.0)
                             * (0.88F + 0.12F * Mth.sin((float) this.sceneTick * 0.33F));
                     if (glow > 0.01F) {
@@ -789,6 +841,10 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
                 }
                 this.godzilla.tipHalo = new float[] {1.0F, 1.0F, 1.0F};
             }
+            if (entity.isSeaBreathing()) {
+                this.godzilla.renderSeaGlow(entity, poseStack, model, buffers, partialTick);
+                return;
+            }
             int state = entity.getChargeState();
             if (state == GodzillaEntity.CHARGE_NONE) {
                 return;
@@ -838,7 +894,7 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         @Override
         public void render(PoseStack poseStack, GodzillaEntity entity, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers,
                            VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
-            if (!entity.isCharging()) {
+            if (!entity.isCharging() || entity.isSeaBreathing()) {
                 return;
             }
             float t = entity.tickCount + partialTick;

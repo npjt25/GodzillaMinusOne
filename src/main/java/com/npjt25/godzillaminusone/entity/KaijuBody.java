@@ -33,6 +33,13 @@ public final class KaijuBody {
         Vec3 head = g.headPosition();
         Vec3 mouth = g.mouthPosition();
         Piece skull = new Piece(Region.HEAD, head, head.lerp(mouth, 0.6), 4.0 * s);
+        if (g.isSeaBreathing()) {
+            // (as his breath at the surface has him, up out of it)
+            Vec3 hips = g.seaPoint("hips");
+            Vec3 chest = g.seaPoint("chest");
+            return List.of(skull, new Piece(Region.BODY, hips, chest, 6.0 * s), new Piece(Region.BODY, chest, head, 3.6 * s),
+                    new Piece(Region.BODY, hips, g.seaPoint("tail_2"), 2.6 * s));
+        }
         if (g.isSwimmingAtSurface() && !g.isReared()) {
             double up = GodzillaEntity.SWIM_SINK;
             return List.of(skull,

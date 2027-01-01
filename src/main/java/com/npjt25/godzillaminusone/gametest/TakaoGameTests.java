@@ -59,7 +59,7 @@ public class TakaoGameTests {
     /** Just over the bottom, from the surface (any lower, and he's in the floor, and drops through it). */
     private static final double STANDING = -DEPTH + 0.5;
 
-    private static void need(GameTestHelper helper, boolean ok, String otherwise) {
+    static void need(GameTestHelper helper, boolean ok, String otherwise) {
         if (!ok) {
             helper.fail(otherwise);
         }
@@ -70,7 +70,7 @@ public class TakaoGameTests {
     }
 
     /** A sea from (x0, z0) to (x1, z1) of the test, up in the open, its chunks ticking till it's {@link #close}d (which it is as the test ends). */
-    private static final class Sea {
+    static final class Sea {
         final ServerLevel level;
         final BlockPos base;
         final double surface;

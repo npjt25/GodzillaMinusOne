@@ -91,20 +91,20 @@ public final class BreathPresence {
             if (t == fires - HUSH && near > 0.2F && ClientConfig.BREATH_HUSH.get()) {
                 ClientMuffle.hush(HUSH + 4);
             }
-            if (k > 0.45F && r.nextFloat() < k) {
+            if (k > 0.45F && !him.isSeaBreathing() && r.nextFloat() < k) {
                 steam(mouth, r, s, 0x70DCE8F0);
             }
-            if (ticks % 3 == 0) {
+            if (ticks % 3 == 0 && !him.isSeaBreathing()) {
                 lights(level, him, k * k, s);
             }
             return k;
         }
         if (t == fires || him.surges() && t == fires + GodzillaEntity.SURGE_TICK - GodzillaEntity.BEAM_START_TICK) {
             discharge(him, mouth, eye, s, near, t != fires);
-        } else if (t % 12 == 0) {
+        } else if (t % 12 == 0 && !him.isSeaBreathing()) {
             Fx.groundRing(him.position(), (float) (34.0 * s), 12, 0x50C8E8FF);
         }
-        if (ticks % 3 == 0) {
+        if (ticks % 3 == 0 && !him.isSeaBreathing()) {
             lights(level, him, 1.0F, s);
         }
         return 0.6F;
@@ -116,8 +116,11 @@ public final class BreathPresence {
             Fx.of(ModParticles.SHOCKWAVE).at(mouth).life(9 + 4 * i).size(2.0F, (float) ((second ? 34.0 : 24.0) * s * (1.0 + 0.4 * i))).additive()
                     .colors(0.0F, 0x90E0F4FF, 0.3F, 0x50A0D8FF, 1.0F, 0x0060B0FF).spawn();
         }
-        Fx.groundRing(him.position(), (float) ((second ? 90.0 : 66.0) * s), second ? 20 : 16, 0x90E8F4FF);
-        Fx.dust(him.position(), Fx.envCount(second ? 40 : 24), (float) (1.6 * s));
+        Vec3 on = him.position().add(0.0, him.isSeaBreathing() ? GodzillaEntity.SWIM_SINK : 0.0, 0.0);
+        Fx.groundRing(on, (float) ((second ? 90.0 : 66.0) * s), second ? 20 : 16, 0x90E8F4FF);
+        if (!him.isSeaBreathing()) {
+            Fx.dust(him.position(), Fx.envCount(second ? 40 : 24), (float) (1.6 * s));
+        }
         Vec3 look = Vec3.directionFromRotation(Minecraft.getInstance().gameRenderer.getMainCamera().getXRot(),
                 Minecraft.getInstance().gameRenderer.getMainCamera().getYRot());
         double faces = look.dot(mouth.subtract(eye).normalize());

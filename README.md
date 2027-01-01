@@ -197,6 +197,9 @@ Zero does the same once King Ghidorah is dead, but doesn't come back. With no su
   water he **swims at the surface** with his dorsal plates out of the water, runs down boats and bites at them
   (a new swimming bite, he doesn't stand up). Every 10 seconds his **head comes up out of the water** and
   glares around for 4 seconds, then sinks back under.
+- **Godzilla Minus One breathes his atomic breath out of the sea too**, swimming in at least 20 blocks of water: whenever his breath on
+  land would be ready. His plates light up under the water from his tail to his neck, he heaves himself up out of it, throws himself
+  back and snaps forward to fire, 16 seconds in, then sinks back and swims on.
 - **In the water, the Shinsei Maru is his main focus**: while he's swimming (or wading) and she's afloat within
   his reach, he forgets everything else and goes after her, for her helmsman first, then her gunner, and keeps
   after her even with nobody aboard. One bite or swipe wrecks her. **Until she's destroyed (or out of the water, or
@@ -1642,6 +1645,7 @@ python3 tools/make_sounds.py            # the in-breath, the nuclear bomb's air-
 python3 tools/make_odo_model.py "path/to/G-1(RE)"   # the Odo Island Monster, from Monster122's G-1 resource pack (hide greyed)
 python3 tools/make_emily_assets.py      # the Emily's sounds and her propellers' blur (her model is the owner's)
 python3 tools/make_takao_encounter.py   # his 25 clips for the battle with the Takao, and how she moves in it (--sheet: pictures)
+python3 tools/make_sea_breath.py        # his atomic breath out of the sea (--sheet out.png 120 252 316: pictures)
 python3 tools/make_rival_scenes.py      # Minus Zero's two scenes with King Ghidorah (--check: only whether they hold)
 python3 tools/make_double_breath.py     # his double breath's body, from his first beam to the end of his second
 python3 tools/make_charred.py           # his skin burnt black after it, and its embers

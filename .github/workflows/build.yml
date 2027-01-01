@@ -213,6 +213,14 @@ jobs:
           - with: battle
             mods: ''
             scene: battle
+          # (Godzilla Minus One's breath out of that sea, from its first plate to the blast; and with the shader pack on)
+          - with: seabreath
+            mods: ''
+            scene: seabreath
+          - with: seabreath-shaders
+            mods: oculus embeddium
+            shaderpack: complementary-reimagined
+            scene: seabreath
           # (Godzilla Minus Zero's two scenes with King Ghidorah: their first meeting, and the end of round one)
           - with: rivals
             mods: ''
@@ -393,7 +401,7 @@ jobs:
       - name: Screenshots
         if: always()
         shell: bash
-        run: grep -o "GMO-IMG \(shape\|odo\|hunt\|life\|boat\|ocean\|searchlight\|chase\|takao\|battle\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
+        run: grep -o "GMO-IMG \(shape\|odo\|hunt\|life\|boat\|ocean\|searchlight\|chase\|takao\|battle\|seabreath\|rivals\|replay\|storm\|settings\|rain\|uniforms\|beams\|g_ghidorah_\(0\|1\)\).*" client.log || true
 
       - name: Upload screenshots
         if: always()

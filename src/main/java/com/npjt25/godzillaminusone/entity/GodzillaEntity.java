@@ -239,6 +239,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      */
     public static final double SWIM_TOP_SPEED = 0.36 * 0.98 * SWIM_SPEED;
     static final EntityDimensions SWIM_SIZE = EntityDimensions.scalable(10.0F, 10.0F);
+    /** Up out of the sea to fire his breath: from as deep as he swims to the top of his head. */
+    private static final EntityDimensions SEA_BREATH_SIZE = EntityDimensions.scalable(10.0F, 28.0F);
     /** How far ahead of him the swimming bite lands (the jaw in animation.gojira.swim_bite). */
     public static final double SWIM_BITE_REACH = 26.4;
 
@@ -363,6 +365,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     private static final EntityDataAccessor<Integer> DATA_PHASE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
+    /** His breath at the surface of the sea (entity.SeaBreath): the game time it began; 0: he isn't at it. */
+    private static final EntityDataAccessor<Long> DATA_SEA_BREATH = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Float> DATA_AIM = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.FLOAT);
     /** His head turned left or right of his body to aim the beam (degrees, to his right). */
     private static final EntityDataAccessor<Float> DATA_AIM_YAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.FLOAT);
@@ -615,6 +619,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, Phase.EMERGING.ordinal());
         this.entityData.define(DATA_CHARGE, CHARGE_NONE);
+        this.entityData.define(DATA_SEA_BREATH, 0L);
         this.entityData.define(DATA_AIM, 0.0F);
         this.entityData.define(DATA_AIM_YAW, 0.0F);
         this.entityData.define(DATA_SWIMMING, false);
@@ -711,7 +716,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * him, nor the last one that ends him: KingGhidorahEntity.breaksOff).
      */
     void breathBroken() {
-        if (isCharging() && this.chargeTicks < BEAM_START_TICK) {
+        if (isCharging() && this.chargeTicks < fireTick()) {
             cancelBreath();
             this.breathCooldown = Math.min(this.breathCooldown, 10 * 20);
         }
@@ -771,7 +776,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * {@link #shindenBlownUp} and {@link #kamikaze}.
      */
     public boolean isInhaling() {
-        return this.chargeTicks >= INHALE_START_TICK && this.chargeTicks < BEAM_START_TICK;
+        return this.chargeTicks >= fireTick() - INHALE_TICKS && this.chargeTicks < fireTick();
     }
 
     private boolean inhaleKnockout() {
@@ -882,7 +887,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Whether his beam is out (firing, not yet dying away). */
     public boolean isBeamFiring() {
-        return this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < beamEndTick();
+        return this.chargeTicks >= fireTick() && this.chargeTicks < beamEndTick();
     }
 
     /** Server side: his beam, firing now, has struck G-Ghidorah and is the end of him: it stays on him to the last. */
@@ -927,7 +932,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Whether he's charging his breath and hasn't fired yet (King Ghidorah waits for it: the beam's not out). */
     public boolean isBreathCharging() {
-        return this.chargeTicks >= 0 && this.chargeTicks < BEAM_START_TICK && getChargeState() == CHARGE_GLOWING;
+        return this.chargeTicks >= 0 && this.chargeTicks < fireTick() && getChargeState() == CHARGE_GLOWING;
     }
 
     /** A charge, his Full Power breath if it's his to use now (Minus Zero), else his ordinary one. */
@@ -945,6 +950,161 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.chargeStartTime = level().getGameTime();
         this.entityData.set(DATA_FULL_POWER, fullPower && hasFullPower());
         setChargeState(CHARGE_GLOWING);
+    }
+
+    // ------------------------------------------------------------------ his breath at the surface of the sea (SeaBreath)
+
+    /** (Server) how fast he's going through the water as he charges, and how deep it was under him last it was looked at. */
+    private double seaPace;
+    private double swimDepth;
+    /** (Server) his beam as it was last, out at sea: where the blast goes. */
+    @Nullable
+    private Vec3[] seaLine;
+    private boolean seaUpright;
+    /** (Client) how far into it he was last, and, cut short, when that was: he's eased out of it. */
+    private double seaLast = Double.NaN;
+    private double seaCutAt = Double.NaN;
+    private static final double SEA_CUT = 16.0;
+
+    /** Whether he's at his breath at the surface of the sea: charging, firing, or sinking back from it (both sides). */
+    public boolean isSeaBreathing() {
+        return this.entityData.get(DATA_SEA_BREATH) != 0L;
+    }
+
+    /** How far into it he is (ticks): the server by his charge's count, a client by the world's clock, so whoever comes late sees it where it is. */
+    public double seaTick(float partialTick) {
+        return !level().isClientSide ? this.chargeTicks
+                : Mth.clamp(ScriptClock.now(level(), partialTick) - this.entityData.get(DATA_SEA_BREATH), 0.0, SeaBreath.END);
+    }
+
+    /**
+     * Whether it's time for it: what his breath on land waits for (its recharge, his anger, his target far enough off), and
+     * he's swimming at the surface of water deep enough to stand up in, at nothing else. Minus One's only.
+     */
+    private boolean seaBreathReady(ServerLevel level, LivingEntity target) {
+        return !(this instanceof GodzillaMinusZeroEntity) && isSwimmingAtSurface() && !this.swimsUnder && this.swimDepth >= SeaBreath.DEPTH
+                && this.angryTicks >= ANGER_DELAY && this.breathCooldown <= 0 && this.firstBreathDelay <= 0 && farEnoughToBreathe(target)
+                && !inScriptedAction() && !isSnarling() && !this.battlePending && !inChase() && !heldForScene() && !isHarmless()
+                && !holdsBreathAt(target) && !isIntimidating() && !displayDue() && !strikesFirst(target)
+                && this.warship.engaged() == null && seaDeepAhead(level);
+    }
+
+    /** ({@link SeaBreath#DEPTH_AHEAD} of water, a body's length on.) */
+    private boolean seaDeepAhead(ServerLevel level) {
+        Vec3 at = locator(0.0, 0.0, 30.0);
+        int top = Mth.floor(this.swimY + SWIM_SINK - 0.5);
+        for (int down = 0; down < SeaBreath.DEPTH_AHEAD; down += 2) {
+            if (!level.getFluidState(BlockPos.containing(at.x, top - down, at.z)).is(FluidTags.WATER)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void beginSeaBreath() {
+        getNavigation().stop();
+        beginCharge(false);
+        this.peekAge = -1;
+        this.seaPace = getDeltaMovement().horizontalDistance();
+        this.entityData.set(DATA_SEA_BREATH, level().getGameTime());
+    }
+
+    /** For the game tests and the in-game checks: he's {@code ticks} into it now, swimming where he is, at his target (or straight ahead). */
+    public void startSeaBreath(int ticks) {
+        beginSeaBreath();
+        this.chargeTicks = ticks;
+        this.entityData.set(DATA_SEA_BREATH, level().getGameTime() - ticks);
+    }
+
+    /**
+     * (Server, each tick of it) swims on, slower and slower, not up to his target nor into the shallows, coming round to face
+     * it; his aim settled before he's thrown forward, and left alone till what he fired at has gone up.
+     */
+    private void seaAim(ServerLevel level, @Nullable LivingEntity target) {
+        int n = this.chargeTicks;
+        if (target != null && n < SeaBreath.LOCK) {
+            this.breathAt = target.getBoundingBox().getCenter();        // (gone or dead by the time he fires: where it was)
+        }
+        double wanted = SWIM_TOP_SPEED * SeaBreath.pace(n);
+        if (this.breathAt != null && n < SeaBreath.STOP) {
+            wanted *= Mth.clamp((this.breathAt.subtract(position()).horizontalDistance() - 45.0) / 40.0, 0.1, 1.0);
+        }
+        if (n % 4 == 0 && !seaDeepAhead(level) || this.horizontalCollision) {
+            this.seaPace = wanted = 0.0;
+        } else if (n % 4 == 0 || this.seaPace > 0.0) {
+            this.seaPace = Mth.lerp(0.15, this.seaPace, wanted);
+        }
+        if (n < SeaBreath.LOCK) {
+            if (this.breathAt != null) {
+                faceTowards(this.breathAt.x, this.breathAt.z, n < SeaBreath.RISES ? 1.6F : 0.8F);
+                // (from where his mouth will be as he fires)
+                Vec3 mouth = locator(SeaBreath.mouth(SeaBreath.get().pose(SeaBreath.FIRE, 0.0F, 0.0F)));
+                Vec3 to = this.breathAt.subtract(mouth);
+                float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F;
+                float up = (float) Math.toDegrees(Math.atan2(to.y, Math.max(1.0, to.horizontalDistance())));
+                this.entityData.set(DATA_AIM, Mth.approach(this.entityData.get(DATA_AIM), Mth.clamp(up, SeaBreath.MIN_AIM, SeaBreath.MAX_AIM), 1.5F));
+                this.entityData.set(DATA_AIM_YAW, Mth.approach(this.entityData.get(DATA_AIM_YAW),
+                        Mth.clamp(Mth.wrapDegrees(yaw - this.yBodyRot), -SeaBreath.MAX_AIM_YAW, SeaBreath.MAX_AIM_YAW), 3.0F));
+            }
+        } else if (n > SeaBreath.BLAST) {
+            updateAim((Vec3) null);
+        }
+        if (n >= SeaBreath.FIRE && n < SeaBreath.STOP) {
+            this.seaLine = seaBeam(1.0F);
+        }
+        if (n == SeaBreath.SNAP) {
+            ModNetwork.shake(level, position(), 220.0, 1.1F, 2.5F);
+        } else if (n == SeaBreath.RISES + 8) {
+            ModNetwork.shake(level, position(), 150.0, 0.5F, 2.0F);
+        }
+    }
+
+    /** (Both sides) as tall as he stands in the water; and (client) when it was cut short. */
+    private void seaBreathTick() {
+        boolean on = isSeaBreathing();
+        double n = on ? seaTick(1.0F) : Double.NaN;
+        if (this.seaUpright != (on && SeaBreath.upright(n))) {
+            this.seaUpright = !this.seaUpright;
+            refreshDimensions();
+        }
+        if (level().isClientSide) {
+            if (on) {
+                this.seaLast = n;
+                this.seaCutAt = Double.NaN;
+            } else if (!Double.isNaN(this.seaLast) && Double.isNaN(this.seaCutAt)) {
+                this.seaCutAt = ScriptClock.now(level());
+            }
+        }
+    }
+
+    /** (Client) how much of his pose it has this frame, 0 to 1. */
+    public double seaPosed(float partialTick) {
+        if (isSeaBreathing()) {
+            return SeaBreath.has(seaTick(partialTick));
+        }
+        return Double.isNaN(this.seaLast) || Double.isNaN(this.seaCutAt) ? 0.0 : SeaBreath.has(this.seaLast)
+                * (1.0 - TakaoBattle.ramp(ScriptClock.now(level(), partialTick) - this.seaCutAt, 0.0, SEA_CUT));
+    }
+
+    /** How he holds himself in it now (cut short: as it had him last). */
+    public ModelPoses.Pose seaPose(float partialTick) {
+        return SeaBreath.get().pose(isSeaBreathing() || Double.isNaN(this.seaLast) ? seaTick(partialTick) : this.seaLast, getAimPitch(partialTick), getAimYaw(partialTick));
+    }
+
+    /** A place on him (ModelPoses' points) in the world, in it. */
+    public Vec3 seaPoint(String point) {
+        return locator(seaPose(1.0F).at(point, 1.0));
+    }
+
+    /** His beam in it: {his open mouth, {@link #BEAM_REACH} on the way it's aimed}. His head shakes with it; it doesn't. */
+    public Vec3[] seaBeam(float partialTick) {
+        float yaw = Mth.rotLerp(partialTick, this.yBodyRotO, this.yBodyRot);
+        Vec3 mouth = ModelPoses.world(getPosition(partialTick), yaw, SeaBreath.mouth(seaPose(partialTick)));
+        return new Vec3[] {mouth, mouth.add(Vec3.directionFromRotation(-getAimPitch(partialTick), yaw + getAimYaw(partialTick)).scale(BEAM_REACH))};
+    }
+
+    private Vec3 locator(Vec3 local) {
+        return locator(local.x, local.y, local.z);
     }
 
     /** For the in-game checks: ticks into his charge (-1: not charging). */
@@ -1149,11 +1309,23 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Seconds into the charge animation (client side), for the dorsal plates lighting up one by one. */
     public float getChargeSeconds(float partialTick) {
+        if (isSeaBreathing()) {
+            // (at sea his plates go by the script's own ticks: this is how far off his firing is, for whatever goes by that)
+            return Math.max(0.0F, (float) (seaTick(partialTick) - SeaBreath.FIRE) / 20.0F + BEAM_SECONDS);
+        }
         return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick - ANIM_TRANSITION) / 20.0F;
+    }
+
+    /** (Client) whether his beam's out. */
+    public boolean isBeamOn() {
+        return getChargeState() == CHARGE_GLOWING && getChargeSeconds(0.0F) >= BEAM_SECONDS;
     }
 
     /** Seconds since the beam ended (client side), for the plates fading out. */
     public float getCoolingSeconds(float partialTick) {
+        if (isSeaBreathing()) {
+            return Math.max(0.0F, (float) (seaTick(partialTick) - SeaBreath.STOP) / 20.0F);
+        }
         return Math.max(0.0F, this.tickCount - this.chargeChangedTick + partialTick) / 20.0F;
     }
 
@@ -1202,6 +1374,11 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private void setChargeState(int state) {
+        if (state == CHARGE_NONE && isSeaBreathing()) {
+            this.entityData.set(DATA_SEA_BREATH, 0L);       // (over, or cut short, whatever by)
+            this.breathAt = null;
+            this.seaLine = null;
+        }
         this.entityData.set(DATA_CHARGE, state);
     }
 
@@ -1268,6 +1445,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.battle != null) {
             return this.battleUpright ? super.getDimensions(pose) : SWIM_SIZE.scale((float) bodyScale());
         }
+        if (this.seaUpright) {
+            return SEA_BREATH_SIZE;
+        }
         return isSwimmingAtSurface() && !isReared() ? SWIM_SIZE.scale((float) bodyScale()) : super.getDimensions(pose);
     }
 
@@ -1281,13 +1461,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         SeaAround.shoulderBoats(this);
         walkTick();
+        seaBreathTick();
         if (!(level() instanceof ServerLevel level)) {
             liveTick();
             this.aimO = this.aimClient;
             this.aimClient = Mth.approach(this.aimClient, this.entityData.get(DATA_AIM), 4.0F);
             this.aimYawO = this.aimYawClient;
             this.aimYawClient = Mth.approach(this.aimYawClient, this.entityData.get(DATA_AIM_YAW), 5.0F);
-            updateBeamReach(getChargeState() == CHARGE_GLOWING && getChargeSeconds(0.0F) >= BEAM_SECONDS);
+            updateBeamReach(isBeamOn());
             if (getBurnTicks() > 0) {
                 burnEffects();
             }
@@ -1499,7 +1680,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             boolean atRival = this.breathAfterRoar && target != null && Rivals.rivals(this, target)
                     || finishingBreathAt(target);
             // (only with his feet on the ground: not carried, not hauled up or falling, so it's from his mouth, where he stands)
-            if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
+            if (target != null && seaBreathReady(level, target)) {
+                beginSeaBreath();
+            } else if (target != null && this.stunTicks <= 0 && this.pendingHitTicks < 0 && this.roaringTicks <= 0 && !isSwimmingAtSurface()
                     && this.entityData.get(DATA_MOUTH_MINE) < 0 && this.knocked == null && !this.hurledDown
                     && this.closingInTicks <= 0 && !isPassenger() && onGround() && !holdsBreathAt(target) && !isIntimidating() && !displayDue()
                     && !strikesFirst(target)
@@ -1521,7 +1704,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         tickSnarl();
         if (isSwimmingAtSurface() && !this.swimsUnder && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
-                && !isIntimidating() && !isSnarling()) {
+                && !isIntimidating() && !isSnarling() && !isSeaBreathing()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 startPeek();
             } else if (this.peekAge >= 0) {
@@ -1961,13 +2144,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double surface = top + 0.9;
         double depth = surface - bed;
         // (an encounter's or his own: kept under, out of sight, where the water's deep enough; else at the surface)
-        this.swimsUnder = swimsUnder(depth) && !isSnarling();
+        this.swimsUnder = swimsUnder(depth) && !isSnarling() && !isSeaBreathing();
+        this.swimDepth = depth;
         double sink = this.swimsUnder ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
                 : SWIM_SINK * bodyScale();
         this.swimY = surface - sink;
         if (isSwimmingAtSurface()) {
             // (reared up in the water for his last stand, he charges standing there: he doesn't sink to the bottom)
-            if (depth < SWIM_STOP_DEPTH * bodyScale() || isCharging() && !isReared()) {
+            if (depth < SWIM_STOP_DEPTH * bodyScale() || isCharging() && !isReared() && !isSeaBreathing()) {
                 setSurfaceSwimming(false);
             }
         } else if (depth >= SWIM_START_DEPTH * bodyScale() && !isCharging()) {
@@ -1989,7 +2173,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isControlledByLocalInstance()) {
             Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
             boolean reared = isReared();
-            double speed = reared ? 0.0 : Math.max(0.0, input.z) * SWIM_SPEED * snarlPace();
+            double speed = reared ? 0.0 : isSeaBreathing() ? this.seaPace : Math.max(0.0, input.z) * SWIM_SPEED * snarlPace();
             Vec3 v = getDeltaMovement();
             double vx = Mth.lerp(reared ? 0.3 : 0.08, v.x, forward.x * speed);
             double vz = Mth.lerp(reared ? 0.3 : 0.08, v.z, forward.z * speed);
@@ -2026,7 +2210,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     private void tickCharge(ServerLevel level, @Nullable LivingEntity target) {
-        if (isPassenger() || offTheGround() || this.chargeTicks < BEAM_START_TICK && holdsBreathAt(target)) {
+        boolean sea = isSeaBreathing();
+        if (isPassenger() || offTheGround() || this.chargeTicks < fireTick() && holdsBreathAt(target)
+                || sea && (!isSwimmingAtSurface() || isReared() || this.stunTicks > 0 || getJawTicks() > 0)) {
             // (carried off in King Ghidorah's talons or by anything, hauled up by his lift, falling: his breath is over;
             // it never fires from the air. Nor at a Shinden: Minus Zero, his target turned to one, chases it instead)
             cancelBreath();
@@ -2046,10 +2232,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             target = null;
             this.breathAt = WarshipFight.middle(warship);       // (she's under way: it goes where she goes)
         }
-        if (this.chargeTicks == BEAM_START_TICK && target instanceof KingGhidorahEntity) {
+        if (this.chargeTicks == fireTick() && target instanceof KingGhidorahEntity) {
             this.breathedAt.add(target.getUUID());      // (his one breath at him: it's out)
         }
-        if (target != null) {
+        if (sea) {
+            seaAim(level, target);
+        } else if (target != null) {
             if (this.chargeTicks < BEAM_START_TICK) {
                 faceTowards(target, 4.0F, BEAM_YAW);
             } else if (this.chargeTicks < beamEndTick()) {
@@ -2060,10 +2248,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         } else if (warship != null && this.chargeTicks < beamEndTick()) {
             faceTowards(this.breathAt.x, this.breathAt.z, 1.0F);
         }
-        updateAim(this.chargeTicks >= beamEndTick() ? null : this.breathVictim != null ? this.breathVictimAt
-                : target instanceof GGhidorahEntity g ? g.chest() : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
+        if (!sea) {
+            updateAim(this.chargeTicks >= beamEndTick() ? null : this.breathVictim != null ? this.breathVictimAt
+                    : target instanceof GGhidorahEntity g ? g.chest() : target != null ? target.getBoundingBox().getCenter() : this.breathAt);
+        }
 
-        if (this.chargeTicks % 4 == 0 && this.chargeTicks < BEAM_START_TICK && !isHarmless()) {
+        if (this.chargeTicks % 4 == 0 && this.chargeTicks >= (sea ? SeaBreath.LIGHTS : 0) && this.chargeTicks < fireTick() && !isHarmless()) {
             // animation.gojira.powered timeline: everything freezes, and it burns to stand close to him.
             int freeze = Config.CHARGE_FREEZE_RADIUS.get();
             if (freeze > 0) {
@@ -2080,12 +2270,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                     entity.hurt(heat, 1.0F);
                 }
             }
-            ModNetwork.shake(level, position(), 150.0, 0.05F + 0.3F * this.chargeTicks / BEAM_START_TICK, 0.5F);
+            ModNetwork.shake(level, position(), 150.0, 0.05F + 0.3F * this.chargeTicks / fireTick(), 0.5F);
         }
 
-        boolean surging = doubleBeam() && this.chargeTicks >= SURGE_TICK;
-        if (this.chargeTicks >= BEAM_START_TICK && this.chargeTicks < beamEndTick()
-                && (this.chargeTicks - BEAM_START_TICK) % (surging ? 2 : 4) == 0) {
+        boolean surging = doubleBeam() && !sea && this.chargeTicks >= SURGE_TICK;
+        if (this.chargeTicks >= fireTick() && this.chargeTicks < beamEndTick()
+                && (this.chargeTicks - fireTick()) % (surging ? 2 : 4) == 0) {
             beamHits(level);
         }
         if (doubleBeam() && this.chargeTicks == SURGE_TICK) {
@@ -2109,7 +2299,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // (G-Ghidorah blown apart by it: he looks down, spent, SPENT_TICKS, and then he roars)
                 this.entityData.set(DATA_SPENT, true);
                 this.roaringTicks = SPENT_TICKS;
-            } else {
+            } else if (!sea) {      // (at sea he sinks back into it, getting his breath)
                 this.roaringTicks = breathRoarTicks();
                 roarAfterBreath();
             }
@@ -2123,8 +2313,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 // the breath has burnt his own mouth raw
                 this.entityData.set(DATA_BURNS, BURN_TICKS);
             }
-            Vec3 near = beamPose().near();
-            Vec3 mouth = locator(near.x, near.y, near.z);
+            Vec3 mouth = mouthPosition();
             level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 8.0F, 0.5F);
         } else if (this.chargeTicks >= (isSpent() ? beamEndTick() + SPENT_TICKS : chargeLength())) {
             // back to his normal stance: nothing left over from before the charge, and on his way again
@@ -2202,6 +2391,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * ({@link #BEAM_REACH} long).
      */
     public Vec3[] beamLine(float aim) {
+        if (isSeaBreathing()) {
+            return seaBeam(1.0F);
+        }
         double a = Math.toRadians(aim);
         double cos = Math.cos(a);
         double sin = Math.sin(a);
@@ -2369,7 +2561,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isHarmless()) {
             return;
         }
-        Vec3[] line = beamLine(this.entityData.get(DATA_AIM));
+        // (at sea it goes off once the beam's over and he's moved: where that struck)
+        Vec3[] line = this.seaLine != null ? this.seaLine : beamLine(this.entityData.get(DATA_AIM));
         HitResult hit = beamHit(level, line);
         Vec3 impact = hit.getLocation();
         boolean grounded = hit.getType() == HitResult.Type.BLOCK;
@@ -2499,17 +2692,22 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Whether his beam's blast goes off at this tick of his charge: 2 s after it lands (Minus Zero: after each beam). */
     public boolean blastsAt(int chargeTick) {
-        return chargeTick == CHARGE_BLAST_TICK || doubleBeam() && chargeTick == SECOND_BLAST_TICK;
+        return isSeaBreathing() ? chargeTick == SeaBreath.BLAST : chargeTick == CHARGE_BLAST_TICK || doubleBeam() && chargeTick == SECOND_BLAST_TICK;
     }
 
     /** The tick of his charge his beam ends (Minus Zero's, his second beam's), and his roar begins. */
     public int beamEndTick() {
-        return doubleBeam() ? SECOND_BEAM_END_TICK : BEAM_END_TICK;
+        return isSeaBreathing() ? SeaBreath.STOP : doubleBeam() ? SECOND_BEAM_END_TICK : BEAM_END_TICK;
+    }
+
+    /** ...and the tick it begins. */
+    public int fireTick() {
+        return isSeaBreathing() ? SeaBreath.FIRE : BEAM_START_TICK;
     }
 
     /** His whole charge, to the end of the roar after his beam. */
     public int chargeLength() {
-        return beamEndTick() + breathRoarTicks();
+        return isSeaBreathing() ? SeaBreath.END : beamEndTick() + breathRoarTicks();
     }
 
     /** The roar after his beam: how long it is (ticks)... */
@@ -2637,7 +2835,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (plane.pilot() == null) {
             return false;
         }
-        Vec3 face = locator(FACE.x, FACE.y, FACE.z);
+        Vec3 face = facePosition();
         Vec3 from = plane.getBoundingBox().getCenter();
         Vec3 motion = plane.getFlightMotion();
         Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
@@ -2650,7 +2848,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** For the game tests: where a Shinden would fly into his face. */
     public Vec3 facePosition() {
-        return locator(FACE.x, FACE.y, FACE.z);
+        return isSeaBreathing() ? seaPoint("upper_teeth") : locator(FACE.x, FACE.y, FACE.z);
     }
 
     // ------------------------------------------------------------------ roaring
@@ -3079,7 +3277,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     private void burnEffects() {
         float burns = getBurns(0.0F);
         Vec3 mouth;
-        if (isSwimmingAtSurface()) {
+        if (isSeaBreathing()) {
+            mouth = mouthPosition();
+        } else if (isSwimmingAtSurface()) {
             mouth = locator(0.0, SWIM_SINK + 1.0, 22.0);
         } else if (isCharging()) {
             Vec3 near = beamPose().near();
@@ -3278,6 +3478,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Where his head is (server side: worked out, no animation looked at). */
     public Vec3 headPosition() {
+        if (isSeaBreathing()) {
+            return seaPoint("crown");
+        }
         if (isSwimmingAtSurface() && !isReared()) {
             return headUpAtTheSurface() || holdsMine() ? locator(0.0, PEEK_MOUTH.y + 1.0, PEEK_MOUTH.z - 5.0) : locator(0.0, SWIM_SINK - 1.0, 17.0);
         }
@@ -3287,6 +3490,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     /** Where his mouth is. */
     public Vec3 mouthPosition() {
+        if (isSeaBreathing()) {
+            return seaBeam(1.0F)[0];
+        }
         if (isSwimmingAtSurface() && !isReared()) {
             return headUpAtTheSurface() || holdsMine() ? locator(PEEK_MOUTH.x, PEEK_MOUTH.y, PEEK_MOUTH.z) : locator(0.0, SWIM_SINK - 0.5, 22.0);
         }
@@ -3297,7 +3503,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** Whether his jaws are open (server side): roaring, breathing in, breathing out, about to bite, round a mine. */
     public boolean isMouthOpen() {
         if (isCharging()) {
-            return this.chargeTicks >= INHALE_START_TICK && this.chargeTicks < beamEndTick() || isRoaringAfterBreath();
+            return this.chargeTicks >= fireTick() - INHALE_TICKS && this.chargeTicks < beamEndTick() || isRoaringAfterBreath();
         }
         return this.roaringTicks > 0 || holdsMine() || getJawTicks() > 0
                 || this.pendingHitTicks >= 0 && (this.pendingAttack == Attack.BITE || this.pendingAttack == Attack.SWIM_BITE);
@@ -4259,7 +4465,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * head's up already, and he's enough to do.
      */
     private void snarl() {
-        if (this.snarlTicks >= 0 && this.snarlTicks < SNARL_EASE) {
+        if (this.snarlTicks >= 0 && this.snarlTicks < SNARL_EASE || isSeaBreathing()) {
             return;
         }
         this.snarlTicks = 0;
@@ -4666,7 +4872,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
      * his roar on first seeing him), before it fires. King Ghidorah takes to the air as he breathes in for it.
      */
     public boolean openingBreathAt(Entity ghidorah) {
-        return isCharging() && this.chargeTicks < BEAM_START_TICK && !breathedAt(ghidorah) && getTarget() == ghidorah;
+        return isCharging() && this.chargeTicks < fireTick() && !breathedAt(ghidorah) && getTarget() == ghidorah;
     }
 
     /** Whether he's had his one breath at {@code ghidorah} (this King Ghidorah: another one he hasn't met gets his own). */
@@ -6093,7 +6299,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (isSpent()) {
             return state.setAndContinue(BEAM_SPENT);    // (his beam died out: his head hung, breathing hard)
         }
-        if (isCharging() && !(getChargeState() == CHARGE_COOLING && standsToRoar())) {
+        if (isCharging() && !isSeaBreathing() && !(getChargeState() == CHARGE_COOLING && standsToRoar())) {
             return state.setAndContinue(chargeAnimation());
         }
         if (isReared()) {
@@ -6234,7 +6440,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (c != null && c.isPlayingTriggeredAnimation()) {
             return System.identityHashCode(c.getCurrentRawAnimation());
         }
-        return getPhase() != Phase.ACTIVE ? -1 - getPhase().ordinal() : isTailWhipping() ? 4 : getChargeState() == CHARGE_GLOWING ? 3
+        return getPhase() != Phase.ACTIVE ? -1 - getPhase().ordinal() : isTailWhipping() ? 4 : getChargeState() == CHARGE_GLOWING && !isSeaBreathing() ? 3
                 : isSwimmingAtSurface() || this.shapeSwimming ? 2 : this.walkAnimation ? 1 : 0;
     }
 

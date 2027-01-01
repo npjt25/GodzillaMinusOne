@@ -164,6 +164,26 @@ The reference's clips each have their own idle layered under them; ours is baked
 | Roar 1 / 2 / 3 | Sounds at 0 and 1.17 s / 0 and 1.29 s / 0 and 1.58 s. Particles at 1.63 and 2.29 s / 1.5 and 2.63 s / 1.96 and 4.54 s. | The roar is sent by the server so it carries, at 1.15 s / 1.30 s / 1.60 s (`GodzillaMinusZeroEntity.ROAR_SOUND_AT`). A ring at the jaw at 1.75 s / 1.75 s / 2.25 s. |
 | Charge + fire | Inhale at 17.75 s, beam at 22.25 s, beam done at 26.0 s, end at 30.83 s. 20 glow stages, tail tip to neck, at 0.5–16.04 s. | Our game timeline: inhale at 9.9 s, beam at 14.92 s, single beam ends at 19.17 s (Full Power). With the second blast: second charge at 20.32 s, second blast at 20.92 s, beam ends at 25.17 s. The reference's phases are stretched onto this. Each plate lights at its stage's time scaled to 9.9 s (0.32 s at the tail tip to 8.57 s at the neck), with a crackle as each row lights. |
 
+## Godzilla Minus One's breath out of the sea
+
+`animation.godzilla.sea_breath` (447 ticks) and `sea_breath/motion.json`, both by `tools/make_sea_breath.py`, by hand after the owner's film
+(nothing of the film is in the repository). By the tick:
+
+| Ticks | What he does |
+|---|---|
+| 0–46 | Swims low, his jaw under, his plates out |
+| 46–200 | His plates out one by one, T22 (the tip of his tail) at 46 to his neck at 200 |
+| 232–270 | His hips down and his torso up; his head last |
+| 270–295 | Curls over: snout down, shoulders above his skull |
+| 295–310 | Throat and mouth alight, his neck straightening |
+| 310–322 | Thrown back (furthest at 316), then forward; his plates slam home; the beam at 322 |
+| 322–367 | Fires, leaning into it, shaking |
+| 372 | The blast, where the beam struck |
+| 367–447 | Sinks back to his swimming |
+
+The server works out the same pose from the same files (`entity/SeaBreath.java`), so his beam leaves the mouth that's drawn.
+`python3 tools/make_sea_breath.py --sheet out.png 120 252 290 316 322` draws him at any ticks.
+
 ## Comparison sheets
 
 `docs/v0.2.0/animations/`:

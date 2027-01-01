@@ -3,6 +3,21 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-fifth round: Godzilla Minus One's breath out of the sea
+
+- **Swimming in deep water, Godzilla Minus One now breathes his atomic breath there,** in an animation of its own after the owner's film. He only
+  ever did it standing before. It waits for just what his breath on land waits for (the same recharge, `rechargeSeconds`, the same distance to
+  his target, `minTargetDistance`), and also for 20 blocks of water under him.
+- **What he does** (22 seconds, 4 of them getting his breath back): swims on, lower and slower, as his plates are driven out one by one from the tip
+  of his tail to his neck; heaves his body up out of the water, his head last; curls over till his snout points down and his shoulders are above his
+  skull; throws himself back, arms up through the water; and snaps forward to fire, 16.1 seconds in. The beam's out 2¼ seconds. What it struck goes
+  up a quarter of a second after it ends. Then he sinks back and swims on.
+- **His plates slide out along their own length and slam home as he fires.** None of them is stretched.
+- **The sea answers wherever his body is:** a bow wave and wake, a burst of water off each plate, the water lit cyan from below, sheets of it
+  running off him as he rises, drips from his jaw, steam under the beam. It follows `takaoParticleMultiplier` and the game's particle setting, and thins out
+  with distance. No blocks are changed for it.
+- His breath on land, its damage and its explosion are as they were, and so is Minus Zero.
+
 ## Thirty-fourth round
 
 - **No more white dots round Godzilla as he charges his breath.** (Both Godzillas.)

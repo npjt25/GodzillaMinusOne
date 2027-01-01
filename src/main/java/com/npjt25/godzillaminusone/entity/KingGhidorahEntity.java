@@ -2446,7 +2446,7 @@ public class KingGhidorahEntity extends Monster implements GeoEntity {
      * one that's to end him.
      */
     public boolean canBreakOff(GodzillaEntity godzilla) {
-        return godzilla.getChargeState() == GodzillaEntity.CHARGE_GLOWING && godzilla.getChargeTicks() < GodzillaEntity.BEAM_START_TICK - BITE_SNAP_AT - 5
+        return godzilla.getChargeState() == GodzillaEntity.CHARGE_GLOWING && godzilla.getChargeTicks() < godzilla.fireTick() - BITE_SNAP_AT - 5
                 && !isFlying() && this.biteCooldown <= 0 && !(this instanceof GGhidorahEntity) && !godzilla.isFullPower()
                 && (!(godzilla instanceof GodzillaMinusZeroEntity) || godzilla.breathedAt(this)) && !godzilla.finishingBreathAt(this)
                 && inBiteReach(godzilla, nearestHead(godzilla.position()));
