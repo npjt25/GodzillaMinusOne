@@ -1027,7 +1027,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         }
         double wanted = SWIM_TOP_SPEED * SeaBreath.pace(n);
         if (this.breathAt != null && n < SeaBreath.STOP) {
-            wanted *= Mth.clamp((this.breathAt.subtract(position()).horizontalDistance() - 45.0) / 40.0, 0.1, 1.0);
+            // (not so close to it that what he sets off there takes him too: as far as he keeps on land)
+            wanted *= Mth.clamp((this.breathAt.subtract(position()).horizontalDistance() - Config.BREATH_MIN_TARGET_DISTANCE.get() - 10.0) / 40.0, 0.2, 1.0);
         }
         if (n % 4 == 0 && !seaDeepAhead(level) || this.horizontalCollision) {
             this.seaPace = wanted = 0.0;

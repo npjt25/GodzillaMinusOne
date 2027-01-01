@@ -472,24 +472,20 @@ public final class TakaoEncounterEffects {
 
     /** The sea thrown up all round {@code at}, and rolling away from it. */
     private static void burst(Now now, Vec3 at, double radius, double hard) {
-        burst(now.level, now.sea, now.much, at, radius, hard);
-    }
-
-    static void burst(ClientLevel level, double sea, double much, Vec3 at, double radius, double hard) {
-        RandomSource random = level.random;
+        RandomSource random = now.random;
         Fx.groundRing(at, (float) (radius * 2.4), 30, 0x90FFFFFF);
-        for (int i = count(random, 60.0 * hard * much); i > 0; i--) {
+        for (int i = count(random, 60.0 * hard * now.much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
             Vec3 v = out.scale(0.15 + 0.5 * random.nextDouble()).add(0.0, (0.35 + 0.9 * random.nextDouble()) * Math.sqrt(hard), 0.0);
             spray(at.add(out.scale(radius * (0.45 + 0.4 * random.nextDouble()))), v, (float) (1.7 + hard * 0.7 * random.nextDouble()), 32, random);
         }
-        for (int i = count(random, 18.0 * hard * much); i > 0; i--) {
+        for (int i = count(random, 18.0 * hard * now.much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, sea, random);
+            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, now.sea, random);
         }
-        for (int i = count(random, 24.0 * hard * much); i > 0; i--) {
+        for (int i = count(random, 24.0 * hard * now.much); i > 0; i--) {
             Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-            TakaoEffects.foam(level, at.add(out.scale(radius * (0.4 + 0.6 * random.nextDouble()))), out.scale(0.1 + 0.1 * random.nextDouble()), 2.0, 6.5, 130, 0.6F, random);
+            foam(now, at.add(out.scale(radius * (0.4 + 0.6 * random.nextDouble()))), out.scale(0.1 + 0.1 * random.nextDouble()), 2.0, 6.5, 130, 0.6F);
         }
     }
 
@@ -1248,7 +1244,7 @@ public final class TakaoEncounterEffects {
     }
 
     /** Mist and steam: the smoke's billows, white. (The chase's own mist is fainter than the game will draw, but in thick banks of it.) */
-    static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
+    private static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, double sea, RandomSource random) {
         Fx.of(ModParticles.HEAVY_SMOKE).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to).friction(0.96F).soft().over(sea)
                 .spin((random.nextFloat() - 0.5F) * 0.02F).colors(0.0F, 0x00F4FAFB, 0.15F, alpha << 24 | 0xF4FAFB, 0.7F, alpha * 3 / 4 << 24 | 0xF0F6F8, 1.0F, 0x00EAF2F4).spawn();
         thrown++;

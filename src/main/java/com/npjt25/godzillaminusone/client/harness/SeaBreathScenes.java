@@ -72,7 +72,7 @@ final class SeaBreathScenes {
             IronGolem golem = EntityType.IRON_GOLEM.create(level);
             golem.setNoAi(true);
             golem.setNoGravity(true);
-            golem.moveTo(0.5, SURFACE, 125.0, 180.0F, 0.0F);
+            golem.moveTo(0.5, SURFACE, 170.0, 180.0F, 0.0F);
             level.addFreshEntity(golem);
             him.setTarget(golem);
         });

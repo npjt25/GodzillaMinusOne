@@ -248,6 +248,8 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
 
     /** How wide his beam is as he and King Ghidorah first meet (as many times Minus One's breath). */
     private static final float SCENE_BEAM = 1.9F;
+    /** ...and how wide his breath out of the sea is. */
+    private static final float SEA_BEAM = 1.5F;
 
     /**
      * His one breath as he and King Ghidorah first meet: from his mouth, wherever that is, along the line it's had since he let it
@@ -278,10 +280,14 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
         net.minecraft.world.phys.Vec3[] line = entity.seaBeam(partialTick);
         net.minecraft.world.phys.Vec3 mouth = line[0].subtract(at);
         net.minecraft.world.phys.Vec3 end = mouth.add(line[1].subtract(line[0]).scale(entity.getBeamReach(partialTick) * Mth.clamp((n - SeaBreath.FIRE + 0.5) / 3.0, 0.0, 1.0)));
-        float width = SCENE_BEAM * (float) Mth.clamp((SeaBreath.STOP - n) / 5.0, 0.0, 1.0);
-        GGhidorahRenderer.column(poseStack, buffers, mouth, end, width, (float) (n % 100000.0));
-        new EnergyBeams(poseStack, buffers, at).glow(mouth, end, (float) (3.4 * GGhidorahRenderer.COLUMN_HALF * width));
-        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, mouth, 6.0F * width, 1.0F);
+        float width = SEA_BEAM * (float) Mth.clamp((SeaBreath.STOP - n) / 5.0, 0.0, 1.0);
+        // (from back in his throat, its square end out of sight)
+        GGhidorahRenderer.column(poseStack, buffers, mouth.subtract(end.subtract(mouth).normalize().scale(3.0)), end, width, (float) (n % 100000.0));
+        new EnergyBeams(poseStack, buffers, at).glow(mouth, end, (float) (4.5 * GGhidorahRenderer.COLUMN_HALF * width));
+        // (and its start, in the film, a ball of light as big as his head)
+        net.minecraft.world.phys.Vec3 before = mouth.add(end.subtract(mouth).normalize().scale(1.5));
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, before, 9.0F * width, 1.0F);
+        GGhidorahRenderer.flare(this.entityRenderDispatcher.cameraOrientation(), poseStack, buffers, before, 4.0F * width, 1.0F);
     }
 
     /**

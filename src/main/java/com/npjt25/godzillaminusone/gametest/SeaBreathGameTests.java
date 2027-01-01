@@ -30,8 +30,10 @@ public class SeaBreathGameTests {
         Map<String, Integer> lit = it.lit();
         need(helper, lit.size() == 22, lit.size() + " plates");
         need(helper, lit.get("T22") == SeaBreath.LIGHTS, "the tip of his tail's at " + lit.get("T22"));
-        for (int i = 22; i > 12; i--) {
-            need(helper, lit.get("T" + i) < lit.get("T" + (i - 1)), "T" + (i - 1) + " doesn't come after T" + i);
+        // (along his tail, then the middle of each row up his back)
+        String[] order = {"T22", "T21", "T20", "T19", "T18", "T17", "T16", "T15", "T12", "T7", "T4", "T", "T10"};
+        for (int i = 1; i < order.length; i++) {
+            need(helper, lit.get(order[i - 1]) < lit.get(order[i]), order[i] + " doesn't come after " + order[i - 1]);
         }
         need(helper, lit.values().stream().allMatch(at -> at <= 200), "a plate after his charge is full: " + lit);
         Vec3 before = null;

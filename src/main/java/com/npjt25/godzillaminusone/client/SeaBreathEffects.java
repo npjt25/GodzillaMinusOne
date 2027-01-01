@@ -33,8 +33,8 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = GodzillaMinusOne.MODID, value = Dist.CLIENT)
 public final class SeaBreathEffects {
     private static final double SEEN_WITHIN = 480.0;
-    /** More ticks than this at once (he's only just come into sight), and what's gone by is gone by. */
-    private static final double STEP = 5.0;
+    /** More ticks than this at once, and what's gone by is gone by. (Fewer, and the game's only stuttered: it's made up.) */
+    private static final double STEP = 20.0;
     private static final String[] BODY = {"snout", "crown", "neck", "chest", "shoulder_left", "shoulder_right", "hand_left", "hand_right", "hips",
             "fin_5", "fin_8", "fin_13", "fin_15", "fin_17", "fin_19", "tail_tip"};
     private static final String[] TOP = {"crown", "snout", "neck", "chest", "shoulder_left", "shoulder_right", "hand_left", "hand_right", "fin_5", "fin_8", "root_2"};
@@ -96,7 +96,7 @@ public final class SeaBreathEffects {
         Now now = new Now(level, him, him.seaPose(1.0F), n, sea(level, him), much, level.random);
         double last = seen.last;
         seen.last = n;
-        if (n > last && n - last <= STEP || Double.isNaN(last) && n < STEP) {
+        if (n > last && n - last <= STEP || Double.isNaN(last) && n < 5.0) {
             moments(now, Double.isNaN(last) ? -1.0 : last);
         }
         if (much > 0.0) {
@@ -178,8 +178,49 @@ public final class SeaBreathEffects {
 
     private static void burst(Now now, String point, double radius, double hard) {
         if (now.much > 0.0) {
-            TakaoEncounterEffects.burst(now.level, now.sea, now.much, now.on(now.at(point)), radius, hard);
+            burst(now, now.on(now.at(point)), radius, hard);
         }
+    }
+
+    /** The sea thrown up all round {@code at}, and rolling away from it. */
+    private static void burst(Now now, Vec3 at, double radius, double hard) {
+        RandomSource random = now.random;
+        Fx.groundRing(at, (float) (radius * 2.4), 30, 0x70FFFFFF);
+        for (int i = now.count(46.0 * hard); i > 0; i--) {
+            Vec3 out = outward(random);
+            Vec3 v = out.scale(0.15 + 0.5 * random.nextDouble()).add(0.0, (0.35 + 0.9 * random.nextDouble()) * Math.sqrt(hard), 0.0);
+            spray(at.add(out.scale(radius * (0.45 + 0.4 * random.nextDouble()))), v, (float) (2.0 + hard * 0.8 * random.nextDouble()), 32, random);
+        }
+        for (int i = now.count(18.0 * hard); i > 0; i--) {
+            Vec3 out = outward(random);
+            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, now, random);
+        }
+        for (int i = now.count(20.0 * hard); i > 0; i--) {
+            Vec3 out = outward(random);
+            foam(now, at.add(out.scale(radius * (0.4 + 0.6 * random.nextDouble()))), out.scale(0.1 + 0.1 * random.nextDouble()), 2.4, 7.5, 130, 0.7F, random);
+        }
+    }
+
+    private static Vec3 outward(RandomSource random) {
+        return TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
+    }
+
+    private static void spray(Vec3 at, Vec3 v, float size, int life, RandomSource random) {
+        Fx.of(ModParticles.SEA_SPRAY).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size(size * 0.9F, size * 2.3F)
+                .gravity(0.85F).friction(0.965F).spin((random.nextFloat() - 0.5F) * 0.14F).soft()
+                .colors(0.0F, 0xF0FFFFFF, 0.5F, 0xC0EEF6F8, 1.0F, 0x00DDEBEE).spawn();
+    }
+
+    private static void mist(Vec3 at, Vec3 v, double from, double to, int life, int alpha, Now now, RandomSource random) {
+        Fx.of(ModParticles.SEA_MIST).at(at).velocity(v.x, v.y, v.z).life(life + random.nextInt(1 + life / 2)).size((float) from, (float) to).friction(0.96F).soft().over(now.sea)
+                .spin((random.nextFloat() - 0.5F) * 0.02F).colors(0.0F, 0x00F4FAFB, 0.15F, alpha << 24 | 0xF4FAFB, 0.7F, alpha * 3 / 4 << 24 | 0xF0F6F8, 1.0F, 0x00EAF2F4).spawn();
+    }
+
+    /** Foam lying on the sea, spreading and fading. */
+    private static void foam(Now now, Vec3 at, Vec3 v, double from, double to, int life, float alpha, RandomSource random) {
+        int a = (int) (alpha * 255.0F);
+        Fx.of(ModParticles.SEA_FOAM).at(at.add(0.0, random.nextDouble() * 0.05, 0.0)).velocity(v.x, 0.0, v.z).life(life + random.nextInt(1 + life / 3)).size((float) from, (float) to)
+                .flat().soft().friction(0.988F).colors(0.0F, 0x00FFFFFF, 0.06F, a << 24 | 0xFFFFFF, 0.5F, a / 2 << 24 | 0xF2F8FA, 1.0F, 0x00E6F0F3).spawn();
     }
 
     /** His point for a plate: its tip ("fin") or its foot ("root"). */
@@ -207,15 +248,15 @@ public final class SeaBreathEffects {
         Fx.groundRing(at, 11.0F, 18, 0x80E8FAFF);
         for (int i = now.count(26.0); i > 0; i--) {
             Vec3 v = out.multiply(0.5, 0.0, 0.5).add(TakaoEffects.spread(random, 0.16, 0.0, 0.16)).add(0.0, 0.3 + 0.85 * random.nextDouble(), 0.0);
-            TakaoEffects.spray(at.add(TakaoEffects.spread(random, 1.8, 0.2, 1.8)), v, (float) (1.2 + 1.2 * random.nextDouble()), 26, random);
+            spray(at.add(TakaoEffects.spread(random, 1.8, 0.2, 1.8)), v, (float) (1.2 + 1.2 * random.nextDouble()), 26, random);
         }
         for (int i = now.count(6.0); i > 0; i--) {
-            TakaoEncounterEffects.mist(at.add(TakaoEffects.spread(random, 2.5, 0.0, 2.5)).add(0.0, 1.5 + 4.0 * random.nextDouble(), 0.0),
-                    new Vec3(0.0, 0.07, 0.0), 2.0, 6.0, 44, 0x60, now.sea, random);
+            mist(at.add(TakaoEffects.spread(random, 2.5, 0.0, 2.5)).add(0.0, 1.5 + 4.0 * random.nextDouble(), 0.0),
+                    new Vec3(0.0, 0.07, 0.0), 2.0, 6.0, 44, 0x60, now, random);
         }
         for (int i = now.count(8.0); i > 0; i--) {
             Vec3 away = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-            TakaoEffects.foam(now.level, at.add(away.scale(1.0 + 2.5 * random.nextDouble())), away.scale(0.07), 1.5, 5.0, 110, 0.6F, random);
+            foam(now, at.add(away.scale(1.0 + 2.5 * random.nextDouble())), away.scale(0.07), 1.5, 5.0, 110, 0.6F, random);
         }
     }
 
@@ -234,11 +275,11 @@ public final class SeaBreathEffects {
             double speed = Math.min(2.0, moved.length());
             for (int i = now.count(0.25 + 1.8 * speed); i > 0; i--) {
                 Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-                TakaoEffects.foam(now.level, now.on(at).add(out.scale(1.0 + 3.5 * random.nextDouble())), out.scale(0.05 + 0.06 * speed), 1.4, 4.5, 100, 0.55F, random);
+                foam(now, now.on(at).add(out.scale(1.0 + 3.5 * random.nextDouble())), out.scale(0.05 + 0.06 * speed), 1.4, 4.5, 100, 0.55F, random);
             }
             for (int i = now.count(3.0 * Math.max(0.0, speed - 0.15)); i > 0; i--) {
                 Vec3 out = TakaoEffects.around(random).multiply(1.0, 0.0, 1.0).normalize();
-                TakaoEffects.spray(now.on(at).add(out.scale(1.0 + 2.5 * random.nextDouble())), out.scale(0.12 + 0.18 * random.nextDouble())
+                spray(now.on(at).add(out.scale(1.0 + 2.5 * random.nextDouble())), out.scale(0.12 + 0.18 * random.nextDouble())
                         .add(moved.x * 0.4, 0.15 + 0.45 * random.nextDouble() * Math.min(1.4, speed + 0.3), moved.z * 0.4), 1.5F, 20, random);
             }
         }
@@ -261,19 +302,19 @@ public final class SeaBreathEffects {
             int side = random.nextBoolean() ? 1 : -1;
             double back = 9.0 * random.nextDouble();
             Vec3 at = nose.add(fore.scale(1.5 - back)).add(right.scale(side * (0.8 + 0.5 * back)));
-            TakaoEffects.foam(now.level, at, right.scale(side * (0.07 + 0.05 * random.nextDouble())).add(going.scale(0.5)), 1.4, 4.2, 70, 0.7F, random);
+            foam(now, at, right.scale(side * (0.07 + 0.05 * random.nextDouble())).add(going.scale(0.5)), 1.4, 4.2, 70, 0.7F, random);
             if (random.nextInt(2) == 0) {
-                TakaoEffects.spray(at, right.scale(side * (0.1 + 0.14 * random.nextDouble())).add(going.scale(0.7)).add(0.0, 0.1 + 0.22 * random.nextDouble(), 0.0), 1.3F, 15, random);
+                spray(at, right.scale(side * (0.1 + 0.14 * random.nextDouble())).add(going.scale(0.7)).add(0.0, 0.1 + 0.22 * random.nextDouble(), 0.0), 1.3F, 15, random);
             }
         }
         for (int i = now.count(1.3 * k); i > 0; i--) {
-            TakaoEncounterEffects.mist(nose.add(TakaoEffects.spread(random, 5.0, 0.0, 5.0)).add(0.0, 1.0, 0.0), going.scale(0.4).add(0.0, 0.03, 0.0), 1.8, 5.0, 32, 0x38, now.sea, random);
+            mist(nose.add(TakaoEffects.spread(random, 5.0, 0.0, 5.0)).add(0.0, 1.0, 0.0), going.scale(0.4).add(0.0, 0.03, 0.0), 1.8, 5.0, 32, 0x38, now, random);
         }
         // (churned white behind him, wider the further back)
         for (int i = now.count(5.0 * k); i > 0; i--) {
             double back = 4.0 + 40.0 * random.nextDouble();
             Vec3 at = now.on(now.at("hips")).add(fore.scale(-back)).add(right.scale(random.nextGaussian() * (3.0 + 0.16 * back)));
-            TakaoEffects.foam(now.level, at, right.scale(0.03 * random.nextGaussian()), 2.0, 6.5, 120, 0.5F, random);
+            foam(now, at, right.scale(0.03 * random.nextGaussian()), 2.0, 6.5, 120, 0.5F, random);
         }
     }
 
@@ -304,11 +345,19 @@ public final class SeaBreathEffects {
                         .fullBright().colors(0.0F, patch & 0xFFFFFF, 0.4F, patch, 1.0F, patch & 0xFFFFFF).spawn();
             }
             if (random.nextDouble() < 0.16 * now.much) {
-                TakaoEffects.spray(now.on(at).add(TakaoEffects.spread(random, 2.0, 0.0, 2.0)), new Vec3(0.0, 0.12 + 0.3 * random.nextDouble(), 0.0), 1.2F, 14, random);
+                spray(now.on(at).add(TakaoEffects.spread(random, 2.0, 0.0, 2.0)), new Vec3(0.0, 0.12 + 0.3 * random.nextDouble(), 0.0), 1.2F, 14, random);
             }
             if (random.nextDouble() < 0.05 * now.much) {
-                TakaoEncounterEffects.mist(now.on(at).add(0.0, 1.0, 0.0), new Vec3(0.0, 0.1, 0.0), 1.6, 5.0, 40, 0x48, now.sea, random);
+                mist(now.on(at).add(0.0, 1.0, 0.0), new Vec3(0.0, 0.1, 0.0), 1.6, 5.0, 40, 0x48, now, random);
             }
+        }
+        // (and the air between his plates, as they burn brighter)
+        double blaze = TakaoBattle.ramp(now.n, 180.0, 300.0) * (1.0 - TakaoBattle.ramp(now.n, SeaBreath.STOP, SeaBreath.STOP + 20));
+        for (int i = now.count(2.5 * blaze); i > 0; i--) {
+            Vec3 at = now.at(point("fin", "T" + (2 + random.nextInt(11)))).lerp(now.at("neck"), 0.35 * random.nextDouble());
+            float size = 7.0F + 5.0F * random.nextFloat();
+            Fx.of(ModParticles.LIGHT).at(at).velocity(now.him.getDeltaMovement().x, 0.0, now.him.getDeltaMovement().z).life(10).size(size, size * 1.15F).additive()
+                    .colors(0.0F, 0x0018A8FF, 0.4F, 0x3C18A8FF, 1.0F, 0x0018A8FF).spawn();
         }
         if (out > 0 && now.level.getGameTime() % 2L == 0L) {
             middle = now.on(middle.scale(1.0 / out));
@@ -331,16 +380,24 @@ public final class SeaBreathEffects {
                 continue;
             }
             for (int i = now.count(4.5 * wet); i > 0; i--) {
-                TakaoEffects.spray(at.add(TakaoEffects.spread(random, 3.0, 1.6, 3.0)), TakaoEffects.spread(random, 0.06, 0.0, 0.06).add(0.0, -0.1, 0.0), 1.5F, 26, random);
+                spray(at.add(TakaoEffects.spread(random, 3.0, 1.6, 3.0)), TakaoEffects.spread(random, 0.06, 0.0, 0.06).add(0.0, -0.1, 0.0), 1.5F, 26, random);
             }
             if (random.nextDouble() < 0.45 * wet * now.much) {
-                TakaoEncounterEffects.mist(at.add(TakaoEffects.spread(random, 3.5, 2.0, 3.5)), new Vec3(0.0, -0.08, 0.0), 2.0, 5.5, 34, 0x46, now.sea, random);
+                mist(at.add(TakaoEffects.spread(random, 3.5, 2.0, 3.5)), new Vec3(0.0, -0.08, 0.0), 2.0, 5.5, 34, 0x46, now, random);
             }
+        }
+        // (and it stands in a wall against his chest, up to his shoulders)
+        Vec3 breast = now.on(now.at("chest").lerp(now.at("hips"), 0.3));
+        for (int i = now.count(7.0 * wet); i > 0; i--) {
+            Vec3 out = outward(random);
+            Vec3 at = breast.add(out.scale(6.0 + 7.0 * random.nextDouble()));
+            mist(at.add(0.0, 1.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.05).add(0.0, 0.14 + 0.2 * random.nextDouble(), 0.0), 4.0, 10.0, 34, 0xA0, now, random);
+            spray(at, out.scale(0.08).add(0.0, 0.5 + 0.55 * random.nextDouble(), 0.0), 3.0F, 26, random);
         }
         Vec3 chin = now.at("chin");
         if (chin.y > now.sea + 0.5 && now.n < 330.0) {
             for (int i = now.count(2.5); i > 0; i--) {
-                TakaoEffects.spray(chin.add(TakaoEffects.spread(random, 0.9, 0.2, 0.9)), new Vec3(0.0, -0.05, 0.0), 0.6F, 18, random);
+                spray(chin.add(TakaoEffects.spread(random, 0.9, 0.2, 0.9)), new Vec3(0.0, -0.05, 0.0), 0.6F, 18, random);
             }
         }
     }
@@ -360,14 +417,14 @@ public final class SeaBreathEffects {
                 continue;
             }
             Vec3 under = now.on(at).add(TakaoEffects.spread(random, 3.5, 0.0, 3.5));
-            TakaoEncounterEffects.mist(under.add(0.0, 1.0, 0.0), new Vec3(way.x * 0.1, 0.12 + 0.1 * random.nextDouble(), way.z * 0.1), 2.5, 8.5, 60, 0x5A, now.sea, random);
+            mist(under.add(0.0, 1.0, 0.0), new Vec3(way.x * 0.1, 0.12 + 0.1 * random.nextDouble(), way.z * 0.1), 2.5, 8.5, 60, 0x5A, now, random);
             if (at.y - now.sea < 14.0 && random.nextInt(2) == 0) {
-                TakaoEffects.foam(now.level, under, TakaoEffects.spread(random, 0.1, 0.0, 0.1), 1.6, 5.0, 80, 0.5F, random);
+                foam(now, under, TakaoEffects.spread(random, 0.1, 0.0, 0.1), 1.6, 5.0, 80, 0.5F, random);
             }
         }
         for (int i = now.count(4.0); i > 0; i--) {
             Vec3 side = new Vec3(-way.z, 0.0, way.x).normalize().scale(random.nextBoolean() ? 1.0 : -1.0);
-            TakaoEffects.spray(now.on(line[0]).add(way.scale(14.0 * random.nextDouble())), side.scale(0.25 + 0.3 * random.nextDouble()).add(0.0, 0.15 + 0.3 * random.nextDouble(), 0.0), 1.6F, 20, random);
+            spray(now.on(line[0]).add(way.scale(14.0 * random.nextDouble())), side.scale(0.25 + 0.3 * random.nextDouble()).add(0.0, 0.15 + 0.3 * random.nextDouble(), 0.0), 1.6F, 20, random);
         }
     }
 }

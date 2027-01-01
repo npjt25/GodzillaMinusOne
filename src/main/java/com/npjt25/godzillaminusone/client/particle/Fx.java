@@ -679,6 +679,7 @@ public final class Fx {
         /** What there can be less of without anything missing that matters (never his light, a shockwave, the mushroom cloud). */
         private static final Set<SimpleParticleType> AMBIENT = Set.of(ModParticles.SMOKE.get(), ModParticles.HEAVY_SMOKE.get(),
                 ModParticles.WATER_SPRAY.get(), ModParticles.WATER_MIST.get(), ModParticles.WATER_BANK.get(), ModParticles.WATER_DROP.get(),
+                ModParticles.SEA_SPRAY.get(), ModParticles.SEA_FOAM.get(), ModParticles.SEA_MIST.get(),
                 ModParticles.WRECKAGE.get(), ModParticles.BLAZE.get(), ModParticles.BLUE_FLAME.get());
 
         final SimpleParticleType type;

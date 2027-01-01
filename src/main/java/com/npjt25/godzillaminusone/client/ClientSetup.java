@@ -91,7 +91,8 @@ public final class ClientSetup {
         for (RegistryObject<SimpleParticleType> type : List.of(ModParticles.GLOW, ModParticles.BLUE_FLAME, ModParticles.SMOKE,
                 ModParticles.SHOCKWAVE, ModParticles.BLACK_RAIN, ModParticles.GUNLIGHT, ModParticles.MUSHROOM,
                 ModParticles.WATER_SPRAY, ModParticles.WATER_MIST, ModParticles.WATER_BANK, ModParticles.WATER_DROP, ModParticles.HEAVY_SMOKE,
-                ModParticles.LIGHT, ModParticles.BLAZE, ModParticles.SEA_LIGHT, ModParticles.WRECKAGE)) {
+                ModParticles.LIGHT, ModParticles.BLAZE, ModParticles.SEA_LIGHT, ModParticles.SEA_SPRAY, ModParticles.SEA_FOAM, ModParticles.SEA_MIST,
+                ModParticles.WRECKAGE)) {
             SimpleParticleType particleType = type.get();
             // The big effects are built directly by client.particle.Fx; the provider captures the sprites and
             // gives /particle a plain version of each.
