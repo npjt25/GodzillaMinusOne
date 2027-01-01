@@ -273,10 +273,10 @@ public class GodzillaRenderer extends GeoEntityRenderer<GodzillaEntity> {
     /** His breath at the surface of the sea: from his open mouth, wherever that is, to whatever stops it; out in three ticks, thinning to nothing at its end. */
     private void renderSeaBeam(GodzillaEntity entity, PoseStack poseStack, MultiBufferSource buffers, float partialTick) {
         double n = entity.seaTick(partialTick);
+        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTick);
         if (n < SeaBreath.FIRE || n >= SeaBreath.STOP) {
             return;
         }
-        net.minecraft.world.phys.Vec3 at = entity.getPosition(partialTick);
         net.minecraft.world.phys.Vec3[] line = entity.seaBeam(partialTick);
         net.minecraft.world.phys.Vec3 mouth = line[0].subtract(at);
         net.minecraft.world.phys.Vec3 end = mouth.add(line[1].subtract(line[0]).scale(entity.getBeamReach(partialTick) * Mth.clamp((n - SeaBreath.FIRE + 0.5) / 3.0, 0.0, 1.0)));

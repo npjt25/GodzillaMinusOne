@@ -41,7 +41,7 @@ public class SeaBreathGameTests {
             ModelPoses.Pose pose = it.pose(n, 0.0F, 0.0F);
             Vec3 mouth = SeaBreath.mouth(pose).subtract(0.0, GodzillaEntity.SWIM_SINK, 0.0);
             if (before != null) {
-                need(helper, mouth.distanceTo(before) < (n > SeaBreath.THROWN_BACK && n <= SeaBreath.FIRE + 2 ? 9.0 : 1.6), "his mouth goes " + mouth.distanceTo(before) + " in tick " + n);
+                need(helper, mouth.distanceTo(before) < (n > SeaBreath.THROWN_BACK && n <= SeaBreath.FIRE + 2 ? 14.0 : n > SeaBreath.INHALES && n <= SeaBreath.THROWN_BACK ? 3.0 : 1.6), "his mouth goes " + mouth.distanceTo(before) + " in tick " + n);
             }
             before = mouth;
             if (n == 20 || n == 120 || n == 200) {

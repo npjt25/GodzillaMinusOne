@@ -16,6 +16,7 @@ starts at its defaults, and no preset is applied until you choose one.
 - **The sea answers wherever his body is:** a bow wave and wake, a burst of water off each plate, the water lit cyan from below, sheets of it
   running off him as he rises, drips from his jaw, steam under the beam. It follows `takaoParticleMultiplier` and the game's particle setting, and thins out
   with distance. No blocks are changed for it.
+- **The water's soft-edged:** its own spray, foam and mist, instead of hard squares. The steam any breath raises where it crosses water uses them too.
 - His breath on land, its damage and its explosion are as they were, and so is Minus Zero.
 
 ## Thirty-fourth round

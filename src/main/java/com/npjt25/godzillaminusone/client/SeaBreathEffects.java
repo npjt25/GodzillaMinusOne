@@ -193,7 +193,7 @@ public final class SeaBreathEffects {
         }
         for (int i = now.count(18.0 * hard); i > 0; i--) {
             Vec3 out = outward(random);
-            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.08, 0.0), 3.5, 9.0, 50, 0x78, now, random);
+            mist(at.add(out.scale(radius * random.nextDouble())).add(0.0, 2.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.14).add(0.0, 0.05, 0.0), 2.5, 4.0 + 2.0 * hard, (int) (14.0 + 15.0 * hard), 0x78, now, random);
         }
         for (int i = now.count(20.0 * hard); i > 0; i--) {
             Vec3 out = outward(random);
@@ -351,14 +351,6 @@ public final class SeaBreathEffects {
                 mist(now.on(at).add(0.0, 1.0, 0.0), new Vec3(0.0, 0.1, 0.0), 1.6, 5.0, 40, 0x48, now, random);
             }
         }
-        // (and the air between his plates, as they burn brighter)
-        double blaze = TakaoBattle.ramp(now.n, 180.0, 300.0) * (1.0 - TakaoBattle.ramp(now.n, SeaBreath.STOP, SeaBreath.STOP + 20));
-        for (int i = now.count(2.5 * blaze); i > 0; i--) {
-            Vec3 at = now.at(point("fin", "T" + (2 + random.nextInt(11)))).lerp(now.at("neck"), 0.35 * random.nextDouble());
-            float size = 7.0F + 5.0F * random.nextFloat();
-            Fx.of(ModParticles.LIGHT).at(at).velocity(now.him.getDeltaMovement().x, 0.0, now.him.getDeltaMovement().z).life(10).size(size, size * 1.15F).additive()
-                    .colors(0.0F, 0x0018A8FF, 0.4F, 0x3C18A8FF, 1.0F, 0x0018A8FF).spawn();
-        }
         if (out > 0 && now.level.getGameTime() % 2L == 0L) {
             middle = now.on(middle.scale(1.0 / out));
             double wide = 12.0 + 26.0 * c;
@@ -386,13 +378,13 @@ public final class SeaBreathEffects {
                 mist(at.add(TakaoEffects.spread(random, 3.5, 2.0, 3.5)), new Vec3(0.0, -0.08, 0.0), 2.0, 5.5, 34, 0x46, now, random);
             }
         }
-        // (and it stands in a wall against his chest, up to his shoulders)
+        // (and it heaps up white where he comes out of it, no higher than his chest)
         Vec3 breast = now.on(now.at("chest").lerp(now.at("hips"), 0.3));
-        for (int i = now.count(7.0 * wet); i > 0; i--) {
+        for (int i = now.count(3.5 * wet); i > 0; i--) {
             Vec3 out = outward(random);
-            Vec3 at = breast.add(out.scale(6.0 + 7.0 * random.nextDouble()));
-            mist(at.add(0.0, 1.0 + 5.0 * random.nextDouble(), 0.0), out.scale(0.05).add(0.0, 0.14 + 0.2 * random.nextDouble(), 0.0), 4.0, 10.0, 34, 0xA0, now, random);
-            spray(at, out.scale(0.08).add(0.0, 0.5 + 0.55 * random.nextDouble(), 0.0), 3.0F, 26, random);
+            Vec3 at = breast.add(out.scale(7.0 + 5.0 * random.nextDouble()));
+            mist(at.add(0.0, 1.5 * random.nextDouble(), 0.0), out.scale(0.06).add(0.0, 0.05 + 0.07 * random.nextDouble(), 0.0), 2.5, 6.0, 24, 0x80, now, random);
+            spray(at, out.scale(0.08).add(0.0, 0.35 + 0.4 * random.nextDouble(), 0.0), 2.2F, 20, random);
         }
         Vec3 chin = now.at("chin");
         if (chin.y > now.sea + 0.5 && now.n < 330.0) {

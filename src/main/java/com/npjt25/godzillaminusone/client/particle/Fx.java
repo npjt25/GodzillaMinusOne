@@ -503,17 +503,18 @@ public final class Fx {
             for (int i = 0, n = envCount(14); i < n; i++) {
                 double x = pos.x + rand(-halfWidth, halfWidth);
                 double z = pos.z + rand(-halfWidth, halfWidth);
-                level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, x, pos.y + rand(0.2, 1.5), z,
-                        rand(-0.05, 0.05), rand(0.15, 0.45), rand(-0.05, 0.05));
+                of(ModParticles.SEA_SPRAY).at(new Vec3(x, pos.y + rand(0.2, 1.5), z)).velocity(rand(-0.05, 0.05), rand(0.15, 0.45), rand(-0.05, 0.05))
+                        .life(16 + RANDOM.nextInt(12)).size(0.8F * s, 2.2F * s).friction(0.95F).soft()
+                        .colors(0.0F, 0xC0FFFFFF, 0.5F, 0x90F4FAFC, 1.0F, 0x00E8F2F6).spawn();
                 if (i % 2 == 0) {
                     level.addAlwaysVisibleParticle(ParticleTypes.SPLASH, true, x, pos.y + 0.2, z, 0.0, 0.4, 0.0);
                     level.addAlwaysVisibleParticle(ParticleTypes.BUBBLE, true, x, pos.y - 0.6, z, 0.0, 0.2, 0.0);
                 }
             }
             for (int i = 0, n = envCount(3); i < n; i++) {
-                of(ModParticles.SMOKE).at(pos.add(rand(-halfWidth, halfWidth), 1.0, rand(-halfWidth, halfWidth)))
+                of(ModParticles.SEA_MIST).at(pos.add(rand(-halfWidth, halfWidth), 1.0, rand(-halfWidth, halfWidth)))
                         .velocity(rand(-0.05, 0.05), rand(0.2, 0.4), rand(-0.05, 0.05)).life(60 + RANDOM.nextInt(40))
-                        .size(4.0F * s, 10.0F * s).friction(0.95F)
+                        .size(4.0F * s, 10.0F * s).friction(0.95F).soft()
                         .colors(0.0F, 0xB0F4F8FF, 0.5F, 0x70E0E8F0, 1.0F, 0x00E0E8F0).spawn();
             }
             return;
