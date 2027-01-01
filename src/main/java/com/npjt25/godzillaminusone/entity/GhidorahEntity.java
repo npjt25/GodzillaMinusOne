@@ -1585,7 +1585,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         // its attacks, each when it's ready and what it's after is where that attack reaches
-        if (this.biteCooldown <= 0 && d >= BITE_NEAR && d <= BITE_FAR && off < 15.0F && Math.abs(target.getY() - getY()) < 5.0) {
+        if (this.biteCooldown <= 0 && d >= BITE_NEAR && d <= biteFar() && off < 15.0F && Math.abs(target.getY() - getY()) < 5.0) {
             this.biteCooldown = BITE_COOLDOWN;
             startBite();
             judge(target, 7.0);
@@ -1623,20 +1623,20 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             return;
         }
         // something small it can't get at with its teeth or its foot: on over it, and round
-        this.overTicks = d <= BITE_FAR && target instanceof Mob ? this.overTicks + 1 : 0;
+        this.overTicks = d <= biteFar() && target instanceof Mob ? this.overTicks + 1 : 0;
         if (this.overTicks > OVER_IT_TICKS) {
             this.overTicks = 0;
             this.walkOn = WALK_ON_TICKS;
         }
-        if (d > BITE_FAR && unstick(level, target, d)) {
+        if (d > biteFar() && unstick(level, target, d)) {
             return;
         }
         // walk up to it (to its bite's reach), turning as it goes; in under its jaws, on over it to stamp on it, or back from it
         // till its foot's ready again
         turnTowards(target.position(), GROUND_TURN);
         double quick = target instanceof Mob ? 1.3 : this.mood == Mood.STALKING ? 0.55 : this.mood == Mood.INJURED ? 0.8 : 1.0;
-        if (d > BITE_FAR - 3.0) {
-            stride(off < 50.0F ? quick * Mth.clamp((d - BITE_FAR + 5.0) / 8.0, 0.4, 1.0) : 0.0);
+        if (d > biteFar() - 3.0) {
+            stride(off < 50.0F ? quick * Mth.clamp((d - biteFar() + 5.0) / 8.0, 0.4, 1.0) : 0.0);
         } else {
             stride(d >= BITE_NEAR + 2.0 || off >= 70.0F ? 0.0 : this.stompCooldown <= 0 ? 0.7 : -0.6);
         }
@@ -1694,9 +1694,16 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /** Where it begins a bite from (blocks from what it's after): its reach (JAW_BITE), and as far as it goes for it in its lunge. */
     public static final double BITE_NEAR = 26.0;
-    public static final double BITE_FAR = 38.0;
+
+    /** ...to this far: ghidorahBiteReach. */
+    private static double biteFar() {
+        return Config.GHIDORAH_BITE_REACH.get();
+    }
+
     /** Its lunge, and its stride into a stomp: how far, at most, and how fast (blocks a tick). */
     private static final double LUNGE = 6.0;
+    /** Its jaws shut this much nearer than its bite reaches, where it stands: the rest's its lunge. */
+    private static final double BITE_STANDING = 32.0;
     private static final double LUNGE_SPEED = 0.6;
     private static final double STOMP_STRIDE = 14.0;
     private static final double STOMP_STRIDE_SPEED = 0.85;
@@ -1732,8 +1739,11 @@ public class GhidorahEntity extends Monster implements GeoEntity {
                 }
                 stride(0.0);
             }
-            case ACTION_BITE -> attack(target, t, BITE_TICK, 6, JAW_BITE, LUNGE, LUNGE_SPEED);
-            case ACTION_STOMP -> attack(target, t, STOMP_TICK, 2, STOMP_FOOT, STOMP_STRIDE, STOMP_STRIDE_SPEED);
+            case ACTION_BITE -> {
+                double on = biteFar() - BITE_STANDING;      // (below 0, a short reach: it draws back as it bites)
+                attack(target, t, BITE_TICK, 6, JAW_BITE, LUNGE, on, Math.max(LUNGE_SPEED, on / 10.0));
+            }
+            case ACTION_STOMP -> attack(target, t, STOMP_TICK, 2, STOMP_FOOT, STOMP_STRIDE, STOMP_STRIDE, STOMP_STRIDE_SPEED);
             case ACTION_THREAT -> {
                 turnTowards(target.position(), 1.2F);
                 stride(0.0);
@@ -1747,10 +1757,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
 
     /**
      * An attack that comes down {@code at} (left, up, ahead of it) at tick {@code hits}: round to where what it's after
-     * will be, and on (or back) from tick {@code from} so that it comes down on that, no further than {@code most} nor
-     * faster than {@code speed}. At a player on foot it's settled a moment before (BITE_COMMIT): they can dodge it.
+     * will be, and on (or back) from tick {@code from} so that it comes down on that, no further than {@code back}
+     * or {@code on} nor faster than {@code speed}. At a player on foot it's settled a moment before (BITE_COMMIT): they can dodge it.
      */
-    private void attack(LivingEntity target, int t, int hits, int from, Vec3 at, double most, double speed) {
+    private void attack(LivingEntity target, int t, int hits, int from, Vec3 at, double back, double on, double speed) {
         if (t >= hits) {
             turn(0.0F);
             stride(0.0);
@@ -1768,7 +1778,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
             stride(0.0);
             return;
         }
-        double go = Mth.clamp(seen(this.aim).z - at.z, -most, most) / (hits - t);
+        double go = Mth.clamp(seen(this.aim).z - at.z, -back, on) / (hits - t);
         this.stride += Mth.clamp(Mth.clamp(go, -speed, speed) / WALK_SPEED - this.stride, -0.6, 0.6);
         go(this.stride * WALK_SPEED);
     }

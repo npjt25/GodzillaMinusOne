@@ -3,6 +3,13 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-fourth round
+
+- **No more white dots round Godzilla as he charges his breath.** (Both Godzillas.)
+- **New setting, `ghidorahBiteReach`:** how far Ghidorah's bite reaches on foot, 30 to 45 blocks (38, as it was). It's on his second settings page too.
+- **Minus Zero heals in round two.** Up again after King Ghidorah has brought him down, and at half his health or less, he gets back what each
+  blow takes 5 seconds after it. It never takes him above half.
+
 ## Thirty-third round: the Shinsei Maru's crew
 
 - **You can look all round her from the wheel again.** Your character still faces her bow; only your view turns.

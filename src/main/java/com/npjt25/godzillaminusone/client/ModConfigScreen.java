@@ -383,7 +383,7 @@ public class ModConfigScreen extends Screen {
         int left = this.width / 2 - 155;
         int right = this.width / 2 + 5;
         int row = 22;
-        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - 7 * row - 20));
+        int y = Math.max(24, Math.min(this.height / 6 + 16, this.height - 44 - (this.page == 7 ? 7 : 8) * row - 20));
         if (this.page == 7) {
             plain(left, y, Config.SPEC, Config.GHIDORAH_TRAMPLING, "wyvern_trampling");
             plain(right, y, Config.SPEC, Config.GHIDORAH_DISPLACEMENT, "wyvern_displacement");
@@ -417,6 +417,7 @@ public class ModConfigScreen extends Screen {
         addSlider(new NumberSlider(left, y + 6 * row, Config.SPEC, Config.GHIDORAH_TRAMPLE_TICKS, 1, 20, 1, "wyvern_trample_ticks", n -> Component.literal(Integer.toString(n))));
         addSlider(new NumberSlider(right, y + 6 * row, Config.SPEC, Config.GHIDORAH_ACCURACY, 50, 100, 5, "wyvern_accuracy",
                 percent -> Component.translatable(KEY + ".percent", percent)));
+        tenths(left, y + 7 * row, Config.GHIDORAH_BITE_REACH, 1, 30, 45, 1, "wyvern_bite_reach", ".blocks");
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> open(7))
                 .bounds(this.width / 2 - 155, this.height - 40, WIDTH, 20)
                 .build());

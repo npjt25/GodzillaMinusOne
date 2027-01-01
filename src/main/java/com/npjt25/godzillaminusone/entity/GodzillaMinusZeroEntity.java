@@ -32,6 +32,7 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
@@ -633,6 +634,7 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
                 this.chaseCooldown--;
             }
             sceneTick(level);
+            mend();
             intimidationTick(level);
             upAgain();
             if (this.quarry != null && this.chase == null && this.tickCount % 10 == 0) {
@@ -692,6 +694,29 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         }
     }
 
+    /** Up again against King Ghidorah, down to half his health: what each blow takes comes back this long after it (ticks), to half at most. */
+    public static final int MENDS_AFTER = 100;
+
+    private record Wound(int mends, float health) {
+    }
+
+    // (not saved: loaded again, what's still to mend of the last 5 seconds doesn't)
+    private final ArrayDeque<Wound> wounds = new ArrayDeque<>();
+
+    /** From his getting up again till that King Ghidorah (or the G-Ghidorah he turns into) is dead or gone. */
+    private boolean inRoundTwo() {
+        return getHunted() != null || getTarget() instanceof KingGhidorahEntity king && winsAgainst(king);
+    }
+
+    private void mend() {
+        if (!isActive()) {
+            this.wounds.clear();
+        }
+        while (!this.wounds.isEmpty() && this.wounds.peek().mends() <= this.tickCount) {
+            heal(Math.max(0.0F, Math.min(this.wounds.poll().health(), getMaxHealth() * 0.5F - getHealth())));
+        }
+    }
+
     /** Hurt by anyone (or anything thrown or fired), he breaks it off and fights as he always does. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -706,7 +731,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
                 return false;       // (the scene has him; or it's about to)
             }
             KingGhidorahEntity king = RivalSceneController.finisher(this);
+            float before = getHealth();
             boolean hit = super.hurt(source, amount);
+            float lost = before - getHealth();
+            if (lost > 0.0F && isActive() && getHealth() <= getMaxHealth() * 0.5F && inRoundTwo()) {
+                this.wounds.add(new Wound(this.tickCount + MENDS_AFTER, lost));
+            }
             if (hit && king != null && isActive() && getHealth() <= RivalSceneController.finishedAt(this)) {
                 heldUpFor(king);
             }

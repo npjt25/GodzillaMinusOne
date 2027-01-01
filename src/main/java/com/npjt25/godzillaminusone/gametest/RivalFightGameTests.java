@@ -1061,6 +1061,53 @@ public class RivalFightGameTests {
         });
     }
 
+    /** Up again, at half his health or less, what a blow takes of him is back 5 seconds after it, to half at most; above half, it isn't. */
+    @GameTest(template = FLOOR, batch = "gmo_fight_mends", timeoutTicks = 1000)
+    public static void upAgainMinusZerosWoundsMend(GameTestHelper helper) {
+        clear(helper);
+        GodzillaMinusZeroEntity zero = zero(helper, 0.0, 0.0F);
+        KingGhidorahEntity king = ghidorah(helper, 40.0, 180.0F);
+        float max = zero.getMaxHealth();
+        // (each: his health before the blow, after it, and what it should be 5 seconds on)
+        float[] from = {1.0F, 0.9F, 0.4F, 0.505F};
+        float[] hurt = new float[1];
+        int[] at = {0, 0};
+        zero.setDownedTicks(20);
+        helper.onEachTick(() -> {
+            if (at[0] > 0 && !zero.isActive()) {
+                return;
+            }
+            if (at[1] == 0) {
+                if (at[0] == from.length) {
+                    zero.discard();
+                    king.discard();
+                    helper.succeed();
+                    return;
+                }
+                zero.setHealth(at[0] == 0 ? 1.0F : max * from[at[0]]);
+                zero.setTarget(king);
+                Rivals.forget(zero);
+                helper.assertTrue(zero.hurt(king.damageSources().mobAttack(king), 5.0F), "his blow should land");
+                hurt[0] = zero.getHealth();
+                if (at[0] == 0) {
+                    at[0] = 1;      // (brought down: the rest once he's up)
+                    return;
+                }
+            }
+            at[1]++;
+            float was = max * from[at[0]];
+            helper.assertTrue(hurt[0] < was, "the blow should take something");
+            if (at[1] == GodzillaMinusZeroEntity.MENDS_AFTER - 5) {
+                helper.assertTrue(zero.getHealth() == hurt[0], "nothing back yet, from " + from[at[0]] + ": " + zero.getHealth() + " of " + hurt[0]);
+            } else if (at[1] == GodzillaMinusZeroEntity.MENDS_AFTER + 5) {
+                float back = hurt[0] > max * 0.5F ? hurt[0] : Math.min(was, max * 0.5F);
+                helper.assertTrue(Math.abs(zero.getHealth() - back) < 0.01F, "from " + from[at[0]] + ", hurt to " + hurt[0] + ", now " + zero.getHealth() + ", not " + back);
+                at[0]++;
+                at[1] = 0;
+            }
+        });
+    }
+
     // ------------------------------------------------------------------ turning into G-Ghidorah
 
     /**

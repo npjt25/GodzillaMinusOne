@@ -273,6 +273,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRANSFORMATION;
     public static final ForgeConfigSpec.IntValue GHIDORAH_ACCURACY;
     public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue GHIDORAH_BITE_REACH;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_TRAMPLING;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_DISPLACEMENT;
     public static final ForgeConfigSpec.BooleanValue GHIDORAH_STUCK_RECOVERY;
@@ -947,6 +948,10 @@ public final class Config {
         GHIDORAH_BITE_RADIUS = BUILDER
                 .comment("How close to Ghidorah's closing jaws something has to be to be bitten (blocks).")
                 .defineInRange("ghidorahBiteRadius", 3.75, 2.0, 7.0);
+        GHIDORAH_BITE_REACH = BUILDER
+                .comment("How far Ghidorah's bite reaches on foot (blocks, from the middle of it): it bites at what's this near, and lunges",
+                        "no further for it. (In the air, after an aircraft, it's as it was.)")
+                .defineInRange("ghidorahBiteReach", 38.0, 30.0, 45.0);
         GHIDORAH_TRAMPLING = BUILDER
                 .comment("Ghidorah (the one-headed one) crushes what its feet come down on as it walks, without stopping to stamp on it.")
                 .define("enableGhidorahPassiveTrampling", true);

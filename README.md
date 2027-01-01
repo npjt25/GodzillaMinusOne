@@ -537,6 +537,8 @@ Zero does the same once King Ghidorah is dead, but doesn't come back. With no su
     struck walks straight after him, and he walks straight back.
   - **Minus Zero brought down, King Ghidorah bites him six times** where he lies, and leaves him for other victims till he's
     up again.
+  - **Up again for round two, Minus Zero's wounds mend**: at half his health or less, what each blow takes of him comes back 5
+    seconds later, up to half his health and no more, till that King Ghidorah's dead or gone.
   - **Minus Zero never fires his breath at a Shinden**: he follows it instead, and a charge already under way stops
     when his target turns out to be one. King Ghidorah coming near, Minus Zero goes for him instead.
   - **King Ghidorah retreating, Minus Zero goes after him**: as long as he's flying off (480 blocks), Minus Zero
@@ -1241,7 +1243,7 @@ Flying, its wings span about 104 blocks.
   them**, across the line of fire, clear of its blast (on the ground and from the air alike; other creatures it's
   aimed at, it aims true). Walking, its wing-arms keep to their stride (it walks on them): its walk is the server's
   say, so it never flickers between walking and standing. Its **bite** (it lands as its jaws close, where they close: ahead of it, never round its
-  tail) and its **stomp** (round its right foot as it comes down: knocked flying, debris thrown up).
+  tail; on foot it reaches 38 blocks, `ghidorahBiteReach`, 30 to 45) and its **stomp** (round its right foot as it comes down: knocked flying, debris thrown up).
 - **Half its health.** The blow that takes it to half stops at exactly half. While it's down, **arrows and guns
   can't hurt it** (anything the game counts as a projectile, any Projectile entity, this mod's Torrid and machine guns, and
   for gun mods: damage types named for bullets, guns or shots, and anything fired at it that's neither living nor an

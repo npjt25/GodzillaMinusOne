@@ -22,8 +22,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * What goes on round a Godzilla breathing his atomic breath, from what this client sees of him. As he charges: motes of
- * light drawn in to him, the day going dim, the ground round him lit by his plates, steam off his mouth, and, just before
+ * What goes on round a Godzilla breathing his atomic breath, from what this client sees of him. As he charges:
+ * the day going dim, the ground round him lit by his plates, steam off his mouth, and, just before
  * it comes, a hush. As he fires: the shock of it, off him and out along the ground, and for an instant too much light.
  * Afterwards: smoke out of his mouth, his plates steaming as they cool, ash coming down round him. (His recoil's in his
  * animations; how hard he breathes after it, in LivingMotion. When it all is, is his charge's own clock.)
@@ -90,12 +90,6 @@ public final class BreathPresence {
             float k = Mth.clamp(t / (float) fires, 0.0F, 1.0F);
             if (t == fires - HUSH && near > 0.2F && ClientConfig.BREATH_HUSH.get()) {
                 ClientMuffle.hush(HUSH + 4);
-            }
-            Vec3 chest = him.locator(0.0, 24.0, 2.0);
-            for (int i = Fx.envCount(1 + Math.round(5.0F * k)); i > 0; i--) {
-                Vec3 out = new Vec3(r.nextGaussian(), r.nextGaussian() * 0.6, r.nextGaussian()).normalize().scale((16.0 + 14.0 * r.nextDouble()) * s);
-                Fx.of(ModParticles.GLOW).at(chest.add(out)).velocity(-out.x / 30.0, -out.y / 30.0, -out.z / 30.0).life(26).size(0.7F, 0.15F)
-                        .friction(1.0F).additive().colors(0.0F, 0x0060B8FF, 0.3F, 0xB0A8E0FF, 1.0F, 0x003F90FF).spawn();
             }
             if (k > 0.45F && r.nextFloat() < k) {
                 steam(mouth, r, s, 0x70DCE8F0);

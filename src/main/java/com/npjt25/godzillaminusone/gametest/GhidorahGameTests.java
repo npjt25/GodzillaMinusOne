@@ -714,6 +714,52 @@ public class GhidorahGameTests {
         });
     }
 
+    /** ghidorahBiteReach: set short, its jaws don't get to what's past it; set long, it bites from further off, and gets it. */
+    @GameTest(template = FLOOR, batch = "gmo_wyvern_bite_reach", timeoutTicks = 500)
+    public static void ghidorahsBiteReachesAsFarAsItsSet(GameTestHelper helper) {
+        GhidorahEntity g = spawn(helper);
+        ServerLevel level = helper.getLevel();
+        Vec3 at = g.position();
+        force(helper, at, 4, true);
+        double was = Config.GHIDORAH_BITE_REACH.get();
+        IronGolem golem = EntityType.IRON_GOLEM.create(level);
+        Vec3 there = at.add(g.local(new Vec3(0.0, 0.0, 38.0)));
+        golem.moveTo(there.x, there.y, there.z);
+        golem.setNoAi(true);
+        level.addFreshEntity(golem);
+        helper.runAfterDelay(2, () -> {
+            Config.GHIDORAH_BITE_REACH.set(30.0);
+            g.setScripted(false);
+            g.setTarget(golem);
+            helper.assertTrue(g.startBite(), "it should bite");
+        });
+        double[] from = {0.0};
+        helper.runAfterDelay(2 + GhidorahEntity.BITE_TICK + 4, () -> {
+            boolean whole = golem.getHealth() == golem.getMaxHealth();
+            Config.GHIDORAH_BITE_REACH.set(whole ? 45.0 : was);
+            helper.assertTrue(whole, "38 blocks off, a bite that reaches 30 shouldn't get it");
+            Vec3 off = g.position().add(g.local(new Vec3(0.0, 0.0, 44.0)));
+            golem.moveTo(off.x, off.y, off.z);
+            from[0] = 44.0;
+        });
+        int[] last = {GhidorahEntity.ACTION_BITE};
+        helper.onEachTick(() -> {
+            if (from[0] == 0.0) {
+                return;
+            }
+            g.setTarget(golem);
+            if (g.getAction() == GhidorahEntity.ACTION_BITE && last[0] != GhidorahEntity.ACTION_BITE) {
+                from[0] = g.position().subtract(golem.position()).horizontalDistance();
+            }
+            last[0] = g.getAction();
+            if (golem.getHealth() < golem.getMaxHealth()) {
+                Config.GHIDORAH_BITE_REACH.set(was);
+                helper.assertTrue(g.getAction() == GhidorahEntity.ACTION_BITE && from[0] > 39.0, "bitten from further off than it was: " + from[0]);
+                done(helper, at, 4, g, golem);
+            }
+        });
+    }
+
     /**
      * Only a player on foot is ever misjudged, ghidorahAccuracyOnFoot of its attacks at them true and no two running not;
      * one in or on anything, a villager and a golem never.

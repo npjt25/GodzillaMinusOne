@@ -1,6 +1,6 @@
 # Godzilla Minus One 0.2.0: configuration
 
-Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (502 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
+Every setting, as written by tools/make_config_docs.py from the mod's own Config.java and ClientConfig.java (503 gameplay settings, 76 client settings; 0 and 0 of them new in 0.2.0). Forge writes them, with these defaults, to the files named below the first time the game starts; the Mods screen's Config button edits the gameplay ones in game (their Pursuit & Encounters page among them). The /godzilla preset command sets several at once (see COMMANDS.md).
 
 ## Gameplay (server and single player) (`config/godzillaminusone-common.toml`)
 
@@ -135,6 +135,7 @@ Sections:
 | ghidorah | `ghidorahMaxHealth` | `1000.0` | 2.0 to 1_000_000.0 |  | Ghidorah's health. At half of it the hit that crosses it stops there (exactly half), it's forced down and pinned struggling for 800 ticks, and from then on arrows and guns can't hurt it (melee and the Lightning Rod Spear still can). |
 | ghidorah | `ghidorahAccuracyOnFoot` | `85` | 50 to 100 |  | How many of Ghidorah's attacks at a player on foot are aimed true at them (percent): the rest it misjudges, overshoots or thinks better of, never two running. Its attacks at villagers, golems, other mobs and anything driven or sailed (whoever's in it) are always aimed true, but for its lightning at an aircraft: 35 percent of that strikes. A true one can still be dodged. |
 | ghidorah | `ghidorahBiteRadius` | `3.75` | 2.0 to 7.0 |  | How close to Ghidorah's closing jaws something has to be to be bitten (blocks). |
+| ghidorah | `ghidorahBiteReach` | `38.0` | 30.0 to 45.0 |  | How far Ghidorah's bite reaches on foot (blocks, from the middle of it): it bites at what's this near, and lunges no further for it. (In the air, after an aircraft, it's as it was.) |
 | ghidorah | `enableGhidorahPassiveTrampling` | `true` |  |  | Ghidorah (the one-headed one) crushes what its feet come down on as it walks, without stopping to stamp on it. |
 | ghidorah | `enableGhidorahMobDisplacement` | `true` |  |  | What's beside Ghidorah's legs as it walks is pushed out of their way. |
 | ghidorah | `enableGhidorahImprovedStuckRecovery` | `true` |  |  | Ghidorah, getting nowhere, works out what's stopping it and gets by step by step: pushes small creatures aside, steps round, breaks through, and only then takes off. Off: it takes off. |

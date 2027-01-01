@@ -715,6 +715,8 @@
   "config.godzillaminusone.wyvern_speed_aggressive.tooltip": "Attacking it.",
   "config.godzillaminusone.wyvern_speed_dive": "Dive Speed: %s",
   "config.godzillaminusone.wyvern_speed_dive.tooltip": "Diving on it.",
+  "config.godzillaminusone.wyvern_bite_reach": "Bite Reach on Foot: %s",
+  "config.godzillaminusone.wyvern_bite_reach.tooltip": "How far its bite reaches when it's on the ground.",
   "config.godzillaminusone.wyvern_bite_cooldown_min": "Between Bites: %s",
   "config.godzillaminusone.wyvern_bite_cooldown_min.tooltip": "Between its bites in the air, at the least (seconds).",
   "config.godzillaminusone.wyvern_bite_cooldown_max": "...at Most: %s",
