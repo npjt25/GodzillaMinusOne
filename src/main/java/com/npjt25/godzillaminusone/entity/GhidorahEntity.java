@@ -1708,6 +1708,10 @@ public class GhidorahEntity extends Monster implements GeoEntity {
     private static final double STOMP_STRIDE = 14.0;
     private static final double STOMP_STRIDE_SPEED = 0.85;
 
+    /** Where it was as it began its lunge, or its stride into a stomp: what it may go is from there. */
+    @Nullable
+    private Vec3 strideFrom;
+
     /** Whether its foot would come down close enough to {@code p}, with the stride it takes into it. */
     private boolean stompable(Vec3 p, double reach) {
         Vec3 l = seen(p);
@@ -1762,6 +1766,7 @@ public class GhidorahEntity extends Monster implements GeoEntity {
      */
     private void attack(LivingEntity target, int t, int hits, int from, Vec3 at, double back, double on, double speed) {
         if (t >= hits) {
+            this.strideFrom = null;
             turn(0.0F);
             stride(0.0);
             return;
@@ -1774,11 +1779,13 @@ public class GhidorahEntity extends Monster implements GeoEntity {
         } else {
             turn(0.0F);         // (at its feet already)
         }
-        if (t < from) {
+        if (t < from || this.strideFrom == null) {
+            this.strideFrom = position();
             stride(0.0);
             return;
         }
-        double go = Mth.clamp(seen(this.aim).z - at.z, -back, on) / (hits - t);
+        double gone = -seen(this.strideFrom).z;
+        double go = Mth.clamp(seen(this.aim).z - at.z, -back - gone, on - gone) / (hits - t);
         this.stride += Mth.clamp(Mth.clamp(go, -speed, speed) / WALK_SPEED - this.stride, -0.6, 0.6);
         go(this.stride * WALK_SPEED);
     }
