@@ -2378,6 +2378,23 @@ final class Scenes {
                     : String.format("the camera %.1f blocks off, her farthest point %.2f of the way out", eye.distanceTo(middle), out);
         });
         shot("boat_helm_third_person");
+        once("boat: the helmsman looks back over her side", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat != null && mc().player != null) {
+                mc().player.setYRot(boat.getYRot() + 130.0F);
+            }
+        });
+        waitTicks(10);
+        check("boat: at her wheel, they can look round her, their body to her bow", () -> {
+            ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
+            if (boat == null || mc().player == null) {
+                return "no boat";
+            }
+            float look = Mth.wrapDegrees(mc().gameRenderer.getMainCamera().getYRot() - boat.getYRot());
+            float body = Mth.wrapDegrees(mc().player.yBodyRot - boat.getYRot());
+            return Math.abs(look - 130.0F) < 2.0F && Math.abs(body) < 2.0F ? null : "looking " + look + " off her bow, body " + body;
+        });
+        shot("boat_helm_looking_round");
         once("boat: the helmsman looks ahead, first person", () -> {
             ShinseiMaruEntity boat = find(ShinseiMaruEntity.class);
             mc().options.setCameraType(CameraType.FIRST_PERSON);

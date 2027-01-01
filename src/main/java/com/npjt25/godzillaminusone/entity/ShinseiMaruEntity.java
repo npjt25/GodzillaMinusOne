@@ -164,7 +164,7 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
     private static final float GUN_DOWN = 15.0F;
     private static final float GUN_DAMAGE = 10.0F;
     private static final double GUN_RANGE = 96.0;
-    private static final int GUN_COOLDOWN = 4;
+    private static final int GUN_COOLDOWN = 3;
 
     private static final EntityDataAccessor<Float> DATA_GUN_YAW = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_GUN_PITCH = SynchedEntityData.defineId(ShinseiMaruEntity.class, EntityDataSerializers.FLOAT);
@@ -719,35 +719,13 @@ public class ShinseiMaruEntity extends Entity implements GeoEntity {
         float aim = aimYaw(passenger);
         Vec3 seat = at(gunner ? gunnerStation(aim, aimPitch(passenger)) : HELM);
         move.accept(passenger, seat.x, seat.y, seat.z);
-        if (gunner) {
-            // he turns with her, his body squarely behind the gun; where he looks is where it points
-            passenger.setYRot(passenger.getYRot() + this.deltaRotation);
-            passenger.setYHeadRot(passenger.getYHeadRot() + this.deltaRotation);
-            passenger.setYBodyRot(getYRot() + 180.0F + aim);
-        } else {
-            faceForward(passenger);
-        }
-    }
-
-    /** The helmsman looks where she's heading, and turns as she does (up and down, wherever they like). */
-    private void faceForward(Entity helmsman) {
-        float now = getYRot();
-        float before = now - Mth.wrapDegrees(now - this.yRotO);     // (never the long way round)
-        helmsman.setYRot(now);
-        helmsman.yRotO = before;
-        helmsman.setYHeadRot(now);
-        helmsman.setYBodyRot(now);
-        if (helmsman instanceof LivingEntity living) {
-            living.yHeadRotO = before;
-            living.yBodyRotO = before;
-        }
-    }
-
-    /** (Their mouse has just turned them: not the helmsman, not sideways.) */
-    @Override
-    public void onPassengerTurned(Entity passenger) {
-        if (passenger == getControllingPassenger()) {
-            faceForward(passenger);
+        // they turn with her, and look where they like: the gunner's gun points there, his body squarely behind it; the
+        // helmsman's drawn facing her bow all the same (client.GunnerPose)
+        passenger.setYRot(passenger.getYRot() + this.deltaRotation);
+        passenger.setYHeadRot(passenger.getYHeadRot() + this.deltaRotation);
+        passenger.setYBodyRot(gunner ? getYRot() + 180.0F + aim : getYRot());
+        if (!gunner && passenger instanceof LivingEntity living) {
+            living.yBodyRotO = getYRot() - Mth.wrapDegrees(getYRot() - this.yRotO);     // (never the long way round)
         }
     }
 

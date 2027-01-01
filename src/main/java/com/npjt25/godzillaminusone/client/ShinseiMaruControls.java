@@ -73,6 +73,11 @@ public final class ShinseiMaruControls {
         Minecraft mc = Minecraft.getInstance();
         thirdPerson(mc, helmsman(mc) != null);
         aboard(mc);
+        if (mc.screen == null && mc.player != null && mc.options.keyUse.isDown() && mc.player.getVehicle() instanceof ShinseiMaruEntity boat
+                && boat.getGunner() == mc.player) {
+            // (held, the game itself only uses it every 4 ticks: the server keeps the gun to its rate of fire)
+            ModNetwork.CHANNEL.sendToServer(new ShinseiMaruPacket(boat.getId(), false));
+        }
         while (VEHICLE_ACTION.consumeClick()) {
             if (mc.player == null) {
                 continue;

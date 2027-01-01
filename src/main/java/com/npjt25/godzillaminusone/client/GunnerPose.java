@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * How whoever's at the Shinsei Maru's stern gun is drawn: standing square behind it, feet planted, leaning in a little,
  * a hand on each of its grips wherever it points, rocked back by each round and the grips with them. Set on the plain
  * body, so the skin's outer layer and armour (which copy it) follow; from what every client has of the boat already.
+ * And whoever has her wheel: facing her bow, however they look round her.
  */
 public final class GunnerPose {
     /** A player is drawn at 15/16 of their model's size, and the model stands this far (its own blocks) below its origin. */
@@ -22,7 +23,15 @@ public final class GunnerPose {
     private static final double ARM = 10.0;
 
     public static void pose(HumanoidModel<?> model, LivingEntity gunner, float ageInTicks) {
-        if (!(gunner.getVehicle() instanceof ShinseiMaruEntity boat) || boat.getGunner() != gunner) {
+        if (!(gunner.getVehicle() instanceof ShinseiMaruEntity boat)) {
+            return;
+        }
+        if (boat.getControllingPassenger() == gunner) {
+            model.head.setRotation(0.0F, 0.0F, 0.0F);       // (at her wheel: eyes front, wherever they're looking)
+            model.hat.copyFrom(model.head);
+            return;
+        }
+        if (boat.getGunner() != gunner) {
             return;
         }
         float partialTick = Mth.clamp(ageInTicks - gunner.tickCount, 0.0F, 1.0F);

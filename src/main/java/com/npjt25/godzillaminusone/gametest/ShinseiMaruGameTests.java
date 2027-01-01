@@ -704,9 +704,9 @@ public class ShinseiMaruGameTests {
         });
     }
 
-    /** The helmsman looks where she's heading all the way round, past due north and back, never the long way about. */
+    /** The helmsman's body faces her bow all the way round, past due north and back, never the long way about; they look where they like. */
     @GameTest(template = FLOOR, batch = "gmo_boat_helm")
-    public static void theHelmsmanAlwaysFacesHerBow(GameTestHelper helper) {
+    public static void theHelmsmanFacesHerBowAndLooksAbout(GameTestHelper helper) {
         ShinseiMaruEntity boat = boat(helper, 0.0, SKY + 40.0, 0.0, 170.0F);
         Player helmsman = helper.makeMockPlayer();
         helmsman.moveTo(boat.position());
@@ -717,18 +717,29 @@ public class ShinseiMaruGameTests {
             boat.setYRot(yaw);
             helmsman.setYRot(20.0F);        // (their mouse)
             helmsman.setXRot(15.0F);
+            boat.onPassengerTurned(helmsman);
             boat.positionRider(helmsman);
-            helper.assertTrue(Math.abs(Mth.wrapDegrees(helmsman.getYRot() - yaw)) < 0.01F && Math.abs(Mth.wrapDegrees(helmsman.yBodyRot - yaw)) < 0.01F
-                    && Math.abs(Mth.wrapDegrees(helmsman.yHeadRot - yaw)) < 0.01F, "heading " + yaw + ", the helmsman faces " + helmsman.getYRot());
-            helper.assertTrue(Math.abs(helmsman.getYRot() - helmsman.yRotO) < 13.0F && Math.abs(helmsman.yBodyRot - helmsman.yBodyRotO) < 13.0F,
-                    "heading " + yaw + ", drawn turning the long way round from " + helmsman.yRotO);
-            helper.assertTrue(helmsman.getXRot() == 15.0F, "up and down is theirs");
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(helmsman.yBodyRot - yaw)) < 0.01F, "heading " + yaw + ", the helmsman's body faces " + helmsman.yBodyRot);
+            helper.assertTrue(Math.abs(helmsman.yBodyRot - helmsman.yBodyRotO) < 13.0F, "heading " + yaw + ", drawn turning the long way round from " + helmsman.yBodyRotO);
+            helper.assertTrue(Math.abs(Mth.wrapDegrees(helmsman.getYRot() - 20.0F)) < 0.01F && helmsman.getXRot() == 15.0F, "where they look is theirs, not " + helmsman.getYRot());
         }
         helmsman.stopRiding();
-        helmsman.setYRot(20.0F);
-        helper.assertTrue(helmsman.getYRot() == 20.0F && boat.getControllingPassenger() == null, "off her, they look where they like");
         gone(helmsman, boat);
         helper.succeed();
+    }
+
+    /** Her gun, its trigger held: a round every 3 ticks. */
+    @GameTest(template = FLOOR, batch = "gmo_boat_gun_rate")
+    public static void herGunFiresAlmostSevenRoundsASecond(GameTestHelper helper) {
+        ShinseiMaruEntity boat = boat(helper, 0.0, SKY + 40.0, 0.0, 0.0F);
+        boat.setNoGravity(true);
+        int[] rounds = {0};
+        helper.onEachTick(() -> rounds[0] += boat.fireGun(null, false) ? 1 : 0);
+        helper.runAfterDelay(62, () -> {
+            helper.assertTrue(rounds[0] >= 19 && rounds[0] <= 22, "about 20 rounds in 3 seconds, not " + rounds[0]);
+            gone(null, boat);
+            helper.succeed();
+        });
     }
 
     /**

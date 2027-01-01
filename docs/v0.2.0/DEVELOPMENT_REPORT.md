@@ -49,7 +49,7 @@ Some tests failed on the way here. Where the mod was at fault, it's under Bugs f
 | One transform places what's drawn, what's solid and whoever is aboard. | T |
 | Whoever stands anywhere on her goes with her: under way, turning hard, astern, stopping. They can walk, jump and step off, keeping her speed. A dropped item stays put. | T C |
 | Swimmers in her way are pushed aside, never up through the deck. | T |
-| The helmsman always faces her bow. | T C |
+| The helmsman is drawn facing her bow; they look round freely. | T C |
 | The gunner stands behind the gun, turns with it, and each hand is placed on its grip. | T (place) C (hands) |
 | The railing round her roof stops you walking off it. You can still jump it, click and shoot through it. | T C |
 

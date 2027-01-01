@@ -1010,14 +1010,15 @@ Two scenes, both in the world itself: you can walk, fly and film round them as y
   behind the gun on its platform, at its grips, **going round its pedestal with it** as it turns. Getting off, the
   helmsman steps out of the wheelhouse door onto the starboard side deck; the gunner stays where he stood. **Taking
   the wheel, the view goes to third person at once**, the camera pulled back (18 blocks from her middle) so **all of
-  her is in the picture**, stem to stern and keel to masthead, whichever way you look, and kept above the water;
+  her is in the picture**, stem to stern and keel to masthead, whichever way you look, and kept above the water. **You look round her freely;
+  your character faces her bow all the while**;
   back to first person when you leave the wheel. F5 still works at the wheel (first person: the view out of the
   wheelhouse windows). At the wheel: **W** ahead, **S** astern, **A/D** steer; she moves the way her bow points. Flat out she's **exactly as fast
   as Godzilla swims after her** (8.26 blocks a second): with him right behind her in open water, the gap between them
   holds for twenty seconds flat out (a game test, and the in-game chase check).
 - **The gun points aft** and swings 135 degrees either way: the gunner aims it by looking (the rounds come from its
   muzzle wherever it points, across her own decks too), and it's **automatic**: hold right-click and it keeps firing
-  (five rounds a second), the helmsman steering at full speed meanwhile. A round **sets off a naval mine** it hits.
+  (nearly seven rounds a second), the helmsman steering at full speed meanwhile. A round **sets off a naval mine** it hits.
 - **Full ahead**: once she's been flat out for a second (holding W), **sneak to let go of the wheel and she holds her
   course full ahead** with nobody at the wheel, and **you go straight to the gun** (if it's free) to fire as she
   runs. Take the wheel again to steer her; she gives up her course if she runs aground or into something, or if

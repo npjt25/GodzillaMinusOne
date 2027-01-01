@@ -3,6 +3,11 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-third round: the Shinsei Maru's crew
+
+- **You can look all round her from the wheel again.** Your character still faces her bow; only your view turns.
+- **Her gun fires faster:** nearly seven rounds a second with the trigger held, up from five.
+
 ## Thirty-second round: Ghidorah's lightning at planes
 
 - **35% of Ghidorah's lightning breath at a player in a plane strikes.** All of it used to be aimed true. One that's to miss goes by 8 to 12
