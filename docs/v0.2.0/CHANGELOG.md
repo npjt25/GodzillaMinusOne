@@ -18,6 +18,7 @@ starts at its defaults, and no preset is applied until you choose one.
   with distance. No blocks are changed for it.
 - **The water's soft-edged:** its own spray, foam and mist, instead of hard squares. The steam any breath raises where it crosses water uses them too.
 - His breath on land, its damage and its explosion are as they were, and so is Minus Zero.
+- **King Ghidorah no longer steps up on a building he's just walked through:** his footprints now and then heaped earth on its fallen planks, under his own foot.
 
 ## Thirty-fourth round
 

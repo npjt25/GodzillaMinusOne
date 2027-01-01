@@ -163,8 +163,9 @@ public final class Destruction {
                     for (int y = footY + 1; y >= footY - 2; y--) {
                         BlockState under = level.getBlockState(pos.set(x, y - 1, z));
                         BlockState at = level.getBlockState(pos.set(x, y, z));
+                        // (on the ground itself: on what's fallen of a building, or on his own last footprint's rim, it'd be a step up for him)
                         if (at.isAir() && under.isCollisionShapeFullBlock(level, pos.set(x, y - 1, z)) && under.getFluidState().isEmpty()
-                                && y >= floorY) {
+                                && y >= floorY && isGround(under) && !isRubble(under)) {
                             level.setBlock(pos.set(x, y, z), rubble(random), FLAGS);
                             break;
                         }
@@ -221,6 +222,11 @@ public final class Destruction {
         if (ground - depth >= floorY && floor.isCollisionShapeFullBlock(level, pos) && canBreak(level, pos, floor, breaker)) {
             level.setBlock(pos, rubble(random), FLAGS);
         }
+    }
+
+    /** What {@link #rubble} is made of. */
+    private static boolean isRubble(BlockState state) {
+        return state.is(Blocks.GRAVEL) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ANDESITE);
     }
 
     private static BlockState rubble(RandomSource random) {
