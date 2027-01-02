@@ -20,6 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
@@ -146,7 +147,8 @@ public class FishCorpseEntity extends Entity {
             return;
         }
         double up;
-        if (level().getFluidState(pos.above()).is(FluidTags.WATER)) {
+        FluidState above = level().getFluidState(pos.above());
+        if (above.is(FluidTags.WATER) && !above.getValue(FlowingFluid.FALLING)) {     // (not up a waterfall)
             up = age < TWITCHES * 2 ? 0.0 : 0.035 + 0.03 * luck();
         } else {
             double line = pos.getY() + water.getHeight(level(), pos) - UNDER * getBbHeight();

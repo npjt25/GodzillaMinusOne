@@ -18,6 +18,7 @@ starts at its defaults, and no preset is applied until you choose one.
   with distance. No blocks are changed for it.
 - **The water's soft-edged:** its own spray, foam and mist, instead of hard squares. The steam any breath raises where it crosses water uses them too.
 - His breath on land, its damage and its explosion are as they were, and so is Minus Zero.
+- **Dead fish no longer float up waterfalls.**
 - **Ghidorah's bite lands where it's drawn:** one he began while sniffing the ground or looking round was drawn off to one side or into the ground. All the monsters' idle habits now die away as they attack.
 - **King Ghidorah no longer steps up on a building he's just walked through:** his footprints now and then heaped earth on its fallen planks, under his own foot.
 

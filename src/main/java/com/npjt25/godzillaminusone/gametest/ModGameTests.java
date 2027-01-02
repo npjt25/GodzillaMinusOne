@@ -2819,6 +2819,7 @@ public final class ModGameTests {
         net.minecraft.world.entity.animal.Dolphin dolphin = helper.spawn(EntityType.DOLPHIN, new Vec3(6.5, floor + depth - 3, 9.5));
         dolphin.setNoAi(true);
         helper.assertTrue(SeaAround.affects(fish) && !SeaAround.affects(dolphin), "fish, not dolphins");
+        helper.onEachTick(dolphin::removeAllEffects);      // (so near him his radiation makes it ill, as it does anything; that's not what this is about)
         AABB pool = new AABB(helper.absolutePos(new BlockPos(0, floor, 0)), helper.absolutePos(new BlockPos(8, floor + depth + 6, 16))).inflate(2.0);
         double surface = helper.absolutePos(new BlockPos(0, floor + depth, 0)).getY() + 8.0 / 9.0;
         helper.getLevel().getEntitiesOfClass(ItemEntity.class, pool.inflate(16.0)).forEach(Entity::discard);     // (some other test's)
