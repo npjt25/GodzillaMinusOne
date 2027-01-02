@@ -863,6 +863,22 @@ public class GhidorahGameTests {
         });
     }
 
+    /** A habit it's at (sniffing the ground, looking round) dies away as soon as it's not free for it: its head isn't down there as it bites. */
+    @GameTest(template = FLOOR, batch = "gmo_habits", timeoutTicks = 20)
+    public static void itsHabitsEndAsItAttacks(GameTestHelper helper) {
+        com.npjt25.godzillaminusone.entity.LivingMotion m = new com.npjt25.godzillaminusone.entity.LivingMotion(1L, 0,
+                new com.npjt25.godzillaminusone.entity.LivingMotion.Habit(1, 1, 90, true));
+        for (int i = 0; i < 45; i++) {
+            m.tick(0.0F, 0.0F, 0.0F, 0.0, true);
+        }
+        helper.assertTrue(m.habit(0, 1.0F) > 0.9F, "at it: " + m.habit(0, 1.0F));
+        for (int i = 0; i < 9; i++) {
+            m.tick(0.0F, 0.0F, 0.0F, 0.0, false);
+        }
+        helper.assertTrue(m.habit(0, 1.0F) == 0.0F, "still at it, attacking: " + m.habit(0, 1.0F));
+        helper.succeed();
+    }
+
     /** A wall across its way, as tall as it is: it walks through it, on its feet, and nothing's left of it where it went. */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_wall", timeoutTicks = 500)
     public static void ghidorahWalksThroughBuildings(GameTestHelper helper) {

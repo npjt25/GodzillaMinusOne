@@ -27,6 +27,9 @@ public final class LivingMotion {
     private final float[] weights;
     private final float[] before;
     private int age;
+    /** How free it is for its habits that are {@code alone}, 0 to 1: one it was at dies away as it attacks, or its head's still down sniffing as it bites. */
+    private float ease;
+    private float easeBefore;
 
     public LivingMotion(long seed, int weights, Habit... habits) {
         this.random = RandomSource.create(seed);
@@ -66,6 +69,8 @@ public final class LivingMotion {
             this.before[w] = this.weights[w];
             this.weights[w] = Mth.approach(this.weights[w], wants[w], 0.1F);
         }
+        this.easeBefore = this.ease;
+        this.ease = Mth.approach(this.ease, free ? 1.0F : 0.0F, 0.125F);
         boolean busy = false;
         for (int h = 0; h < this.habits.length; h++) {
             busy |= this.habits[h].alone && this.age - this.begun[h] < this.habits[h].length;
@@ -135,7 +140,7 @@ public final class LivingMotion {
     public float habit(int h, float partial) {
         float t = through(h, partial);
         float k = Mth.clamp(Math.min(t, 1.0F - t) * 3.5F, 0.0F, 1.0F);
-        return t == 0.0F ? 0.0F : k * k * (3.0F - 2.0F * k);
+        return t == 0.0F ? 0.0F : k * k * (3.0F - 2.0F * k) * (this.habits[h].alone ? Mth.lerp(partial, this.easeBefore, this.ease) : 1.0F);
     }
 
     /** A wandering number, -1 to 1, that never quite repeats: {@code period} ticks or so from one side to the other. */
