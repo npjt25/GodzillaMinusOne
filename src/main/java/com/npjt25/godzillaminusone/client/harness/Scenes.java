@@ -3289,7 +3289,7 @@ final class Scenes {
         check("godzilla: his roar played out (not cut short)", () -> now() - cooling[0] >= GodzillaEntity.ROAR_TICKS - 5 ? null
                 : "the charge ended " + (now() - cooling[0]) + " ticks after the beam");
         // His roar closes his jaw over its last half second, here a tick or two behind the server: from a second after
-        // the charge ends his jaw has to be shut (idle at most 7.5 degrees, or 13 as he growls) and stay shut, not stuck open.
+        // the charge ends his jaw has to be shut (idle at most 7.5 degrees, or 12 as he growls) and stay shut, not stuck open.
         float[] jaws = new float[80];
         during("godzilla: jaw shuts as his roar ends and stays shut, standing normally", jaws.length, new Supplier<>() {
             private int tick;

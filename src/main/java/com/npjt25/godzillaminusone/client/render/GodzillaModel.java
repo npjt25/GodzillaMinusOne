@@ -200,11 +200,11 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
         }
     }
 
-    /** His mouth a little open, trembling, as he growls (not over a clip that has it further open). */
+    /** His mouth a little open as he growls (not over a clip that has it further open). */
     private void growl(GodzillaEntity entity, float partial) {
         float k = entity.growl(partial);
         if (k > 0.0F) {
-            double open = k * (11.0 + 2.0 * Math.sin((entity.tickCount + partial) * 1.9));
+            double open = k * 12.0;
             getBone("Jew").filter(b -> b.getInitialSnapshot() != null).ifPresent(jaw ->
                     turn("Jew", Math.max(0.0, open - Math.toDegrees(jaw.getInitialSnapshot().getRotX() - jaw.getRotX())), 0.0, 0.0));
         }
