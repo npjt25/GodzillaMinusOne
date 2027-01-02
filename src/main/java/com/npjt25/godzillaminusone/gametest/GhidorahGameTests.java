@@ -1044,7 +1044,7 @@ public class GhidorahGameTests {
     }
 
     /**
-     * Fifty villagers, chickens, cows and zombies in its way: it walks straight on over them, not once stopping to stamp on
+     * Fifty villagers, chickens, cows and husks in its way: it walks straight on over them, not once stopping to stamp on
      * them, its lightning kept, and in no more than half as long again as it'd take with nobody there; its feet kill some, and whoever's between them is let be.
      */
     @GameTest(template = FLOOR, batch = "gmo_wyvern_crowd", timeoutTicks = 500)
@@ -1054,7 +1054,8 @@ public class GhidorahGameTests {
         g.setPos(g.position().add(0.0, 0.0, -30.0));
         Vec3 at = g.position();
         List<net.minecraft.world.entity.Mob> crowd = new java.util.ArrayList<>();
-        List<EntityType<? extends net.minecraft.world.entity.Mob>> kinds = List.of(EntityType.VILLAGER, EntityType.CHICKEN, EntityType.COW, EntityType.ZOMBIE);
+        List<EntityType<? extends net.minecraft.world.entity.Mob>> kinds = List.of(EntityType.VILLAGER, EntityType.CHICKEN, EntityType.COW,
+                EntityType.HUSK);     // (not zombies: by day they burn, and it's its feet alone that are to hurt them)
         for (int i = 0; i < 50; i++) {
             net.minecraft.world.entity.Mob m = kinds.get(i % 4).create(level);
             // (in rows across its way, none in the middle, between its feet)
