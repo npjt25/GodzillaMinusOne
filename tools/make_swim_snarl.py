@@ -93,7 +93,8 @@ def main():
     def snapping(t):
         back = smooth(t / 0.3) * (1.0 - smooth((t - 0.34) / 0.14))
         out = smooth((t - 0.34) / 0.14) * (1.0 - smooth((t - 0.56) / 0.44))
-        return up(-5.0 * back + 24.0 * out, -4.0 * back - 15.0 * out, 27.0 * smooth(t / 0.28) * (1.0 - smooth((t - 0.38) / 0.1)))
+        # (no further down than this: his mouth stays clear of the water)
+        return up(-5.0 * back + 12.0 * out, -4.0 * back - 8.0 * out, 27.0 * smooth(t / 0.28) * (1.0 - smooth((t - 0.38) / 0.1)))
 
     made = {NAME: clip, 'animation.gojira.swim_head_up': {'loop': True, 'animation_length': 2.0, 'bones': over(2.0, swimming)},
             'animation.gojira.swim_snap': {'animation_length': 1.0, 'bones': over(1.0, snapping),
