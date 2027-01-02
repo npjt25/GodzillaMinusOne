@@ -18,14 +18,16 @@ From the owner's two recordings (stereo Ogg Vorbis, 44.1 kHz):
     recording before anything is done to it: the loudest sample of either channel in the window,
     20 * log10(max(peak, 1e-7)). The game's glow follows these (entity.IntimidationAudio).
 
-It prints the loudest moment in each stretch the owner listed, to check against. And his glow's textures:
+It prints the loudest moment in each stretch the owner listed, to check against. And his glow's textures (only these, after any change to
+his skin or his model: --textures; IntimidationGameTests fails till it's done):
 
   - textures/entity/godzilla_minus_zero_intimidation_plates.png: his plates' own charge glow as a mask (white where
     they glow, as brightly; the game tints it);
-  - textures/entity/godzilla_minus_zero_intimidation_eyes.png: his eyes alone (the cyan of them on his skin), likewise;
+  - textures/entity/godzilla_minus_zero_intimidation_eyes.png: his eyes alone (the gold of them on his skin), likewise;
   - textures/effect/intimidation_glow.png: a soft round glow, for the water lit round his back.
 """
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -139,6 +141,19 @@ def envelope(path, name, samples, db, extra):
         f.write("\n")
 
 
+def faces(cube):
+    """Where a cube's faces are on the sheet: x0, y0, x1, y1 each."""
+    uv = cube["uv"]
+    if isinstance(uv, dict):
+        for f in uv.values():
+            (x, y), (w, h) = f["uv"], f.get("uv_size", (0, 0))
+            yield min(x, x + w), min(y, y + h), max(x, x + w), max(y, y + h)
+    else:
+        w, h, d = (math.floor(s) for s in cube["size"])
+        yield uv[0], uv[1] + d, uv[0] + 2 * (w + d), uv[1] + d + h
+        yield uv[0] + d, uv[1], uv[0] + d + 2 * w, uv[1] + d
+
+
 def textures():
     tex = os.path.join(ASSETS, "textures", "entity")
     glow = np.array(Image.open(os.path.join(tex, "godzilla_minus_zero_charged_glow.png")).convert("RGBA")).astype(float)
@@ -151,17 +166,22 @@ def textures():
 
     skin = np.array(Image.open(os.path.join(tex, "godzilla_minus_zero.png")).convert("RGBA")).astype(float)
     eyes = np.zeros_like(skin)
-    # his eyes: the cyan on his head's sheet (both eyes are drawn from it), nothing else of his face
-    region = (slice(96, 112), slice(256, 288))
-    part = skin[region]
-    cyan = (part[..., 2] > 150) & (part[..., 1] > 120) & (part[..., 0] < 140) & (part[..., 3] > 0)
-    value = np.where(cyan, part[..., :3].max(axis=2), 0)
-    out = eyes[region]
-    out[..., 0] = out[..., 1] = out[..., 2] = value
-    out[..., 3] = np.where(cyan, 255, 0)
-    eyes[region] = out
+    # his eyes: the gold on his head's own cubes, wherever they are on his sheet; nothing else of his face
+    with open(os.path.join(ASSETS, "geo", "entity", "godzilla_minus_zero.geo.json")) as f:
+        geometry = json.load(f)["minecraft:geometry"][0]
+    k = skin.shape[1] / geometry["description"]["texture_width"]
+    gold = np.zeros(skin.shape[:2], bool)
+    for cube in next(b for b in geometry["bones"] if b["name"] == "Head")["cubes"]:
+        for x0, y0, x1, y1 in faces(cube):
+            part = skin[int(y0 * k):math.ceil(y1 * k), int(x0 * k):math.ceil(x1 * k)]
+            r, b = part[..., 0], part[..., 2]
+            gold[int(y0 * k):math.ceil(y1 * k), int(x0 * k):math.ceil(x1 * k)] |= (r > 110) & (r - b > 70) & (part[..., 3] > 0)
+    if not gold.any():
+        raise SystemExit("no gold found on his head: where are his eyes?")
+    eyes[..., 0] = eyes[..., 1] = eyes[..., 2] = np.where(gold, 255, 0)
+    eyes[..., 3] = np.where(gold, 255, 0)
     Image.fromarray(eyes.astype(np.uint8), "RGBA").save(os.path.join(tex, "godzilla_minus_zero_intimidation_eyes.png"))
-    print("eye texels:", int(cyan.sum()), " plate texels:", int((lum > 0).sum()))
+    print("eye texels:", int(gold.sum()), " plate texels:", int((lum > 0).sum()))
 
     size = 64
     y, x = np.mgrid[0:size, 0:size]
@@ -176,6 +196,9 @@ def textures():
 
 
 def main():
+    if sys.argv[1:] == ["--textures"]:      # his skin or his model's changed: only the pictures
+        textures()
+        return
     main_in = sys.argv[1] if len(sys.argv) > 1 else MAIN
     end_in = sys.argv[2] if len(sys.argv) > 2 else END
     os.makedirs(ENVELOPES, exist_ok=True)

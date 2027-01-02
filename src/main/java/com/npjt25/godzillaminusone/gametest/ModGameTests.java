@@ -2999,6 +2999,18 @@ public final class ModGameTests {
             helper.assertTrue(speed[1] > speed[0] * 0.62 && speed[1] < speed[0] * 0.85, "he should slow down just a little: " + went);
             helper.assertTrue(speed[2] > speed[0] * 0.95, "and pick up his pace again: " + went);
             helper.assertFalse(godzilla.isSnarling(), "his snarl over");
+            helper.assertTrue(godzilla.keepsHeadUp(), "his head should stay up as long as he's after it");
+            int snapped = godzilla.snaps();
+            for (int i = 0; i < 3 * GodzillaEntity.SNAP_EVERY; i++) {
+                godzilla.tickHeadUp();
+            }
+            int snaps = godzilla.snaps() - snapped;
+            godzilla.setTarget(null);
+            for (int i = 0; i < 200; i++) {
+                godzilla.tickHeadUp();
+            }
+            helper.assertTrue(snaps >= 3 && snaps <= 4, "he should snap at the air 3 times in 2 minutes: " + snaps);
+            helper.assertFalse(godzilla.keepsHeadUp(), "and his head should go down when he's after nobody");
             remove(godzilla, quarry);
             fillChannel(helper, floor, depth, end, true);
             release.forEach(Runnable::run);

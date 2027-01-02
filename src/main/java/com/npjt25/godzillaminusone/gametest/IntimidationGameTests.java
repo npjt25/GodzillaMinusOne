@@ -19,6 +19,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -198,6 +203,73 @@ public class IntimidationGameTests {
         });
     }
 
+    /** His glow's pictures (tools/make_intimidation.py --textures) fit his skin as it is now: made for an earlier one, nothing on him lit up. */
+    @GameTest(template = FLOOR, batch = "gmo_intimidation_pictures")
+    public static void hisGlowFitsHisSkin(GameTestHelper helper) {
+        BufferedImage charged = picture("_charged_glow");
+        BufferedImage plates = picture("_intimidation_plates");
+        BufferedImage skin = picture("");
+        BufferedImage eyes = picture("_intimidation_eyes");
+        int lit = 0;
+        for (int x = 0; x < skin.getWidth(); x++) {
+            for (int y = 0; y < skin.getHeight(); y++) {
+                helper.assertTrue(charged.getRGB(x, y) >>> 24 < 128 || brightest(charged.getRGB(x, y)) < 40 || brightest(plates.getRGB(x, y)) > 0,
+                        "his plates glow in his charge at " + x + ", " + y + ", and not in his display");
+                if (eyes.getRGB(x, y) >>> 24 > 0) {
+                    lit++;
+                    int rgb = skin.getRGB(x, y);
+                    helper.assertTrue((rgb >> 16 & 255) - (rgb & 255) > 70, "what lights up at " + x + ", " + y + " isn't the gold of his eyes");
+                }
+            }
+        }
+        helper.assertTrue(lit > 0, "his eyes light up");
+        helper.succeed();
+    }
+
+    private static int brightest(int rgb) {
+        return Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255));
+    }
+
+    private static BufferedImage picture(String which) {
+        try (InputStream in = IntimidationGameTests.class.getResourceAsStream("/assets/godzillaminusone/textures/entity/godzilla_minus_zero" + which + ".png")) {
+            return ImageIO.read(in);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** In a sea only 14 blocks deep, as most of Minecraft's are, he wades; for a diver he lies down and swims, so there's something to see. */
+    @GameTest(template = FLOOR, batch = "gmo_intimidation_shallow", timeoutTicks = 400)
+    public static void heSwimsHisDisplayWhereHedOnlyWade(GameTestHelper helper) {
+        Runnable drain = ShinseiMaruGameTests.water(helper, -14, -14, 14, 14, 14);
+        BlockPos base = ShinseiMaruGameTests.base(helper);
+        ServerLevel level = helper.getLevel();
+        GodzillaMinusZeroEntity zero = ModEntities.GODZILLA_MINUS_ZERO.get().create(level);
+        zero.moveTo(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5, 0.0F, 0.0F);
+        zero.skipIntro();
+        level.addFreshEntity(zero);
+        Player diver = player(level, new Vec3(base.getX() + 11.5, base.getY() + 6.0, base.getZ() + 11.5), false);
+        boolean[] shown = {false};
+        helper.onEachTick(() -> {
+            if (!shown[0]) {
+                if (helper.getTick() < 60 || !zero.isActive() || !zero.onGround()) {
+                    return;
+                }
+                helper.assertTrue(zero.submerged() && !zero.isSwimmingAtSurface(), "14 blocks deep he should be wading, but under water enough for his display");
+                String why = zero.displayNow(diver);
+                if ("display_busy".equals(why)) {
+                    return;     // (finishing a roar or a blow first, as he should)
+                }
+                helper.assertTrue(why == null && zero.intimidationOn(), "he should begin his display: " + why);
+                shown[0] = true;
+            } else if (zero.isSwimmingAtSurface()) {
+                zero.discard();
+                drain.run();
+                helper.succeed();
+            }
+        });
+    }
+
     /**
      * Who sets it off: a player under water, eyes and all, 30 blocks off in his sight, yes; at the surface, standing
      * in the shallows with his head out, in a pocket of air, in a boat, a spectator, out of range (120 blocks), out of
@@ -216,6 +288,9 @@ public class IntimidationGameTests {
                 Vec3 deep = Vec3.atBottomCenterOf(c);
                 Player diver = player(level, deep, false);
                 helper.assertTrue(GodzillaMinusZeroEntity.eyesUnderWater(diver), "the diver's eyes are under water");
+                // (wherever in a block of water his eyes are: coming up past the top of one used to count as surfacing)
+                Player rising = player(level, deep.add(0.0, 1.95 - diver.getEyeHeight(), 0.0), false);
+                helper.assertTrue(GodzillaMinusZeroEntity.eyesUnderWater(rising), "his eyes near the top of a block, water above it: still under water");
                 helper.assertTrue(zero.readyToIntimidate(), "he's free to start it (on, under water, nothing else on)");
                 helper.assertTrue(zero.wouldIntimidate(diver), "a player under water, 30 blocks off, in his sight, sets it off");
                 // at the surface

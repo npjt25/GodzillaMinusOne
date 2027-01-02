@@ -3,6 +3,23 @@
 For Minecraft 1.20.1, Forge 47.3.0 and GeckoLib 4.8.4, as before. Existing worlds load as they are: everything new
 starts at its defaults, and no preset is applied until you choose one.
 
+## Thirty-sixth round: a mine's effect on Minus One, and Minus Zero's underwater display
+
+- **Once a naval mine has gone off on Godzilla Minus One as he swims, his head stays up out of the water** for as long as he's after you, instead of
+  going back under when he's done snarling. It goes down a few seconds after he's lost you. His mouth being up there, a second mine that touches it is caught
+  in his jaws.
+- **He snaps at the air** 3 times every 2 minutes of that chase, at random moments.
+- **His mouth opens a little whenever he growls,** in the water or on land.
+- **Minus Zero's underwater display lights up again.** The pictures his plates' and eyes' glow is drawn from were made for an earlier model of his and
+  never remade for the one he has now, so since then nothing on him lit up. They fit him again, and a game test fails if they ever don't.
+- **It works in ordinary oceans.** He was too tall to swim in less than about 25 blocks of water, so in most of
+  Minecraft's seas he stood: a diver saw his legs at best, his glowing plates and eyes were up in the air, and under 15 blocks it never
+  started at all. Now he lies down and swims for it, as low as the bed allows, in any water from 8 blocks deep.
+- **It no longer breaks off as you swim up or down.** Your eyes passing the top of any block of water used to count as coming up for air.
+- **His head no longer ends up on top of you during it.** He kept his distance by his hips, and lying down to
+  swim his head is some 35 blocks ahead of them; he now turns aside before it's within 20 blocks of you.
+- **New command, `/godzilla display`** (operators): he does it at you now, or you're told what's in the way.
+
 ## Thirty-fifth round: Godzilla Minus One's breath out of the sea
 
 - **Swimming in deep water, Godzilla Minus One now breathes his atomic breath there,** in an animation of its own after the owner's film. He only

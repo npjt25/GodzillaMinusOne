@@ -3441,6 +3441,21 @@ final class Scenes {
             return g.isSwimmingAtSurface() && !g.isReared() && !g.isRoaring() && Math.abs(below - GodzillaEntity.SWIM_SINK) < 1.0 ? null
                     : String.format("swimming %s, reared %s, roaring %s, feet %.2f under", g.isSwimmingAtSurface(), g.isReared(), g.isRoaring(), below);
         });
+        check("swim snarl: his head still up out of the water, after his quarry", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            if (g == null || g.drawnMouth() == null) {
+                return "not drawn";
+            }
+            double up = g.drawnMouth().y - REAR_POOL_SURFACE;
+            return g.keepsHeadUp() && up > 1.0 ? null : String.format("head up %s, his mouth %.2f above the surface", g.keepsHeadUp(), up);
+        });
+        once("swim snarl: his face", () -> {
+            GodzillaEntity g = find(GodzillaEntity.class);
+            if (g != null && g.drawnMouth() != null) {
+                ShotsHarness.view(g.drawnMouth().add(-16.0, 5.0, 20.0), g.drawnMouth().add(6.0, 0.0, 0.0));
+            }
+        });
+        waitTicks(2);
         shot("godzilla_swimming_again");
         commands("kill @e[tag=gmo_quarry]");
 

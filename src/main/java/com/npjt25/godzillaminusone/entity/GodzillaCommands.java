@@ -20,6 +20,8 @@ import net.minecraftforge.fml.common.Mod;
  *       Godzilla Minus Zero, his with its second blast);</li>
  *   <li>{@code /godzilla tailstrike}: Minus Zero's tail strike (only as him).</li>
  * </ul>
+ * {@code /godzilla display} (operators): the nearest Minus Zero does his underwater intimidation display at whoever runs
+ * it, or they're told what's in the way of it.
  * And playing as King Ghidorah (entity.PlayerGhidorah): {@code /kingghidorah bite}, {@code stomp}, {@code tailwhip},
  * {@code roar}, {@code beam} (his gravity beams), {@code lift}.
  */
@@ -41,6 +43,7 @@ public final class GodzillaCommands {
             PlayerGodzilla.Move move = (PlayerGodzilla.Move) entry[1];
             root.then(Commands.literal((String) entry[0]).executes(context -> use(context.getSource(), move)));
         }
+        root.then(Commands.literal("display").requires(s -> s.hasPermission(2)).executes(context -> display(context.getSource())));
         event.getDispatcher().register(root);
         LiteralArgumentBuilder<CommandSourceStack> ghidorah = Commands.literal("kingghidorah");
         for (Object[] entry : GHIDORAH_MOVES) {
@@ -75,6 +78,19 @@ public final class GodzillaCommands {
             }
             return 0;
         }
+        return 1;
+    }
+
+    private static int display(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        GodzillaMinusZeroEntity zero = player.serverLevel().getEntitiesOfClass(GodzillaMinusZeroEntity.class, player.getBoundingBox().inflate(300.0))
+                .stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+        String why = zero == null ? "display_nobody" : zero.displayNow(player);
+        if (why != null) {
+            source.sendFailure(Component.translatable(KEY + why));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "display"), false);
         return 1;
     }
 

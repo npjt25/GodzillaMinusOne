@@ -324,6 +324,14 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** While he swims, his head comes up out of the water every 10 seconds to glare around (for 4 of them). */
     public static final int SWIM_PEEK_INTERVAL = 10 * 20;
     private static final RawAnimation SWIM_SNARL = RawAnimation.begin().thenPlay("animation.gojira.swim_snarl");
+    private static final RawAnimation SWIM_HEAD_UP = RawAnimation.begin().thenLoop("animation.gojira.swim_head_up");
+    private static final RawAnimation SWIM_SNAP = RawAnimation.begin().thenPlay("animation.gojira.swim_snap");
+    /** How long his head stays up once he's after nobody any more, and in how long he snaps at the air once (3 times in 2 minutes). */
+    private static final int HEAD_UP_TICKS = 100;
+    public static final int SNAP_EVERY = 800;
+    /** How long a growl of his lasts (ticks), and the entity event that tells his clients of one. */
+    private static final int GROWL_TICKS = 92;
+    private static final byte GROWLS = 101;
     private static final RawAnimation SWIM_BITE_ANIM = RawAnimation.begin().thenPlay("animation.gojira.swim_bite");
     /** A naval mine caught in his jaws as he swims, his head held up out of the water (tools/edit_animations.py). */
     private static final RawAnimation SWIM_MINE_HOLD = RawAnimation.begin().thenLoop("animation.gojira.swim_mine_hold");
@@ -386,6 +394,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     /** His breath spent on G-Ghidorah, he's looking down, getting over it (SPENT_TICKS), before he roars. */
     private static final EntityDataAccessor<Boolean> DATA_SPENT = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     /** The naval mine he's caught in his jaws (its entity id), or -1. */
+    private static final EntityDataAccessor<Boolean> DATA_HEAD_UP = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_MOUTH_MINE = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
     /** Ticks until his upper jaw, blown off by a mine set off in his mouth, has grown back (0: whole). */
     private static final EntityDataAccessor<Integer> DATA_JAW = SynchedEntityData.defineId(GodzillaEntity.class, EntityDataSerializers.INT);
@@ -631,6 +640,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_SPENT, false);
         this.entityData.define(DATA_HELD, false);
         this.entityData.define(DATA_MOUTH_MINE, -1);
+        this.entityData.define(DATA_HEAD_UP, false);
         this.entityData.define(DATA_JAW, 0);
         this.entityData.define(DATA_WHIP, 0);
         this.entityData.define(DATA_WHIP_START, 0);
@@ -1704,8 +1714,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             tickRear();
         }
         tickSnarl();
+        tickHeadUp();
         if (isSwimmingAtSurface() && !this.swimsUnder && this.pendingHitTicks < 0 && !isReared() && heldMine() == null && getJawTicks() <= 0
-                && !isIntimidating() && !isSnarling() && !isSeaBreathing()) {
+                && !isIntimidating() && !isSnarling() && !keepsHeadUp() && !isSeaBreathing()) {
             if (++this.swimPeekTicks >= SWIM_PEEK_INTERVAL) {
                 startPeek();
             } else if (this.peekAge >= 0) {
@@ -2126,10 +2137,25 @@ public class GodzillaEntity extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------ swimming
 
+    /** How deep the water has to be for him to swim rather than wade, and how shallow for him to stand again. */
+    protected double swimStartDepth() {
+        return SWIM_START_DEPTH * bodyScale();
+    }
+
+    protected double swimStopDepth() {
+        return SWIM_STOP_DEPTH * bodyScale();
+    }
+
+    /** How deep the water is where he is (server side, blocks; 0: he isn't in it). */
+    protected double waterDepth() {
+        return this.swimDepth;
+    }
+
     /** Finds the water surface and depth under him; deep water makes him swim at the surface. */
     private void updateSwimming(ServerLevel level) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(getX(), getY() + 0.5, getZ());
         if (!isActive() || !level.getFluidState(pos).is(FluidTags.WATER)) {
+            this.swimDepth = 0.0;
             setSurfaceSwimming(false);
             return;
         }
@@ -2145,17 +2171,17 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         double surface = top + 0.9;
         double depth = surface - bed;
         // (an encounter's or his own: kept under, out of sight, where the water's deep enough; else at the surface)
-        this.swimsUnder = swimsUnder(depth) && !isSnarling() && !isSeaBreathing();
+        this.swimsUnder = swimsUnder(depth) && !isSnarling() && !keepsHeadUp() && !isSeaBreathing();
         this.swimDepth = depth;
         double sink = this.swimsUnder ? Math.max(SWIM_SINK * bodyScale(), Math.min(SUBMERGED_SINK * bodyScale(), depth - 2.0))
                 : SWIM_SINK * bodyScale();
         this.swimY = surface - sink;
         if (isSwimmingAtSurface()) {
             // (reared up in the water for his last stand, he charges standing there: he doesn't sink to the bottom)
-            if (depth < SWIM_STOP_DEPTH * bodyScale() || isCharging() && !isReared() && !isSeaBreathing()) {
+            if (depth < swimStopDepth() || isCharging() && !isReared() && !isSeaBreathing()) {
                 setSurfaceSwimming(false);
             }
-        } else if (depth >= SWIM_START_DEPTH * bodyScale() && !isCharging()) {
+        } else if (depth >= swimStartDepth() && !isCharging()) {
             setSurfaceSwimming(true);
         }
     }
@@ -2918,11 +2944,12 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Server side: whether his head is up out of the water, his mouth at the surface (swimming, in a peek): a naval mine
-     * that touches it there is caught in his jaws. (Swimming with his head down, he's under it; standing, it's far above.)
+     * Server side: whether his head is up out of the water, his mouth at the surface (swimming, in a peek, or ever since a
+     * mine went off on him): a naval mine that touches it there is caught in his jaws. (Swimming with his head down, he's under it; standing, it's far above.)
      */
     public boolean headUpAtTheSurface() {
-        return isSwimmingAtSurface() && !isReared() && this.peekAge >= PEEK_HEAD_UP_FROM && this.peekAge <= PEEK_HEAD_UP_TO;
+        return isSwimmingAtSurface() && !isReared() && (keepsHeadUp() && !isSnarling()
+                || this.peekAge >= PEEK_HEAD_UP_FROM && this.peekAge <= PEEK_HEAD_UP_TO);
     }
 
     /** Only Godzilla Minus One catches mines in his mouth (Minus Zero, twice his size, would make nothing of one). */
@@ -4470,6 +4497,8 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return;
         }
         this.snarlTicks = 0;
+        this.headUpTicks = SNARL_TICKS + HEAD_UP_TICKS;
+        this.entityData.set(DATA_HEAD_UP, true);
         if (heldMine() == null && getJawTicks() <= 0) {
             this.pendingHitTicks = -1;          // (his bite at her cut short)
             this.pendingAttack = null;
@@ -4489,6 +4518,46 @@ public class GodzillaEntity extends Monster implements GeoEntity {
         if (this.snarlTicks >= 0 && (++this.snarlTicks > SNARL_TICKS || !isActive() || !isSwimmingAtSurface())) {
             this.snarlTicks = -1;
         }
+    }
+
+    /** (Server) how long yet his head stays up after a mine; how far he is through these SNAP_EVERY ticks, and when in them he snaps. */
+    private int headUpTicks;
+    private int snapClock;
+    private int snapAt;
+    private int snaps;
+
+    /** Whether he keeps his head up out of the water as he swims: a mine's gone off on him, and he's after whoever it was. */
+    public boolean keepsHeadUp() {
+        return this.entityData.get(DATA_HEAD_UP);
+    }
+
+    /** For the game tests: how often he's snapped at the air. */
+    public int snaps() {
+        return this.snaps;
+    }
+
+    /** His head up for as long as he's after somebody, and, at a moment of its own in every 40 seconds, a little snap of his jaws. */
+    public void tickHeadUp() {
+        if (!keepsHeadUp()) {
+            return;
+        }
+        if (getTarget() != null || getHuntedBoat() != null) {
+            this.headUpTicks = Math.max(this.headUpTicks, HEAD_UP_TICKS);
+        } else if (--this.headUpTicks <= 0 || !isActive()) {
+            this.entityData.set(DATA_HEAD_UP, false);
+            this.snapClock = 0;
+            return;
+        }
+        if (this.snapClock == 0) {
+            this.snapAt = 1 + this.random.nextInt(SNAP_EVERY - 100);
+        }
+        if (this.snapClock >= this.snapAt && this.snapAt > 0 && isSwimmingAtSurface() && !isReared() && !isSnarling() && !isCharging()
+                && this.pendingHitTicks < 0 && this.attackCooldown <= 0 && !holdsMine() && getJawTicks() <= 0 && this.stunTicks <= 0) {
+            this.snapAt = 0;
+            this.snaps++;
+            triggerAnim("action", "swim_snap");
+        }
+        this.snapClock = (this.snapClock + 1) % SNAP_EVERY;
     }
 
     /** His pace swimming (1: his own), down to SNARL_PACE as he snarls at a mine, eased into and out of. */
@@ -5569,7 +5638,30 @@ public class GodzillaEntity extends Monster implements GeoEntity {
     public SoundEvent nextIdle() {
         SoundEvent sound = (this.secondIdle ? ModSounds.GODZILLA_IDLE_2 : ModSounds.GODZILLA_IDLE_1).get();
         this.secondIdle = !this.secondIdle;
+        if (level().isClientSide) {
+            this.growledAt = this.tickCount;
+        } else {
+            level().broadcastEntityEvent(this, GROWLS);
+        }
         return sound;
+    }
+
+    /** (Client) the tick he last began to growl. */
+    private int growledAt = -1000;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == GROWLS) {
+            this.growledAt = this.tickCount;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
+    /** (Client) how far he's into a growl, his mouth open a little: 0 (shut) to 1. */
+    public float growl(float partial) {
+        float t = this.tickCount - this.growledAt + partial;
+        return Mth.clamp(Math.min(t / 5.0F, (GROWL_TICKS - t) / 20.0F), 0.0F, 1.0F);
     }
 
     /** His jaws closing on something: only this, nothing of his over it. */
@@ -6160,6 +6252,9 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .setAnimationSpeedHandler(g -> g.isWalkAnimation() && !g.motion().alive() ? SHAPE_WALK_SPEED : 1.0)
                 .setSoundKeyframeHandler(this::onSoundKeyframe)
                 .setParticleKeyframeHandler(this::onParticleKeyframe));
+        // (before his actions: a bite or a snarl of his goes over it)
+        controllers.add(new AnimationController<>(this, "head", ACTION_BLEND,
+                state -> keepsHeadUp() && isSwimmingAtSurface() && !isReared() ? state.setAndContinue(SWIM_HEAD_UP) : PlayState.STOP));
         controllers.add(new ActionController(this, "action", ACTION_BLEND, state -> PlayState.STOP)
                 .triggerableAnim("attack", ATTACK)
                 .triggerableAnim("bite", BITE_ANIM)
@@ -6172,6 +6267,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
                 .triggerableAnim("swim_peek", SWIM_PEEK)
                 .triggerableAnim("swim_bite", SWIM_BITE_ANIM)
                 .triggerableAnim("swim_snarl", SWIM_SNARL)
+                .triggerableAnim("swim_snap", SWIM_SNAP)
                 .triggerableAnim("roar", ROAR)
                 .triggerableAnim("stomp_1", STOMP_1)
                 .triggerableAnim("stomp_2", STOMP_2)
@@ -6442,7 +6538,7 @@ public class GodzillaEntity extends Monster implements GeoEntity {
             return System.identityHashCode(c.getCurrentRawAnimation());
         }
         return getPhase() != Phase.ACTIVE ? -1 - getPhase().ordinal() : isTailWhipping() ? 4 : getChargeState() == CHARGE_GLOWING && !isSeaBreathing() ? 3
-                : isSwimmingAtSurface() || this.shapeSwimming ? 2 : this.walkAnimation ? 1 : 0;
+                : isSwimmingAtSurface() || this.shapeSwimming ? keepsHeadUp() ? 5 : 2 : this.walkAnimation ? 1 : 0;
     }
 
     /** ...and over how long (ticks): into a move in a quarter of a second, out of one in rather more than half, off walking in half, to a stand in rather more. */

@@ -330,13 +330,15 @@ Zero does the same once King Ghidorah is dead, but doesn't come back. With no su
 - **How deep he swims:** under the water only where the sea's deeper than he is tall, about 68 blocks. Anywhere shallower,
   which is most of Minecraft's oceans, he swims at the surface with his dorsal fins out of it. Set `minusZeroDiveDepth` to
   have him go under in less.
-- **His underwater intimidation display** (Minus Zero's alone): when he's in the sea, swimming, and a player is under
+- **His underwater intimidation display** (Minus Zero's alone): when he's in water at least 8 blocks deep (where it's
+  too shallow for him to swim otherwise, he lies down and swims for this) and a player is under
   the water near him (**eyes and all**: not swimming with their head out, not standing in the shallows, not in a pocket
   of air or a dry room under the water, not in a boat or aboard the Shinsei Maru, not on land, not a spectator), within
   100 blocks, with nothing solid between his eyes and theirs (water doesn't hide them), he isn't charging his breath,
   fighting or doing anything else, and it's 2 minutes since his last, he turns on the nearest such player and puts on
   a display. Water breathing (potions, a turtle shell, a conduit) makes no difference: eyes under water is what counts.
-  Nothing else sets it off (boats, mobs, other monsters), and he never does it on his own.
+  Nothing else sets it off (boats, mobs, other monsters), and he never does it on his own. **To see it at once:** dive
+  near him and run `/godzilla display` (operators); if something's in the way of it, it tells you what.
   - **The mod owner's recording** (`godzilla_minus_zero_intimidation.ogg`, 35.73 s) plays from him, once, start to
     finish, at its own speed and pitch, following him through the water and fading with distance; heard from above the
     water, it's quieter. By default the owner's **closing recording** (`..._intimidation_end.ogg`, 7.6 s) follows it

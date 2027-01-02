@@ -3,6 +3,7 @@ package com.npjt25.godzillaminusone.client.render;
 import com.npjt25.godzillaminusone.Config;
 import com.npjt25.godzillaminusone.GodzillaMinusOne;
 import com.npjt25.godzillaminusone.entity.GodzillaEntity;
+import com.npjt25.godzillaminusone.entity.GodzillaMinusZeroEntity;
 import com.npjt25.godzillaminusone.entity.LivingMotion;
 import com.npjt25.godzillaminusone.entity.ModelPoses;
 import com.npjt25.godzillaminusone.entity.TakaoEncounterPlan;
@@ -54,6 +55,9 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
         this.blend.apply(entity, getAnimationProcessor().getRegisteredBones(), entity.blendKey(), entity.blendTicks(), entity.tickCount + partial);
         if (entity.motion().alive() && Config.PROCEDURAL_MOVEMENT.get()) {        // (not a shape a player's in, nor a statue: they aren't ticked)
             live(entity, entity.motion(), partial);
+        }
+        if (!(entity instanceof GodzillaMinusZeroEntity)) {
+            growl(entity, partial);
         }
         float sea = (float) entity.seaPosed(partial);
         if (sea > 0.0F) {
@@ -193,6 +197,16 @@ public class GodzillaModel extends DefaultedEntityGeoModel<GodzillaEntity> {
             double pitch = Mth.clamp(m.climbLag(5.0 + i * 2.0, partial) * 14.0, -18.0, 18.0) / TAIL.length * free;
             turn(TAIL[i], pitch, here - before + (i > 3 ? 9.0 * flick * Math.sin(t * 0.55 - i * 0.9) : 0.0), 0.0);
             before = here;
+        }
+    }
+
+    /** His mouth a little open, trembling, as he growls (not over a clip that has it further open). */
+    private void growl(GodzillaEntity entity, float partial) {
+        float k = entity.growl(partial);
+        if (k > 0.0F) {
+            double open = k * (11.0 + 2.0 * Math.sin((entity.tickCount + partial) * 1.9));
+            getBone("Jew").filter(b -> b.getInitialSnapshot() != null).ifPresent(jaw ->
+                    turn("Jew", Math.max(0.0, open - Math.toDegrees(jaw.getInitialSnapshot().getRotX() - jaw.getRotX())), 0.0, 0.0));
         }
     }
 

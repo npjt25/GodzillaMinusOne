@@ -447,22 +447,33 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
     }
 
     /**
-     * Under water himself: swimming (his back awash, the rest of him under), his eyes under, or wading the sea floor with
-     * the water up to a quarter of his height or more (his head above it: in most seas he's too tall for it to close
-     * over him, and he'd never get to show himself to a diver there).
+     * The shallowest water he'll show himself to a diver in (blocks): he lies down and swims in it for that, where he'd
+     * otherwise wade. (Minecraft's oceans are mostly 10 to 25 deep: standing in them, his plates, his eyes and their glow
+     * were all up in the air, and a diver saw a pair of legs.)
      */
+    private static final double DISPLAY_DEPTH = 8.0;
+
+    private boolean showsHimself() {
+        return displayDue() || isIntimidating();
+    }
+
+    @Override
+    protected double swimStartDepth() {
+        return showsHimself() ? DISPLAY_DEPTH : super.swimStartDepth();
+    }
+
+    @Override
+    protected double swimStopDepth() {
+        return showsHimself() ? DISPLAY_DEPTH * 0.5 : super.swimStopDepth();     // (on over a rise in the bed, not up on his feet)
+    }
+
+    /** Under water himself: swimming (his back awash, the rest of him under), or in water he could swim his display in. */
     public boolean submerged() {
         if (this.submergedForTests != null) {
             return this.submergedForTests;
         }
-        if (!isInWater()) {
-            return false;
-        }
-        if (isSwimmingAtSurface() || isUnderWater()) {
-            return true;
-        }
-        BlockPos waist = BlockPos.containing(getX(), getY() + getBbHeight() * 0.25, getZ());
-        return level().getFluidState(waist).is(FluidTags.WATER);
+        // (the water's depth under him, not how far up him it comes: his feet, as wide as they are, rest on the bed's highest bumps)
+        return isInWater() && (isSwimmingAtSurface() || isUnderWater() || waterDepth() >= DISPLAY_DEPTH);
     }
 
     /** Whatever he's after within this far of him (blocks, on the level) at the surface, he comes up for. */
@@ -481,12 +492,12 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         if (this.wayHome.to() != null) {
             return keepsUnder();        // (gone back to the sea, he's to go under wherever he can swim at all)
         }
+        if (isIntimidating()) {
+            return true;        // (as low as the bed lets him, however shallow: his plates are for a diver to see, under the water)
+        }
         int least = Config.MINUS_ZERO_DIVE_DEPTH.get();
         if (depth <= (least > 0 ? least : REAL_HEIGHT * bodyScale()) || isCharging() || isReared() || isStunned() || getJawTicks() > 0) {
             return false;
-        }
-        if (isIntimidating()) {
-            return true;
         }
         TakaoEntity warship = this.warship.engaged();
         if (warship != null) {
@@ -509,7 +520,9 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         Vec3 eye = entity.getEyePosition();
         BlockPos at = BlockPos.containing(eye);
         FluidState fluid = entity.level().getFluidState(at);
-        return fluid.is(FluidTags.WATER) && eye.y < at.getY() + fluid.getHeight(entity.level(), at) - 0.11;
+        float height = fluid.getHeight(entity.level(), at);
+        // (1: more water above. It's only the surface he can have his eyes at, not the top of every block on the way down)
+        return fluid.is(FluidTags.WATER) && (height >= 1.0F || eye.y < at.getY() + height - 0.11);
     }
 
     /** Whether he's free to start his display: on, under water, nothing else on, not waiting after the last. */
@@ -561,6 +574,45 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         Vec3 to = player.getEyePosition();
         return level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                 net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /**
+     * What keeps him from his display for {@code player} now (a key of GodzillaCommands' messages), or null: he's begun it
+     * (/godzilla display: whatever's left of his wait after the last one doesn't count).
+     */
+    @Nullable
+    public String displayNow(Player player) {
+        if (!Config.INTIMIDATION.get()) {
+            return "display_off";
+        }
+        if (intimidationOn()) {
+            return "display_on";
+        }
+        if (!eyesUnderWater(player)) {
+            return "display_player_dry";
+        }
+        if (!inRange(player)) {
+            return "display_far";
+        }
+        if (!isInWater()) {
+            return "display_dry";
+        }
+        if (isActive() && !submerged()) {
+            return "display_shallow";
+        }
+        if (!wouldIntimidate(player)) {
+            return "display_unseen";
+        }
+        this.intimidationCooldown = 0;
+        this.turnAwayTicks = 0;
+        if (isBreathCharging()) {
+            cancelBreath();
+        }
+        if (!readyToIntimidate()) {
+            return "display_busy";
+        }
+        startIntimidation(player);
+        return null;
     }
 
     /** The nearest of {@code players} that would set it off, or null. */
@@ -793,6 +845,10 @@ public class GodzillaMinusZeroEntity extends GodzillaEntity {
         }
         double speed = Config.INTIMIDATION_SWIM_SPEED.get();
         double minimum = Config.INTIMIDATION_MIN_DISTANCE.get();
+        // (lying down to swim he's some 35 blocks long ahead of where he is: facing the player, his head would be on top of them)
+        if (this.intimidationMove != 0 && mouthPosition().subtract(player.position()).horizontalDistance() < minimum) {
+            this.intimidationMove = 0;
+        }
         Vec3 want;
         if (d < minimum + 2.0) {
             want = player.position().add(dir.scale(preferred));      // too near: back off

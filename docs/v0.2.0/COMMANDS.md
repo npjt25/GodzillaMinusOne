@@ -44,6 +44,7 @@ Set `cinematicSeed` in the config to make an encounter's random choices repeat e
 |---|---|
 | `/godzilla behavior set <state> [godzillas]` | Puts him in a state (and gives him a personality if he has none). |
 | `/godzilla behavior reset [godzillas]` | Back to his own mood. |
+| `/godzilla display` | The nearest Minus Zero does his underwater display at you now, whatever's left of his 2-minute wait. Be under water within 100 blocks of him, with him in at least 8 blocks of water; if something's in the way, it says what. |
 
 The states are:
 
